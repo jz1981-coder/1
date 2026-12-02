@@ -57,6 +57,71 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                     errors.append(f"{prefix}: new registration inherited old state/score")
             registrations[rid] = {"mechanism_id": mid, "revision_id": rev, "state": event.get("state")}
 
+        elif kind == "mechanism_split":
+            parent_mid = event.get("parent_mechanism_id")
+            parent_rid = event.get("parent_registration_id")
+            parent = registrations.get(parent_rid)
+            children = event.get("children")
+            if parent is None or parent.get("mechanism_id") != parent_mid:
+                errors.append(f"{prefix}: split references unknown/mismatched parent registration")
+            if not isinstance(children, list) or len(children) < 2:
+                errors.append(f"{prefix}: split requires at least two independently registered children")
+                children = []
+            if event.get("parent_child_mapping_recorded") is not True:
+                errors.append(f"{prefix}: split lacks explicit parent/child identity mapping")
+            if event.get("automatic_evidence_copy") is not False:
+                errors.append(f"{prefix}: parent evidence was automatically copied to children")
+            for child in children:
+                if not isinstance(child, dict):
+                    errors.append(f"{prefix}: child entry must be an object")
+                    continue
+                mid, rid, rev = child.get("mechanism_id"), child.get("registration_id"), child.get("revision_id")
+                if not mid or not rid or not rev:
+                    errors.append(f"{prefix}: child is missing mechanism/registration/revision identity")
+                    continue
+                if mid == parent_mid:
+                    errors.append(f"{prefix}: child reused parent mechanism_id")
+                if rid in registrations:
+                    errors.append(f"{prefix}: child registration_id reused")
+                if rev in revisions:
+                    errors.append(f"{prefix}: child revision_id reused")
+                if child.get("inherited_score") is not False:
+                    errors.append(f"{prefix}: child inherited parent score")
+                if child.get("automatic_evidence_copy") is not False:
+                    errors.append(f"{prefix}: child automatically inherited parent evidence")
+                if rid not in registrations and mid != parent_mid and rev not in revisions:
+                    registrations[rid] = {"mechanism_id": mid, "revision_id": rev,
+                                           "state": child.get("state", "pending")}
+                    revisions.add(rev)
+            if event.get("parent_history_preserved") is not True:
+                errors.append(f"{prefix}: split did not preserve parent history")
+
+        elif kind == "mechanism_merge":
+            canonical = event.get("canonical_mechanism_id")
+            aliases = event.get("alias_mechanism_ids")
+            source_rids = event.get("source_registration_ids")
+            if not canonical or not isinstance(aliases, list) or not aliases:
+                errors.append(f"{prefix}: merge requires canonical identity and retained aliases")
+            else:
+                if canonical in aliases or len(set(aliases)) != len(aliases):
+                    errors.append(f"{prefix}: canonical/alias identities are duplicated or ambiguous")
+            if not isinstance(source_rids, list) or len(source_rids) < 2:
+                errors.append(f"{prefix}: merge requires at least two source registrations")
+            else:
+                for rid in source_rids:
+                    if rid not in registrations:
+                        errors.append(f"{prefix}: merge references unknown source registration {rid}")
+            if event.get("physical_causal_equivalence") is not True:
+                errors.append(f"{prefix}: merge lacks physical causal equivalence")
+            if event.get("premise_equivalence") is not True:
+                errors.append(f"{prefix}: merge lacks premise equivalence")
+            if event.get("axis_equivalence") is not True:
+                errors.append(f"{prefix}: merge lacks判读轴 equivalence")
+            if event.get("evidence_applicability_rechecked") is not True:
+                errors.append(f"{prefix}: merge did not recheck evidence applicability")
+            if event.get("history_preserved") is not True:
+                errors.append(f"{prefix}: merge rewrote or discarded source history")
+
         elif kind == "registration_transition":
             rid = event.get("registration_id")
             if rid not in registrations:
@@ -283,6 +348,81 @@ def valid_runtime_trace() -> list[dict[str, Any]]:
                       {"action_id": "A-9", "target_identity_snapshot": identity,
                        "raw_observations": [{"pressure": 2.1}]}),
     ]
+
+
+def valid_mechanism_split_trace() -> dict[str, Any]:
+    return {"events": [
+        {"type": "registration_created", "mechanism_id": "M-P", "registration_id": "G-P",
+         "revision_id": "R-P", "state": "pending"},
+        {"type": "mechanism_split", "parent_mechanism_id": "M-P", "parent_registration_id": "G-P",
+         "parent_child_mapping_recorded": True, "parent_history_preserved": True,
+         "automatic_evidence_copy": False,
+         "children": [
+             {"mechanism_id": "M-P1", "registration_id": "G-P1", "revision_id": "R-P1",
+              "state": "pending", "inherited_score": False, "automatic_evidence_copy": False},
+             {"mechanism_id": "M-P2", "registration_id": "G-P2", "revision_id": "R-P2",
+              "state": "pending", "inherited_score": False, "automatic_evidence_copy": False},
+         ]},
+    ]}
+
+
+def valid_mechanism_merge_trace() -> dict[str, Any]:
+    return {"events": [
+        {"type": "registration_created", "mechanism_id": "M-C", "registration_id": "G-C",
+         "revision_id": "R-C", "state": "pending"},
+        {"type": "registration_created", "mechanism_id": "M-D", "registration_id": "G-D",
+         "revision_id": "R-D", "state": "pending"},
+        {"type": "mechanism_merge", "canonical_mechanism_id": "M-C",
+         "alias_mechanism_ids": ["M-D"], "source_registration_ids": ["G-C", "G-D"],
+         "physical_causal_equivalence": True, "premise_equivalence": True,
+         "axis_equivalence": True, "evidence_applicability_rechecked": True,
+         "history_preserved": True},
+    ]}
+
+
+class MechanismLifecycleContractTests(unittest.TestCase):
+    def test_valid_mechanism_split_creates_new_child_identities(self) -> None:
+        self.assert_valid(valid_mechanism_split_trace())
+
+    def assert_valid(self, trace: dict[str, Any]) -> None:
+        self.assertEqual([], validate_trace(trace))
+
+    def test_split_cannot_reuse_parent_mechanism_identity(self) -> None:
+        trace = valid_mechanism_split_trace()
+        trace["events"][1]["children"][0]["mechanism_id"] = "M-P"
+        self.assertTrue(any("reused parent mechanism_id" in e for e in validate_trace(trace)))
+
+    def test_split_cannot_inherit_parent_score_or_evidence(self) -> None:
+        trace = valid_mechanism_split_trace()
+        trace["events"][1]["children"][0]["inherited_score"] = True
+        self.assertTrue(any("inherited parent score" in e for e in validate_trace(trace)))
+        trace = valid_mechanism_split_trace()
+        trace["events"][1]["automatic_evidence_copy"] = True
+        self.assertTrue(any("automatically copied" in e for e in validate_trace(trace)))
+
+    def test_split_requires_parent_child_mapping_and_parent_history(self) -> None:
+        trace = valid_mechanism_split_trace()
+        trace["events"][1]["parent_child_mapping_recorded"] = False
+        self.assertTrue(any("parent/child identity mapping" in e for e in validate_trace(trace)))
+        trace = valid_mechanism_split_trace()
+        trace["events"][1]["parent_history_preserved"] = False
+        self.assertTrue(any("preserve parent history" in e for e in validate_trace(trace)))
+
+    def test_valid_mechanism_merge_retains_canonical_alias_and_history(self) -> None:
+        self.assert_valid(valid_mechanism_merge_trace())
+
+    def test_merge_requires_physical_equivalence_and_evidence_recheck(self) -> None:
+        trace = valid_mechanism_merge_trace()
+        trace["events"][2]["axis_equivalence"] = False
+        self.assertTrue(any("判读轴 equivalence" in e for e in validate_trace(trace)))
+        trace = valid_mechanism_merge_trace()
+        trace["events"][2]["evidence_applicability_rechecked"] = False
+        self.assertTrue(any("did not recheck evidence applicability" in e for e in validate_trace(trace)))
+
+    def test_merge_cannot_discard_alias_history(self) -> None:
+        trace = valid_mechanism_merge_trace()
+        trace["events"][2]["history_preserved"] = False
+        self.assertTrue(any("rewrote or discarded source history" in e for e in validate_trace(trace)))
 
 
 class RuntimeEnvelopeTests(unittest.TestCase):
