@@ -22,7 +22,11 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
         kind = event.get("type")
         prefix = f"event[{index}]"
 
-        if kind == "registration_created":
+        if kind == "direction_excluded":
+            # Direction-level state is intentionally independent of mechanism state.
+            continue
+
+        elif kind == "registration_created":
             rid, mid, rev = event.get("registration_id"), event.get("mechanism_id"), event.get("revision_id")
             if not rid or not mid or not rev:
                 errors.append(f"{prefix}: missing identity key")
@@ -156,7 +160,7 @@ class ContractReplayTests(unittest.TestCase):
 
     def test_old_registration_cannot_be_revived_or_score_inherited(self) -> None:
         trace = valid_reregistration_trace()
-        trace["events"][1].update(registration_id="G-1", state="pending", inherited_score=True)
+        trace["events"][1].update(registration_id="G-2", state="pending", inherited_score=True)
         errors = validate_trace(trace)
         self.assertTrue(any("registration_id reused" in e for e in errors))
         self.assertTrue(any("inherited old state/score" in e for e in errors))
