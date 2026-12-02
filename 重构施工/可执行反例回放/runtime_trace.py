@@ -185,8 +185,10 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
             errors.append(f"{prefix}: event must be an object")
             continue
         eid = event.get("event_id")
-        if not _has_text(eid) or eid in seen_ids:
-            errors.append(f"{prefix}: event_id missing or duplicated")
+        if not _has_text(eid):
+            errors.append(f"{prefix}: missing event_id")
+        elif eid in seen_ids:
+            errors.append(f"{prefix}: duplicate event_id {eid}")
         else:
             seen_ids.add(eid)
         seq = event.get("sequence")
@@ -215,7 +217,7 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
         if kind in IDENTITY_EVENTS:
             snap = event.get("identity_snapshot")
             if not _identity(snap):
-                errors.append(f"{prefix}: missing/incomplete identity_snapshot")
+                errors.append(f"{prefix}: identity_snapshot missing one or more identity keys")
             else:
                 for key in IDENTITY_KEYS:
                     if key in p and p[key] != snap[key]:
@@ -264,7 +266,8 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                 errors.append(f"{prefix}: execution report has no preceding plan")
             elif kind == "ledger_append" and "report" not in slot:
                 errors.append(f"{prefix}: ledger append has no preceding execution report")
-        if kind in ENGINE_EVENTS:
+        if kind in {"registration_created", "registration_transition", "mechanism_transition",
+                    "direction_excluded", "temp_exclusion", "recall"}:
             semantic.append({"type": kind, **p})
 
     for aid, slot in actions.items():
