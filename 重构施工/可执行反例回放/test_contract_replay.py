@@ -15,6 +15,14 @@ PENDING_STATES = {"pending", "待验"}
 RECALL_REASONS = {"symptom_residual", "counter_predicate", "contradictory_confirmatory_reading"}
 
 
+
+def arithmetic_is_explicit_zero(value: Any) -> bool:
+    required = {"death_rows", "sigma", "candidate_count", "s6_changed"}
+    return (isinstance(value, dict) and required.issubset(value)
+            and value["death_rows"] == 0 and value["sigma"] == 0
+            and value["candidate_count"] == 0 and value["s6_changed"] is False)
+
+
 def validate_trace(trace: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     registrations: dict[str, dict[str, Any]] = {}
@@ -86,9 +94,9 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                 errors.append(f"{prefix}: missing revision snapshot")
             elif old_rev == new_rev:
                 errors.append(f"{prefix}: temporary exclusion did not create a new revision")
-            arithmetic = event.get("arithmetic_delta", {})
-            if arithmetic.get("death_rows", 0) != 0 or arithmetic.get("sigma", 0) != 0 or arithmetic.get("candidate_count", 0) != 0 or arithmetic.get("s6_changed", False):
-                errors.append(f"{prefix}: temporary exclusion contaminated death/candidate arithmetic")
+            arithmetic = event.get("arithmetic_delta")
+            if not arithmetic_is_explicit_zero(arithmetic):
+                errors.append(f"{prefix}: temporary exclusion arithmetic missing or non-zero")
             if event.get("ledger_target") != "engine_diagnostic_ledger":
                 errors.append(f"{prefix}: temporary-exclusion error recorded outside engine diagnostic ledger")
 
@@ -100,9 +108,9 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                 errors.append(f"{prefix}: recall must create a new revision")
             if event.get("to_state") not in PENDING_STATES:
                 errors.append(f"{prefix}: recalled mechanism must return to pending")
-            arithmetic = event.get("arithmetic_delta", {})
-            if arithmetic.get("death_rows", 0) != 0 or arithmetic.get("sigma", 0) != 0 or arithmetic.get("candidate_count", 0) != 0 or arithmetic.get("s6_changed", False):
-                errors.append(f"{prefix}: recall contaminated death/candidate arithmetic")
+            arithmetic = event.get("arithmetic_delta")
+            if not arithmetic_is_explicit_zero(arithmetic):
+                errors.append(f"{prefix}: recall arithmetic missing or non-zero")
 
         elif kind in {"knife_verdict", "ledger_diagnostic_write"}:
             errors.append(f"{prefix}: knife/knife-ledger attempted diagnostic-state ownership")
@@ -186,6 +194,12 @@ class ContractReplayTests(unittest.TestCase):
         trace = valid_temp_recall_trace()
         trace["events"][0]["ledger_target"] = "knife_ledger"
         self.assertTrue(any("outside engine diagnostic ledger" in e for e in validate_trace(trace)))
+
+
+    def test_missing_arithmetic_subfields_fail_closed(self) -> None:
+        trace = valid_temp_recall_trace()
+        del trace["events"][0]["arithmetic_delta"]["sigma"]
+        self.assertTrue(any("arithmetic missing or non-zero" in e for e in validate_trace(trace)))
 
     def test_recall_requires_trigger_and_new_revision(self) -> None:
         self.assert_valid(valid_temp_recall_trace())
