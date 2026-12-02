@@ -217,18 +217,21 @@ def runtime_event(event_id: str, sequence: int, event_type: str, actor: str,
 def valid_runtime_trace() -> list[dict[str, Any]]:
     identity = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9"}
     return [
-        runtime_event("E-1", 1, "direction_excluded", "engine",
+        runtime_event("E-1", 1, "registration_created", "engine",
+                      {"mechanism_id": "M-9", "registration_id": "G-9",
+                       "revision_id": "R-9", "state": "pending"}, identity),
+        runtime_event("E-2", 2, "direction_excluded", "engine",
                       {"direction_id": "D-9", "evidence_scope": ["axis-1"]}),
-        runtime_event("E-2", 2, "mechanism_transition", "engine",
+        runtime_event("E-3", 3, "mechanism_transition", "engine",
                       {"mechanism_id": "M-9", "to_state": "pending",
                        "cause": "direction_review", "own_axis_evidence": False}, identity),
-        runtime_event("E-3", 3, "knife_plan", "knife",
+        runtime_event("E-4", 4, "knife_plan", "knife",
                       {"action_id": "A-9", "target_identity_snapshot": identity,
                        "unknown_to_distinguish": "pressure_decay"}),
-        runtime_event("E-4", 4, "knife_execution_report", "knife",
+        runtime_event("E-5", 5, "knife_execution_report", "knife",
                       {"action_id": "A-9", "target_identity_snapshot": identity,
                        "raw_observations": [{"pressure": 2.1}], "execution_status": "executed"}),
-        runtime_event("E-5", 5, "ledger_append", "knife_ledger",
+        runtime_event("E-6", 6, "ledger_append", "knife_ledger",
                       {"action_id": "A-9", "target_identity_snapshot": identity,
                        "raw_observations": [{"pressure": 2.1}]}),
     ]
@@ -266,14 +269,58 @@ class RuntimeEnvelopeTests(unittest.TestCase):
     def test_execution_report_preserves_target_snapshot(self) -> None:
         events = valid_runtime_trace()
         events[3]["payload"]["target_identity_snapshot"]["revision_id"] = "R-10"
-        self.assertEqual([], validate_runtime_events(events))
-        events[3]["payload"]["target_identity_snapshot"].pop("registration_id")
+        self.assertTrue(any("identity snapshot differs from plan" in e for e in validate_runtime_events(events)))
+        events = valid_runtime_trace()
+        events[4]["payload"]["target_identity_snapshot"].pop("registration_id")
         self.assertTrue(any("target_identity_snapshot missing registration_id" in e for e in validate_runtime_events(events)))
 
     def test_unknown_runtime_event_fails_closed(self) -> None:
         events = valid_runtime_trace()
         events[0]["event_type"] = "engine_decided_candidate"
         self.assertTrue(any("unknown event_type" in e for e in validate_runtime_events(events)))
+
+    def test_plan_report_and_ledger_must_share_exact_target_snapshot(self) -> None:
+        events = valid_runtime_trace()
+        events[5]["payload"]["target_identity_snapshot"]["revision_id"] = "R-10"
+        self.assertTrue(any("ledger identity snapshot differs from plan" in e
+                            for e in validate_runtime_events(events)))
+
+    def test_action_cannot_target_unknown_registration_or_revision(self) -> None:
+        events = valid_runtime_trace()
+        events[3]["payload"]["target_identity_snapshot"]["revision_id"] = "R-404"
+        self.assertTrue(any("revision not current at planning time" in e
+                            for e in validate_runtime_events(events)))
+
+    def test_l1_has_explicit_recall_event_permission(self) -> None:
+        events = valid_runtime_trace()
+        events.append(runtime_event("E-7", 7, "kb_recall_completed", "l1",
+                                    {"query_id": "Q-1", "kb_version": "KB-1",
+                                     "hits": [], "normalization_map": {}}))
+        self.assertTrue(any("recall has no preceding query" in e
+                            for e in validate_runtime_events(events)))
+
+    def test_runtime_adapter_has_explicit_source_capture_permission(self) -> None:
+        events = valid_runtime_trace()
+        events.append(runtime_event("E-7", 7, "source_snapshot_captured", "runtime_adapter",
+                                    {"source_id": "S-1", "content_hash": "sha256:abc",
+                                     "capture_method": "export"}))
+        self.assertEqual([], validate_runtime_events(events))
+
+    def test_unknown_actor_event_combination_is_rejected(self) -> None:
+        events = valid_runtime_trace()
+        events[0]["actor_module"] = "l1"
+        self.assertTrue(any("must be emitted by engine" in e
+                            for e in validate_runtime_events(events)))
+
+    def test_missing_arithmetic_evidence_fails_closed(self) -> None:
+        events = valid_runtime_trace()
+        events.append(runtime_event("E-7", 7, "recall", "engine",
+                                    {"mechanism_id": "M-9", "registration_id": "G-9",
+                                     "old_revision_id": "R-9", "new_revision_id": "R-10",
+                                     "reason": "symptom_residual", "to_state": "pending"},
+                                    {"mechanism_id": "M-9", "registration_id": "G-9",
+                                     "revision_id": "R-9"}))
+        self.assertTrue(any("missing payload fields" in e for e in validate_runtime_events(events)))
 
 
 if __name__ == "__main__":
