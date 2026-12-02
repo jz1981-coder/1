@@ -35,3 +35,24 @@
 - ledger_diagnostic_write（判定器应拒绝）
 
 字段定义与正反例见 test_contract_replay.py。未知事件类型默认失败，避免静默放行。
+
+
+## 第二阶段：运行时事件接入边界
+
+新增 \`runtime_trace.py\` 作为严格事件信封校验器。它目前接受**规范化事件**，不是某个具体生产引擎的连接器。每条 JSONL 事件必须包含：
+
+- \`event_id\`：全局唯一事件 ID；
+- \`sequence\`：单条轨迹内严格递增序号；
+- \`occurred_at\`：带时区的 ISO-8601 时间；
+- \`actor_module\`：engine / knife / knife_ledger / l1 / runtime_adapter；
+- \`event_type\` 与 \`payload\`；
+- 对机理状态相关事件，提供完整 M/G/R \`identity_snapshot\`；
+- 刀计划、执行回报和刀账本追加，必须保留 \`target_identity_snapshot\`。
+
+权限规则：引擎独占诊断状态事件；刀只能发动作计划和执行回报；刀账本只能发执行事实追加。未知事件类型默认拒绝。
+
+本地校验入口：
+
+    python -c "from runtime_trace import validate_jsonl; print(validate_jsonl('path/to/trace.jsonl'))"
+
+**重要限制：**当前仓库没有生产引擎可执行入口，因此尚无真实事件源、生产适配器或真实运行轨迹。此模块只固定接入协议并检查人工构造的规范事件。真实接入必须由实际运行环境实现映射，不能把人工夹具称为生产轨迹。
