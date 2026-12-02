@@ -581,6 +581,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         ]
         self.assertEqual([], validate_runtime_events(events))
 
+    @staticmethod
     def candidate_view_payload(snapshot_id: str = "CV-1",
                                previous_snapshot_id: str | None = None,
                                members: list[dict[str, str]] | None = None) -> dict[str, Any]:
@@ -606,32 +607,32 @@ class RuntimeEnvelopeTests(unittest.TestCase):
     def test_candidate_view_initial_snapshot_and_rebuild_are_traceable(self) -> None:
         events = valid_runtime_trace()
         events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine",
-                                    candidate_view_payload()))
+                                    self.candidate_view_payload()))
         events.append(runtime_event("E-8", 8, "candidate_view_rebuilt", "engine",
-                                    candidate_view_payload("CV-2", "CV-1")))
+                                    self.candidate_view_payload("CV-2", "CV-1")))
         self.assertEqual([], validate_runtime_events(events))
 
     def test_candidate_view_rebuild_requires_preceding_snapshot(self) -> None:
         events = valid_runtime_trace()
         events.append(runtime_event("E-7", 7, "candidate_view_rebuilt", "engine",
-                                    candidate_view_payload("CV-2", "CV-MISSING")))
+                                    self.candidate_view_payload("CV-2", "CV-MISSING")))
         self.assertTrue(any("preceding snapshot" in e for e in validate_runtime_events(events)))
 
     def test_candidate_view_member_must_match_current_revision_and_state(self) -> None:
         events = valid_runtime_trace()
-        payload = candidate_view_payload()
+        payload = self.candidate_view_payload()
         payload["rows"][0]["member_registrations"][0]["revision_id"] = "R-OLD"
         events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine", payload))
         self.assertTrue(any("revision_id is not current" in e for e in validate_runtime_events(events)))
         events = valid_runtime_trace()
-        payload = candidate_view_payload()
+        payload = self.candidate_view_payload()
         payload["rows"][0]["member_registrations"][0]["registration_state"] = "dead"
         events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine", payload))
         self.assertTrue(any("registration_state mismatches" in e for e in validate_runtime_events(events)))
 
     def test_candidate_view_cannot_duplicate_registration_across_rows(self) -> None:
         events = valid_runtime_trace()
-        payload = candidate_view_payload()
+        payload = self.candidate_view_payload()
         second = dict(payload["rows"][0])
         second["view_row_id"] = "CV-1-ROW-2"
         second["row_no"] = 2
@@ -652,7 +653,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
                                      "physical_causal_equivalence": True, "premise_equivalence": True,
                                      "axis_equivalence": True, "evidence_applicability_rechecked": True,
                                      "history_preserved": True}))
-        payload = candidate_view_payload()
+        payload = self.candidate_view_payload()
         payload["rows"][0]["alias_mechanism_ids"] = ["M-10"]
         payload["rows"][0]["member_registrations"].append({
             "mechanism_id": "M-10", "registration_id": "G-10",
