@@ -219,14 +219,14 @@ def valid_runtime_trace() -> list[dict[str, Any]]:
     return [
         runtime_event("E-1", 1, "registration_created", "engine",
                       {"mechanism_id": "M-9", "registration_id": "G-9",
-                       "revision_id": "R-9", "state": "pending"}, identity),
+                       "revision_id": "R-9", "state": "pending"}, dict(identity)),
         runtime_event("E-2", 2, "direction_excluded", "engine",
                       {"direction_id": "D-9", "evidence_scope": ["axis-1"]}),
         runtime_event("E-3", 3, "mechanism_transition", "engine",
                       {"mechanism_id": "M-9", "to_state": "pending",
-                       "cause": "direction_review", "own_axis_evidence": False}, identity),
+                       "cause": "direction_review", "own_axis_evidence": False}, dict(identity)),
         runtime_event("E-4", 4, "knife_plan", "knife",
-                      {"action_id": "A-9", "target_identity_snapshot": identity,
+                      {"action_id": "A-9", "target_identity_snapshot": dict(identity),
                        "unknown_to_distinguish": "pressure_decay"}),
         runtime_event("E-5", 5, "knife_execution_report", "knife",
                       {"action_id": "A-9", "target_identity_snapshot": identity,
@@ -263,8 +263,8 @@ class RuntimeEnvelopeTests(unittest.TestCase):
 
     def test_engine_event_requires_complete_identity_snapshot(self) -> None:
         events = valid_runtime_trace()
-        events[1]["identity_snapshot"] = {"mechanism_id": "M-9", "registration_id": "G-9"}
-        self.assertTrue(any("identity_snapshot missing revision_id" in e for e in validate_runtime_events(events)))
+        events[2]["identity_snapshot"] = {"mechanism_id": "M-9", "registration_id": "G-9"}
+        self.assertTrue(any("identity_snapshot missing one or more identity keys" in e for e in validate_runtime_events(events)))
 
     def test_execution_report_preserves_target_snapshot(self) -> None:
         events = valid_runtime_trace()
