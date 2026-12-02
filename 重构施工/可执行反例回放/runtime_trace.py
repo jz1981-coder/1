@@ -16,7 +16,8 @@ ENGINE_EVENTS = {
     "registration_created", "registration_transition", "mechanism_transition",
     "direction_excluded", "temp_exclusion", "recall", "kb_query_started",
     "migration_assessed", "counterexample_checked", "migration_decision",
-    "mechanism_split", "mechanism_merge",
+    "mechanism_split", "mechanism_merge", "candidate_view_snapshot_created",
+    "candidate_view_rebuilt",
 }
 KNIFE_EVENTS = {"knife_plan", "knife_execution_report"}
 LEDGER_EVENTS = {"ledger_append"}
@@ -49,6 +50,10 @@ REQUIRED = {
     "mechanism_merge": {"canonical_mechanism_id", "alias_mechanism_ids", "source_registration_ids",
                         "physical_causal_equivalence", "premise_equivalence", "axis_equivalence",
                         "evidence_applicability_rechecked", "history_preserved"},
+    "candidate_view_snapshot_created": {"snapshot_id", "previous_snapshot_id", "rebuild_reason",
+                                         "source_state_ref", "rows"},
+    "candidate_view_rebuilt": {"snapshot_id", "previous_snapshot_id", "rebuild_reason",
+                               "source_state_ref", "rows"},
     "source_snapshot_captured": {"source_id", "content_hash", "capture_method"},
 }
 
@@ -61,6 +66,7 @@ OWNER = {
 }
 IDENTITY_EVENTS = {"registration_created", "registration_transition", "mechanism_transition",
                    "temp_exclusion", "recall"}
+CANDIDATE_VIEW_EVENTS = {"candidate_view_snapshot_created", "candidate_view_rebuilt"}
 TERMINAL = {"dead", "死亡", "终态死亡"}
 PENDING = {"pending", "待验"}
 MIGRATION_LEVELS = {"full", "degraded", "rejected"}
@@ -194,6 +200,8 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
     previous_timestamp: datetime | None = None
     actions: dict[str, dict[str, Any]] = {}
     semantic: list[dict[str, Any]] = []
+    candidate_view_snapshots: dict[str, dict[str, Any]] = {}
+    merge_aliases: dict[str, str] = {}
 
     for index, event in enumerate(rows, 1):
         prefix = f"runtime_event[{index}]"
@@ -250,7 +258,8 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                 errors.append(f"{prefix}: revision_id reused")
             elif _identity(event.get("identity_snapshot")):
                 registrations[rid] = {"identity": dict(event["identity_snapshot"]),
-                                      "created_at": occurred, "current_revision": rev}
+                                      "created_at": occurred, "current_revision": rev,
+                                      "current_state": p.get("state")}
                 seen_revisions.add(rev)
         elif kind in IDENTITY_EVENTS and kind != "registration_created":
             snap = event.get("identity_snapshot", {})
@@ -267,6 +276,7 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                 if snap.get("revision_id") != new_rev:
                     errors.append(f"{prefix}: transition snapshot must identify its new revision")
                 known["current_revision"] = new_rev
+                known["current_state"] = p.get("to_state")
                 seen_revisions.add(new_rev)
             elif kind in {"temp_exclusion", "recall"}:
                 old_rev, new_rev = p.get("old_revision_id"), p.get("new_revision_id")
@@ -281,6 +291,97 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                     seen_revisions.add(new_rev)
             elif snap.get("revision_id") != known["current_revision"]:
                 errors.append(f"{prefix}: identity snapshot revision is not current at event time")
+        if kind == "mechanism_merge":
+            canonical = p.get("canonical_mechanism_id")
+            aliases = p.get("alias_mechanism_ids")
+            if _has_text(canonical) and isinstance(aliases, list):
+                for alias in aliases:
+                    if _has_text(alias):
+                        prior = merge_aliases.get(alias)
+                        if prior is not None and prior != canonical:
+                            errors.append(f"{prefix}: alias mechanism_id maps to multiple canonical identities")
+                        merge_aliases[alias] = canonical
+        if kind in CANDIDATE_VIEW_EVENTS:
+            sid = p.get("snapshot_id")
+            previous = p.get("previous_snapshot_id")
+            if not _has_text(sid):
+                errors.append(f"{prefix}: candidate view snapshot_id missing")
+            elif sid in candidate_view_snapshots:
+                errors.append(f"{prefix}: candidate view snapshot_id reused")
+            if kind == "candidate_view_snapshot_created" and previous is not None:
+                errors.append(f"{prefix}: initial candidate view snapshot must have null previous_snapshot_id")
+            if kind == "candidate_view_rebuilt":
+                if not _has_text(previous) or previous not in candidate_view_snapshots:
+                    errors.append(f"{prefix}: rebuilt view must reference a preceding snapshot")
+            if not _has_text(p.get("rebuild_reason")) or not _has_text(p.get("source_state_ref")):
+                errors.append(f"{prefix}: candidate view rebuild_reason/source_state_ref missing")
+            view_rows = p.get("rows")
+            if not isinstance(view_rows, list):
+                errors.append(f"{prefix}: candidate view rows must be an explicit list")
+                view_rows = []
+            seen_row_ids: set[str] = set()
+            seen_row_numbers: set[int] = set()
+            seen_members: set[str] = set()
+            for row_index, view_row in enumerate(view_rows, 1):
+                row_prefix = f"{prefix}.rows[{row_index}]"
+                if not isinstance(view_row, dict):
+                    errors.append(f"{row_prefix}: row must be an object")
+                    continue
+                row_id, row_no = view_row.get("view_row_id"), view_row.get("row_no")
+                if not _has_text(row_id) or row_id in seen_row_ids:
+                    errors.append(f"{row_prefix}: view_row_id missing or duplicated within snapshot")
+                else:
+                    seen_row_ids.add(row_id)
+                if not isinstance(row_no, int) or isinstance(row_no, bool) or row_no <= 0 or row_no in seen_row_numbers:
+                    errors.append(f"{row_prefix}: row_no must be a unique positive integer within snapshot")
+                else:
+                    seen_row_numbers.add(row_no)
+                if not _has_text(view_row.get("row_status")) or not isinstance(view_row.get("display_payload"), dict):
+                    errors.append(f"{row_prefix}: row_status/display_payload missing or malformed")
+                members = view_row.get("member_registrations")
+                if not isinstance(members, list) or not members:
+                    errors.append(f"{row_prefix}: member_registrations must be a non-empty list")
+                    members = []
+                member_mids: set[str] = set()
+                for member_index, member in enumerate(members, 1):
+                    member_prefix = f"{row_prefix}.member_registrations[{member_index}]"
+                    if not _identity(member):
+                        errors.append(f"{member_prefix}: member requires mechanism_id, registration_id and revision_id")
+                        continue
+                    rid = member["registration_id"]
+                    if rid in seen_members:
+                        errors.append(f"{member_prefix}: registration_id duplicated within snapshot")
+                    seen_members.add(rid)
+                    member_mids.add(member["mechanism_id"])
+                    known = registrations.get(rid)
+                    if known is None:
+                        errors.append(f"{member_prefix}: references unknown registration_id")
+                    else:
+                        if known["identity"].get("mechanism_id") != member["mechanism_id"]:
+                            errors.append(f"{member_prefix}: mechanism_id mismatches registration")
+                        if known["current_revision"] != member["revision_id"]:
+                            errors.append(f"{member_prefix}: revision_id is not current at snapshot time")
+                        if known.get("current_state") != member.get("registration_state"):
+                            errors.append(f"{member_prefix}: registration_state mismatches registration at snapshot time")
+                    if member["mechanism_id"] in merge_aliases:
+                        errors.append(f"{member_prefix}: alias mechanism_id cannot be an active view member")
+                canonical = view_row.get("canonical_mechanism_id")
+                aliases = view_row.get("alias_mechanism_ids", [])
+                if aliases is not None and not isinstance(aliases, list):
+                    errors.append(f"{row_prefix}: alias_mechanism_ids must be a list")
+                    aliases = []
+                if aliases:
+                    if not _has_text(canonical):
+                        errors.append(f"{row_prefix}: aliases require canonical_mechanism_id")
+                    for alias in aliases:
+                        if not _has_text(alias) or merge_aliases.get(alias) != canonical:
+                            errors.append(f"{row_prefix}: alias does not map to row canonical identity")
+                        if alias in member_mids:
+                            errors.append(f"{row_prefix}: canonical and alias cannot both be active members")
+                if _has_text(canonical) and canonical not in member_mids:
+                    errors.append(f"{row_prefix}: canonical_mechanism_id is not represented by an active member")
+            if _has_text(sid):
+                candidate_view_snapshots[sid] = {"previous_snapshot_id": previous, "sequence": seq}
         if kind in KNIFE_EVENTS | LEDGER_EVENTS:
             snap = p.get("target_identity_snapshot")
             if not _identity(snap):
