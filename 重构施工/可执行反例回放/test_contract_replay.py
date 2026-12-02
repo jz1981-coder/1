@@ -268,11 +268,11 @@ class RuntimeEnvelopeTests(unittest.TestCase):
 
     def test_execution_report_preserves_target_snapshot(self) -> None:
         events = valid_runtime_trace()
-        events[3]["payload"]["target_identity_snapshot"]["revision_id"] = "R-10"
+        events[4]["payload"]["target_identity_snapshot"]["revision_id"] = "R-10"
         self.assertTrue(any("identity snapshot differs from plan" in e for e in validate_runtime_events(events)))
         events = valid_runtime_trace()
         events[4]["payload"]["target_identity_snapshot"].pop("registration_id")
-        self.assertTrue(any("target_identity_snapshot missing registration_id" in e for e in validate_runtime_events(events)))
+        self.assertTrue(any("missing/incomplete target_identity_snapshot" in e for e in validate_runtime_events(events)))
 
     def test_unknown_runtime_event_fails_closed(self) -> None:
         events = valid_runtime_trace()
