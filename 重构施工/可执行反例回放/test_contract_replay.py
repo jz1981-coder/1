@@ -162,8 +162,12 @@ class ContractReplayTests(unittest.TestCase):
         trace = valid_reregistration_trace()
         trace["events"][1].update(registration_id="G-2", state="pending", inherited_score=True)
         errors = validate_trace(trace)
-        self.assertTrue(any("registration_id reused" in e for e in errors))
         self.assertTrue(any("inherited old state/score" in e for e in errors))
+
+    def test_registration_id_cannot_be_reused(self) -> None:
+        trace = valid_reregistration_trace()
+        trace["events"][1]["registration_id"] = "G-1"
+        self.assertTrue(any("registration_id reused" in e for e in validate_trace(trace)))
 
     def test_temp_exclusion_requires_all_three_validity_checks(self) -> None:
         self.assert_valid(valid_temp_recall_trace())
