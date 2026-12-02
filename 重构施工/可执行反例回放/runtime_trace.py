@@ -24,7 +24,7 @@ ADAPTER_EVENTS = {"source_snapshot_captured"}
 
 REQUIRED = {
     "registration_created": {"mechanism_id", "registration_id", "revision_id", "state"},
-    "registration_transition": {"registration_id", "to_state", "cause"},
+    "registration_transition": {"registration_id", "to_state", "cause", "revision_id"},
     "mechanism_transition": {"mechanism_id", "to_state", "cause", "own_axis_evidence"},
     "direction_excluded": {"direction_id", "evidence_scope"},
     "temp_exclusion": {"mechanism_id", "registration_id", "old_revision_id", "new_revision_id",
@@ -183,6 +183,8 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
     seen_ids: set[str] = set()
     previous_sequence = 0
     registrations: dict[str, dict[str, Any]] = {}
+    seen_revisions: set[str] = set()
+    previous_timestamp: datetime | None = None
     actions: dict[str, dict[str, Any]] = {}
     semantic: list[dict[str, Any]] = []
 
@@ -206,6 +208,10 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
         occurred = _timestamp(event.get("occurred_at"))
         if occurred is None:
             errors.append(f"{prefix}: occurred_at must be ISO-8601 with timezone")
+        elif previous_timestamp is not None and occurred < previous_timestamp:
+            errors.append(f"{prefix}: occurred_at moved backwards")
+        if occurred is not None:
+            previous_timestamp = occurred
         actor, kind = event.get("actor_module"), event.get("event_type")
         if actor not in ACTORS:
             errors.append(f"{prefix}: unknown actor_module {actor!r}")
@@ -230,20 +236,44 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                     if key in p and p[key] != snap[key]:
                         errors.append(f"{prefix}: payload {key} disagrees with identity_snapshot")
         if kind == "registration_created":
-            rid = p.get("registration_id")
+            rid, rev = p.get("registration_id"), p.get("revision_id")
             if rid in registrations:
                 errors.append(f"{prefix}: registration_id reused")
+            elif rev in seen_revisions:
+                errors.append(f"{prefix}: revision_id reused")
             elif _identity(event.get("identity_snapshot")):
                 registrations[rid] = {"identity": dict(event["identity_snapshot"]),
-                                      "created_at": occurred, "current_revision": p.get("revision_id")}
-        elif kind == "registration_transition":
-            rid = p.get("registration_id")
-            if rid not in registrations:
-                errors.append(f"{prefix}: transition references unknown registration")
-            elif p.get("revision_id"):
-                if p["revision_id"] == registrations[rid]["current_revision"]:
-                    errors.append(f"{prefix}: revision change reused current revision_id")
-                registrations[rid]["current_revision"] = p["revision_id"]
+                                      "created_at": occurred, "current_revision": rev}
+                seen_revisions.add(rev)
+        elif kind in IDENTITY_EVENTS and kind != "registration_created":
+            snap = event.get("identity_snapshot", {})
+            rid = snap.get("registration_id") if isinstance(snap, dict) else None
+            known = registrations.get(rid)
+            if known is None:
+                errors.append(f"{prefix}: identity snapshot references unknown registration")
+            elif known["identity"].get("mechanism_id") != snap.get("mechanism_id"):
+                errors.append(f"{prefix}: identity snapshot mechanism_id mismatches registration")
+            elif kind == "registration_transition":
+                new_rev = p.get("revision_id")
+                if new_rev in seen_revisions or new_rev == known["current_revision"]:
+                    errors.append(f"{prefix}: transition revision_id is not new")
+                if snap.get("revision_id") != new_rev:
+                    errors.append(f"{prefix}: transition snapshot must identify its new revision")
+                known["current_revision"] = new_rev
+                seen_revisions.add(new_rev)
+            elif kind in {"temp_exclusion", "recall"}:
+                old_rev, new_rev = p.get("old_revision_id"), p.get("new_revision_id")
+                if old_rev != known["current_revision"]:
+                    errors.append(f"{prefix}: event old_revision_id is not current at event time")
+                if not _has_text(new_rev) or new_rev in seen_revisions or new_rev == old_rev:
+                    errors.append(f"{prefix}: event new_revision_id must be globally new")
+                if snap.get("revision_id") != new_rev:
+                    errors.append(f"{prefix}: event identity snapshot must identify new revision")
+                known["current_revision"] = new_rev
+                if _has_text(new_rev):
+                    seen_revisions.add(new_rev)
+            elif snap.get("revision_id") != known["current_revision"]:
+                errors.append(f"{prefix}: identity snapshot revision is not current at event time")
         if kind in KNIFE_EVENTS | LEDGER_EVENTS:
             snap = p.get("target_identity_snapshot")
             if not _identity(snap):
