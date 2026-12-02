@@ -15,7 +15,7 @@
 
     python -m unittest discover -s "重构施工/可执行反例回放" -p "test_*.py" -v
 
-仅依赖 Python 标准库。
+仅依赖 Python 标准库。当前施工 HEAD 的 CI 已执行 **36 项测试并全部通过**；该结果只代表本契约夹具测试通过。
 
 ## 事件信封通用字段
 
@@ -63,8 +63,8 @@ L1 的召回事件只记录知识资源返回，不得登记、排序或结算�
 
 核心字段：
 
-- 查询：query_id、原始 query、kb_version、input_snapshot_id；
-- 召回：query_id、kb_version、hits（含案例 ID/排序/分数等）、normalization_map；
+- 查询：query_id、原始 query、raw_symptoms、device_model、device_structure、kb_version、input_snapshot_id；
+- 召回：query_id、kb_version、hits（每条含 case_id、rank、numeric score）、normalization_map；
 - 迁移审查：migration_id、结构对应、适用条件核验、当前条件差异、因果依据、migration_level、registration_basis；
 - 反例核验：反例清单、核验结果、理由；
 - 最终决策：outcome、formal_registration、evidence_refs。
@@ -85,7 +85,8 @@ L1 的召回事件只记录知识资源返回，不得登记、排序或结算�
 
 - 方向排除不得连坐杀死未覆盖机理；
 - 死亡登记重新进入必须新建 registration_id 并从待核开始；
-- 暂排的仪器、测点、时机、轴/窗口及算术边界；
+- 暂排的仪器、测点、时机、轴/窗口及算术边界；缺失嵌套算术字段不能按零值通过；
+- 机理死亡必须有明确 own-axis evidence、evidence_refs 和 covered_axes；
 - 刀与刀账本不得拥有机理诊断状态；
 - 事件 ID、序号、时间戳、actor 权限、身份快照；
 - 同一 action_id 的计划/执行/账本身份一致；
