@@ -359,7 +359,7 @@ class KBMigrationContractTests(unittest.TestCase):
         events.pop(3)
         events.pop(3)
         errors = validate_runtime_events(events)
-        self.assertTrue(any("missing counterexample check" in e for e in errors))
+        self.assertTrue(any("mandatory counterexample check" in e for e in errors))
 
     def test_migration_cannot_skip_applicability_or_causal_basis(self) -> None:
         events = valid_migration_events()
