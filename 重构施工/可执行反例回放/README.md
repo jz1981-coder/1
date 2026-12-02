@@ -1,12 +1,13 @@
-# 可执行反例回放 v0.1
+# 可执行反例回放 v0.2（运行事件契约层）
 
-## 目的
+## 目的与边界
 
-将四模块接口中的三个高风险场景转成可执行的独立契约检查：
+本目录提供两层独立校验：
 
-1. 方向级排除不得连坐杀死未覆盖机理；
-2. 死亡后的同机理重新登记必须使用新 registration_id，旧实例保持终态，新实例从待核开始且不继承旧分数/状态；
-3. BZ-R2 初筛暂排必须通过仪器／测点／时机三问及判读轴／触发窗相交；暂排不改变死亡行、Σ、候选数或 S6；捞回必须有触发原因并生成新 revision_id。
+1. **语义契约判定器**：方向排除、机理重新登记、暂排/捞回及刀权限边界。
+2. **运行事件信封校验器**：事件来源、身份、时间、序号、动作链关联、KB 检索与机理迁移链。
+
+它们是独立契约判定器和人工构造的正反例轨迹夹具，**不是生产引擎、生产检索器、生产 L1 或生产运行时连接器**。CI 通过只证明夹具覆盖的契约规则可执行，不证明生产引擎会产生合规轨迹，也不证明 KB 召回或迁移能力有效。
 
 ## 运行
 
@@ -16,50 +17,95 @@
 
 仅依赖 Python 标准库。
 
-## 当前测试边界（必须诚实保留）
+## 事件信封通用字段
 
-本目录当前实现的是独立契约判定器 + 正反例轨迹夹具，不是生产引擎适配器，也不是生产引擎运行时测试。它证明判定器能接受合规轨迹、拒绝若干明确违规轨迹；不能证明生产引擎会输出合规轨迹。
+每条 JSONL 事件必须包含：
 
-下一阶段必须将真实引擎／Agent 的原始事件轨迹接入同一判定器，并保留输入快照、输出、刀状态包、刀计划、刀账本、引擎结算和运行环境。禁止让生成器看到预期答案；判定器独立于被测模型运行。
+- `event_id`：全轨迹唯一非空 ID；
+- `sequence`：严格递增正整数；
+- `occurred_at`：带时区的 ISO-8601 时间；
+- `actor_module`：`engine` / `knife` / `knife_ledger` / `l1` / `runtime_adapter`；
+- `event_type` 与对象型 `payload`。
 
-## 轨迹事件最小格式
+未知事件、未知 actor、缺失必填字段、无效时间戳、重复 ID、权限错配均默认失败。缺失值不得以零值、空字符串或默认状态静默补齐。
 
-事件是 JSON 对象数组，按实际发生顺序记录。当前支持：
+## 明确的事件权限
 
-- registration_created
-- registration_transition
-- mechanism_transition
-- temp_exclusion
-- recall
-- knife_verdict（判定器应拒绝）
-- ledger_diagnostic_write（判定器应拒绝）
+| actor_module | 允许事件 |
+|---|---|
+| engine | registration_created / registration_transition / mechanism_transition / direction_excluded / temp_exclusion / recall / kb_query_started / migration_assessed / counterexample_checked / migration_decision |
+| knife | knife_plan / knife_execution_report |
+| knife_ledger | ledger_append |
+| l1 | kb_recall_completed |
+| runtime_adapter | source_snapshot_captured |
 
-字段定义与正反例见 test_contract_replay.py。未知事件类型默认失败，避免静默放行。
+L1 的召回事件只记录知识资源返回，不得登记、排序或结算本案机理。runtime_adapter 只记录输入来源快照，不拥有诊断状态。
 
+## 动作身份与时间版本规则
 
-## 第二阶段：运行时事件接入边界
+机理状态事件必须携带完整的 `identity_snapshot`（mechanism_id、registration_id、revision_id），并与事件 payload 中出现的身份字段一致。
 
-新增 \`runtime_trace.py\` 作为严格事件信封校验器。它目前接受**规范化事件**，不是某个具体生产引擎的连接器。每条 JSONL 事件必须包含：
+动作计划、执行回报、账本追加必须使用同一个 `action_id`，且各自的 `target_identity_snapshot` 三键完全一致。顺序必须为：
 
-- \`event_id\`：全局唯一事件 ID；
-- \`sequence\`：单条轨迹内严格递增序号；
-- \`occurred_at\`：带时区的 ISO-8601 时间；
-- \`actor_module\`：engine / knife / knife_ledger / l1 / runtime_adapter；
-- \`event_type\` 与 \`payload\`；
-- 对机理状态相关事件，提供完整 M/G/R \`identity_snapshot\`；
-- 刀计划、执行回报和刀账本追加，必须保留 \`target_identity_snapshot\`。
+    knife_plan -> knife_execution_report -> ledger_append
 
-权限规则：引擎独占诊断状态事件；刀只能发动作计划和执行回报；刀账本只能发执行事实追加。未知事件类型默认拒绝。
+执行回报与账本追加绑定**动作计划时的身份快照**。即使执行期间引擎产生了新 revision，也不得把迟到回报改绑到新版本。计划发出时，目标 registration 必须已存在，mechanism_id 必须匹配，revision_id 必须是当时有效版本。回放器检查的是计划时版本及动作链一致性，不把迟到事实自动覆盖到当前版本。
 
-本地校验入口：
+## KB 检索与机理迁移事件
 
-    python -c "from runtime_trace import validate_jsonl; print(validate_jsonl('path/to/trace.jsonl'))"
+最小完整链：
 
-**重要限制：**当前仓库没有生产引擎可执行入口，因此尚无真实事件源、生产适配器或真实运行轨迹。此模块只固定接入协议并检查人工构造的规范事件。真实接入必须由实际运行环境实现映射，不能把人工夹具称为生产轨迹。
+    kb_query_started (engine)
+      -> kb_recall_completed (l1)
+      -> migration_assessed (engine)
+      -> counterexample_checked (engine)
+      -> migration_decision (engine)
 
+核心字段：
 
-## 第三阶段：网页版元宝普通对话接入
+- 查询：query_id、原始 query、kb_version、input_snapshot_id；
+- 召回：query_id、kb_version、hits（含案例 ID/排序/分数等）、normalization_map；
+- 迁移审查：migration_id、结构对应、适用条件核验、当前条件差异、因果依据、migration_level、registration_basis；
+- 反例核验：反例清单、核验结果、理由；
+- 最终决策：outcome、formal_registration、evidence_refs。
 
-实际使用环境已确认：用户通过普通对话上传引擎文件运行，不是自定义智能体、API 或本地 Agent Runtime。新增 `重构施工/元宝网页版对话运行协议_v0.1.md`，用于约束每轮可观察输出、状态摘要、动作/事实分离、M/G/R 身份快照及可选 JSONL 导出。
+迁移等级与决策必须一致：
 
-该方案是**对话级人工导出接入**：元宝在每轮结束时输出审计包，用户保留并按需导出 JSONL，再由仓库校验器检查。它不能自动读取平台内部状态，也不能证明没有未输出或未记录的事件。JSONL 中缺少真实时间戳时不得编造，先保留摘要，补齐可信时间后再校验。
+| migration_level | outcome | formal_registration |
+|---|---|---|
+| full | accepted_full | true（且反例核验必须 passed） |
+| degraded | accepted_degraded | false |
+| rejected | rejected | false |
+
+完整迁移必须具备结构对应、适用条件、条件差异、因果依据、反例通过和正式登记依据。降级只能作为提示，不得进入正式机理登记。拒绝迁移必须留下明确结果。每个 migration_id 必须有反例核验和最终决策；不允许缺失证据时默认通过。
+
+## 当前覆盖与未覆盖
+
+已由测试覆盖的契约类别：
+
+- 方向排除不得连坐杀死未覆盖机理；
+- 死亡登记重新进入必须新建 registration_id 并从待核开始；
+- 暂排的仪器、测点、时机、轴/窗口及算术边界；
+- 刀与刀账本不得拥有机理诊断状态；
+- 事件 ID、序号、时间戳、actor 权限、身份快照；
+- 同一 action_id 的计划/执行/账本身份一致；
+- 动作计划目标 registration 与 revision 的有效性；
+- L1 与 runtime_adapter 的明确事件权限；
+- KB 查询、召回、迁移、反例、决策链的正反例；
+- 缺失迁移证据和缺失算术字段失败关闭。
+
+仍未覆盖、不得宣称已解决：
+
+- 生产环境是否完整导出所有事件，是否存在漏记/篡改；
+- KB 检索器真实召回率、排序质量、索引版本一致性；
+- 归一映射是否正确，结构同构判断是否符合真实设备；
+- 机理迁移内容是否物理正确，反例集是否足够；
+- 未知案例是否能从基本因果关系推理出新机理；
+- 生产事件是否由可信签名/不可抵赖机制保护；
+- 跨进程并发、重复投递、重放攻击和分布式时钟偏差。
+
+## 接入要求
+
+未来必须从真实运行环境导出原始事件轨迹，并保留输入快照、模型/Agent 版本、KB/索引版本、检索查询与召回结果、归一映射、结构模型版本、迁移依据、反例结果、机理登记依据、刀状态包、动作计划、执行回报、账本记录及引擎结算。
+
+人工构造的规范事件只能验证判定器，不得伪装成生产运行轨迹。缺少可信时间戳、身份或证据引用时，应报告不完整并停止验收，不得补造。
