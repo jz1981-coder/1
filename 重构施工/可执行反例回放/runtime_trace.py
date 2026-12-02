@@ -369,6 +369,9 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                             errors.append(f"{member_prefix}: revision_id is not current at snapshot time")
                         if known.get("current_state") != member.get("registration_state"):
                             errors.append(f"{member_prefix}: registration_state mismatches registration at snapshot time")
+                        if (view_row.get("row_status") == "active"
+                                and member.get("registration_state") in TERMINAL):
+                            errors.append(f"{member_prefix}: terminal registration cannot be an active view member")
                     if member["mechanism_id"] in merge_aliases:
                         errors.append(f"{member_prefix}: alias mechanism_id cannot be an active view member")
                 canonical = view_row.get("canonical_mechanism_id")
