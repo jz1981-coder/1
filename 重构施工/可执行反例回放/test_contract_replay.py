@@ -189,6 +189,16 @@ class ContractReplayTests(unittest.TestCase):
         trace["events"][1].update(to_state="dead", cause="direction_exclusion")
         self.assertTrue(any("directly killed" in e for e in validate_trace(trace)))
 
+
+    def test_mechanism_death_requires_explicit_axis_evidence_and_coverage(self) -> None:
+        trace = valid_direction_trace()
+        trace["events"][1].update(to_state="dead", cause="mechanism_evidence",
+                                  own_axis_evidence=True, evidence_refs=["EV-1"],
+                                  covered_axes=["pressure_decay"])
+        self.assert_valid(trace)
+        del trace["events"][1]["evidence_refs"]
+        self.assertTrue(any("lacks explicit evidence_refs" in e for e in validate_trace(trace)))
+
     def test_dead_registration_can_only_reenter_as_new_pending_instance(self) -> None:
         self.assert_valid(valid_reregistration_trace())
 
