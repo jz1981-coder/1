@@ -74,7 +74,7 @@
 <text x="510" y="530" class="xs">知识引用经引擎核验</text>
 
 <!-- Main flow -->
-<text x="70" y="775" class="h">二、运行状态主流程（按 L0 状态机；未列出的状态编号不在此图擅自补定义）</text>
+<text x="70" y="775" class="h">二、运行状态主流程（沿用现有编号；状态 1 未在现有图示中单独定义，本图不擅自补造）</text>
 <rect x="70" y="800" width="1180" height="135" rx="16" class="stateHi"/>
 <text x="105" y="845" class="h">状态 0｜装载＋装载自检</text>
 <text x="105" y="885" class="b">核对 L0／L1／说明书／刀法配套与版本锚；事实层、条文层分置；核对装载连续性与必要护栏。</text>
@@ -109,7 +109,7 @@
 <text x="105" y="1770" class="h">状态 6｜读数回填 E 列・结算四账（含杀数）</text>
 <text x="105" y="1812" class="b">现场原始事实回填；按各机理自身判读轴与实际覆盖独立结算，更新证据、状态及变化原因。</text>
 <text x="105" y="1847" class="s">引擎诊断账由引擎维护；刀账本只保存动作执行事实。两者不可混为一账。</text>
-<path d="M660 1870 V1905" class="flow"/>
+<path d="M660 1870 V1905" class="flow"/>\n<path d="M1250 1790 H1280 V850 H1300" class="flowB"/>\n<text x="1285" y="1430" transform="rotate(-90 1285 1430)" class="xs">状态 6 结算后进入 S6 三出口判定</text>
 
 <rect x="70" y="1910" width="1180" height="115" rx="16" class="state"/>
 <text x="105" y="1955" class="h">状态 7｜循环判别（L0 §15.1A 第二落点）</text>
@@ -139,7 +139,7 @@
 <rect x="1330" y="1120" width="470" height="115" rx="12" class="exit3"/>
 <text x="1355" y="1160" class="h">③ 未收敛</text>
 <text x="1355" y="1195" class="s">按 L0 规定转 L2／保留未知</text>
-<text x="1355" y="1220" class="xs">不把未收敛伪报为交付</text>
+<text x="1355" y="1220" class="xs">不把未收敛伪报为交付</text>\n<text x="1355" y="1250" class="xs">①→收口双闸；②→循环续跑；③→L2</text>
 
 <rect x="1300" y="1290" width="530" height="360" rx="16" class="panel"/>
 <text x="1335" y="1335" class="h">条件触发的外部检索｜§0.9.10</text>
