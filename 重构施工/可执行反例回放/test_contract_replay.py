@@ -581,6 +581,87 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         ]
         self.assertEqual([], validate_runtime_events(events))
 
+    def candidate_view_payload(snapshot_id: str = "CV-1",
+                               previous_snapshot_id: str | None = None,
+                               members: list[dict[str, str]] | None = None) -> dict[str, Any]:
+        return {
+            "snapshot_id": snapshot_id,
+            "previous_snapshot_id": previous_snapshot_id,
+            "rebuild_reason": "initial_build" if previous_snapshot_id is None else "mechanism_state_change",
+            "source_state_ref": "STATE-1",
+            "rows": [{
+                "view_row_id": f"{snapshot_id}-ROW-1",
+                "row_no": 1,
+                "row_status": "active",
+                "member_registrations": members or [{
+                    "mechanism_id": "M-9", "registration_id": "G-9",
+                    "revision_id": "R-9", "registration_state": "pending",
+                }],
+                "canonical_mechanism_id": "M-9",
+                "alias_mechanism_ids": [],
+                "display_payload": {"label": "example aggregate row"},
+            }],
+        }
+
+    def test_candidate_view_initial_snapshot_and_rebuild_are_traceable(self) -> None:
+        events = valid_runtime_trace()
+        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine",
+                                    candidate_view_payload()))
+        events.append(runtime_event("E-8", 8, "candidate_view_rebuilt", "engine",
+                                    candidate_view_payload("CV-2", "CV-1")))
+        self.assertEqual([], validate_runtime_events(events))
+
+    def test_candidate_view_rebuild_requires_preceding_snapshot(self) -> None:
+        events = valid_runtime_trace()
+        events.append(runtime_event("E-7", 7, "candidate_view_rebuilt", "engine",
+                                    candidate_view_payload("CV-2", "CV-MISSING")))
+        self.assertTrue(any("preceding snapshot" in e for e in validate_runtime_events(events)))
+
+    def test_candidate_view_member_must_match_current_revision_and_state(self) -> None:
+        events = valid_runtime_trace()
+        payload = candidate_view_payload()
+        payload["rows"][0]["member_registrations"][0]["revision_id"] = "R-OLD"
+        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine", payload))
+        self.assertTrue(any("revision_id is not current" in e for e in validate_runtime_events(events)))
+        events = valid_runtime_trace()
+        payload = candidate_view_payload()
+        payload["rows"][0]["member_registrations"][0]["registration_state"] = "dead"
+        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine", payload))
+        self.assertTrue(any("registration_state mismatches" in e for e in validate_runtime_events(events)))
+
+    def test_candidate_view_cannot_duplicate_registration_across_rows(self) -> None:
+        events = valid_runtime_trace()
+        payload = candidate_view_payload()
+        second = dict(payload["rows"][0])
+        second["view_row_id"] = "CV-1-ROW-2"
+        second["row_no"] = 2
+        payload["rows"].append(second)
+        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine", payload))
+        self.assertTrue(any("registration_id duplicated within snapshot" in e
+                            for e in validate_runtime_events(events)))
+
+    def test_candidate_view_cannot_count_alias_as_active_member(self) -> None:
+        events = valid_runtime_trace()
+        identity = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10"}
+        events.append(runtime_event("E-7", 7, "registration_created", "engine",
+                                    {"mechanism_id": "M-10", "registration_id": "G-10",
+                                     "revision_id": "R-10", "state": "pending"}, identity))
+        events.append(runtime_event("E-8", 8, "mechanism_merge", "engine",
+                                    {"canonical_mechanism_id": "M-9", "alias_mechanism_ids": ["M-10"],
+                                     "source_registration_ids": ["G-9", "G-10"],
+                                     "physical_causal_equivalence": True, "premise_equivalence": True,
+                                     "axis_equivalence": True, "evidence_applicability_rechecked": True,
+                                     "history_preserved": True}))
+        payload = candidate_view_payload()
+        payload["rows"][0]["alias_mechanism_ids"] = ["M-10"]
+        payload["rows"][0]["member_registrations"].append({
+            "mechanism_id": "M-10", "registration_id": "G-10",
+            "revision_id": "R-10", "registration_state": "pending",
+        })
+        events.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", payload))
+        self.assertTrue(any("alias mechanism_id cannot be an active view member" in e
+                            for e in validate_runtime_events(events)))
+
     def test_l1_has_explicit_recall_event_permission(self) -> None:
         events = valid_runtime_trace()
         events.append(runtime_event("E-7", 7, "kb_recall_completed", "l1",
