@@ -16,6 +16,7 @@ ENGINE_EVENTS = {
     "registration_created", "registration_transition", "mechanism_transition",
     "direction_excluded", "temp_exclusion", "recall", "kb_query_started",
     "migration_assessed", "counterexample_checked", "migration_decision",
+    "mechanism_split", "mechanism_merge",
 }
 KNIFE_EVENTS = {"knife_plan", "knife_execution_report"}
 LEDGER_EVENTS = {"ledger_append"}
@@ -42,6 +43,12 @@ REQUIRED = {
                            "migration_level", "registration_basis"},
     "counterexample_checked": {"migration_id", "counterexamples_considered", "result", "rationale"},
     "migration_decision": {"migration_id", "outcome", "formal_registration", "evidence_refs"},
+    "mechanism_split": {"parent_mechanism_id", "parent_registration_id", "parent_child_mapping_recorded",
+                        "parent_marked_split_or_superseded", "parent_history_preserved",
+                        "automatic_evidence_copy", "children"},
+    "mechanism_merge": {"canonical_mechanism_id", "alias_mechanism_ids", "source_registration_ids",
+                        "physical_causal_equivalence", "premise_equivalence", "axis_equivalence",
+                        "evidence_applicability_rechecked", "history_preserved"},
     "source_snapshot_captured": {"source_id", "content_hash", "capture_method"},
 }
 
@@ -313,7 +320,7 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                 if not isinstance(p.get("raw_observations"), list):
                     errors.append(f"{prefix}: ledger raw_observations must be an explicit list")
         if kind in {"registration_created", "registration_transition", "mechanism_transition",
-                    "direction_excluded", "temp_exclusion", "recall"}:
+                    "direction_excluded", "temp_exclusion", "recall", "mechanism_split", "mechanism_merge"}:
             semantic.append({"type": kind, **p})
 
     for aid, slot in actions.items():
