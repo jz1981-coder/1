@@ -123,7 +123,7 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
             elif old_rev != current["revision_id"]:
                 errors.append(f"{prefix}: recall old revision is not current")
             if not old_rev or not new_rev or new_rev == old_rev or new_rev in revisions:
-                errors.append(f"{prefix}: recall must create a globally new revision")
+                errors.append(f"{prefix}: recall must create a new revision (globally unique)")
             else:
                 revisions.add(new_rev)
                 if current is not None:
@@ -350,6 +350,13 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         events = valid_runtime_trace()
         events[5]["payload"]["target_identity_snapshot"]["revision_id"] = "R-10"
         self.assertTrue(any("ledger identity snapshot differs from plan" in e
+                            for e in validate_runtime_events(events)))
+
+
+    def test_ledger_raw_observations_must_match_execution_report(self) -> None:
+        events = valid_runtime_trace()
+        events[5]["payload"]["raw_observations"] = [{"pressure": 2.2}]
+        self.assertTrue(any("ledger raw observations differ" in e
                             for e in validate_runtime_events(events)))
 
     def test_action_cannot_target_unknown_registration_or_revision(self) -> None:
