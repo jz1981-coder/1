@@ -342,6 +342,9 @@ def valid_migration_events() -> list[dict[str, Any]]:
     return [
         runtime_event("K-1", 1, "kb_query_started", "engine",
                       {"query_id": "Q-1", "query": "pump pressure decay",
+                       "raw_symptoms": ["pressure decays after stop"],
+                       "device_model": "P-200",
+                       "device_structure": {"components": ["pump", "check valve"]},
                        "kb_version": "KB-2026-12", "input_snapshot_id": "IN-1"}),
         runtime_event("K-2", 2, "kb_recall_completed", "l1",
                       {"query_id": "Q-1", "kb_version": "KB-2026-12",
