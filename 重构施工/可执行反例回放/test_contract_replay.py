@@ -8,6 +8,8 @@ from __future__ import annotations
 import unittest
 from typing import Any
 
+from runtime_trace import validate_runtime_events
+
 TERMINAL_STATES = {"dead", "死亡", "终态死亡"}
 PENDING_STATES = {"pending", "待验"}
 RECALL_REASONS = {"symptom_residual", "counter_predicate", "contradictory_confirmatory_reading"}
@@ -195,6 +197,83 @@ class ContractReplayTests(unittest.TestCase):
         trace = {"events": [{"type": "knife_verdict"}, {"type": "ledger_diagnostic_write"}]}
         errors = validate_trace(trace)
         self.assertEqual(2, len(errors))
+
+
+def runtime_event(event_id: str, sequence: int, event_type: str, actor: str,
+                  payload: dict[str, Any], identity: dict[str, str] | None = None) -> dict[str, Any]:
+    event = {
+        "event_id": event_id,
+        "sequence": sequence,
+        "occurred_at": f"2026-12-02T02:00:{sequence:02d}+08:00",
+        "actor_module": actor,
+        "event_type": event_type,
+        "payload": payload,
+    }
+    if identity is not None:
+        event["identity_snapshot"] = identity
+    return event
+
+
+def valid_runtime_trace() -> list[dict[str, Any]]:
+    identity = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9"}
+    return [
+        runtime_event("E-1", 1, "direction_excluded", "engine",
+                      {"direction_id": "D-9", "evidence_scope": ["axis-1"]}),
+        runtime_event("E-2", 2, "mechanism_transition", "engine",
+                      {"mechanism_id": "M-9", "to_state": "pending",
+                       "cause": "direction_review", "own_axis_evidence": False}, identity),
+        runtime_event("E-3", 3, "knife_plan", "knife",
+                      {"action_id": "A-9", "target_identity_snapshot": identity,
+                       "unknown_to_distinguish": "pressure_decay"}),
+        runtime_event("E-4", 4, "knife_execution_report", "knife",
+                      {"action_id": "A-9", "target_identity_snapshot": identity,
+                       "raw_observations": [{"pressure": 2.1}], "execution_status": "executed"}),
+        runtime_event("E-5", 5, "ledger_append", "knife_ledger",
+                      {"action_id": "A-9", "target_identity_snapshot": identity,
+                       "raw_observations": [{"pressure": 2.1}]}),
+    ]
+
+
+class RuntimeEnvelopeTests(unittest.TestCase):
+    def test_valid_runtime_envelope_passes(self) -> None:
+        self.assertEqual([], validate_runtime_events(valid_runtime_trace()))
+
+    def test_duplicate_event_id_is_rejected(self) -> None:
+        events = valid_runtime_trace()
+        events[1]["event_id"] = events[0]["event_id"]
+        self.assertTrue(any("duplicate event_id" in e for e in validate_runtime_events(events)))
+
+    def test_non_monotonic_sequence_is_rejected(self) -> None:
+        events = valid_runtime_trace()
+        events[2]["sequence"] = 2
+        self.assertTrue(any("strictly increasing" in e for e in validate_runtime_events(events)))
+
+    def test_timestamp_without_timezone_is_rejected(self) -> None:
+        events = valid_runtime_trace()
+        events[0]["occurred_at"] = "2026-12-02T02:00:01"
+        self.assertTrue(any("with timezone" in e for e in validate_runtime_events(events)))
+
+    def test_knife_cannot_emit_engine_state_transition(self) -> None:
+        events = valid_runtime_trace()
+        events[1]["actor_module"] = "knife"
+        self.assertTrue(any("must be emitted by engine" in e for e in validate_runtime_events(events)))
+
+    def test_engine_event_requires_complete_identity_snapshot(self) -> None:
+        events = valid_runtime_trace()
+        events[1]["identity_snapshot"] = {"mechanism_id": "M-9", "registration_id": "G-9"}
+        self.assertTrue(any("identity_snapshot missing revision_id" in e for e in validate_runtime_events(events)))
+
+    def test_execution_report_preserves_target_snapshot(self) -> None:
+        events = valid_runtime_trace()
+        events[3]["payload"]["target_identity_snapshot"]["revision_id"] = "R-10"
+        self.assertEqual([], validate_runtime_events(events))
+        events[3]["payload"]["target_identity_snapshot"].pop("registration_id")
+        self.assertTrue(any("target_identity_snapshot missing registration_id" in e for e in validate_runtime_events(events)))
+
+    def test_unknown_runtime_event_fails_closed(self) -> None:
+        events = valid_runtime_trace()
+        events[0]["event_type"] = "engine_decided_candidate"
+        self.assertTrue(any("unknown event_type" in e for e in validate_runtime_events(events)))
 
 
 if __name__ == "__main__":
