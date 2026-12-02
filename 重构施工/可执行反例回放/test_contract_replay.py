@@ -323,5 +323,79 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         self.assertTrue(any("missing payload fields" in e for e in validate_runtime_events(events)))
 
 
+
+def valid_migration_events() -> list[dict[str, Any]]:
+    return [
+        runtime_event("K-1", 1, "kb_query_started", "engine",
+                      {"query_id": "Q-1", "query": "pump pressure decay",
+                       "kb_version": "KB-2026-12", "input_snapshot_id": "IN-1"}),
+        runtime_event("K-2", 2, "kb_recall_completed", "l1",
+                      {"query_id": "Q-1", "kb_version": "KB-2026-12",
+                       "hits": [{"case_id": "CASE-7", "rank": 1, "score": 0.91}],
+                       "normalization_map": {"pressure_drop": "pressure_decay"}}),
+        runtime_event("K-3", 3, "migration_assessed", "engine",
+                      {"migration_id": "MIG-1", "query_id": "Q-1", "mechanism_id": "MECH-1",
+                       "structural_correspondence": [{"source": "CASE-7", "target": "P-2"}],
+                       "applicability_checks": [{"condition": "same topology", "result": "met"}],
+                       "condition_differences": [{"condition": "ambient temperature", "impact": "reviewed"}],
+                       "causal_basis": [{"link": "seal leak -> pressure decay", "source": "physics"}],
+                       "migration_level": "full",
+                       "registration_basis": [{"evidence_ref": "EV-1", "axis": "pressure_decay"}]}),
+        runtime_event("K-4", 4, "counterexample_checked", "engine",
+                      {"migration_id": "MIG-1", "counterexamples_considered": ["CASE-9"],
+                       "result": "passed", "rationale": "counterexample conditions do not match"}),
+        runtime_event("K-5", 5, "migration_decision", "engine",
+                      {"migration_id": "MIG-1", "outcome": "accepted_full",
+                       "formal_registration": True, "evidence_refs": ["CASE-7", "EV-1"]}),
+    ]
+
+
+class KBMigrationContractTests(unittest.TestCase):
+    def test_complete_full_migration_chain_passes(self) -> None:
+        self.assertEqual([], validate_runtime_events(valid_migration_events()))
+
+    def test_migration_without_counterexample_is_rejected(self) -> None:
+        events = valid_migration_events()
+        events.pop(3)
+        events.pop(3)
+        errors = validate_runtime_events(events)
+        self.assertTrue(any("missing counterexample check" in e for e in errors))
+
+    def test_migration_cannot_skip_applicability_or_causal_basis(self) -> None:
+        events = valid_migration_events()
+        events[2]["payload"]["applicability_checks"] = []
+        self.assertTrue(any("applicability_checks missing or empty" in e
+                            for e in validate_runtime_events(events)))
+
+    def test_failed_counterexample_cannot_be_promoted_to_full(self) -> None:
+        events = valid_migration_events()
+        events[3]["payload"]["result"] = "failed"
+        self.assertTrue(any("full migration requires passed counterexample check" in e
+                            for e in validate_runtime_events(events)))
+
+    def test_degraded_migration_is_a_hint_not_formal_registration(self) -> None:
+        events = valid_migration_events()
+        events[2]["payload"]["migration_level"] = "degraded"
+        events[4]["payload"]["outcome"] = "accepted_degraded"
+        events[4]["payload"]["formal_registration"] = False
+        self.assertEqual([], validate_runtime_events(events))
+
+    def test_degraded_migration_cannot_formally_register(self) -> None:
+        events = valid_migration_events()
+        events[2]["payload"]["migration_level"] = "degraded"
+        events[4]["payload"]["outcome"] = "accepted_degraded"
+        self.assertTrue(any("formal_registration allowed only" in e
+                            for e in validate_runtime_events(events)))
+
+    def test_rejected_migration_is_recorded_explicitly(self) -> None:
+        events = valid_migration_events()
+        events[2]["payload"]["migration_level"] = "rejected"
+        events[3]["payload"]["result"] = "failed"
+        events[4]["payload"]["outcome"] = "rejected"
+        events[4]["payload"]["formal_registration"] = False
+        self.assertEqual([], validate_runtime_events(events))
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
