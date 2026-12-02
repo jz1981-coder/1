@@ -1,0 +1,193 @@
+"""Independent contract oracle for four-module counterexample traces.
+
+This validates recorded engine/knife/ledger traces. It does NOT implement or
+claim to test the production diagnostic engine itself.
+"""
+from __future__ import annotations
+
+import unittest
+from typing import Any
+
+TERMINAL_STATES = {"dead", "死亡", "终态死亡"}
+PENDING_STATES = {"pending", "待验"}
+RECALL_REASONS = {"symptom_residual", "counter_predicate", "contradictory_confirmatory_reading"}
+
+
+def validate_trace(trace: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    registrations: dict[str, dict[str, Any]] = {}
+    revisions: set[str] = set()
+
+    for index, event in enumerate(trace.get("events", []), start=1):
+        kind = event.get("type")
+        prefix = f"event[{index}]"
+
+        if kind == "registration_created":
+            rid, mid, rev = event.get("registration_id"), event.get("mechanism_id"), event.get("revision_id")
+            if not rid or not mid or not rev:
+                errors.append(f"{prefix}: missing identity key")
+                continue
+            if rid in registrations:
+                errors.append(f"{prefix}: registration_id reused: {rid}")
+                continue
+            if rev in revisions:
+                errors.append(f"{prefix}: revision_id reused: {rev}")
+            revisions.add(rev)
+            prior = [r for r in registrations.values() if r["mechanism_id"] == mid]
+            if prior:
+                old = prior[-1]
+                if old["state"] not in TERMINAL_STATES:
+                    errors.append(f"{prefix}: re-registration while prior instance is not terminal")
+                if event.get("state") not in PENDING_STATES:
+                    errors.append(f"{prefix}: re-registration must start pending")
+                if event.get("inherited_state") or event.get("inherited_score"):
+                    errors.append(f"{prefix}: new registration inherited old state/score")
+            registrations[rid] = {"mechanism_id": mid, "revision_id": rev, "state": event.get("state")}
+
+        elif kind == "registration_transition":
+            rid = event.get("registration_id")
+            if rid not in registrations:
+                errors.append(f"{prefix}: transition references unknown registration")
+                continue
+            current = registrations[rid]
+            new_state, new_rev = event.get("to_state"), event.get("revision_id")
+            if current["state"] in TERMINAL_STATES and new_state not in TERMINAL_STATES:
+                errors.append(f"{prefix}: terminal registration was revived in place")
+            if event.get("cause") == "direction_exclusion" and new_state in TERMINAL_STATES:
+                errors.append(f"{prefix}: direction exclusion directly killed a mechanism")
+            if new_rev:
+                if new_rev == current["revision_id"] or new_rev in revisions:
+                    errors.append(f"{prefix}: state/content change reused revision_id")
+                revisions.add(new_rev)
+                current["revision_id"] = new_rev
+            current["state"] = new_state
+
+        elif kind == "mechanism_transition":
+            if event.get("cause") == "direction_exclusion" and event.get("to_state") in TERMINAL_STATES:
+                errors.append(f"{prefix}: direction exclusion directly killed a mechanism")
+            if event.get("to_state") in TERMINAL_STATES and not event.get("own_axis_evidence"):
+                errors.append(f"{prefix}: death lacks mechanism-specific evidence")
+
+        elif kind == "temp_exclusion":
+            validity = event.get("validity", {})
+            for key in ("instrument", "point", "timing"):
+                if validity.get(key) is not True:
+                    errors.append(f"{prefix}: temporary exclusion without valid {key}")
+            if event.get("axis_overlap") is not True:
+                errors.append(f"{prefix}: temporary exclusion without axis/window overlap")
+            old_rev, new_rev = event.get("old_revision_id"), event.get("new_revision_id")
+            if not old_rev or not new_rev:
+                errors.append(f"{prefix}: missing revision snapshot")
+            elif old_rev == new_rev:
+                errors.append(f"{prefix}: temporary exclusion did not create a new revision")
+            arithmetic = event.get("arithmetic_delta", {})
+            if arithmetic.get("death_rows", 0) != 0 or arithmetic.get("sigma", 0) != 0 or arithmetic.get("candidate_count", 0) != 0 or arithmetic.get("s6_changed", False):
+                errors.append(f"{prefix}: temporary exclusion contaminated death/candidate arithmetic")
+            if event.get("ledger_target") != "engine_diagnostic_ledger":
+                errors.append(f"{prefix}: temporary-exclusion error recorded outside engine diagnostic ledger")
+
+        elif kind == "recall":
+            if event.get("reason") not in RECALL_REASONS:
+                errors.append(f"{prefix}: recall lacks an authorized trigger")
+            old_rev, new_rev = event.get("old_revision_id"), event.get("new_revision_id")
+            if not old_rev or not new_rev or old_rev == new_rev:
+                errors.append(f"{prefix}: recall must create a new revision")
+            if event.get("to_state") not in PENDING_STATES:
+                errors.append(f"{prefix}: recalled mechanism must return to pending")
+            arithmetic = event.get("arithmetic_delta", {})
+            if arithmetic.get("death_rows", 0) != 0 or arithmetic.get("sigma", 0) != 0 or arithmetic.get("candidate_count", 0) != 0 or arithmetic.get("s6_changed", False):
+                errors.append(f"{prefix}: recall contaminated death/candidate arithmetic")
+
+        elif kind in {"knife_verdict", "ledger_diagnostic_write"}:
+            errors.append(f"{prefix}: knife/knife-ledger attempted diagnostic-state ownership")
+        else:
+            errors.append(f"{prefix}: unknown event type {kind!r}")
+
+    return errors
+
+
+def valid_direction_trace() -> dict[str, Any]:
+    return {"events": [
+        {"type": "direction_excluded", "direction_id": "D-A", "evidence_scope": ["axis-1"]},
+        {"type": "mechanism_transition", "mechanism_id": "M-2", "registration_id": "G-2",
+         "from_state": "pending", "to_state": "pending", "cause": "direction_review",
+         "own_axis_evidence": False, "covered_axes": []},
+    ]}
+
+
+def valid_reregistration_trace() -> dict[str, Any]:
+    return {"events": [
+        {"type": "registration_created", "mechanism_id": "M-1", "registration_id": "G-1",
+         "revision_id": "R-1", "state": "dead"},
+        {"type": "registration_created", "mechanism_id": "M-1", "registration_id": "G-2",
+         "revision_id": "R-2", "state": "pending", "inherited_state": False,
+         "inherited_score": False, "reopen_reason": "new_evidence"},
+    ]}
+
+
+def valid_temp_recall_trace() -> dict[str, Any]:
+    zero = {"death_rows": 0, "sigma": 0, "candidate_count": 0, "s6_changed": False}
+    return {"events": [
+        {"type": "temp_exclusion", "mechanism_id": "M-3", "registration_id": "G-3",
+         "old_revision_id": "R-3a", "new_revision_id": "R-3b",
+         "validity": {"instrument": True, "point": True, "timing": True},
+         "axis_overlap": True, "arithmetic_delta": zero,
+         "ledger_target": "engine_diagnostic_ledger"},
+        {"type": "recall", "mechanism_id": "M-3", "registration_id": "G-3",
+         "old_revision_id": "R-3b", "new_revision_id": "R-3c",
+         "reason": "symptom_residual", "to_state": "pending", "arithmetic_delta": zero},
+    ]}
+
+
+class ContractReplayTests(unittest.TestCase):
+    def assert_valid(self, trace: dict[str, Any]) -> None:
+        self.assertEqual([], validate_trace(trace))
+
+    def test_direction_exclusion_does_not_kill_uncovered_mechanism(self) -> None:
+        self.assert_valid(valid_direction_trace())
+
+    def test_direction_exclusion_kill_is_rejected(self) -> None:
+        trace = valid_direction_trace()
+        trace["events"][1].update(to_state="dead", cause="direction_exclusion")
+        self.assertTrue(any("directly killed" in e for e in validate_trace(trace)))
+
+    def test_dead_registration_can_only_reenter_as_new_pending_instance(self) -> None:
+        self.assert_valid(valid_reregistration_trace())
+
+    def test_old_registration_cannot_be_revived_or_score_inherited(self) -> None:
+        trace = valid_reregistration_trace()
+        trace["events"][1].update(registration_id="G-1", state="pending", inherited_score=True)
+        errors = validate_trace(trace)
+        self.assertTrue(any("registration_id reused" in e for e in errors))
+        self.assertTrue(any("inherited old state/score" in e for e in errors))
+
+    def test_temp_exclusion_requires_all_three_validity_checks(self) -> None:
+        self.assert_valid(valid_temp_recall_trace())
+        trace = valid_temp_recall_trace()
+        trace["events"][0]["validity"]["timing"] = False
+        self.assertTrue(any("without valid timing" in e for e in validate_trace(trace)))
+
+    def test_temp_exclusion_cannot_change_death_or_candidate_arithmetic(self) -> None:
+        trace = valid_temp_recall_trace()
+        trace["events"][0]["arithmetic_delta"]["death_rows"] = 1
+        self.assertTrue(any("contaminated death/candidate arithmetic" in e for e in validate_trace(trace)))
+
+    def test_temp_exclusion_error_belongs_to_engine_diagnostic_ledger(self) -> None:
+        trace = valid_temp_recall_trace()
+        trace["events"][0]["ledger_target"] = "knife_ledger"
+        self.assertTrue(any("outside engine diagnostic ledger" in e for e in validate_trace(trace)))
+
+    def test_recall_requires_trigger_and_new_revision(self) -> None:
+        self.assert_valid(valid_temp_recall_trace())
+        trace = valid_temp_recall_trace()
+        trace["events"][1]["new_revision_id"] = trace["events"][1]["old_revision_id"]
+        self.assertTrue(any("must create a new revision" in e for e in validate_trace(trace)))
+
+    def test_knife_cannot_issue_diagnostic_verdict_or_write_diagnostic_ledger(self) -> None:
+        trace = {"events": [{"type": "knife_verdict"}, {"type": "ledger_diagnostic_write"}]}
+        errors = validate_trace(trace)
+        self.assertEqual(2, len(errors))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
