@@ -49,8 +49,7 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
             revisions.add(rev)
             prior = [r for r in registrations.values() if r["mechanism_id"] == mid]
             if prior:
-                old = prior[-1]
-                if old["state"] not in TERMINAL_STATES:
+                if any(old["state"] not in TERMINAL_STATES for old in prior):
                     errors.append(f"{prefix}: re-registration while prior instance is not terminal")
                 if event.get("state") not in PENDING_STATES:
                     errors.append(f"{prefix}: re-registration must start pending")
@@ -79,8 +78,13 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
         elif kind == "mechanism_transition":
             if event.get("cause") == "direction_exclusion" and event.get("to_state") in TERMINAL_STATES:
                 errors.append(f"{prefix}: direction exclusion directly killed a mechanism")
-            if event.get("to_state") in TERMINAL_STATES and not event.get("own_axis_evidence"):
-                errors.append(f"{prefix}: death lacks mechanism-specific evidence")
+            if event.get("to_state") in TERMINAL_STATES:
+                if event.get("own_axis_evidence") is not True:
+                    errors.append(f"{prefix}: death lacks mechanism-specific evidence")
+                if not isinstance(event.get("evidence_refs"), list) or not event["evidence_refs"]:
+                    errors.append(f"{prefix}: death lacks explicit evidence_refs")
+                if not isinstance(event.get("covered_axes"), list) or not event["covered_axes"]:
+                    errors.append(f"{prefix}: death lacks explicit covered_axes")
 
         elif kind == "temp_exclusion":
             validity = event.get("validity", {})
@@ -90,10 +94,18 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
             if event.get("axis_overlap") is not True:
                 errors.append(f"{prefix}: temporary exclusion without axis/window overlap")
             old_rev, new_rev = event.get("old_revision_id"), event.get("new_revision_id")
-            if not old_rev or not new_rev:
-                errors.append(f"{prefix}: missing revision snapshot")
-            elif old_rev == new_rev:
-                errors.append(f"{prefix}: temporary exclusion did not create a new revision")
+            rid, mid = event.get("registration_id"), event.get("mechanism_id")
+            current = registrations.get(rid)
+            if current is None or current["mechanism_id"] != mid:
+                errors.append(f"{prefix}: temporary exclusion references unknown registration/mechanism")
+            elif old_rev != current["revision_id"]:
+                errors.append(f"{prefix}: temporary exclusion old revision is not current")
+            if not old_rev or not new_rev or new_rev == old_rev or new_rev in revisions:
+                errors.append(f"{prefix}: temporary exclusion must create a globally new revision")
+            else:
+                revisions.add(new_rev)
+                if current is not None:
+                    current["revision_id"] = new_rev
             arithmetic = event.get("arithmetic_delta")
             if not arithmetic_is_explicit_zero(arithmetic):
                 errors.append(f"{prefix}: temporary exclusion arithmetic missing or non-zero")
@@ -104,8 +116,18 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
             if event.get("reason") not in RECALL_REASONS:
                 errors.append(f"{prefix}: recall lacks an authorized trigger")
             old_rev, new_rev = event.get("old_revision_id"), event.get("new_revision_id")
-            if not old_rev or not new_rev or old_rev == new_rev:
-                errors.append(f"{prefix}: recall must create a new revision")
+            rid, mid = event.get("registration_id"), event.get("mechanism_id")
+            current = registrations.get(rid)
+            if current is None or current["mechanism_id"] != mid:
+                errors.append(f"{prefix}: recall references unknown registration/mechanism")
+            elif old_rev != current["revision_id"]:
+                errors.append(f"{prefix}: recall old revision is not current")
+            if not old_rev or not new_rev or new_rev == old_rev or new_rev in revisions:
+                errors.append(f"{prefix}: recall must create a globally new revision")
+            else:
+                revisions.add(new_rev)
+                if current is not None:
+                    current["revision_id"] = new_rev
             if event.get("to_state") not in PENDING_STATES:
                 errors.append(f"{prefix}: recalled mechanism must return to pending")
             arithmetic = event.get("arithmetic_delta")
@@ -142,6 +164,8 @@ def valid_reregistration_trace() -> dict[str, Any]:
 def valid_temp_recall_trace() -> dict[str, Any]:
     zero = {"death_rows": 0, "sigma": 0, "candidate_count": 0, "s6_changed": False}
     return {"events": [
+        {"type": "registration_created", "mechanism_id": "M-3", "registration_id": "G-3",
+         "revision_id": "R-3a", "state": "pending"},
         {"type": "temp_exclusion", "mechanism_id": "M-3", "registration_id": "G-3",
          "old_revision_id": "R-3a", "new_revision_id": "R-3b",
          "validity": {"instrument": True, "point": True, "timing": True},
@@ -182,29 +206,29 @@ class ContractReplayTests(unittest.TestCase):
     def test_temp_exclusion_requires_all_three_validity_checks(self) -> None:
         self.assert_valid(valid_temp_recall_trace())
         trace = valid_temp_recall_trace()
-        trace["events"][0]["validity"]["timing"] = False
+        trace["events"][1]["validity"]["timing"] = False
         self.assertTrue(any("without valid timing" in e for e in validate_trace(trace)))
 
     def test_temp_exclusion_cannot_change_death_or_candidate_arithmetic(self) -> None:
         trace = valid_temp_recall_trace()
-        trace["events"][0]["arithmetic_delta"]["death_rows"] = 1
+        trace["events"][1]["arithmetic_delta"]["death_rows"] = 1
         self.assertTrue(any("contaminated death/candidate arithmetic" in e for e in validate_trace(trace)))
 
     def test_temp_exclusion_error_belongs_to_engine_diagnostic_ledger(self) -> None:
         trace = valid_temp_recall_trace()
-        trace["events"][0]["ledger_target"] = "knife_ledger"
+        trace["events"][1]["ledger_target"] = "knife_ledger"
         self.assertTrue(any("outside engine diagnostic ledger" in e for e in validate_trace(trace)))
 
 
     def test_missing_arithmetic_subfields_fail_closed(self) -> None:
         trace = valid_temp_recall_trace()
-        del trace["events"][0]["arithmetic_delta"]["sigma"]
+        del trace["events"][1]["arithmetic_delta"]["sigma"]
         self.assertTrue(any("arithmetic missing or non-zero" in e for e in validate_trace(trace)))
 
     def test_recall_requires_trigger_and_new_revision(self) -> None:
         self.assert_valid(valid_temp_recall_trace())
         trace = valid_temp_recall_trace()
-        trace["events"][1]["new_revision_id"] = trace["events"][1]["old_revision_id"]
+        trace["events"][2]["new_revision_id"] = trace["events"][2]["old_revision_id"]
         self.assertTrue(any("must create a new revision" in e for e in validate_trace(trace)))
 
     def test_knife_cannot_issue_diagnostic_verdict_or_write_diagnostic_ledger(self) -> None:
