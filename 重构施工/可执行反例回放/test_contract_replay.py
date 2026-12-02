@@ -528,6 +528,59 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         self.assertTrue(any("revision not current at planning time" in e
                             for e in validate_runtime_events(events)))
 
+    def test_runtime_trace_accepts_valid_mechanism_split_event(self) -> None:
+        events = valid_runtime_trace()
+        events.append(runtime_event("E-7", 7, "mechanism_split", "engine",
+                                    {"parent_mechanism_id": "M-9", "parent_registration_id": "G-9",
+                                     "parent_child_mapping_recorded": True,
+                                     "parent_marked_split_or_superseded": True,
+                                     "parent_history_preserved": True, "automatic_evidence_copy": False,
+                                     "children": [
+                                         {"mechanism_id": "M-10", "registration_id": "G-10",
+                                          "revision_id": "R-10", "state": "pending",
+                                          "inherited_score": False, "automatic_evidence_copy": False},
+                                         {"mechanism_id": "M-11", "registration_id": "G-11",
+                                          "revision_id": "R-11", "state": "pending",
+                                          "inherited_score": False, "automatic_evidence_copy": False},
+                                     ]}))
+        self.assertEqual([], validate_runtime_events(events))
+
+    def test_runtime_trace_rejects_split_that_inherits_parent_score(self) -> None:
+        events = valid_runtime_trace()
+        events.append(runtime_event("E-7", 7, "mechanism_split", "engine",
+                                    {"parent_mechanism_id": "M-9", "parent_registration_id": "G-9",
+                                     "parent_child_mapping_recorded": True,
+                                     "parent_marked_split_or_superseded": True,
+                                     "parent_history_preserved": True, "automatic_evidence_copy": False,
+                                     "children": [
+                                         {"mechanism_id": "M-10", "registration_id": "G-10",
+                                          "revision_id": "R-10", "state": "pending",
+                                          "inherited_score": True, "automatic_evidence_copy": False},
+                                         {"mechanism_id": "M-11", "registration_id": "G-11",
+                                          "revision_id": "R-11", "state": "pending",
+                                          "inherited_score": False, "automatic_evidence_copy": False},
+                                     ]}))
+        self.assertTrue(any("inherited parent score" in e for e in validate_runtime_events(events)))
+
+    def test_runtime_trace_accepts_valid_mechanism_merge_event(self) -> None:
+        identity_c = {"mechanism_id": "M-C", "registration_id": "G-C", "revision_id": "R-C"}
+        identity_d = {"mechanism_id": "M-D", "registration_id": "G-D", "revision_id": "R-D"}
+        events = [
+            runtime_event("M-1", 1, "registration_created", "engine",
+                          {"mechanism_id": "M-C", "registration_id": "G-C",
+                           "revision_id": "R-C", "state": "pending"}, identity_c),
+            runtime_event("M-2", 2, "registration_created", "engine",
+                          {"mechanism_id": "M-D", "registration_id": "G-D",
+                           "revision_id": "R-D", "state": "pending"}, identity_d),
+            runtime_event("M-3", 3, "mechanism_merge", "engine",
+                          {"canonical_mechanism_id": "M-C", "alias_mechanism_ids": ["M-D"],
+                           "source_registration_ids": ["G-C", "G-D"],
+                           "physical_causal_equivalence": True, "premise_equivalence": True,
+                           "axis_equivalence": True, "evidence_applicability_rechecked": True,
+                           "history_preserved": True}),
+        ]
+        self.assertEqual([], validate_runtime_events(events))
+
     def test_l1_has_explicit_recall_event_permission(self) -> None:
         events = valid_runtime_trace()
         events.append(runtime_event("E-7", 7, "kb_recall_completed", "l1",
