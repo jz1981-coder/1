@@ -618,6 +618,37 @@ class RuntimeEnvelopeTests(unittest.TestCase):
                                     self.candidate_view_payload("CV-2", "CV-MISSING")))
         self.assertTrue(any("preceding snapshot" in e for e in validate_runtime_events(events)))
 
+    def test_candidate_view_history_must_be_linear_and_have_one_root(self) -> None:
+        events = valid_runtime_trace()
+        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine",
+                                    self.candidate_view_payload()))
+        events.append(runtime_event("E-8", 8, "candidate_view_rebuilt", "engine",
+                                    self.candidate_view_payload("CV-2", "CV-1")))
+        events.append(runtime_event("E-9", 9, "candidate_view_rebuilt", "engine",
+                                    self.candidate_view_payload("CV-3", "CV-1")))
+        self.assertTrue(any("extend the latest snapshot" in e
+                            for e in validate_runtime_events(events)))
+
+        events = valid_runtime_trace()
+        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine",
+                                    self.candidate_view_payload()))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine",
+                                    self.candidate_view_payload("CV-OTHER")))
+        self.assertTrue(any("may only occur once" in e for e in validate_runtime_events(events)))
+
+    def test_terminal_registration_cannot_be_in_active_candidate_row(self) -> None:
+        events = valid_runtime_trace()
+        identity = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-10"}
+        events.append(runtime_event("E-7", 7, "registration_transition", "engine",
+                                    {"registration_id": "G-9", "to_state": "dead",
+                                     "cause": "own_axis_evidence", "revision_id": "R-10"}, identity))
+        payload = self.candidate_view_payload()
+        payload["rows"][0]["member_registrations"][0]["revision_id"] = "R-10"
+        payload["rows"][0]["member_registrations"][0]["registration_state"] = "dead"
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", payload))
+        self.assertTrue(any("terminal registration cannot be an active view member" in e
+                            for e in validate_runtime_events(events)))
+
     def test_candidate_view_member_must_match_current_revision_and_state(self) -> None:
         events = valid_runtime_trace()
         payload = self.candidate_view_payload()
