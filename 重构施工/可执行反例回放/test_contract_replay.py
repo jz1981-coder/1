@@ -93,6 +93,8 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                     registrations[rid] = {"mechanism_id": mid, "revision_id": rev,
                                            "state": child.get("state", "pending")}
                     revisions.add(rev)
+            if event.get("parent_marked_split_or_superseded") is not True:
+                errors.append(f"{prefix}: parent was not marked split/superseded")
             if event.get("parent_history_preserved") is not True:
                 errors.append(f"{prefix}: split did not preserve parent history")
 
@@ -105,12 +107,19 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
             else:
                 if canonical in aliases or len(set(aliases)) != len(aliases):
                     errors.append(f"{prefix}: canonical/alias identities are duplicated or ambiguous")
+            source_mids = []
             if not isinstance(source_rids, list) or len(source_rids) < 2:
                 errors.append(f"{prefix}: merge requires at least two source registrations")
             else:
                 for rid in source_rids:
                     if rid not in registrations:
                         errors.append(f"{prefix}: merge references unknown source registration {rid}")
+                    else:
+                        source_mids.append(registrations[rid]["mechanism_id"])
+                if canonical not in source_mids:
+                    errors.append(f"{prefix}: canonical identity is not one of the merge sources")
+                if set(source_mids) != ({canonical} | set(aliases or [])):
+                    errors.append(f"{prefix}: canonical/alias set does not match source mechanism identities")
             if event.get("physical_causal_equivalence") is not True:
                 errors.append(f"{prefix}: merge lacks physical causal equivalence")
             if event.get("premise_equivalence") is not True:
@@ -355,7 +364,8 @@ def valid_mechanism_split_trace() -> dict[str, Any]:
         {"type": "registration_created", "mechanism_id": "M-P", "registration_id": "G-P",
          "revision_id": "R-P", "state": "pending"},
         {"type": "mechanism_split", "parent_mechanism_id": "M-P", "parent_registration_id": "G-P",
-         "parent_child_mapping_recorded": True, "parent_history_preserved": True,
+         "parent_child_mapping_recorded": True, "parent_marked_split_or_superseded": True,
+         "parent_history_preserved": True,
          "automatic_evidence_copy": False,
          "children": [
              {"mechanism_id": "M-P1", "registration_id": "G-P1", "revision_id": "R-P1",
@@ -407,6 +417,9 @@ class MechanismLifecycleContractTests(unittest.TestCase):
         trace = valid_mechanism_split_trace()
         trace["events"][1]["parent_history_preserved"] = False
         self.assertTrue(any("preserve parent history" in e for e in validate_trace(trace)))
+        trace = valid_mechanism_split_trace()
+        trace["events"][1]["parent_marked_split_or_superseded"] = False
+        self.assertTrue(any("not marked split/superseded" in e for e in validate_trace(trace)))
 
     def test_valid_mechanism_merge_retains_canonical_alias_and_history(self) -> None:
         self.assert_valid(valid_mechanism_merge_trace())
