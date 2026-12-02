@@ -74,7 +74,7 @@
 <text x="510" y="530" class="xs">知识引用经引擎核验</text>
 
 <!-- Main flow -->
-<text x="70" y="775" class="h">二、运行状态主流程（原状态 1 开局令并入状态 0；状态编号按 L0 现行正文）</text>
+<text x="70" y="775" class="h">二、运行状态主流程（原状态 1 开局令并入状态 0；本图主干展示读数回填后的循环轮）</text>
 <rect x="70" y="800" width="1180" height="135" rx="16" class="stateHi"/>
 <text x="105" y="845" class="h">状态 0｜装载＋装载自检</text>
 <text x="105" y="885" class="b">核对 L0／L1／说明书／刀法配套与版本锚；事实层、条文层分置；核对装载连续性与必要护栏。</text>
@@ -106,7 +106,7 @@
 <path d="M660 1685 V1720" class="flow"/>
 
 <rect x="70" y="1725" width="1180" height="145" rx="16" class="stateHi"/>
-<text x="105" y="1770" class="h">状态 6｜读数回填 E 列・结算四账（含杀数）</text>
+<text x="105" y="1770" class="h">状态 6｜循环轮读数回填 E 列・结算四账（含杀数）</text>
 <text x="105" y="1812" class="b">现场原始事实回填；按各机理自身判读轴与实际覆盖独立结算，更新证据、状态及变化原因。</text>
 <text x="105" y="1847" class="s">引擎诊断账由引擎维护；刀账本只保存动作执行事实。两者不可混为一账。</text>
 <path d="M1250 1790 H1280 V850 H1300" class="flowB"/>
@@ -120,7 +120,7 @@
 <text x="18" y="1510" transform="rotate(-90 18 1510)" class="xs">循环轮续跑后返回轮次判定</text>
 
 <rect x="70" y="2065" width="1180" height="135" rx="16" class="gate"/>
-<text x="105" y="2110" class="h">收口双闸｜仅承接 S6① 链收敛出口（L0 §15.6）</text>
+<text x="105" y="2110" class="h">循环轮收口双闸｜S6① 链收敛后仍须取严核验（L0 §15.6）</text>
 <text x="105" y="2152" class="b">按双闸原文核验；未满足时不得伪装成已交付。状态转移、并存取严及循环规则以 L0 正文为准。</text>
 <text x="105" y="2180" class="s">图示不重写双闸条件，也不替代 L0 的具体判据。</text>
 <!-- 仅 S6① 链收敛且双闸通过后，才进入状态 8 -->
@@ -128,7 +128,7 @@
 
 <rect x="70" y="2240" width="1180" height="100" rx="16" class="exit1"/>
 <text x="105" y="2283" class="h">状态 8｜交付</text>
-<text x="105" y="2320" class="b">仅 S6① 链收敛路径进入本闸；双闸通过后交付，未通过不得标记完成。</text>
+<text x="105" y="2320" class="b">仅循环轮按 §15.6 执行本闸；双闸通过后方可收口，未通过不得标记完成。</text>
 
 <!-- Right rail: decision exits, search, invariants -->
 <rect x="1300" y="800" width="530" height="465" rx="16" class="panel"/>
@@ -179,12 +179,13 @@
 <text x="1335" y="2254" class="b">• L1 的 Top3／先查／候补等历史字样不派权</text>
 <text x="1335" y="2292" class="b">• 无效测量不作为有效证据；计划不等于事实</text>
 <text x="1335" y="2330" class="b">• G0 安全与权限硬门槛不得被收益／成本覆盖</text>
-<text x="1335" y="2368" class="b">• 状态包保留身份连续性与必要拆分／合并映射</text>
-<text x="1335" y="2406" class="b">• 关键未知、覆盖范围与变化依据必须可追溯</text>
+<text x="1335" y="2368" class="b">• 关键未知、覆盖范围与变化依据必须可追溯</text>
+<text x="1335" y="2406" class="b">• 方向级排除不连坐机理；链级只上溯死因，节点逐条自判</text>
 <text x="1335" y="2446" class="warn">冲突优先级：L0 正文判据 ＞ 本图导航表达</text>
 <text x="1335" y="2486" class="s">L1提供知识，不替代 L0；刀法定义动作选择，不接管引擎状态。</text>
-<text x="1335" y="2520" class="s">引擎诊断账＝候选、证据、覆盖、结算、机理状态</text>
-<text x="1335" y="2554" class="s">刀账本＝动作、执行、条件、读数、偏差、失败原因</text>
+<text x="1335" y="2520" class="s">状态包保留身份连续性与必要拆分／合并映射</text>
+<text x="1335" y="2554" class="s">引擎诊断账＝候选、证据、覆盖、结算、机理状态</text>
+<text x="1335" y="2588" class="s">刀账本＝动作、执行、条件、读数、偏差、失败原因</text>
 
 <rect x="70" y="2600" width="1760" height="75" rx="12" fill="#0f172a"/>
 <text x="100" y="2645" style="font:700 20px Arial,'Microsoft YaHei',sans-serif;fill:#fff">总不变量：引擎拥有诊断状态｜刀选择动作｜刀账本记录执行事实｜L1提供知识｜外部检索条件触发｜任何图示不得覆盖 L0 正文。</text>
