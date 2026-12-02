@@ -201,6 +201,7 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
     actions: dict[str, dict[str, Any]] = {}
     semantic: list[dict[str, Any]] = []
     candidate_view_snapshots: dict[str, dict[str, Any]] = {}
+    latest_candidate_view_snapshot_id: str | None = None
     merge_aliases: dict[str, str] = {}
 
     for index, event in enumerate(rows, 1):
@@ -308,11 +309,16 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                 errors.append(f"{prefix}: candidate view snapshot_id missing")
             elif sid in candidate_view_snapshots:
                 errors.append(f"{prefix}: candidate view snapshot_id reused")
-            if kind == "candidate_view_snapshot_created" and previous is not None:
-                errors.append(f"{prefix}: initial candidate view snapshot must have null previous_snapshot_id")
+            if kind == "candidate_view_snapshot_created":
+                if previous is not None:
+                    errors.append(f"{prefix}: initial candidate view snapshot must have null previous_snapshot_id")
+                if candidate_view_snapshots:
+                    errors.append(f"{prefix}: initial candidate view snapshot may only occur once")
             if kind == "candidate_view_rebuilt":
                 if not _has_text(previous) or previous not in candidate_view_snapshots:
                     errors.append(f"{prefix}: rebuilt view must reference a preceding snapshot")
+                elif previous != latest_candidate_view_snapshot_id:
+                    errors.append(f"{prefix}: rebuilt view must extend the latest snapshot, not fork history")
             if not _has_text(p.get("rebuild_reason")) or not _has_text(p.get("source_state_ref")):
                 errors.append(f"{prefix}: candidate view rebuild_reason/source_state_ref missing")
             view_rows = p.get("rows")
@@ -380,8 +386,12 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                             errors.append(f"{row_prefix}: canonical and alias cannot both be active members")
                 if _has_text(canonical) and canonical not in member_mids:
                     errors.append(f"{row_prefix}: canonical_mechanism_id is not represented by an active member")
-            if _has_text(sid):
+            if _has_text(sid) and sid not in candidate_view_snapshots:
                 candidate_view_snapshots[sid] = {"previous_snapshot_id": previous, "sequence": seq}
+                if kind == "candidate_view_snapshot_created" and not candidate_view_snapshots[sid]["previous_snapshot_id"]:
+                    latest_candidate_view_snapshot_id = sid
+                elif kind == "candidate_view_rebuilt" and previous == latest_candidate_view_snapshot_id:
+                    latest_candidate_view_snapshot_id = sid
         if kind in KNIFE_EVENTS | LEDGER_EVENTS:
             snap = p.get("target_identity_snapshot")
             if not _identity(snap):
