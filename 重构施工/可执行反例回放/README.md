@@ -15,7 +15,7 @@
 
     python -m unittest discover -s "重构施工/可执行反例回放" -p "test_*.py" -v
 
-仅依赖 Python 标准库。当前施工 HEAD 的 CI 已执行 **46 项测试并全部通过**；该结果只代表本契约夹具测试通过。
+仅依赖 Python 标准库。当前施工 HEAD 的 CI 已执行 **53 项测试并全部通过**；该结果只代表本契约夹具测试通过。
 
 ## 事件信封通用字段
 
@@ -33,7 +33,7 @@
 
 | actor_module | 允许事件 |
 |---|---|
-| engine | registration_created / registration_transition / mechanism_transition / direction_excluded / temp_exclusion / recall / kb_query_started / migration_assessed / counterexample_checked / migration_decision / mechanism_split / mechanism_merge |
+| engine | registration_created / registration_transition / mechanism_transition / direction_excluded / temp_exclusion / recall / kb_query_started / migration_assessed / counterexample_checked / migration_decision / mechanism_split / mechanism_merge / candidate_view_snapshot_created / candidate_view_rebuilt |
 | knife | knife_plan / knife_execution_report |
 | knife_ledger | ledger_append |
 | l1 | kb_recall_completed |
@@ -89,6 +89,7 @@ L1 的召回事件只记录知识资源返回，不得登记、排序或结算�
 - 机理死亡必须有明确 own-axis evidence、evidence_refs 和 covered_axes；
 - 机理拆分必须记录父子身份映射、父项历史保留、子身份新建，且不得自动继承父分数/证据；
 - 机理合并必须记录 canonical/alias、物理因果命题/成立前提/判读轴等价性及证据适用性复核；
+- 候选视图快照必须形成单一线性历史链；展示成员绑定登记三键与当前 revision/state；终态登记不得出现在 active 行；
 - 刀与刀账本不得拥有机理诊断状态；
 - 事件 ID、序号、时间戳、actor 权限、身份快照；
 - 同一 action_id 的计划/执行/账本身份一致；
@@ -99,7 +100,7 @@ L1 的召回事件只记录知识资源返回，不得登记、排序或结算�
 
 仍未覆盖、不得宣称已解决：
 
-- 候选聚合视图拆分/死亡/合并后的行级重建与聚合数值规则（尚待 L0 裁决）；
+- 候选聚合视图拆分/死亡/合并后的行级重建语义与聚合数值规则（尚待 L0 裁决）；
 - 生产环境是否完整导出所有事件，是否存在漏记/篡改；
 - KB 检索器真实召回率、排序质量、索引版本一致性；
 - 归一映射是否正确，结构同构判断是否符合真实设备；
