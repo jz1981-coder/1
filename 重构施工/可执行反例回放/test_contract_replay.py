@@ -292,7 +292,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
     def test_late_execution_report_keeps_plan_time_snapshot_after_revision_change(self) -> None:
         events = valid_runtime_trace()
         identity_new = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-10"}
-        transition = runtime_event("E-5", 5, "registration_transition", "engine",
+        transition = runtime_event("E-7", 5, "registration_transition", "engine",
                                    {"registration_id": "G-9", "to_state": "pending",
                                     "cause": "evidence_update", "revision_id": "R-10"},
                                    identity_new)
