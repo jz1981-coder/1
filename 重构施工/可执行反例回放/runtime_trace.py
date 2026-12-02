@@ -287,7 +287,8 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
             key = {"knife_plan": "plan", "knife_execution_report": "report", "ledger_append": "ledger"}[kind]
             if key in slot:
                 errors.append(f"{prefix}: duplicate {key} for action_id {aid}")
-            slot[key] = {"snapshot": dict(snap), "sequence": seq, "occurred_at": occurred}
+            slot[key] = {"snapshot": dict(snap), "sequence": seq, "occurred_at": occurred,
+                         "raw_observations": p.get("raw_observations")}
             if kind == "knife_plan":
                 if "report" in slot or "ledger" in slot:
                     errors.append(f"{prefix}: plan must precede execution and ledger")
@@ -324,13 +325,8 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
         if "ledger" in slot and "report" not in slot:
             errors.append(f"action {aid}: ledger append lacks execution report")
         if "ledger" in slot and "report" in slot:
-            report_event = next((e for e in rows if e.get("event_type") == "knife_execution_report"
-                                 and e.get("payload", {}).get("action_id") == aid), None)
-            ledger_event = next((e for e in rows if e.get("event_type") == "ledger_append"
-                                 and e.get("payload", {}).get("action_id") == aid), None)
-            if report_event is not None and ledger_event is not None:
-                if report_event["payload"].get("raw_observations") != ledger_event["payload"].get("raw_observations"):
-                    errors.append(f"action {aid}: ledger raw observations differ from execution report")
+            if slot["ledger"].get("raw_observations") != slot["report"].get("raw_observations"):
+                errors.append(f"action {aid}: ledger raw observations differ from execution report")
 
     if not errors:
         from test_contract_replay import validate_trace
