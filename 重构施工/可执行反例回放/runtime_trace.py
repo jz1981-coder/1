@@ -34,7 +34,8 @@ REQUIRED = {
     "knife_plan": {"action_id", "target_identity_snapshot", "unknown_to_distinguish"},
     "knife_execution_report": {"action_id", "target_identity_snapshot", "raw_observations", "execution_status"},
     "ledger_append": {"action_id", "target_identity_snapshot", "raw_observations"},
-    "kb_query_started": {"query_id", "query", "kb_version", "input_snapshot_id"},
+    "kb_query_started": {"query_id", "query", "kb_version", "input_snapshot_id",
+                         "raw_symptoms", "device_model", "device_structure"},
     "kb_recall_completed": {"query_id", "kb_version", "hits", "normalization_map"},
     "migration_assessed": {"migration_id", "query_id", "mechanism_id", "structural_correspondence",
                            "applicability_checks", "condition_differences", "causal_basis",
@@ -114,6 +115,12 @@ def _validate_migrations(events: list[dict[str, Any]]) -> list[str]:
                 errors.append(f"{where}: KB version differs from query snapshot")
             if not isinstance(p.get("hits"), list) or not isinstance(p.get("normalization_map"), (dict, list)):
                 errors.append(f"{where}: recall hits and normalization_map must be explicit")
+            for hit in p.get("hits", []):
+                if (not isinstance(hit, dict) or not _has_text(hit.get("case_id"))
+                        or not isinstance(hit.get("rank"), int)
+                        or isinstance(hit.get("rank"), bool)
+                        or not isinstance(hit.get("score"), (int, float))):
+                    errors.append(f"{where}: each recall hit requires case_id, integer rank and numeric score")
             recalls[qid] = p
         elif kind == "migration_assessed":
             mid = p.get("migration_id")
