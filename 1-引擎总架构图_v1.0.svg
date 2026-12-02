@@ -161,7 +161,7 @@
 <text x="1335" y="1540" class="b">⑤ 引擎核验后决定是否吸收／建新机理身份</text>
 <text x="1335" y="1595" class="warn">命中不自动入候选、不自动计分、不自动排除</text>
 
-<rect x="1300" y="1675" width="530" height="850" rx="16" class="panel"/>
+<rect x="1300" y="1675" width="530" height="900" rx="16" class="panel"/>
 <text x="1335" y="1720" class="h">G8｜独立机理表通道（引擎侧）</text>
 <text x="1335" y="1760" class="b">• 机理表＝独立搜索空间，一行一机理，保留稳定身份</text>
 <text x="1335" y="1798" class="b">• 不占主候选区 |C|，不计 Σ，不参与 S6／候选排名</text>
