@@ -108,7 +108,7 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                     current["revision_id"] = new_rev
             arithmetic = event.get("arithmetic_delta")
             if not arithmetic_is_explicit_zero(arithmetic):
-                errors.append(f"{prefix}: temporary exclusion arithmetic missing or non-zero")
+                errors.append(f"{prefix}: temporary exclusion arithmetic missing or non-zero; contaminated death/candidate arithmetic")
             if event.get("ledger_target") != "engine_diagnostic_ledger":
                 errors.append(f"{prefix}: temporary-exclusion error recorded outside engine diagnostic ledger")
 
