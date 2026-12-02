@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+<title id="title">工业设备故障排除引擎：四模块职责与数据流图 v0.1</title>
+<desc id="desc">引擎是唯一诊断状态所有者；L1提供知识；刀规划动作；刀账本只记录执行事实。引擎与刀通过完整诊断状态包和动作计划、执行回报循环交接。</desc>
+<defs>
+ <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0 L12 6 L0 12 z" fill="#334155"/></marker>
+ <marker id="arrowBlue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0 L12 6 L0 12 z" fill="#2563eb"/></marker>
+ <style>
+ .h{font:700 30px Arial,'Microsoft YaHei',sans-serif;fill:#0f172a}
+ .sub{font:16px Arial,'Microsoft YaHei',sans-serif;fill:#475569}
+ .head{font:700 23px Arial,'Microsoft YaHei',sans-serif;fill:#0f172a}
+ .body{font:17px Arial,'Microsoft YaHei',sans-serif;fill:#1e293b}
+ .small{font:15px Arial,'Microsoft YaHei',sans-serif;fill:#334155}
+ .note{font:700 16px Arial,'Microsoft YaHei',sans-serif;fill:#7c2d12}
+ .engine{fill:#eff6ff;stroke:#2563eb;stroke-width:3}
+ .knife{fill:#f0fdf4;stroke:#16a34a;stroke-width:3}
+ .ledger{fill:#fff7ed;stroke:#ea580c;stroke-width:3}
+ .l1{fill:#f5f3ff;stroke:#7c3aed;stroke-width:3}
+ .panel{fill:#f8fafc;stroke:#94a3b8;stroke-width:2}
+ .line{fill:none;stroke:#334155;stroke-width:3;marker-end:url(#arrow)}
+ .lineBlue{fill:none;stroke:#2563eb;stroke-width:3;marker-end:url(#arrowBlue)}
+ </style>
+</defs>
+<rect width="1600" height="1120" fill="#ffffff"/>
+<text x="64" y="64" class="h">工业设备故障排除引擎｜四模块职责与数据流图 v0.1</text>
+<text x="64" y="96" class="sub">施工分支基线图 · 职责边界视图（不替代 L0 判据正文，也不表示生产切换）</text>
+
+<!-- L1 knowledge -->
+<rect x="70" y="160" width="360" height="270" rx="18" class="l1"/>
+<text x="100" y="205" class="head">L1｜专业知识库</text>
+<text x="100" y="245" class="body">• 设备结构、拓扑、机型差异</text>
+<text x="100" y="282" class="body">• 失效模式、机理知识与判据</text>
+<text x="100" y="319" class="body">• 测量方法、测点、窗口、仪表</text>
+<text x="100" y="356" class="body">• 案例、来源、事实采集提示</text>
+<text x="100" y="399" class="small">不维护本案候选，不裁决方向／生死／下一刀</text>
+
+<!-- Engine -->
+<rect x="520" y="145" width="1000" height="430" rx="18" class="engine"/>
+<text x="560" y="195" class="head">引擎｜唯一正式诊断状态所有者</text>
+<text x="560" y="240" class="body">1. 合并现场事实与历史观测，区分事实、推断和外部知识</text>
+<text x="560" y="278" class="body">2. 建立／复核方向与元件级机理空间；维护正式候选和机理状态</text>
+<text x="560" y="316" class="body">3. 逐条按自身判读轴、存活／否定条件和实际覆盖独立结算</text>
+<text x="560" y="354" class="body">4. 管理稳定 mechanism_id、拆分／合并／纠错及身份映射</text>
+<text x="560" y="392" class="body">5. 核验 L1／外部知识；检索仅按 L0 §0.9.10 缺口条件触发</text>
+<rect x="560" y="430" width="920" height="105" rx="12" fill="#dbeafe" stroke="#60a5fa" stroke-width="2"/>
+<text x="590" y="466" class="head">引擎内部诊断状态与账</text>
+<text x="590" y="502" class="small">候选／机理表、证据与覆盖、结算、状态变化、身份生命周期；不属于刀账本</text>
+
+<!-- L1 to engine -->
+<path d="M430 295 H500" class="lineBlue"/>
+<text x="440" y="275" class="small">知识引用</text>
+<text x="440" y="315" class="small">经引擎核验</text>
+
+<!-- Knife -->
+<rect x="520" y="665" width="650" height="300" rx="18" class="knife"/>
+<text x="560" y="710" class="head">刀｜诊断动作规划与选择者</text>
+<text x="560" y="752" class="body">• 接收完整诊断状态包，重新设计、比较并选择动作</text>
+<text x="560" y="790" class="body">• 明确目标机理、测点／窗口、仪表和预注册结果分支</text>
+<text x="560" y="828" class="body">• 执行 G0–G7：安全、权限、有效性、判别价值与工作量</text>
+<text x="560" y="866" class="body">• 回传动作计划、现场执行情况、原始读数与偏差</text>
+<text x="560" y="918" class="small">不维护正式候选；不裁决机理生死；不继承账本中的主刀优先级</text>
+
+<!-- Ledger -->
+<rect x="1230" y="665" width="290" height="300" rx="18" class="ledger"/>
+<text x="1260" y="710" class="head">刀账本</text>
+<text x="1260" y="752" class="body">只追加执行事实</text>
+<text x="1260" y="790" class="small">• 动作与目标身份快照</text>
+<text x="1260" y="824" class="small">• 执行时间、条件、偏差</text>
+<text x="1260" y="858" class="small">• 原始读数与现场观察</text>
+<text x="1260" y="892" class="small">• 失败／无效原因、工作量</text>
+<text x="1260" y="930" class="note">不判生死、不排序、不派刀</text>
+
+<!-- State package arrow -->
+<path d="M880 575 V625 H845 V650" class="lineBlue"/>
+<text x="900" y="612" class="small">引擎 → 刀：完整诊断状态包</text>
+<text x="900" y="638" class="small">当前候选／机理、事实、判据与覆盖、变化、未知量、执行历史</text>
+
+<!-- Return arrow -->
+<path d="M680 665 V625 H620 V590" class="line"/>
+<text x="530" y="615" class="small">刀 → 引擎：动作计划／执行回报</text>
+
+<!-- Ledger record link -->
+<path d="M1170 810 H1210" class="line"/>
+<text x="1165" y="790" class="small">执行事实</text>
+<path d="M1230 940 H1195 V990 H1050 V965" class="line"/>
+<text x="1070" y="1017" class="small">历史记录可追溯；解释权不转移给账本</text>
+
+<!-- Loop and boundary -->
+<rect x="70" y="665" width="360" height="300" rx="18" class="panel"/>
+<text x="100" y="710" class="head">现场执行</text>
+<text x="100" y="752" class="body">按刀的动作计划执行</text>
+<text x="100" y="790" class="body">记录原始读数、条件与偏差</text>
+<text x="100" y="828" class="body">不把计划当成事实</text>
+<text x="100" y="866" class="body">无效测量不作有效证据</text>
+<path d="M520 815 H455" class="line"/>
+<path d="M430 900 H490 V900 H520" class="line"/>
+<text x="78" y="1015" class="small">现场结果进入执行事实记录，并回到引擎重新结算</text>
+
+<rect x="70" y="1040" width="1450" height="48" rx="10" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text x="95" y="1071" class="note">关键不变量：诊断状态只由引擎维护；刀只选择动作；刀账本只记录执行事实；L1只提供知识。外部检索不是每轮强制步骤，命中不自动入候选。</text>
+</svg>
