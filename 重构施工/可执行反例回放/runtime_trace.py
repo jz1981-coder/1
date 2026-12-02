@@ -299,10 +299,18 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                     errors.append(f"{prefix}: action mechanism_id mismatches registration")
                 elif known["current_revision"] != snap.get("revision_id"):
                     errors.append(f"{prefix}: action targets revision not current at planning time")
-            elif kind == "knife_execution_report" and "plan" not in slot:
-                errors.append(f"{prefix}: execution report has no preceding plan")
-            elif kind == "ledger_append" and "report" not in slot:
-                errors.append(f"{prefix}: ledger append has no preceding execution report")
+            elif kind == "knife_execution_report":
+                if "plan" not in slot:
+                    errors.append(f"{prefix}: execution report has no preceding plan")
+                if p.get("execution_status") not in {"executed", "not_executed", "failed", "invalid"}:
+                    errors.append(f"{prefix}: invalid execution_status")
+                if not isinstance(p.get("raw_observations"), list):
+                    errors.append(f"{prefix}: raw_observations must be an explicit list")
+            elif kind == "ledger_append":
+                if "report" not in slot:
+                    errors.append(f"{prefix}: ledger append has no preceding execution report")
+                if not isinstance(p.get("raw_observations"), list):
+                    errors.append(f"{prefix}: ledger raw_observations must be an explicit list")
         if kind in {"registration_created", "registration_transition", "mechanism_transition",
                     "direction_excluded", "temp_exclusion", "recall"}:
             semantic.append({"type": kind, **p})
@@ -315,6 +323,14 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                 errors.append(f"action {aid}: {later} identity snapshot differs from plan")
         if "ledger" in slot and "report" not in slot:
             errors.append(f"action {aid}: ledger append lacks execution report")
+        if "ledger" in slot and "report" in slot:
+            report_event = next((e for e in rows if e.get("event_type") == "knife_execution_report"
+                                 and e.get("payload", {}).get("action_id") == aid), None)
+            ledger_event = next((e for e in rows if e.get("event_type") == "ledger_append"
+                                 and e.get("payload", {}).get("action_id") == aid), None)
+            if report_event is not None and ledger_event is not None:
+                if report_event["payload"].get("raw_observations") != ledger_event["payload"].get("raw_observations"):
+                    errors.append(f"action {aid}: ledger raw observations differ from execution report")
 
     if not errors:
         from test_contract_replay import validate_trace
