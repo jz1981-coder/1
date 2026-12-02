@@ -288,6 +288,35 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         events[4]["payload"]["target_identity_snapshot"].pop("registration_id")
         self.assertTrue(any("missing/incomplete target_identity_snapshot" in e for e in validate_runtime_events(events)))
 
+
+    def test_late_execution_report_keeps_plan_time_snapshot_after_revision_change(self) -> None:
+        events = valid_runtime_trace()
+        identity_new = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-10"}
+        transition = runtime_event("E-5", 5, "registration_transition", "engine",
+                                   {"registration_id": "G-9", "to_state": "pending",
+                                    "cause": "evidence_update", "revision_id": "R-10"},
+                                   identity_new)
+        report = events[4]
+        ledger = events[5]
+        report["sequence"] = 6
+        ledger["sequence"] = 7
+        report["occurred_at"] = "2026-12-02T02:00:06+08:00"
+        ledger["occurred_at"] = "2026-12-02T02:00:07+08:00"
+        events.insert(4, transition)
+        self.assertEqual([], validate_runtime_events(events))
+
+    def test_transition_snapshot_must_match_new_revision(self) -> None:
+        events = valid_runtime_trace()
+        identity_old = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9"}
+        events.insert(3, runtime_event("E-7", 4, "registration_transition", "engine",
+                                       {"registration_id": "G-9", "to_state": "pending",
+                                        "cause": "evidence_update", "revision_id": "R-10"},
+                                       identity_old))
+        for i, event in enumerate(events[4:], 5):
+            event["sequence"] = i + 1
+        self.assertTrue(any("must identify its new revision" in e
+                            for e in validate_runtime_events(events)))
+
     def test_unknown_runtime_event_fails_closed(self) -> None:
         events = valid_runtime_trace()
         events[0]["event_type"] = "engine_decided_candidate"
