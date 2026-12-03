@@ -349,5 +349,12 @@ class EKB10FixtureContractTests(unittest.TestCase):
                             for e in validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)))
 
 
+    def test_legacy_identity_states_are_downgraded_when_dimensional_review_is_unresolved(self) -> None:
+        for case_id in ("P01", "P02", "P03", "P08", "P11"):
+            case = next(x for x in self.paired["cases"] if x["case_id"] == case_id)
+            self.assertEqual("blocked_unknown", case["identity_resolution"]["status"])
+        n05 = next(x for x in self.adversarial["adversarial_cases"] if x["case_id"] == "N05")
+        self.assertEqual("blocked_unknown", n05["identity_resolution"]["status")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

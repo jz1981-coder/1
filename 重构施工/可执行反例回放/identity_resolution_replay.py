@@ -979,6 +979,9 @@ def validate_dimensional_comparison_pilot(
         if set(coverage.get("compared_identity_refs", [])) != {identity_ref.get("mechanism_id")}:
             errors.append(f"{prefix}.coverage.compared_identity_refs: differs from compared identity")
         status = identity.get("status")
+        source_identity = source.get("identity_resolution", {})
+        if source_identity.get("status") != status:
+            errors.append(f"{prefix}.identity_resolution.status: differs from the source fixture state")
         relations = {x.get("dimension"): x.get("relation") for x in assessments if isinstance(x, dict)}
         if status == "map_existing":
             if comp.get("comparison_outcome") != "equivalent_for_identity":

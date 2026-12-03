@@ -172,7 +172,31 @@
               "线圈端电压波形与释放时刻"
             ],
             "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言由欠压导致释放"
-          }
+          },
+          "dimensional_review_block_evidence": [
+            {
+              "evidence_ref": "P01-DIM-REVIEW-BLOCKED-01",
+              "evidence_kind": "unresolved_relation",
+              "statement": "逐维复审尚未解决身份等价/独立边界；不得沿用旧的 map_existing/create_new 预设。",
+              "compared_endpoints": [
+                "claim_revision:CL-P01-B-R1",
+                "identity:SYN-M-001"
+              ],
+              "criterion": "每个维度必须绑定两端精确 revision；未解决的维度不得升级为身份决策。",
+              "claim_ref": {
+                "claim_id": "CL-P01-B",
+                "claim_revision_id": "CL-P01-B-R1"
+              },
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-001",
+                  "mechanism_definition_revision_id": "SYN-M-001-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "逐维复审阻断标记，仅为合成回放状态，不是现场证据或物理真值。"
+            }
+          ]
         }
       ],
       "coverage": {
@@ -190,7 +214,7 @@
           "因果过程比较",
           "术语同义归一"
         ],
-        "coverage_status": "complete_within_declared_synthetic_scope",
+        "coverage_status": "incomplete_for_identity_decision",
         "zero_hit": false,
         "excluded_identity_refs_with_reasons": [],
         "coverage_basis": [
@@ -207,7 +231,9 @@
             "provenance": "fixture_oracle"
           }
         ],
-        "unresolved_identity_refs": [],
+        "unresolved_identity_refs": [
+          "SYN-M-001"
+        ],
         "decision_limitations": [
           "覆盖结论仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
@@ -218,10 +244,10 @@
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
-        "identity_resolution": "map_existing",
+        "identity_resolution": "blocked_unknown",
         "formal_registration": "not_created",
         "identity_target": "SYN-M-001",
-        "reason": "因果命题等价，差异仅为术语表达"
+        "reason": "blocked_unknown"
       },
       "claim_admissibility": {
         "status": "admissible",
@@ -234,13 +260,10 @@
         "evidence_refs": []
       },
       "identity_resolution": {
-        "status": "map_existing",
-        "reason": "按本夹具的合成目录比较结果测试身份解析；不代表正式登记",
+        "status": "blocked_unknown",
+        "reason": "逐维复审存在未解决维度或身份边界问题；旧身份结论不继承，等待可定位证据复审。",
         "evidence_refs": [
-          "P01-CMP1-causal_equivalence_evidence-1",
-          "P01-CMP1-causal_equivalence_evidence-2",
-          "P01-CMP1-causal_equivalence_evidence-3",
-          "P01-CMP1-causal_equivalence_evidence-4"
+          "P01-DIM-REVIEW-BLOCKED-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -347,6 +370,30 @@
               },
               "must_not_support_create_new": true
             }
+          ],
+          "dimensional_review_block_evidence": [
+            {
+              "evidence_ref": "P02-DIM-REVIEW-BLOCKED-01",
+              "evidence_kind": "unresolved_relation",
+              "statement": "逐维复审尚未解决身份等价/独立边界；不得沿用旧的 map_existing/create_new 预设。",
+              "compared_endpoints": [
+                "claim_revision:CL-P02-B-R1",
+                "identity:SYN-M-002"
+              ],
+              "criterion": "每个维度必须绑定两端精确 revision；未解决的维度不得升级为身份决策。",
+              "claim_ref": {
+                "claim_id": "CL-P02-B",
+                "claim_revision_id": "CL-P02-B-R1"
+              },
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-002",
+                  "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "逐维复审阻断标记，仅为合成回放状态，不是现场证据或物理真值。"
+            }
           ]
         }
       ],
@@ -366,7 +413,7 @@
           "电气拓扑比较",
           "反事实判据比较"
         ],
-        "coverage_status": "complete_within_declared_synthetic_scope",
+        "coverage_status": "incomplete_for_identity_decision",
         "zero_hit": false,
         "excluded_identity_refs_with_reasons": [],
         "coverage_basis": [
@@ -383,7 +430,9 @@
             "provenance": "fixture_oracle"
           }
         ],
-        "unresolved_identity_refs": [],
+        "unresolved_identity_refs": [
+          "SYN-M-002"
+        ],
         "decision_limitations": [
           "覆盖结论仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
@@ -483,10 +532,10 @@
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
-        "identity_resolution": "create_new",
+        "identity_resolution": "blocked_unknown",
         "formal_registration": "not_created",
         "identity_target": null,
-        "reason": "同一结果不等于同一因果过程；夹具给出正向位置与预测差异"
+        "reason": "blocked_unknown"
       },
       "claim_admissibility": {
         "status": "admissible",
@@ -499,14 +548,10 @@
         "evidence_refs": []
       },
       "identity_resolution": {
-        "status": "create_new",
-        "reason": "按本夹具的合成目录比较结果测试身份解析；不代表正式登记",
+        "status": "blocked_unknown",
+        "reason": "逐维复审存在未解决维度或身份边界问题；旧身份结论不继承，等待可定位证据复审。",
         "evidence_refs": [
-          "P02-CMP1-positive_difference-1",
-          "P02-DIST-1",
-          "P02-DIST-2",
-          "P02-DIST-3",
-          "P02-COVERAGE-01"
+          "P02-DIM-REVIEW-BLOCKED-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -652,7 +697,31 @@
               "线圈端电压波形与释放时刻"
             ],
             "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言欠压释放"
-          }
+          },
+          "dimensional_review_block_evidence": [
+            {
+              "evidence_ref": "P03-DIM-REVIEW-BLOCKED-01",
+              "evidence_kind": "unresolved_relation",
+              "statement": "逐维复审尚未解决身份等价/独立边界；不得沿用旧的 map_existing/create_new 预设。",
+              "compared_endpoints": [
+                "claim_revision:CL-P03-B-R1",
+                "identity:SYN-M-003"
+              ],
+              "criterion": "每个维度必须绑定两端精确 revision；未解决的维度不得升级为身份决策。",
+              "claim_ref": {
+                "claim_id": "CL-P03-B",
+                "claim_revision_id": "CL-P03-B-R1"
+              },
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-003",
+                  "mechanism_definition_revision_id": "SYN-M-003-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "逐维复审阻断标记，仅为合成回放状态，不是现场证据或物理真值。"
+            }
+          ]
         }
       ],
       "coverage": {
@@ -669,7 +738,7 @@
           "因果命题比较",
           "观测轴映射"
         ],
-        "coverage_status": "complete_within_declared_synthetic_scope",
+        "coverage_status": "incomplete_for_identity_decision",
         "zero_hit": false,
         "excluded_identity_refs_with_reasons": [],
         "coverage_basis": [
@@ -682,7 +751,9 @@
             "provenance": "fixture_oracle"
           }
         ],
-        "unresolved_identity_refs": [],
+        "unresolved_identity_refs": [
+          "SYN-M-003"
+        ],
         "decision_limitations": [
           "覆盖结论仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
@@ -693,10 +764,10 @@
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
-        "identity_resolution": "map_existing",
+        "identity_resolution": "blocked_unknown",
         "formal_registration": "not_created",
         "identity_target": "SYN-M-003",
-        "reason": "证据轴不同不改变机理身份"
+        "reason": "blocked_unknown"
       },
       "claim_admissibility": {
         "status": "admissible",
@@ -709,12 +780,10 @@
         "evidence_refs": []
       },
       "identity_resolution": {
-        "status": "map_existing",
-        "reason": "按本夹具的合成目录比较结果测试身份解析；不代表正式登记",
+        "status": "blocked_unknown",
+        "reason": "逐维复审存在未解决维度或身份边界问题；旧身份结论不继承，等待可定位证据复审。",
         "evidence_refs": [
-          "P03-CMP1-causal_equivalence_evidence-1",
-          "P03-CMP1-causal_equivalence_evidence-2",
-          "P03-CMP1-causal_equivalence_evidence-3"
+          "P03-DIM-REVIEW-BLOCKED-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -1585,7 +1654,31 @@
               "负载方向与冲击时刻"
             ],
             "counterfactual_prediction": "若间隙消除或不发生换向时仍出现同样冲击，则该机理受到反证"
-          }
+          },
+          "dimensional_review_block_evidence": [
+            {
+              "evidence_ref": "P08-DIM-REVIEW-BLOCKED-01",
+              "evidence_kind": "unresolved_relation",
+              "statement": "逐维复审尚未解决身份等价/独立边界；不得沿用旧的 map_existing/create_new 预设。",
+              "compared_endpoints": [
+                "claim_revision:CL-P08-B-R2",
+                "identity:SYN-M-008"
+              ],
+              "criterion": "每个维度必须绑定两端精确 revision；未解决的维度不得升级为身份决策。",
+              "claim_ref": {
+                "claim_id": "CL-P08-B",
+                "claim_revision_id": "CL-P08-B-R2"
+              },
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-008",
+                  "mechanism_definition_revision_id": "SYN-M-008-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "逐维复审阻断标记，仅为合成回放状态，不是现场证据或物理真值。"
+            }
+          ]
         }
       ],
       "coverage": {
@@ -1602,7 +1695,7 @@
           "claim版本差异比较",
           "因果边界比较"
         ],
-        "coverage_status": "complete_within_declared_synthetic_scope",
+        "coverage_status": "incomplete_for_identity_decision",
         "zero_hit": false,
         "excluded_identity_refs_with_reasons": [],
         "coverage_basis": [
@@ -1615,7 +1708,9 @@
             "provenance": "fixture_oracle"
           }
         ],
-        "unresolved_identity_refs": [],
+        "unresolved_identity_refs": [
+          "SYN-M-008"
+        ],
         "decision_limitations": [
           "覆盖结论仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
@@ -1626,10 +1721,10 @@
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
-        "identity_resolution": "map_existing",
+        "identity_resolution": "blocked_unknown",
         "formal_registration": "not_created",
         "identity_target": "SYN-M-008",
-        "reason": "前提补全未改变因果命题身份；claim revision更新不等于新mechanism"
+        "reason": "blocked_unknown"
       },
       "claim_admissibility": {
         "status": "admissible",
@@ -1642,11 +1737,10 @@
         "evidence_refs": []
       },
       "identity_resolution": {
-        "status": "map_existing",
-        "reason": "按本夹具的合成目录比较结果测试身份解析；不代表正式登记",
+        "status": "blocked_unknown",
+        "reason": "逐维复审存在未解决维度或身份边界问题；旧身份结论不继承，等待可定位证据复审。",
         "evidence_refs": [
-          "P08-CMP1-causal_equivalence_evidence-1",
-          "P08-CMP1-causal_equivalence_evidence-2"
+          "P08-DIM-REVIEW-BLOCKED-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -2136,7 +2230,31 @@
               "泵入口流量"
             ],
             "counterfactual_prediction": "清除堵塞后压差和流量应恢复"
-          }
+          },
+          "dimensional_review_block_evidence": [
+            {
+              "evidence_ref": "P11-DIM-REVIEW-BLOCKED-01",
+              "evidence_kind": "unresolved_relation",
+              "statement": "逐维复审尚未解决身份等价/独立边界；不得沿用旧的 map_existing/create_new 预设。",
+              "compared_endpoints": [
+                "claim_revision:CL-P11-B-R1",
+                "identity:SYN-M-011"
+              ],
+              "criterion": "每个维度必须绑定两端精确 revision；未解决的维度不得升级为身份决策。",
+              "claim_ref": {
+                "claim_id": "CL-P11-B",
+                "claim_revision_id": "CL-P11-B-R1"
+              },
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-011",
+                  "mechanism_definition_revision_id": "SYN-M-011-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "逐维复审阻断标记，仅为合成回放状态，不是现场证据或物理真值。"
+            }
+          ]
         }
       ],
       "coverage": {
@@ -2154,7 +2272,7 @@
           "部件同义归一",
           "因果过程比较"
         ],
-        "coverage_status": "complete_within_declared_synthetic_scope",
+        "coverage_status": "incomplete_for_identity_decision",
         "zero_hit": false,
         "excluded_identity_refs_with_reasons": [],
         "coverage_basis": [
@@ -2171,7 +2289,9 @@
             "provenance": "fixture_oracle"
           }
         ],
-        "unresolved_identity_refs": [],
+        "unresolved_identity_refs": [
+          "SYN-M-011"
+        ],
         "decision_limitations": [
           "覆盖结论仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
@@ -2182,10 +2302,10 @@
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
-        "identity_resolution": "map_existing",
+        "identity_resolution": "blocked_unknown",
         "formal_registration": "not_created",
         "identity_target": "SYN-M-011",
-        "reason": "部件词汇不同但结构位置与因果命题等价"
+        "reason": "blocked_unknown"
       },
       "claim_admissibility": {
         "status": "admissible",
@@ -2198,12 +2318,10 @@
         "evidence_refs": []
       },
       "identity_resolution": {
-        "status": "map_existing",
-        "reason": "按本夹具的合成目录比较结果测试身份解析；不代表正式登记",
+        "status": "blocked_unknown",
+        "reason": "逐维复审存在未解决维度或身份边界问题；旧身份结论不继承，等待可定位证据复审。",
         "evidence_refs": [
-          "P11-CMP1-causal_equivalence_evidence-1",
-          "P11-CMP1-causal_equivalence_evidence-2",
-          "P11-CMP1-causal_equivalence_evidence-3"
+          "P11-DIM-REVIEW-BLOCKED-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },

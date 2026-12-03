@@ -866,8 +866,10 @@
             "comparison_binding_status": "explicit_identity_revision_binding"
           }
         ],
-        "unresolved_identity_refs": [],
-        "coverage_status": "complete_within_declared_synthetic_scope",
+        "unresolved_identity_refs": [
+          "SYN-REF-N05"
+        ],
+        "coverage_status": "incomplete_for_identity_decision",
         "decision_limitations": [
           "仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
@@ -876,10 +878,10 @@
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
-        "identity_resolution": "map_existing",
+        "identity_resolution": "blocked_unknown",
         "formal_registration": "not_created",
         "identity_target": null,
-        "reason": "map_existing"
+        "reason": "blocked_unknown"
       },
       "reject_if": "将claim revision变化直接视为新mechanism",
       "claim_admissibility": {
@@ -893,11 +895,10 @@
         "evidence_refs": []
       },
       "identity_resolution": {
-        "status": "map_existing",
-        "reason": "按样本声明的合成目录语义比较结果映射已有身份",
+        "status": "blocked_unknown",
+        "reason": "逐维复审存在未解决维度或身份边界问题；旧身份结论不继承，等待可定位证据复审。",
         "evidence_refs": [
-          "N05-EQ-1",
-          "N05-EQ-2"
+          "N05-DIM-REVIEW-BLOCKED-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -943,7 +944,31 @@
             ],
             "counterfactual_prediction": "无间隙或无间隙跨越仍同样冲击则不支持"
           },
-          "source_claim_text": "传动间隙在换向时形成冲击"
+          "source_claim_text": "传动间隙在换向时形成冲击",
+          "dimensional_review_block_evidence": [
+            {
+              "evidence_ref": "N05-DIM-REVIEW-BLOCKED-01",
+              "evidence_kind": "unresolved_relation",
+              "statement": "逐维复审尚未解决身份等价/独立边界；不得沿用旧的 map_existing/create_new 预设。",
+              "compared_endpoints": [
+                "claim_revision:CL-N05-FIXTURE-R1",
+                "identity:SYN-REF-N05"
+              ],
+              "criterion": "每个维度必须绑定两端精确 revision；未解决的维度不得升级为身份决策。",
+              "claim_ref": {
+                "claim_id": "CL-N05-FIXTURE",
+                "claim_revision_id": "CL-N05-FIXTURE-R1"
+              },
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-REF-N05",
+                  "mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "逐维复审阻断标记，仅为合成回放状态，不是现场证据或物理真值。"
+            }
+          ]
         }
       ],
       "comparison_binding_contract": {
