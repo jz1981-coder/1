@@ -1171,6 +1171,145 @@ def validate_n12_special_cases(adversarial: dict[str, Any]) -> list[str]:
                 errors.append("N12B: catalog absence alone cannot support create_new")
     return errors
 
+def validate_legacy_dimensional_review(
+    review: dict[str, Any],
+    paired: dict[str, Any],
+    adversarial: dict[str, Any],
+) -> list[str]:
+    """Validate the textual re-review of ten quarantined legacy map/create oracles.
+
+    This validates source bindings and review completeness only. It deliberately
+    requires all production decisions to remain blocked because the source
+    evidence is fixture_oracle, not independently verified physical evidence.
+    """
+    errors: list[str] = []
+    expected_ids = {"P04", "P06", "P07", "P09", "N01", "N02", "N03", "N04", "N09", "N10"}
+    if not isinstance(review, dict) or review.get("schema_version") != "e_kb_10_legacy_dimensional_review_v0.1":
+        return ["legacy_review.schema_version: unsupported legacy dimensional review"]
+    if review.get("status") != "textual_recomparison_completed_physical_and_catalog_verification_pending":
+        errors.append("legacy_review.status: must preserve pending physical/catalog verification")
+    if review.get("production_decision_authorized") is not False:
+        errors.append("legacy_review: production authorization must remain false")
+    cases = review.get("cases")
+    if not isinstance(cases, list) or len(cases) != 10:
+        errors.append(f"legacy_review.cases: expected exactly ten cases, got {len(cases) if isinstance(cases, list) else 'non-list'}")
+        cases = cases if isinstance(cases, list) else []
+    sources: dict[str, tuple[dict[str, Any], str]] = {}
+    for case in paired.get("cases", []) if isinstance(paired, dict) else []:
+        if isinstance(case, dict):
+            sources[case.get("case_id")] = (case, "paired")
+    for case in adversarial.get("adversarial_cases", []) if isinstance(adversarial, dict) else []:
+        if isinstance(case, dict):
+            sources[case.get("case_id")] = (case, "adversarial")
+    seen: set[str] = set()
+    for index, item in enumerate(cases):
+        prefix = f"legacy_review.cases[{index}]"
+        if not isinstance(item, dict):
+            errors.append(f"{prefix}: must be object")
+            continue
+        cid = item.get("case_id")
+        if cid not in expected_ids or cid in seen:
+            errors.append(f"{prefix}.case_id: unexpected or duplicate case {cid!r}")
+            continue
+        seen.add(cid)
+        source_pair = sources.get(cid)
+        if source_pair is None:
+            errors.append(f"{prefix}.case_id: source fixture case not found")
+            continue
+        source, source_kind = source_pair
+        expected_file = (
+            "identity_resolution_paired_cases_v0.5.json"
+            if source_kind == "paired"
+            else "identity_resolution_adversarial_lifecycle_v0.5.json"
+        )
+        if item.get("source_fixture") != expected_file:
+            errors.append(f"{prefix}.source_fixture: does not identify exact source fixture")
+        candidate = source.get("candidate", {}) if source_kind == "paired" else source.get("candidate_claim_projection", {})
+        source_candidate_projection = candidate.get("definition_projection")
+        if source_candidate_projection is None and source_kind == "paired":
+            source_candidate_projection = {key: candidate.get(key) for key in PROJECTION_FIELDS}
+        source_comparisons = source.get("comparison_identities", [])
+        if not isinstance(source_comparisons, list) or len(source_comparisons) != 1:
+            errors.append(f"{prefix}: exactly one source comparison identity is required")
+            continue
+        source_identity = source_comparisons[0]
+        candidate_ref = item.get("candidate_ref", {})
+        identity_ref = item.get("compared_identity_ref", {})
+        if candidate_ref.get("claim_id") != candidate.get("claim_id") or candidate_ref.get("claim_revision_id") != candidate.get("claim_revision_id"):
+            errors.append(f"{prefix}.candidate_ref: source claim revision mismatch")
+        if identity_ref.get("mechanism_id") != source_identity.get("mechanism_id") or identity_ref.get("mechanism_definition_revision_id") != source_identity.get("mechanism_definition_revision_id"):
+            errors.append(f"{prefix}.compared_identity_ref: source mechanism definition revision mismatch")
+        candidate_projection = item.get("candidate_definition_projection")
+        compared_projection = item.get("compared_definition_projection")
+        if (not _projection_ok(candidate_projection) or not _projection_ok(source_candidate_projection)
+                or projection_digest(candidate_projection) != projection_digest(source_candidate_projection)):
+            errors.append(f"{prefix}.candidate_definition_projection: differs from exact source claim revision")
+        source_identity_projection = source_identity.get("definition_projection")
+        if (not _projection_ok(compared_projection) or not _projection_ok(source_identity_projection)
+                or projection_digest(compared_projection) != projection_digest(source_identity_projection)):
+            errors.append(f"{prefix}.compared_definition_projection: differs from exact source mechanism definition revision")
+        dimensions = item.get("dimension_assessments")
+        if not isinstance(dimensions, list):
+            errors.append(f"{prefix}.dimension_assessments: must be list")
+            dimensions = []
+        names = [entry.get("dimension") for entry in dimensions if isinstance(entry, dict)]
+        if len(names) != 6 or set(names) != set(PROJECTION_FIELDS) or len(names) != len(set(names)):
+            errors.append(f"{prefix}.dimension_assessments: each canonical dimension must appear exactly once")
+        for entry in dimensions:
+            if not isinstance(entry, dict):
+                errors.append(f"{prefix}.dimension_assessments: malformed dimension entry")
+                continue
+            dim = entry.get("dimension")
+            if entry.get("relation") not in {"equivalent", "refinement", "materially_distinct", "observational_only", "unresolved"}:
+                errors.append(f"{prefix}.{dim}: unsupported dimension relation")
+            if not _text(entry.get("rationale")):
+                errors.append(f"{prefix}.{dim}: rationale is required")
+            basis = entry.get("textual_basis")
+            if not isinstance(basis, list) or set(basis) != {
+                f"candidate_definition_projection.{dim}",
+                f"compared_definition_projection.{dim}",
+            }:
+                errors.append(f"{prefix}.{dim}: textual basis must bind both exact definition fields")
+            if entry.get("supporting_evidence_refs") != []:
+                errors.append(f"{prefix}.{dim}: textual re-review must not promote fixture references to independent evidence")
+        causal = item.get("causal_relation_assessment", {})
+        relation = causal.get("relation_type")
+        allowed_relations = {
+            "same_causal_identity", "independent", "upstream_downstream",
+            "part_whole", "composable", "coexisting",
+            "mutually_exclusive_under_stated_conditions", "unresolved",
+        }
+        if relation not in allowed_relations:
+            errors.append(f"{prefix}.causal_relation_assessment: unsupported relation type")
+        boundary = causal.get("identity_boundary_resolution", {})
+        if relation in {"upstream_downstream", "part_whole", "composable"}:
+            if boundary.get("status") != "unresolved" or boundary.get("supporting_evidence_refs") != []:
+                errors.append(f"{prefix}: related/part-whole relation must remain blocked until independently evidenced boundary resolution")
+        if relation == "unresolved" and boundary.get("status") != "unresolved":
+            errors.append(f"{prefix}: unresolved causal relation requires unresolved identity boundary")
+        outcome = item.get("definition_level_outcome")
+        if outcome not in {"equivalent_for_identity", "distinct_mechanism_candidate", "unresolved"}:
+            errors.append(f"{prefix}.definition_level_outcome: unsupported outcome")
+        hypothesis = item.get("provisional_identity_hypothesis")
+        expected_hypothesis = {
+            "equivalent_for_identity": "map_existing",
+            "distinct_mechanism_candidate": "create_new",
+            "unresolved": "unresolved",
+        }.get(outcome)
+        if hypothesis != expected_hypothesis:
+            errors.append(f"{prefix}.provisional_identity_hypothesis: inconsistent with definition-level outcome")
+        if item.get("production_decision_status") != "blocked_unknown" or item.get("production_decision_authorized") is not False:
+            errors.append(f"{prefix}: production decision must remain blocked_unknown and unauthorized")
+        if item.get("evidence_provenance_status") != "fixture_oracle_only_no_independent_physical_evidence":
+            errors.append(f"{prefix}: fixture_oracle provenance must not be represented as independent physical evidence")
+        if item.get("coverage_status") != "fixture_declared_scope_only_unverified":
+            errors.append(f"{prefix}: fixture coverage must not be represented as production catalog coverage")
+    missing = expected_ids - seen
+    if missing:
+        errors.append(f"legacy_review.cases: missing required legacy cases {sorted(missing)}")
+    return errors
+
+
 def validate_fixture_pair(paired: dict[str, Any], adversarial: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     for name, fixture in (("paired", paired), ("adversarial", adversarial)):
