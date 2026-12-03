@@ -103,6 +103,36 @@ class V02MutationTests(unittest.TestCase):
             d["cases"][0]["dimension_assessments"][0]["supporting_evidence_refs"] = ["S02-E1"]
         self.assertTrue(any("not local to S01" in e for e in self.mutated(mutate)))
 
+    def test_comparison_event_transplanted_from_another_identity_rejected(self):
+        def mutate(d):
+            d["cases"][1]["comparison_event"] = copy.deepcopy(d["cases"][0]["comparison_event"])
+        self.assertTrue(any("comparison event binding mismatch" in e for e in self.mutated(mutate)))
+
+    def test_owner_identity_changed_without_new_comparison_event_rejected(self):
+        def mutate(d):
+            d["cases"][0]["compared_mechanism"]["mechanism_id"] = "SYN-OTHER-IDENTITY"
+        self.assertTrue(any("comparison event binding mismatch for owner_identity_id" in e for e in self.mutated(mutate)))
+
+    def test_candidate_revision_changed_but_old_event_reused_rejected(self):
+        def mutate(d):
+            d["cases"][0]["candidate"]["claim_revision_id"] = "S01-CR2"
+        self.assertTrue(any("comparison event binding mismatch for candidate_claim_revision_id" in e for e in self.mutated(mutate)))
+
+    def test_candidate_projection_changed_but_old_snapshot_and_digest_reused_rejected(self):
+        def mutate(d):
+            d["cases"][0]["candidate"]["definition_projection"]["causal_process"] = "unrelated hydraulic actuator process"
+        self.assertTrue(any("comparison event binding mismatch for candidate_projection_snapshot" in e for e in self.mutated(mutate)))
+
+    def test_compared_projection_changed_but_old_event_reused_rejected(self):
+        def mutate(d):
+            d["cases"][0]["compared_mechanism"]["definition_projection"]["causal_process"] = "unrelated hydraulic actuator process"
+        self.assertTrue(any("comparison event binding mismatch for compared_projection_snapshot" in e for e in self.mutated(mutate)))
+
+    def test_event_digest_changed_without_projection_revision_event_rejected(self):
+        def mutate(d):
+            d["cases"][0]["comparison_event"]["candidate_projection_digest"] = "f" * 64
+        self.assertTrue(any("comparison event binding mismatch for candidate_projection_digest" in e for e in self.mutated(mutate)))
+
     def test_duplicate_comparison_identity_rejected(self):
         def mutate(d):
             d["cases"][1]["comparison_id"] = d["cases"][0]["comparison_id"]
