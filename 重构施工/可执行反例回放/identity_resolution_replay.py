@@ -726,9 +726,19 @@ def validate_lifecycle(case: dict[str, Any]) -> list[str]:
             if snaps[0].get("claim_revision_id") == snaps[1].get("claim_revision_id"):
                 errors.append(f"{prefix}.revision_snapshots: changed definition must use a new claim_revision_id")
         expected_l07 = ["claim_revision_created(R2)", "prior_resolution_marked_not_inherited_for_R2",
-                        "identity_resolution_started(R2)", "new_relation_comparison_recorded", "new_resolution_decided"]
+                        "identity_resolution_started(R2)"]
         if case.get("event_sequence") != expected_l07:
-            errors.append(f"{prefix}.event_sequence: R2 re-evaluation order/content mismatch")
+            errors.append(f"{prefix}.event_sequence: R2 fresh-review order/content mismatch")
+        l07_events = case.get("event_records", [])
+        if [x.get("event_type") for x in l07_events] != expected_l07:
+            errors.append(f"{prefix}.event_records: records must match the R2 fresh-review sequence")
+        l07_event_ids = [x.get("event_id") for x in l07_events]
+        if not all(_text(x) for x in l07_event_ids) or len(l07_event_ids) != len(set(l07_event_ids)):
+            errors.append(f"{prefix}.event_records: event IDs must be unique and non-empty")
+        if any(x.get("claim_revision_id") != "CL-L07-R2" for x in l07_events):
+            errors.append(f"{prefix}.event_records: all new lifecycle events must bind R2")
+        if len(l07_events) >= 2 and l07_events[1].get("prior_decision_id") != "L07-R1-DECISION":
+            errors.append(f"{prefix}.event_records: non-inheritance event must point to preserved R1 decision")
         prior = case.get("prior_identity_resolution", {})
         current = case.get("revision_two_identity_resolution", {})
         if prior.get("claim_revision_id") != "CL-L07-R1" or prior.get("status") not in {"map_existing", "create_new", "blocked_unknown"}:
