@@ -24,7 +24,10 @@
     "Formal identity_resolution.evidence_refs must point to the exact evidence objects supporting the selected outcome.",
     "Fixture evidence remains fixture_oracle and is never field evidence.",
     "Definition projections are canonicalized deterministically; fixture replay recomputes the projection digest rather than trusting a supplied token.",
-    "Observation-axis mapping is not positive mechanism distinction and cannot support create_new."
+    "Observation-axis mapping is not positive mechanism distinction and cannot support create_new.",
+    "Every compared identity in paired cases carries a complete immutable definition projection; evidence endpoints bind the exact candidate revision and compared identity ID.",
+    "create_new decisions cite a coverage evidence object in addition to positive distinction evidence.",
+    "Measurement-axis differences are not positive mechanism distinction evidence."
   ],
   "common_claim_fields": [
     "claim_id",
@@ -72,7 +75,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "作用对象相同",
               "compared_endpoints": [
-                "candidate:P01",
+                "claim_revision:CL-P01-B-R1",
                 "identity:SYN-M-001"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -94,7 +97,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "因果过程相同",
               "compared_endpoints": [
-                "candidate:P01",
+                "claim_revision:CL-P01-B-R1",
                 "identity:SYN-M-001"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -116,7 +119,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "成立前提相同",
               "compared_endpoints": [
-                "candidate:P01",
+                "claim_revision:CL-P01-B-R1",
                 "identity:SYN-M-001"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -138,7 +141,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "可证伪判读轴相同",
               "compared_endpoints": [
-                "candidate:P01",
+                "claim_revision:CL-P01-B-R1",
                 "identity:SYN-M-001"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -155,7 +158,21 @@
                 }
               ]
             }
-          ]
+          ],
+          "mechanism_definition_revision_id": "SYN-M-001-DEF-R1",
+          "definition_projection": {
+            "causal_subject": "继电器线圈",
+            "causal_process": "上游直流电源瞬时跌落使线圈端电压短时低于保持阈值",
+            "operating_preconditions": [
+              "继电器处于吸合保持状态且电源输出端电压瞬降足以使线圈欠压"
+            ],
+            "result_boundary": "继电器释放",
+            "falsifiable_axis": [
+              "电源输出端电压波形",
+              "线圈端电压与释放时刻"
+            ],
+            "counterfactual_prediction": "若电源输出端稳定且线圈端电压未跌破保持阈值，则不预言欠压释放"
+          }
         }
       ],
       "coverage": {
@@ -267,7 +284,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "上游电源输出先跌落而接点压降不异常，与支路接点电阻升高的预测不同",
               "compared_endpoints": [
-                "candidate:P02",
+                "claim_revision:CL-P02-B-R1",
                 "identity:SYN-M-002"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -288,10 +305,10 @@
           "falsifiable_axis": [
             {
               "evidence_ref": "P02-CMP1-falsifiable_axis-1",
-              "evidence_kind": "positive_distinction",
+              "evidence_kind": "observation_axis_mapping",
               "statement": "电源输出端电压与接点压降的时间先后",
               "compared_endpoints": [
-                "candidate:P02",
+                "claim_revision:CL-P02-B-R1",
                 "identity:SYN-M-002"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -306,7 +323,57 @@
                   "mechanism_id": "SYN-M-002",
                   "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
                 }
-              ]
+              ],
+              "observation_axis_mapping": {
+                "candidate_axis": "电源输出端电压与接点压降的时间先后",
+                "reference_axis": "上游电源输出与支路接点压降测量",
+                "semantic_role": "measurement_or_observation_axis_only"
+              },
+              "must_not_support_create_new": true
+            }
+          ],
+          "mechanism_definition_revision_id": "SYN-M-002-DEF-R1",
+          "definition_projection": {
+            "causal_subject": "直流控制电源输出级",
+            "causal_process": "电源输出瞬时跌落使线圈端电压跌破保持阈值",
+            "operating_preconditions": [
+              "电源带载且输出级电压瞬降传递至线圈支路"
+            ],
+            "result_boundary": "线圈欠压并导致继电器释放",
+            "falsifiable_axis": [
+              "电源输出端电压",
+              "线圈端电压"
+            ],
+            "counterfactual_prediction": "若电源输出稳定而接点压降异常，则该机理受到反证"
+          },
+          "observation_axis_mapping_evidence": [
+            {
+              "evidence_ref": "P02-CMP1-falsifiable_axis-1",
+              "evidence_kind": "observation_axis_mapping",
+              "statement": "电源输出端电压与接点压降的时间先后",
+              "compared_endpoints": [
+                "claim_revision:CL-P02-B-R1",
+                "identity:SYN-M-002"
+              ],
+              "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成夹具预设语义，不是现场证据或生产KB证据",
+              "claim_ref": {
+                "claim_id": "CL-P02-B",
+                "claim_revision_id": "CL-P02-B-R1"
+              },
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-002",
+                  "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+                }
+              ],
+              "observation_axis_mapping": {
+                "candidate_axis": "电源输出端电压与接点压降的时间先后",
+                "reference_axis": "上游电源输出与支路接点压降测量",
+                "semantic_role": "measurement_or_observation_axis_only"
+              },
+              "must_not_support_create_new": true
             }
           ]
         }
@@ -348,6 +415,28 @@
         "decision_limitations": [
           "覆盖结论仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
+        ],
+        "coverage_evidence": [
+          {
+            "evidence_ref": "P02-COVERAGE-01",
+            "evidence_kind": "comparison_coverage",
+            "statement": "本夹具声明范围内的既有身份比较已完成；范围仅限该合成目录，不外推生产KB完整性",
+            "claim_ref": {
+              "claim_id": "CL-P02-B",
+              "claim_revision_id": "CL-P02-B-R1"
+            },
+            "compared_endpoints": [
+              "claim_revision:CL-P02-B-R1",
+              "identity:SYN-M-002"
+            ],
+            "mechanism_definition_revision_refs": [
+              {
+                "mechanism_id": "SYN-M-002",
+                "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+              }
+            ],
+            "provenance": "fixture_oracle"
+          }
         ]
       },
       "positive_distinction_evidence": [
@@ -356,8 +445,8 @@
           "evidence_kind": "positive_distinction",
           "statement": "候选的必要致因位于线圈支路串联接点",
           "compared_endpoints": [
-            "candidate:P02",
-            "compared_identity_set"
+            "claim_revision:CL-P02-B-R1",
+            "identity:SYN-M-002"
           ],
           "criterion": "必须指出可独立区分的必要因果过程/位置及其可证伪判据",
           "provenance": "fixture_oracle",
@@ -378,8 +467,8 @@
           "evidence_kind": "positive_distinction",
           "statement": "参照身份的必要致因位于上游直流电源",
           "compared_endpoints": [
-            "candidate:P02",
-            "compared_identity_set"
+            "claim_revision:CL-P02-B-R1",
+            "identity:SYN-M-002"
           ],
           "criterion": "必须指出可独立区分的必要因果过程/位置及其可证伪判据",
           "provenance": "fixture_oracle",
@@ -400,8 +489,8 @@
           "evidence_kind": "positive_distinction",
           "statement": "两者具有不同的可区分测量位置与反事实预言",
           "compared_endpoints": [
-            "candidate:P02",
-            "compared_identity_set"
+            "claim_revision:CL-P02-B-R1",
+            "identity:SYN-M-002"
           ],
           "criterion": "必须指出可独立区分的必要因果过程/位置及其可证伪判据",
           "provenance": "fixture_oracle",
@@ -442,10 +531,10 @@
         "reason": "按本夹具的合成目录比较结果测试身份解析；不代表正式登记",
         "evidence_refs": [
           "P02-CMP1-positive_difference-1",
-          "P02-CMP1-falsifiable_axis-1",
           "P02-DIST-1",
           "P02-DIST-2",
-          "P02-DIST-3"
+          "P02-DIST-3",
+          "P02-COVERAGE-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -486,7 +575,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "因果作用过程相同",
               "compared_endpoints": [
-                "candidate:P03",
+                "claim_revision:CL-P03-B-R1",
                 "identity:SYN-M-003"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -508,7 +597,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "成立条件相同",
               "compared_endpoints": [
-                "candidate:P03",
+                "claim_revision:CL-P03-B-R1",
                 "identity:SYN-M-003"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -530,7 +619,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "候选仅改变观察/测量轴",
               "compared_endpoints": [
-                "candidate:P03",
+                "claim_revision:CL-P03-B-R1",
                 "identity:SYN-M-003"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -555,7 +644,7 @@
               "evidence_kind": "observation_axis_mapping",
               "statement": "线圈端电压波形",
               "compared_endpoints": [
-                "candidate:P03",
+                "claim_revision:CL-P03-B-R1",
                 "identity:SYN-M-003"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -578,7 +667,20 @@
               },
               "must_not_support_create_new": true
             }
-          ]
+          ],
+          "mechanism_definition_revision_id": "SYN-M-003-DEF-R1",
+          "definition_projection": {
+            "causal_subject": "继电器线圈",
+            "causal_process": "线圈端电压低于保持阈值导致继电器释放",
+            "operating_preconditions": [
+              "继电器处于吸合保持状态且线圈端电压跌破保持阈值"
+            ],
+            "result_boundary": "继电器释放",
+            "falsifiable_axis": [
+              "线圈端电压波形与释放时刻"
+            ],
+            "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言欠压释放"
+          }
         }
       ],
       "coverage": {
@@ -683,7 +785,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "候选失效位置为底座端子，参照失效位置为线圈绕组内部",
               "compared_endpoints": [
-                "candidate:P04",
+                "claim_revision:CL-P04-B-R1",
                 "identity:SYN-M-004"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -705,7 +807,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "两者可通过端子压降与绕组连续性分别证伪",
               "compared_endpoints": [
-                "candidate:P04",
+                "claim_revision:CL-P04-B-R1",
                 "identity:SYN-M-004"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -722,7 +824,21 @@
                 }
               ]
             }
-          ]
+          ],
+          "mechanism_definition_revision_id": "SYN-M-004-DEF-R1",
+          "definition_projection": {
+            "causal_subject": "继电器线圈绕组",
+            "causal_process": "绕组内部导体间歇断路使线圈电流中断",
+            "operating_preconditions": [
+              "绕组内部存在间歇性导通缺陷"
+            ],
+            "result_boundary": "线圈失去保持能力并释放",
+            "falsifiable_axis": [
+              "绕组连续性",
+              "线圈电流"
+            ],
+            "counterfactual_prediction": "若绕组连续性正常而底座端子压降异常，则该机理受到反证"
+          }
         }
       ],
       "coverage": {
@@ -762,6 +878,28 @@
         "decision_limitations": [
           "覆盖结论仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
+        ],
+        "coverage_evidence": [
+          {
+            "evidence_ref": "P04-COVERAGE-01",
+            "evidence_kind": "comparison_coverage",
+            "statement": "本夹具声明范围内的既有身份比较已完成；范围仅限该合成目录，不外推生产KB完整性",
+            "claim_ref": {
+              "claim_id": "CL-P04-B",
+              "claim_revision_id": "CL-P04-B-R1"
+            },
+            "compared_endpoints": [
+              "claim_revision:CL-P04-B-R1",
+              "identity:SYN-M-004"
+            ],
+            "mechanism_definition_revision_refs": [
+              {
+                "mechanism_id": "SYN-M-004",
+                "mechanism_definition_revision_id": "SYN-M-004-DEF-R1"
+              }
+            ],
+            "provenance": "fixture_oracle"
+          }
         ]
       },
       "positive_distinction_evidence": [
@@ -770,8 +908,8 @@
           "evidence_kind": "positive_distinction",
           "statement": "端子接触压降与绕组连续性是两个独立可检验的物理位置/判据",
           "compared_endpoints": [
-            "candidate:P04",
-            "compared_identity_set"
+            "claim_revision:CL-P04-B-R1",
+            "identity:SYN-M-004"
           ],
           "criterion": "必须指出可独立区分的必要因果过程/位置及其可证伪判据",
           "provenance": "fixture_oracle",
@@ -792,8 +930,8 @@
           "evidence_kind": "positive_distinction",
           "statement": "两条主张的必要致因位置不同",
           "compared_endpoints": [
-            "candidate:P04",
-            "compared_identity_set"
+            "claim_revision:CL-P04-B-R1",
+            "identity:SYN-M-004"
           ],
           "criterion": "必须指出可独立区分的必要因果过程/位置及其可证伪判据",
           "provenance": "fixture_oracle",
@@ -836,7 +974,8 @@
           "P04-CMP1-positive_difference-1",
           "P04-CMP1-positive_difference-2",
           "P04-DIST-1",
-          "P04-DIST-2"
+          "P04-DIST-2",
+          "P04-COVERAGE-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -936,7 +1075,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "候选要求上位撤销命令先发生",
               "compared_endpoints": [
-                "candidate:P06",
+                "claim_revision:CL-P06-B-R1",
                 "identity:SYN-M-006"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -958,7 +1097,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "参照要求使能输入链物理断开",
               "compared_endpoints": [
-                "candidate:P06",
+                "claim_revision:CL-P06-B-R1",
                 "identity:SYN-M-006"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -980,7 +1119,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "两者可通过命令记录与使能端状态区分",
               "compared_endpoints": [
-                "candidate:P06",
+                "claim_revision:CL-P06-B-R1",
                 "identity:SYN-M-006"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -997,7 +1136,21 @@
                 }
               ]
             }
-          ]
+          ],
+          "mechanism_definition_revision_id": "SYN-M-006-DEF-R1",
+          "definition_projection": {
+            "causal_subject": "驱动器使能输入链",
+            "causal_process": "使能链物理断开使驱动器失去使能并撤销输出",
+            "operating_preconditions": [
+              "驱动器使能输入依赖该物理链路且链路发生断开"
+            ],
+            "result_boundary": "驱动器撤销输出并停止",
+            "falsifiable_axis": [
+              "使能端电压/状态",
+              "物理链路连续性"
+            ],
+            "counterfactual_prediction": "若使能链完整而上位命令先被撤销，则该机理受到反证"
+          }
         }
       ],
       "coverage": {
@@ -1037,6 +1190,28 @@
         "decision_limitations": [
           "覆盖结论仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
+        ],
+        "coverage_evidence": [
+          {
+            "evidence_ref": "P06-COVERAGE-01",
+            "evidence_kind": "comparison_coverage",
+            "statement": "本夹具声明范围内的既有身份比较已完成；范围仅限该合成目录，不外推生产KB完整性",
+            "claim_ref": {
+              "claim_id": "CL-P06-B",
+              "claim_revision_id": "CL-P06-B-R1"
+            },
+            "compared_endpoints": [
+              "claim_revision:CL-P06-B-R1",
+              "identity:SYN-M-006"
+            ],
+            "mechanism_definition_revision_refs": [
+              {
+                "mechanism_id": "SYN-M-006",
+                "mechanism_definition_revision_id": "SYN-M-006-DEF-R1"
+              }
+            ],
+            "provenance": "fixture_oracle"
+          }
         ]
       },
       "positive_distinction_evidence": [
@@ -1045,8 +1220,8 @@
           "evidence_kind": "positive_distinction",
           "statement": "命令撤销与物理使能链断开具有不同必要条件和可证伪信号",
           "compared_endpoints": [
-            "candidate:P06",
-            "compared_identity_set"
+            "claim_revision:CL-P06-B-R1",
+            "identity:SYN-M-006"
           ],
           "criterion": "必须指出可独立区分的必要因果过程/位置及其可证伪判据",
           "provenance": "fixture_oracle",
@@ -1089,7 +1264,8 @@
           "P06-CMP1-positive_difference-1",
           "P06-CMP1-positive_difference-2",
           "P06-CMP1-positive_difference-3",
-          "P06-DIST-1"
+          "P06-DIST-1",
+          "P06-COVERAGE-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -1130,7 +1306,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "热脱扣依赖热积累与时间",
               "compared_endpoints": [
-                "candidate:P07",
+                "claim_revision:CL-P07-B-R1",
                 "identity:SYN-M-007"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1152,7 +1328,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "磁脱扣依赖短路电流达到磁动作条件",
               "compared_endpoints": [
-                "candidate:P07",
+                "claim_revision:CL-P07-B-R1",
                 "identity:SYN-M-007"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1174,7 +1350,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "两者电流-时间预言不同",
               "compared_endpoints": [
-                "candidate:P07",
+                "claim_revision:CL-P07-B-R1",
                 "identity:SYN-M-007"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1191,7 +1367,21 @@
                 }
               ]
             }
-          ]
+          ],
+          "mechanism_definition_revision_id": "SYN-M-007-DEF-R1",
+          "definition_projection": {
+            "causal_subject": "保护器热脱扣机构",
+            "causal_process": "过载电流产生热积累并达到热脱扣动作条件",
+            "operating_preconditions": [
+              "持续电流及其时间积分达到热动作曲线"
+            ],
+            "result_boundary": "保护器跳闸",
+            "falsifiable_axis": [
+              "电流-时间曲线",
+              "热元件温升/动作特征"
+            ],
+            "counterfactual_prediction": "若电流未达到热动作条件而发生瞬时磁动作，则该机理受到反证"
+          }
         }
       ],
       "coverage": {
@@ -1231,6 +1421,28 @@
         "decision_limitations": [
           "覆盖结论仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
+        ],
+        "coverage_evidence": [
+          {
+            "evidence_ref": "P07-COVERAGE-01",
+            "evidence_kind": "comparison_coverage",
+            "statement": "本夹具声明范围内的既有身份比较已完成；范围仅限该合成目录，不外推生产KB完整性",
+            "claim_ref": {
+              "claim_id": "CL-P07-B",
+              "claim_revision_id": "CL-P07-B-R1"
+            },
+            "compared_endpoints": [
+              "claim_revision:CL-P07-B-R1",
+              "identity:SYN-M-007"
+            ],
+            "mechanism_definition_revision_refs": [
+              {
+                "mechanism_id": "SYN-M-007",
+                "mechanism_definition_revision_id": "SYN-M-007-DEF-R1"
+              }
+            ],
+            "provenance": "fixture_oracle"
+          }
         ]
       },
       "positive_distinction_evidence": [
@@ -1239,8 +1451,8 @@
           "evidence_kind": "positive_distinction",
           "statement": "热积累时间常数与磁动作阈值对应不同物理触发机制",
           "compared_endpoints": [
-            "candidate:P07",
-            "compared_identity_set"
+            "claim_revision:CL-P07-B-R1",
+            "identity:SYN-M-007"
           ],
           "criterion": "必须指出可独立区分的必要因果过程/位置及其可证伪判据",
           "provenance": "fixture_oracle",
@@ -1261,8 +1473,8 @@
           "evidence_kind": "positive_distinction",
           "statement": "可由电流-时间特征与机构结构分别检验",
           "compared_endpoints": [
-            "candidate:P07",
-            "compared_identity_set"
+            "claim_revision:CL-P07-B-R1",
+            "identity:SYN-M-007"
           ],
           "criterion": "必须指出可独立区分的必要因果过程/位置及其可证伪判据",
           "provenance": "fixture_oracle",
@@ -1306,7 +1518,8 @@
           "P07-CMP1-positive_difference-2",
           "P07-CMP1-positive_difference-3",
           "P07-DIST-1",
-          "P07-DIST-2"
+          "P07-DIST-2",
+          "P07-COVERAGE-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -1347,7 +1560,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "补充内容仅显式化原命题隐含前提",
               "compared_endpoints": [
-                "candidate:P08",
+                "claim_revision:CL-P08-B-R2",
                 "identity:SYN-M-008"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1369,7 +1582,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "因果主体、过程、结果边界和判读轴未改变",
               "compared_endpoints": [
-                "candidate:P08",
+                "claim_revision:CL-P08-B-R2",
                 "identity:SYN-M-008"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1386,7 +1599,21 @@
                 }
               ]
             }
-          ]
+          ],
+          "mechanism_definition_revision_id": "SYN-M-008-DEF-R1",
+          "definition_projection": {
+            "causal_subject": "传动环节间隙",
+            "causal_process": "间隙在换向时跨越并形成冲击",
+            "operating_preconditions": [
+              "传动链存在间隙且负载方向发生换向"
+            ],
+            "result_boundary": "换向冲击",
+            "falsifiable_axis": [
+              "间隙量",
+              "负载方向与冲击时刻"
+            ],
+            "counterfactual_prediction": "若间隙消除或不发生换向时仍出现同样冲击，则该机理受到反证"
+          }
         }
       ],
       "coverage": {
@@ -1488,7 +1715,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "候选必要致因位于控制时序",
               "compared_endpoints": [
-                "candidate:P09",
+                "claim_revision:CL-P09-B-R1",
                 "identity:SYN-M-009"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1510,7 +1737,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "参照必要致因位于机械间隙",
               "compared_endpoints": [
-                "candidate:P09",
+                "claim_revision:CL-P09-B-R1",
                 "identity:SYN-M-009"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1532,7 +1759,7 @@
               "evidence_kind": "positive_distinction",
               "statement": "修正控制时序与消除机械间隙产生不同反事实结果",
               "compared_endpoints": [
-                "candidate:P09",
+                "claim_revision:CL-P09-B-R1",
                 "identity:SYN-M-009"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1549,7 +1776,21 @@
                 }
               ]
             }
-          ]
+          ],
+          "mechanism_definition_revision_id": "SYN-M-009-DEF-R1",
+          "definition_projection": {
+            "causal_subject": "传动环节机械间隙",
+            "causal_process": "机械间隙在换向时跨越并产生冲击",
+            "operating_preconditions": [
+              "传动链存在间隙且换向时发生间隙跨越"
+            ],
+            "result_boundary": "换向冲击",
+            "falsifiable_axis": [
+              "间隙量",
+              "机械冲击时刻"
+            ],
+            "counterfactual_prediction": "若机械间隙仍在但修正控制时序后冲击消失，则该机理受到反证"
+          }
         }
       ],
       "coverage": {
@@ -1584,6 +1825,28 @@
         "decision_limitations": [
           "覆盖结论仅限本夹具声明的合成目录范围",
           "不得外推为生产KB完整性或全局身份目录查重完成"
+        ],
+        "coverage_evidence": [
+          {
+            "evidence_ref": "P09-COVERAGE-01",
+            "evidence_kind": "comparison_coverage",
+            "statement": "本夹具声明范围内的既有身份比较已完成；范围仅限该合成目录，不外推生产KB完整性",
+            "claim_ref": {
+              "claim_id": "CL-P09-B",
+              "claim_revision_id": "CL-P09-B-R1"
+            },
+            "compared_endpoints": [
+              "claim_revision:CL-P09-B-R1",
+              "identity:SYN-M-009"
+            ],
+            "mechanism_definition_revision_refs": [
+              {
+                "mechanism_id": "SYN-M-009",
+                "mechanism_definition_revision_id": "SYN-M-009-DEF-R1"
+              }
+            ],
+            "provenance": "fixture_oracle"
+          }
         ]
       },
       "positive_distinction_evidence": [
@@ -1592,8 +1855,8 @@
           "evidence_kind": "positive_distinction",
           "statement": "控制时序与机械间隙属于不同必要因果环节",
           "compared_endpoints": [
-            "candidate:P09",
-            "compared_identity_set"
+            "claim_revision:CL-P09-B-R1",
+            "identity:SYN-M-009"
           ],
           "criterion": "必须指出可独立区分的必要因果过程/位置及其可证伪判据",
           "provenance": "fixture_oracle",
@@ -1614,8 +1877,8 @@
           "evidence_kind": "positive_distinction",
           "statement": "分别干预时具有可区分的反事实预测",
           "compared_endpoints": [
-            "candidate:P09",
-            "compared_identity_set"
+            "claim_revision:CL-P09-B-R1",
+            "identity:SYN-M-009"
           ],
           "criterion": "必须指出可独立区分的必要因果过程/位置及其可证伪判据",
           "provenance": "fixture_oracle",
@@ -1659,7 +1922,8 @@
           "P09-CMP1-positive_difference-2",
           "P09-CMP1-positive_difference-3",
           "P09-DIST-1",
-          "P09-DIST-2"
+          "P09-DIST-2",
+          "P09-COVERAGE-01"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -1825,7 +2089,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "过滤器与滤网在本题结构位置等价",
               "compared_endpoints": [
-                "candidate:P11",
+                "claim_revision:CL-P11-B-R1",
                 "identity:SYN-M-011"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1847,7 +2111,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "阻塞过程和成立条件相同",
               "compared_endpoints": [
-                "candidate:P11",
+                "claim_revision:CL-P11-B-R1",
                 "identity:SYN-M-011"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1869,7 +2133,7 @@
               "evidence_kind": "causal_equivalence",
               "statement": "压差与流量判读轴相同",
               "compared_endpoints": [
-                "candidate:P11",
+                "claim_revision:CL-P11-B-R1",
                 "identity:SYN-M-011"
               ],
               "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
@@ -1886,7 +2150,21 @@
                 }
               ]
             }
-          ]
+          ],
+          "mechanism_definition_revision_id": "SYN-M-011-DEF-R1",
+          "definition_projection": {
+            "causal_subject": "泵吸入口滤网",
+            "causal_process": "滤网堵塞增加吸入流阻并导致入口压降和流量下降",
+            "operating_preconditions": [
+              "介质经过滤网且堵塞程度足以增加流阻"
+            ],
+            "result_boundary": "泵入口压降增大、流量下降",
+            "falsifiable_axis": [
+              "滤网前后压差",
+              "泵入口流量"
+            ],
+            "counterfactual_prediction": "清除堵塞后压差和流量应恢复"
+          }
         }
       ],
       "coverage": {
@@ -2084,6 +2362,9 @@
     "Evidence objects carry immutable claim and mechanism-definition revision references, and formal identity decisions cite their supporting evidence refs.",
     "blocked_unknown decisions cite explicit unresolved-relation or coverage-gap evidence, version-bound to the candidate claim.",
     "P03 observation_axis_mapping is separately typed and excluded from positive_distinction evidence.",
-    "P03 observation_axis_mapping is not positive_distinction evidence."
+    "P03 observation_axis_mapping is not positive_distinction evidence.",
+    "All P01-P09/P11 compared identities have complete definition projections and immutable revisions; evidence endpoints bind claim revision and exact identity ID.",
+    "Every create_new case references explicit coverage evidence.",
+    "P02 measurement-axis evidence is excluded from positive_distinction and create_new decision evidence."
   ]
 }
