@@ -203,6 +203,12 @@ class EKB10FixtureContractTests(unittest.TestCase):
         e["evidence_refs"] = ["L04-A-DIST-01"]
         self.assertTrue(any("final decision lacks its exact positive evidence closure" in e for e in self.errors()))
 
+    def test_l04_a_distinction_must_match_catalog_identity_definition(self) -> None:
+        c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
+        c["catalog_identity_definitions"][0]["definition_projection"] = copy.deepcopy(
+            c["claim_definition_projections"]["CL-L04-A-R1"])
+        self.assertTrue(any("real definition-level distinction" in e for e in self.errors()))
+
     def test_l04_b_equivalence_must_target_winning_identity(self) -> None:
         c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
         e = next(x for x in c["evidence_objects"] if x["evidence_ref"] == "L04-B-EQ-01")
