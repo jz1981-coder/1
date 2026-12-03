@@ -161,17 +161,17 @@
           ],
           "mechanism_definition_revision_id": "SYN-M-001-DEF-R1",
           "definition_projection": {
-            "causal_subject": "继电器线圈",
-            "causal_process": "上游直流电源瞬时跌落使线圈端电压短时低于保持阈值",
+            "causal_subject": "继电器线圈端电压",
+            "causal_process": "线圈端电压短时跌破保持阈值，使线圈失去保持能力并释放",
             "operating_preconditions": [
-              "继电器处于吸合保持状态且电源输出端电压瞬降足以使线圈欠压"
+              "继电器处于吸合保持状态",
+              "线圈端电压短时低于该继电器保持阈值"
             ],
             "result_boundary": "继电器释放",
             "falsifiable_axis": [
-              "电源输出端电压波形",
-              "线圈端电压与释放时刻"
+              "线圈端电压波形与释放时刻"
             ],
-            "counterfactual_prediction": "若电源输出端稳定且线圈端电压未跌破保持阈值，则不预言欠压释放"
+            "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言由欠压导致释放"
           }
         }
       ],
