@@ -1,0 +1,450 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/e-kb-10/dimensional-comparison-v0.2.schema.json",
+  "title": "E-KB-10 dimensional comparison contract v0.2",
+  "description": "Structural contract only. Does not validate natural-language entailment, physical truth, or the correctness of reviewer judgments.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "fixture_status",
+    "digest_mode",
+    "cases"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "e-kb-10-dimensional-comparison-v0.2"
+    },
+    "fixture_status": {
+      "const": "synthetic_design_fixture"
+    },
+    "digest_mode": {
+      "const": "illustrative_not_runtime_authoritative"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "$ref": "#/$defs/comparisonCase"
+      }
+    }
+  },
+  "$defs": {
+    "nonEmpty": {
+      "type": "string",
+      "minLength": 1
+    },
+    "refList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nonEmpty"
+      },
+      "uniqueItems": true
+    },
+    "projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "causal_subject",
+        "causal_process",
+        "operating_preconditions",
+        "result_boundary",
+        "falsifiable_axis",
+        "counterfactual_prediction"
+      ],
+      "properties": {
+        "causal_subject": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "causal_process": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "operating_preconditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        },
+        "result_boundary": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "falsifiable_axis": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        },
+        "counterfactual_prediction": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
+    "counterfactual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intervention_target",
+        "intervention",
+        "held_conditions",
+        "predicted_change",
+        "causal_link_targeted",
+        "supporting_evidence_refs",
+        "reviewer_or_method"
+      ],
+      "properties": {
+        "intervention_target": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "intervention": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "held_conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        },
+        "predicted_change": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "causal_link_targeted": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "supporting_evidence_refs": {
+          "$ref": "#/$defs/refList"
+        },
+        "reviewer_or_method": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
+    "comparisonCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "scenario_class",
+        "synthetic_notice",
+        "comparison_id",
+        "candidate",
+        "compared_mechanism",
+        "subject_assessment",
+        "dimension_assessments",
+        "causal_relation_assessment",
+        "comparison_outcome",
+        "coverage"
+      ],
+      "properties": {
+        "case_id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "scenario_class": {
+          "enum": [
+            "genuine_equivalence",
+            "necessary_causal_process_difference",
+            "different_subject_role_same_chain_unresolved",
+            "upstream_downstream_or_composable",
+            "insufficient_definition_evidence"
+          ]
+        },
+        "synthetic_notice": {
+          "const": "Synthetic design fixture only; not production KB truth or field-mechanism validation."
+        },
+        "comparison_id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "candidate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "claim_id",
+            "claim_revision_id",
+            "projection_digest",
+            "definition_projection"
+          ],
+          "properties": {
+            "claim_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "claim_revision_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "projection_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "definition_projection": {
+              "$ref": "#/$defs/projection"
+            }
+          }
+        },
+        "compared_mechanism": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mechanism_id",
+            "definition_revision_id",
+            "projection_digest",
+            "definition_projection"
+          ],
+          "properties": {
+            "mechanism_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "definition_revision_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "projection_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "definition_projection": {
+              "$ref": "#/$defs/projection"
+            }
+          }
+        },
+        "subject_assessment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "candidate_subject_text",
+            "compared_subject_text",
+            "candidate_subject_role",
+            "compared_subject_role",
+            "subject_relation",
+            "rationale",
+            "supporting_evidence_refs",
+            "reviewer_or_method",
+            "reviewed_candidate_revision_id",
+            "reviewed_mechanism_definition_revision_id"
+          ],
+          "properties": {
+            "candidate_subject_text": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "compared_subject_text": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "candidate_subject_role": {
+              "enum": [
+                "physical_component",
+                "state_variable",
+                "interface_or_connection",
+                "control_agent",
+                "physical_process",
+                "assembly_or_system",
+                "unknown"
+              ]
+            },
+            "compared_subject_role": {
+              "enum": [
+                "physical_component",
+                "state_variable",
+                "interface_or_connection",
+                "control_agent",
+                "physical_process",
+                "assembly_or_system",
+                "unknown"
+              ]
+            },
+            "candidate_subject_entity_ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "compared_subject_entity_ref": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "subject_relation": {
+              "enum": [
+                "same_entity",
+                "component_of",
+                "state_of",
+                "interface_of",
+                "functionally_related",
+                "distinct_entity",
+                "unresolved"
+              ]
+            },
+            "rationale": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "supporting_evidence_refs": {
+              "$ref": "#/$defs/refList"
+            },
+            "reviewer_or_method": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "reviewed_candidate_revision_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "reviewed_mechanism_definition_revision_id": {
+              "$ref": "#/$defs/nonEmpty"
+            }
+          }
+        },
+        "dimension_assessments": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dimension",
+              "relation",
+              "rationale",
+              "supporting_evidence_refs",
+              "reviewer_or_method",
+              "reviewed_candidate_revision_id",
+              "reviewed_mechanism_definition_revision_id"
+            ],
+            "properties": {
+              "dimension": {
+                "enum": [
+                  "causal_subject",
+                  "causal_process",
+                  "operating_preconditions",
+                  "result_boundary",
+                  "falsifiable_axis",
+                  "counterfactual_prediction"
+                ]
+              },
+              "relation": {
+                "enum": [
+                  "equivalent",
+                  "refinement",
+                  "observational_only",
+                  "materially_distinct",
+                  "unresolved"
+                ]
+              },
+              "rationale": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "supporting_evidence_refs": {
+                "$ref": "#/$defs/refList"
+              },
+              "reviewer_or_method": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "reviewed_candidate_revision_id": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "reviewed_mechanism_definition_revision_id": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "refinement_type": {
+                "enum": [
+                  "explicit_entailment",
+                  "scope_narrowing",
+                  "necessary_condition_added",
+                  "condition_conflict"
+                ]
+              },
+              "entailment_path": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/nonEmpty"
+                },
+                "minItems": 2
+              },
+              "entailment_evidence_refs": {
+                "$ref": "#/$defs/refList"
+              }
+            }
+          }
+        },
+        "causal_relation_assessment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "relation_type",
+            "direction",
+            "shared_result_boundary",
+            "combination_description",
+            "why_not_same_identity",
+            "why_not_automatically_separate_identity",
+            "supporting_evidence_refs",
+            "reviewer_or_method"
+          ],
+          "properties": {
+            "relation_type": {
+              "enum": [
+                "independent",
+                "upstream_downstream",
+                "part_whole",
+                "composable",
+                "coexisting",
+                "mutually_exclusive_under_stated_conditions",
+                "unresolved"
+              ]
+            },
+            "direction": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "shared_result_boundary": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "combination_description": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "why_not_same_identity": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "why_not_automatically_separate_identity": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "supporting_evidence_refs": {
+              "$ref": "#/$defs/refList"
+            },
+            "reviewer_or_method": {
+              "$ref": "#/$defs/nonEmpty"
+            }
+          }
+        },
+        "comparison_outcome": {
+          "enum": [
+            "equivalent_for_identity",
+            "distinct_mechanism_candidate",
+            "related_or_composable",
+            "unresolved"
+          ]
+        },
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "coverage_id",
+            "comparison_ids",
+            "compared_mechanism_ids",
+            "scope_note"
+          ],
+          "properties": {
+            "coverage_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "comparison_ids": {
+              "$ref": "#/$defs/refList"
+            },
+            "compared_mechanism_ids": {
+              "$ref": "#/$defs/refList"
+            },
+            "scope_note": {
+              "$ref": "#/$defs/nonEmpty"
+            }
+          }
+        }
+      }
+    }
+  }
+}
