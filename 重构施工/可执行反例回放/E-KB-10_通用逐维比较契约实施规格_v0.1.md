@@ -79,7 +79,7 @@
 5. falsifiable_axis
 6. counterfactual_prediction
 
-projection_digest 由回放器从实际绑定的完整六字段投影重算。夹具内的 digest 只能作为待核对声明，不能作为权威输入；若保留 digest 字段，必须与重算结果相等。
+projection_digest 由回放器从实际绑定的完整六字段投影重算。夹具内的 digest 只能作为待核对声明，不能作为权威输入；若保留 digest 字段，必须与重算结果相等。另须建立 fixture 内 revision 注册表：同一个 claim_revision_id 在所有出现位置只能对应同一个 claim_id 和同一个重算 digest；同一个 mechanism_definition_revision_id 只能对应同一个 mechanism_id 和同一个重算 digest。相同 revision ID 对应不同内容时必须作为 revision-content conflict 拒绝，不能以更新 digest 的方式静默接受。
 
 ## 3. 枚举与必填约束
 
@@ -138,7 +138,7 @@ falsifiable_axis 的差异可以标记为 observational_only，但必须有 obse
 2. 至少一个因果核心维度为 materially_distinct。核心维度为 causal_subject、causal_process、operating_preconditions、counterfactual_prediction；主体角色或主体字符串差异单独不够。
 3. 差异理由明确说明必要因果位置、必要过程、成立条件或反事实预测为何不同，并绑定正向证据。
 4. comparison_outcome=distinct_mechanism_candidate。
-5. 因果关系已排除“只是不同观察层、上下游或整体/部分/可组合关系的简单改写”。若关系为 upstream_downstream、part_whole、composable 或 unresolved，不得直接 create_new。
+5. 因果关系不得只是不同观察层或同一机理的改写。若 relation_type 为 upstream_downstream、part_whole 或 composable，不能仅因存在该关系就自动合并，也不能直接 create_new；必须增加明确的 identity_boundary_resolution，说明两端各自具有独立的必要因果命题/成立条件/反事实边界，并有对应依据。该边界未解决时阻断。若 relation_type=unresolved，则阻断。
 6. result_boundary 相同本身不否定机理差异；结果相同不等于因果过程相同。
 7. 覆盖对象、comparison_id 集合、身份 revision 集合和排除理由闭合；零命中不构成正向差异证据。
 8. 最终身份决策引用所有必要 comparison_id 与 coverage 证据。
@@ -169,7 +169,7 @@ causal_relation_assessment.relation_type：
 - mutually_exclusive_under_stated_conditions
 - unresolved
 
-same_causal_identity 只允许与 equivalent_for_identity 配对。任何互斥声明必须写明条件范围和支持依据。夹具中的候选/对照并列，不等于现场互斥。
+same_causal_identity 只允许与 equivalent_for_identity 配对。任何互斥声明必须写明条件范围和支持依据。夹具中的候选/对照并列，不等于现场互斥。若 relation_type 为 upstream_downstream、part_whole 或 composable，需用 identity_boundary_resolution（status、rationale、supporting_evidence_refs、reviewer_or_method）明确身份边界；未解决时 comparison_outcome 必须为 related_or_composable 或 unresolved。若边界已解决，才可进一步判断 distinct_mechanism_candidate；不能仅凭关系类型自动判异或判同。
 
 ## 6. 跨比较集合与决策闭环
 
@@ -187,7 +187,7 @@ same_causal_identity 只允许与 equivalent_for_identity 配对。任何互斥�
 
 每项 dimension assessment 的 supporting evidence 仅证明“此判断声称依据哪些对象”；validator 检查引用存在、端点、版本、证据类型和 provenance 一致性。它不验证自然语言理由是否真实，也不验证物理规律。
 
-reviewer_or_method 不得为空，不得把 fixture_oracle 伪装成现场证据。合成夹具的语义预设须显式标为合成。若未来需要把审核者身份作为信任证明，必须另设仓库外/服务端认证机制；本规格不把普通字符串当数字签名。
+reviewer_or_method 不得为空，不得把 fixture_oracle 伪装成现场证据。合成夹具的语义预设须显式标为合成。若未来需要把审核者身份作为信任证明，必须另设仓库外/服务端认证机制；本规格不把普通字符串当数字签名。\n\n本规格也不防止同一操作者同时重写定义、revision ID、digest 和逐维审查声明。离线回放器只能发现局部/不一致变异；完整一致重写需要链外可信审阅或签名锚才能识别。此限制不要求当前为个人仓库部署仓库所有者防护，但必须保留为机制边界。
 
 ## 8. 必须保留的正反向测试
 
