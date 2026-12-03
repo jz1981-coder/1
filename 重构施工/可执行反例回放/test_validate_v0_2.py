@@ -133,6 +133,47 @@ class V02MutationTests(unittest.TestCase):
             d["cases"][0]["comparison_event"]["candidate_projection_digest"] = "f" * 64
         self.assertTrue(any("comparison event binding mismatch for candidate_projection_digest" in e for e in self.mutated(mutate)))
 
+
+    def test_projection_digest_is_recomputed_from_canonical_json(self):
+        def mutate(d): d["cases"][0]["candidate"]["definition_projection"]["causal_process"] += " changed"
+        self.assertTrue(any("projection_digest does not match canonical projection SHA-256" in e for e in self.mutated(mutate)))
+
+    def test_projection_change_with_new_digest_but_stale_event_snapshot_rejected(self):
+        from validate_v0_2 import sha256_hex
+        def mutate(d):
+            c=d["cases"][0]; c["candidate"]["definition_projection"]["causal_process"] += " changed"
+            c["candidate"]["projection_digest"]=sha256_hex(c["candidate"]["definition_projection"])
+        self.assertTrue(any("comparison event binding mismatch for candidate_projection_snapshot" in e for e in self.mutated(mutate)))
+
+    def test_projection_and_event_snapshot_rewrite_without_event_hash_rejected(self):
+        from validate_v0_2 import sha256_hex
+        def mutate(d):
+            c=d["cases"][0]; c["candidate"]["definition_projection"]["causal_process"] += " changed"
+            c["candidate"]["projection_digest"]=sha256_hex(c["candidate"]["definition_projection"])
+            e=c["comparison_event"]; e["candidate_projection_snapshot"]=copy.deepcopy(c["candidate"]["definition_projection"]); e["candidate_projection_digest"]=c["candidate"]["projection_digest"]
+        self.assertTrue(any("event_hash does not match" in e for e in self.mutated(mutate)))
+
+    def test_event_payload_tampering_rejected(self):
+        def mutate(d): d["cases"][0]["comparison_event"]["owner_identity_id"]="SYN-FORGED"
+        self.assertTrue(any("comparison event binding mismatch" in e or "event_hash does not match" in e for e in self.mutated(mutate)))
+
+    def test_previous_event_hash_tampering_breaks_chain(self):
+        def mutate(d): d["cases"][1]["comparison_event"]["previous_event_hash"]="f"*64
+        self.assertTrue(any("previous_event_hash does not link" in e or "event_hash does not match" in e for e in self.mutated(mutate)))
+
+    def test_event_reordering_breaks_sequence_and_chain(self):
+        def mutate(d): d["cases"][0],d["cases"][1]=d["cases"][1],d["cases"][0]
+        errors=self.mutated(mutate)
+        self.assertTrue(any("sequence mismatch" in e or "previous_event_hash" in e for e in errors))
+
+    def test_event_chain_head_tampering_rejected(self):
+        def mutate(d): d["event_chain_head"]="f"*64
+        self.assertTrue(any("event_chain_head" in e for e in self.mutated(mutate)))
+
+    def test_canonicalization_rejects_floats(self):
+        from validate_v0_2 import canonical_json_bytes
+        with self.assertRaises(ValueError): canonical_json_bytes({"float":1.25})
+
     def test_duplicate_comparison_identity_rejected(self):
         def mutate(d):
             d["cases"][1]["comparison_id"] = d["cases"][0]["comparison_id"]
