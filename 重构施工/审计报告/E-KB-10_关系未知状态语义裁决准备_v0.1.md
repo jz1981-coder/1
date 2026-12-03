@@ -210,3 +210,68 @@ T01 中：
 T01 的 E2/E3 应保留为两个观察事实，挂在 M-SAMPLE 的待核解释下；其直接因果联系保持 unknown。不得因观察不同而拆成两个机理，也不得因暂不拆分而宣称已证明同源。
 
 本稿不修改生产规则、回放器或 CI。待 R1–R5 裁决后，再设计完整事件契约与 Q1–Q8 回归夹具。
+
+
+## 13. 关系问题、判断结果、记录生命周期必须分离
+
+上一版字段草案中的单一 `relation_status` 仍过于粗糙。若将 `unknown / supported / refuted / superseded` 放在同一枚举中，会混淆三个不同维度：
+
+### 13.1 relation_question：究竟在问什么
+
+建议使用明确的问题类型，例如：
+- `direct_causal_link`：观察 A 是否直接导致观察 B；
+- `same_underlying_process`：两个观察是否由同一底层过程产生；
+- `independent_causes`：两个机理主张是否具有独立致因；
+- `same_mechanism_definition`：两个机理主张是否为同一机理定义；
+- `evidence_axis_independence`：两个证据轴是否提供独立判读信息。
+
+不同问题不能共用一个含混的“同源关系”标签。尤其：
+- “A 是否直接导致 B”与“A、B 是否由同一过程产生”不是同一个问题；
+- “两个证据轴是否独立”与“两个机理是否独立”不是同一个问题；
+- “两个观察存在因果关联”不等于“两个观察只能属于一个 mechanism_id”。
+
+### 13.2 determination：当前判断结果
+
+建议结果值由 relation_question 的类型约束，而不是一套无差别枚举：
+
+- `undetermined`：尚无足够证据判断；
+- `affirmed`：该问题所表达的关系得到支持；
+- `denied`：该问题所表达的关系被反证；
+- `mixed`：在当前范围内存在部分支持、部分反向证据，不能作整体二分结论。
+
+其中 `undetermined` 必须是合法、可持续、可复审的正式值，不得自动映射成 affirmed 或 denied。
+
+注意：对 `same_mechanism_definition` 问题，affirmed 表示支持等价；denied 表示支持不等价。对 `direct_causal_link` 问题，affirmed/denied 则分别表示支持/反对直接因果联系。回放器必须根据 question type 解释结果，不能只看一个布尔值。
+
+### 13.3 record_lifecycle：这条判断记录当前处于什么生命周期
+
+建议独立设置：
+- `open`：仍待核，允许追加证据；
+- `resolved`：当前范围内已形成阶段性判断；
+- `superseded`：被新的关系判断记录替代，但历史保留；
+- `withdrawn`：原问题定义错误或不再适用，撤回原因必须留痕。
+
+`superseded` 不是一种关系判断结果；它表示记录生命周期变化。旧记录不得删除或原地改写。
+
+### 13.4 最小组合示例
+
+| relation_question | determination | record_lifecycle | 含义 |
+|---|---|---|---|
+| direct_causal_link | undetermined | open | A是否直接导致B仍待核 |
+| same_underlying_process | affirmed | resolved | 当前证据支持二者由同一底层过程产生 |
+| independent_causes | affirmed | resolved | 当前证据支持两个致因独立 |
+| same_mechanism_definition | denied | resolved | 当前证据不支持两个主张为同一机理定义 |
+| direct_causal_link | undetermined | superseded | 旧问题/范围被新记录替代；不是已证明无因果联系 |
+
+这三个字段必须共同参与事件校验。不得因为 record_lifecycle=resolved 就假定 relation 已被证明为同一或独立；也不得因为 determination=denied 就在所有问题类型下自动执行 split。
+
+### 13.5 对 T01 E2/E3 的精确表达
+
+至少存在两个不同待核问题，不能只用一个“同源未知”笼统覆盖：
+
+1. `direct_causal_link(E2, E3)`：采集状态记录停摆是否直接造成原始事件序号缺口？当前 `undetermined/open`。
+2. `same_underlying_process(E2, E3)`：两项观察是否由同一采集链失效过程产生？当前 `undetermined/open`。
+
+即使第1项未来被否定，也不自动证明第2项为否；即使第2项得到支持，也不代表已经定位到唯一物理部件或精确内部失效点。
+
+**本节是对 v0.1 字段语义的收紧：关系问题类型、判断结果、记录生命周期必须正交。它仍是待裁决提案，不是生产规则。**
