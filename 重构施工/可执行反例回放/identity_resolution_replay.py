@@ -257,6 +257,8 @@ def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) 
         not_applicable = bool(identity and identity.get("status") == "not_applicable")
         if not observation_only and not not_applicable and not _projection_ok(projection):
             errors.append(f"{prefix}.candidate_claim_projection.definition_projection: incomplete six-field projection")
+        if admissibility and admissibility.get("status") == "needs_definition" and _projection_ok(projection):
+            errors.append(f"{prefix}.candidate_claim_projection: needs_definition cannot carry a complete definition projection")
     elif (identity and identity.get("status") in {"map_existing", "create_new"}
           and cid not in {"N12A", "N12B"}):
         errors.append(f"{prefix}.candidate: identity comparison has no structured candidate projection")
@@ -300,6 +302,12 @@ def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) 
                                        or "production evidence" in note.lower())
             if affirmative_field_claim:
                 errors.append(f"{prefix}.evidence[{ref}].provenance: fixture_oracle mislabeled as field/production evidence")
+        assessment = _state(case, "case_evidence_assessment")
+        if item.get("evidence_role") == "case_observation":
+            if identity and ref in identity.get("evidence_refs", []):
+                errors.append(f"{prefix}.identity_resolution: case observation cannot be used as identity-definition evidence")
+            if assessment and assessment.get("status") == "not_assessed":
+                errors.append(f"{prefix}.case_evidence_assessment: case observation cannot coexist with not_assessed")
         if item.get("evidence_kind") == "observation_axis_mapping" or "observation_axis_mapping" in item:
             if item.get("evidence_kind") != "observation_axis_mapping":
                 errors.append(f"{prefix}.evidence[{ref}]: observation-axis mapping cannot be relabeled as another evidence kind")
@@ -601,6 +609,41 @@ def validate_lifecycle(case: dict[str, Any]) -> list[str]:
         blocked = [e for e in events if "decided(blocked_unknown)" in e.get("event_type", "")]
         if not blocked:
             errors.append(f"{prefix}.event_records: historical blocked_unknown decision missing")
+        initial = case.get("claim_revision_snapshot", {})
+        supplement = case.get("supplement_revision_snapshot", {})
+        if (initial.get("claim_id") != supplement.get("claim_id")
+                or initial.get("claim_revision_id") != supplement.get("claim_revision_id")):
+            errors.append(f"{prefix}.supplement_revision_snapshot: evidence-only supplement must retain the same claim/revision identity")
+        initial_projection = initial.get("definition_projection")
+        supplement_projection = supplement.get("definition_projection")
+        if not _projection_ok(initial_projection) or not _projection_ok(supplement_projection):
+            errors.append(f"{prefix}.claim_revision_snapshot: initial and supplement projections must both be complete")
+        elif canonical_projection_bytes(initial_projection) != canonical_projection_bytes(supplement_projection):
+            errors.append(f"{prefix}.supplement_revision_snapshot: evidence-only supplement changed immutable definition projection")
+        for snap_name, snap in (("claim_revision_snapshot", initial), ("supplement_revision_snapshot", supplement)):
+            if snap.get("content_digest") not in (None, "") or snap.get("digest_authority") != "none":
+                errors.append(f"{prefix}.{snap_name}: fixture must not treat caller digest as authoritative")
+        evidence_by_ref = evidence
+        if cid == "L01":
+            comparison = case.get("comparison_identity_definition", {})
+            comp_projection = comparison.get("definition_projection")
+            if not _projection_ok(comp_projection) or not _projection_ok(initial_projection) or canonical_projection_bytes(comp_projection) != canonical_projection_bytes(initial_projection):
+                errors.append(f"{prefix}.comparison_identity_definition: map_existing requires full causal-definition equivalence")
+            required_final = ("identity_resolution_decided(map_existing)", {"L01-POSITIVE-EQUIVALENCE"})
+        else:
+            comparison = case.get("comparison_identity_definition", {})
+            comp_projection = comparison.get("definition_projection")
+            created = case.get("created_identity_definition", {})
+            created_projection = created.get("definition_projection")
+            if not _projection_ok(comp_projection) or not _projection_ok(initial_projection) or canonical_projection_bytes(comp_projection) == canonical_projection_bytes(initial_projection):
+                errors.append(f"{prefix}.comparison_identity_definition: create_new requires a real definition-level distinction")
+            if not _projection_ok(created_projection) or not _projection_ok(initial_projection) or canonical_projection_bytes(created_projection) != canonical_projection_bytes(initial_projection):
+                errors.append(f"{prefix}.created_identity_definition: new identity must bind the candidate's complete definition")
+            required_final = ("identity_resolution_decided(create_new)", {"L02-POSITIVE-DISTINCTION", "L02-COVERAGE"})
+        final_type, final_refs = required_final
+        finals = [x for x in events if x.get("event_type") == final_type]
+        if len(finals) != 1 or set(finals[0].get("evidence_refs", [])) != final_refs:
+            errors.append(f"{prefix}.event_records: final decision lacks the required semantic evidence closure")
     elif cid == "L03":
         projection = case.get("definition_projection")
         if not _projection_ok(projection):
