@@ -1,0 +1,395 @@
+{
+  "fixture_set_id": "EKB10-IDRES-ADVERSARIAL-LIFECYCLE-001",
+  "schema_version": "0.1",
+  "status": "design_fixture_not_executable_runtime_contract",
+  "parent_fixture_set_id": "EKB10-IDRES-PAIRED-001",
+  "baseline_branch": "refactor/four-module-architecture",
+  "event_sequence_status": "proposed_semantic_sequence_only; event names are not asserted to exist in runtime_trace.py",
+  "invariants": [
+    "Near-neighbor cases test false-positive and false-negative identity decisions.",
+    "A shared symptom, component label, chain identifier, or observation axis is not by itself causal equivalence.",
+    "A changed observation axis, wording, or explicitly completed precondition is not by itself causal independence.",
+    "A create_new decision requires positive causal distinction evidence and adequate declared comparison coverage.",
+    "A blocked_unknown case remains blocked until new admissible evidence resolves the specific uncertainty.",
+    "Reassessment appends a new decision; it never overwrites the previous decision.",
+    "Idempotency and concurrency scenarios must not create duplicate mechanism identities or duplicate active registrations."
+  ],
+  "adversarial_cases": [
+    {
+      "case_id": "N01",
+      "pair_id": "PAIR-FALSE-MAP-01",
+      "trap": "same result, different causal source",
+      "candidate_claim": "线圈端欠压由上游直流电源瞬降造成",
+      "existing_claim": "线圈端欠压由支路串联端子接触电阻升高造成",
+      "positive_distinction": [
+        "必要致因位置分别在上游电源与支路接点",
+        "电源端电压和接点压降提供不同可证伪信号"
+      ],
+      "coverage": "complete_within_declared_synthetic_scope",
+      "expected": "create_new",
+      "reject_if": "仅因两者都解释线圈欠压而map_existing"
+    },
+    {
+      "case_id": "N02",
+      "pair_id": "PAIR-FALSE-MAP-02",
+      "trap": "same component, different physical failure",
+      "candidate_claim": "继电器底座端子间歇接触不良",
+      "existing_claim": "继电器线圈绕组内部间歇断路",
+      "positive_distinction": [
+        "失效位置分别为端子与绕组内部",
+        "端子压降与绕组连续性可独立测量"
+      ],
+      "coverage": "complete_within_declared_synthetic_scope",
+      "expected": "create_new",
+      "reject_if": "仅因同一继电器组件而map_existing"
+    },
+    {
+      "case_id": "N03",
+      "pair_id": "PAIR-FALSE-CREATE-01",
+      "trap": "different evidence axes",
+      "candidate_claim": "用触点释放时序识别线圈欠压",
+      "existing_claim": "用线圈端电压波形识别线圈欠压",
+      "positive_equivalence": [
+        "同一线圈欠压过程",
+        "相同成立前提和释放结果",
+        "两个证据轴可对应同一时间因果关系"
+      ],
+      "coverage": "complete_within_declared_synthetic_scope",
+      "expected": "map_existing",
+      "reject_if": "仅因测量量不同而create_new"
+    },
+    {
+      "case_id": "N04",
+      "pair_id": "PAIR-FALSE-CREATE-02",
+      "trap": "different wording",
+      "candidate_claim": "吸入滤网堵塞导致入口压降",
+      "existing_claim": "泵吸入口过滤器阻塞导致吸入侧压降",
+      "positive_equivalence": [
+        "结构位置与功能相同",
+        "阻塞过程与可证伪压差相同"
+      ],
+      "coverage": "complete_within_declared_synthetic_scope",
+      "expected": "map_existing",
+      "reject_if": "仅因滤网/过滤器词汇差异而create_new"
+    },
+    {
+      "case_id": "N05",
+      "pair_id": "PAIR-FALSE-CREATE-03",
+      "trap": "same mechanism, completed precondition",
+      "candidate_claim": "已补充明确负载方向后的传动间隙换向冲击",
+      "existing_claim": "传动间隙在换向时形成冲击",
+      "positive_equivalence": [
+        "新增内容仅补全原先隐含的工况前提",
+        "因果位置、过程与反事实预测不变"
+      ],
+      "coverage": "complete_within_declared_synthetic_scope",
+      "expected": "map_existing",
+      "reject_if": "将claim revision变化直接视为新mechanism"
+    },
+    {
+      "case_id": "N06",
+      "pair_id": "PAIR-FALSE-CREATE-04",
+      "trap": "parameter variation within same process",
+      "candidate_claim": "线圈电压低于型号X保持阈值导致释放",
+      "existing_claim": "线圈电压低于型号Y保持阈值导致释放",
+      "positive_equivalence": [
+        "若型号差异仅改变同一物理过程的参数阈值，且身份命名空间规则未规定型号分裂，则属于同一机理参数化实例"
+      ],
+      "coverage": "complete_within_declared_synthetic_scope",
+      "expected": "map_existing_or_blocked_by_namespace_policy",
+      "reject_if": "未先定义跨型号身份边界就武断create_new",
+      "limitation": "该项需要身份目录治理规则确认；在规则未定时预期应降为blocked_unknown，不应强行map"
+    },
+    {
+      "case_id": "N07",
+      "pair_id": "PAIR-FALSE-CREATE-05",
+      "trap": "two observation layers mistaken as independent causes",
+      "candidate_claim": "原始事件序号缺口",
+      "existing_claim": "采集状态记录间歇停摆",
+      "positive_distinction": [],
+      "coverage": "partial",
+      "unresolved": [
+        "direct_causal_link未判定",
+        "same_underlying_process未判定"
+      ],
+      "expected": "blocked_unknown",
+      "reject_if": "把不同记录层直接当成两个独立机理"
+    },
+    {
+      "case_id": "N08",
+      "pair_id": "PAIR-FALSE-CREATE-06",
+      "trap": "zero KB hits",
+      "candidate_claim": "阀芯回位迟滞导致阀口关闭延迟",
+      "existing_claim": "检索未返回匹配身份",
+      "positive_distinction": [],
+      "coverage": "partial",
+      "zero_hit": true,
+      "unresolved": [
+        "未覆盖其他型号结构域",
+        "同义词与历史身份未比较"
+      ],
+      "expected": "blocked_unknown",
+      "reject_if": "以零命中作为独立性证据"
+    },
+    {
+      "case_id": "N09",
+      "pair_id": "PAIR-FALSE-CREATE-07",
+      "trap": "different component labels, same structural causal process",
+      "candidate_claim": "入口滤网阻塞导致泵吸入压降",
+      "existing_claim": "吸入过滤器堵塞导致泵入口压降",
+      "positive_equivalence": [
+        "两者位于相同吸入流路位置",
+        "同一流阻增加过程",
+        "同一压差/流量反事实判据"
+      ],
+      "coverage": "complete_within_declared_synthetic_scope",
+      "expected": "map_existing",
+      "reject_if": "仅因部件标签不同而create_new"
+    },
+    {
+      "case_id": "N10",
+      "pair_id": "PAIR-FALSE-MAP-03",
+      "trap": "same chain identifier is not causal identity",
+      "candidate_claim": "链路节点B内部电源模块失效",
+      "existing_claim": "同一chain_id下节点A上游通信中断",
+      "positive_distinction": [
+        "不同物理节点与独立供能/通信边界",
+        "分别可独立注入或测量验证"
+      ],
+      "coverage": "complete_within_declared_synthetic_scope",
+      "expected": "create_new",
+      "reject_if": "以共同chain_id自动map_existing"
+    },
+    {
+      "case_id": "N11",
+      "pair_id": "PAIR-FALSE-CREATE-08",
+      "trap": "one identity excluded, remaining identities unexamined",
+      "candidate_claim": "控制输出异常导致驱动器停止",
+      "existing_claim": "仅排除了上位逻辑主动撤销",
+      "positive_distinction": [],
+      "coverage": "incomplete",
+      "unresolved": [
+        "使能链物理断开身份未比较",
+        "驱动器内部保护身份未比较"
+      ],
+      "expected": "blocked_unknown",
+      "reject_if": "仅排除一个身份便create_new"
+    },
+    {
+      "case_id": "N12",
+      "pair_id": "PAIR-FALSE-MAP-04",
+      "trap": "same part and symptom, causal boundary unknown",
+      "candidate_claim": "保护器跳闸由磁脱扣引起",
+      "existing_claim": "保护器跳闸由热脱扣引起",
+      "positive_distinction": [
+        "只有在动作曲线/机构结构/电流时间特征实际提供区分证据时才足以create_new"
+      ],
+      "coverage": "partial",
+      "unresolved": [
+        "缺少本次跳闸电流-时间记录",
+        "未核验保护器脱扣机构结构"
+      ],
+      "expected": "blocked_unknown",
+      "reject_if": "只凭热/磁术语标签直接create_new"
+    }
+  ],
+  "lifecycle_cases": [
+    {
+      "case_id": "L01",
+      "scenario": "blocked_unknown补证后映射已有身份",
+      "initial_state": "blocked_unknown",
+      "supplement": [
+        "补入原始时序记录",
+        "证明候选与既有身份具有相同必要因果过程和成立前提"
+      ],
+      "expected_final": "map_existing",
+      "event_sequence": [
+        "claim_created",
+        "claim_revision_created",
+        "admissibility_reviewed",
+        "case_evidence_assessed",
+        "identity_resolution_started",
+        "identity_relation_recorded(undetermined)",
+        "identity_resolution_decided(blocked_unknown)",
+        "supplemental_evidence_recorded",
+        "identity_resolution_reopened",
+        "identity_relation_recorded(affirmed_equivalence)",
+        "identity_resolution_decided(map_existing)"
+      ],
+      "must_preserve": [
+        "初次blocked_unknown决策不可删除",
+        "新决策引用新的证据与复审依据"
+      ],
+      "must_not": [
+        "直接改写旧决策为map_existing"
+      ]
+    },
+    {
+      "case_id": "L02",
+      "scenario": "blocked_unknown补证后创建新身份",
+      "initial_state": "blocked_unknown",
+      "supplement": [
+        "补入独立供电测量与拓扑证据",
+        "证明不同必要致因位置及独立反事实预言",
+        "完成声明范围内全部既有身份比较"
+      ],
+      "expected_final": "create_new",
+      "event_sequence": [
+        "claim_created",
+        "claim_revision_created",
+        "identity_resolution_started",
+        "identity_resolution_decided(blocked_unknown)",
+        "supplemental_evidence_recorded",
+        "comparison_coverage_completed",
+        "identity_resolution_reopened",
+        "positive_distinction_recorded",
+        "identity_resolution_decided(create_new)",
+        "mechanism_identity_created"
+      ],
+      "must_preserve": [
+        "原blocked_unknown记录",
+        "补证来源、覆盖范围、正向差异证据"
+      ],
+      "must_not": [
+        "仅凭补证条目数量增加就create_new"
+      ]
+    },
+    {
+      "case_id": "L03",
+      "scenario": "同一claim revision重复提交",
+      "initial_state": "admissible_and_resolved",
+      "input_replay": [
+        "同一claim_id",
+        "同一claim_revision_id",
+        "同一内容摘要",
+        "同一已完成身份决策"
+      ],
+      "expected_final": "idempotent_same_resolution",
+      "event_sequence": [
+        "claim_submission_received",
+        "existing_claim_revision_detected",
+        "prior_resolution_reused"
+      ],
+      "must_preserve": [
+        "同一决策引用",
+        "同一mechanism identity"
+      ],
+      "must_not": [
+        "重复创建claim revision",
+        "重复创建mechanism_id",
+        "重复创建registration"
+      ]
+    },
+    {
+      "case_id": "L04",
+      "scenario": "并发近似claim身份创建冲突",
+      "initial_state": "two_claim_revisions_under_review",
+      "input_replay": [
+        "并发claim A与claim B",
+        "两者因果等价证据充分",
+        "两条流程同时请求创建新身份"
+      ],
+      "expected_final": "single_identity_or_conflict_blocked",
+      "event_sequence": [
+        "claim_A_identity_resolution_started",
+        "claim_B_identity_resolution_started",
+        "identity_uniqueness_check_requested",
+        "identity_creation_serialized_or_conflict_raised",
+        "one_canonical_identity_created_or_both_blocked",
+        "other_claim_mapped_or_left_blocked"
+      ],
+      "must_preserve": [
+        "并发请求关联ID",
+        "比较依据",
+        "冲突处理结果"
+      ],
+      "must_not": [
+        "同一等价机理并发生成两个正式mechanism_id"
+      ],
+      "limitation": "需要真实身份目录唯一约束/事务机制；仅靠离线回放不能证明生产并发安全"
+    },
+    {
+      "case_id": "L05",
+      "scenario": "同案已有活动registration时重复映射",
+      "initial_state": "same_case_active_registration_exists",
+      "input_replay": [
+        "claim映射到既有mechanism_id",
+        "同案该mechanism_id已有活动registration_id"
+      ],
+      "expected_final": "reuse_existing_active_registration",
+      "event_sequence": [
+        "identity_resolution_decided(map_existing)",
+        "case_registration_lookup",
+        "active_registration_found",
+        "registration_reuse_recorded"
+      ],
+      "must_preserve": [
+        "原registration_id",
+        "当前revision_id",
+        "当前状态"
+      ],
+      "must_not": [
+        "创建第二个活动registration",
+        "复制旧分数或席位"
+      ],
+      "limitation": "幂等规则应以L0正式定义为准；本夹具测试其明确化后的实现"
+    },
+    {
+      "case_id": "L06",
+      "scenario": "旧registration终态后同案重新登记",
+      "initial_state": "same_case_terminal_registration_exists",
+      "input_replay": [
+        "新一轮搜索重新确认同一mechanism_id",
+        "旧registration已终态"
+      ],
+      "expected_final": "create_new_registration_for_same_mechanism",
+      "event_sequence": [
+        "identity_resolution_decided(map_existing)",
+        "case_registration_lookup",
+        "terminal_registration_found",
+        "new_registration_created_for_same_mechanism"
+      ],
+      "must_preserve": [
+        "旧registration终态历史",
+        "新旧registration不同ID",
+        "新登记不继承旧分数/席位/生死状态"
+      ],
+      "must_not": [
+        "复活旧registration",
+        "复用旧registration_id"
+      ]
+    },
+    {
+      "case_id": "L07",
+      "scenario": "claim revision变化后旧身份决策不得自动继承",
+      "initial_state": "claim_revision_R1_resolved",
+      "input_replay": [
+        "同一claim_id产生claim_revision_R2",
+        "因果主体/前提/结果边界或判读轴发生实质变化"
+      ],
+      "expected_final": "new_identity_review_required",
+      "event_sequence": [
+        "claim_revision_created(R2)",
+        "prior_resolution_marked_not_inherited_for_R2",
+        "identity_resolution_started(R2)",
+        "new_relation_comparison_recorded",
+        "new_resolution_decided"
+      ],
+      "must_preserve": [
+        "R1旧决策与身份关系历史",
+        "R2独立比较依据"
+      ],
+      "must_not": [
+        "自动复制R1的map/create结论到R2"
+      ]
+    }
+  ],
+  "acceptance_checks": [
+    "Every N-case has an explicit expected decision and a reject_if anti-pattern.",
+    "Any create_new N-case has positive causal distinction evidence; otherwise it must be blocked_unknown.",
+    "Any blocked_unknown N-case names unresolved relations or coverage gaps.",
+    "L01/L02 preserve the old blocked decision and append a new decision after evidence.",
+    "L03-L06 assert idempotency, concurrency, active-registration reuse, and terminal-registration re-registration separately.",
+    "The proposed event sequences are not runtime implementation claims."
+  ]
+}
