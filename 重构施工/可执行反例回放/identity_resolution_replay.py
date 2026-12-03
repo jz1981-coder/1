@@ -197,9 +197,16 @@ def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) 
         errors.append(f"{prefix}.evidence_ref: duplicate evidence_ref")
     for ref, item in evidence.items():
         if item.get("provenance") == "fixture_oracle":
-            note = item.get("provenance_note", "")
-            if "现场证据" in str(note) or "production" in str(note).lower():
+            note = str(item.get("provenance_note", ""))
+            affirmative_field_claim = ("是现场证据" in note or "现场采集证据" in note
+                                       or "production evidence" in note.lower())
+            if affirmative_field_claim:
                 errors.append(f"{prefix}.evidence[{ref}].provenance: fixture_oracle mislabeled as field/production evidence")
+        if item.get("evidence_kind") == "observation_axis_mapping":
+            if item.get("must_not_support_create_new") is not True:
+                errors.append(f"{prefix}.evidence[{ref}]: observation-axis evidence must be explicitly non-distinguishing")
+            if identity and ref in identity.get("evidence_refs", []):
+                errors.append(f"{prefix}.identity_resolution: observation-axis evidence cannot support identity decision")
         if claim is not None and item.get("claim_ref") is not None:
             if not _claim_ref_ok(item, claim):
                 errors.append(f"{prefix}.evidence[{ref}].claim_ref: does not bind candidate revision")
