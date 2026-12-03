@@ -2909,7 +2909,75 @@
           "固定可证伪判读轴"
         ],
         "counterfactual_prediction": "固定反事实预言"
-      }
+      },
+      "idempotency_replay_vectors": [
+        {
+          "vector_id": "L03-V1",
+          "claim_id": "CL-L03-001",
+          "claim_revision_id": "CL-L03-R1",
+          "stored_definition_projection": {
+            "causal_subject": "幂等测试机理主体",
+            "causal_process": "固定的必要因果过程",
+            "operating_preconditions": [
+              "固定成立前提"
+            ],
+            "result_boundary": "固定结果边界",
+            "falsifiable_axis": [
+              "固定可证伪判读轴"
+            ],
+            "counterfactual_prediction": "固定反事实预言"
+          },
+          "incoming_definition_projection": {
+            "causal_subject": "幂等测试机理主体",
+            "causal_process": "固定的必要因果过程",
+            "operating_preconditions": [
+              "固定成立前提"
+            ],
+            "result_boundary": "固定结果边界",
+            "falsifiable_axis": [
+              "固定可证伪判读轴"
+            ],
+            "counterfactual_prediction": "固定反事实预言"
+          },
+          "caller_content_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "stored_decision_id": "DEC-L03-001",
+          "stored_mechanism_id": "SYN-M-L03-001",
+          "expected_action": "reuse_existing_decision"
+        },
+        {
+          "vector_id": "L03-V2",
+          "claim_id": "CL-L03-001",
+          "claim_revision_id": "CL-L03-R1",
+          "stored_definition_projection": {
+            "causal_subject": "幂等测试机理主体",
+            "causal_process": "固定的必要因果过程",
+            "operating_preconditions": [
+              "固定成立前提"
+            ],
+            "result_boundary": "固定结果边界",
+            "falsifiable_axis": [
+              "固定可证伪判读轴"
+            ],
+            "counterfactual_prediction": "固定反事实预言"
+          },
+          "incoming_definition_projection": {
+            "causal_subject": "幂等测试机理主体",
+            "causal_process": "被篡改的不同必要因果过程",
+            "operating_preconditions": [
+              "固定成立前提"
+            ],
+            "result_boundary": "固定结果边界",
+            "falsifiable_axis": [
+              "固定可证伪判读轴"
+            ],
+            "counterfactual_prediction": "固定反事实预言"
+          },
+          "caller_content_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "stored_decision_id": "DEC-L03-001",
+          "stored_mechanism_id": "SYN-M-L03-001",
+          "expected_action": "reject_revision_content_conflict"
+        }
+      ]
     },
     {
       "case_id": "L04",
