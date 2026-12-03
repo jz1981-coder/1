@@ -1,7 +1,7 @@
 {
   "fixture_set_id": "EKB10-IDRES-PAIRED-005",
   "schema_version": "0.5",
-  "status": "revised_design_fixture_pending_fifth_independent_semantic_review",
+  "status": "semantic_review_passed_replay_contract_pending",
   "baseline_branch": "refactor/four-module-architecture",
   "source_design": "E-KB-10_身份解析map_existing-create_new成对反例测试设计_v0.1.md",
   "global_assertions": [
