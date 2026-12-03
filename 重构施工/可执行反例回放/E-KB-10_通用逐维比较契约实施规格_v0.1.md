@@ -2,7 +2,7 @@
 
 ## 0. 状态与适用范围
 
-- 状态：v0.1 已接入 `identity_resolution_replay.py` 的 `validate_fixture_pair` 回放入口；六样本 pilot 已绑定到 v0.5 源夹具的候选/身份 revision 与重算 digest；P01/P02 exploit 已改为拒绝回归测试。结构回放与 CI 已通过，人工语义复审和生产引擎集成仍未完成。
+- 状态：v0.1 已接入 `identity_resolution_replay.py` 的 `validate_fixture_pair` 回放入口；六样本 pilot 已绑定到 v0.5 源夹具的候选/身份 revision 与重算 digest；P01/P02 exploit 已改为拒绝回归测试。结构回放与 CI 已通过，人工语义复审和生产引擎集成仍未完成；六样本之外的 10 个旧 map/create 样本已标记为 legacy oracle 且 `production_decision_authorized=false`，N12A/B 由独立特殊分支校验。
 - 基线：E-KB-10 逐维语义比较契约设计 v0.2；第六轮回放器语义漏洞审计。
 - 本规格只定义“比较声明如何绑定两端定义、如何逐维登记、何种结构条件允许身份决策”。
 - 不修改生产 L0/L1、引擎说明书、正式候选状态或仓库配置。
