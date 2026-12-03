@@ -296,9 +296,9 @@ class EKB10FixtureContractTests(unittest.TestCase):
             "falsifiable_axis": ["执行器两腔压力与阀芯位置"],
             "counterfactual_prediction": "阀芯恢复自由运动后压力应建立",
         })
-        # A passing result here is an intentionally exposed vulnerability,
-        # not an assertion that the mutated identity is equivalent.
-        self.assertEqual([], self.errors())
+        errors = self.errors()
+        self.assertTrue(any("differs from the exact source mechanism definition revision" in e
+                            for e in errors), "\\n".join(errors))
 
     def test_audit_exploit_create_new_accepts_identical_candidate_and_comparison(self) -> None:
         """Audit probe: stale distinction evidence survives identical causal projections."""
@@ -306,9 +306,9 @@ class EKB10FixtureContractTests(unittest.TestCase):
         comparison = case["comparison_identities"][0]["definition_projection"]
         for field in PROJECTION_FIELDS:
             case["candidate"][field] = copy.deepcopy(comparison[field])
-        # A passing result here is an intentionally exposed vulnerability,
-        # not an assertion that identical definitions are distinct.
-        self.assertEqual([], self.errors())
+        errors = self.errors()
+        self.assertTrue(any("differs from the exact source claim revision content" in e
+                            for e in errors), "\\n".join(errors))
 
 
     def dimensional_errors(self):

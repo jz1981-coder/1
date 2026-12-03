@@ -1040,6 +1040,13 @@ def validate_fixture_pair(paired: dict[str, Any], adversarial: dict[str, Any]) -
         if isinstance(case, dict):
             errors.extend(validate_lifecycle(case))
     errors.extend(_validate_global_evidence_refs(paired, adversarial))
+    pilot_path = Path(__file__).parent / "fixtures" / "e_kb10_dimensional_comparison_pilot_v0.1.json"
+    if pilot_path.exists():
+        try:
+            dimensional_pilot = json.loads(pilot_path.read_text(encoding="utf-8"))
+            errors.extend(validate_dimensional_comparison_pilot(dimensional_pilot, paired, adversarial))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"dimensional_pilot_load_error: {exc}")
     all_case_ids = [x.get("case_id") for x in (pcases + adv + lifecycle) if isinstance(x, dict)]
     if len(all_case_ids) != len(set(all_case_ids)):
         errors.append("global.case_id: case IDs must be unique across all fixture collections")
