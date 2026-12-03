@@ -443,6 +443,26 @@ def _validate_l04_concurrency_contract(case: dict[str, Any], prefix: str) -> lis
     errors: list[str] = []
     events = case.get("event_records", [])
     types = [(x.get("request_id"), x.get("event_type")) for x in events]
+    expected_event_sequence = [
+        "claim_A_admissibility_reviewed(admissible)",
+        "claim_B_admissibility_reviewed(admissible)",
+        "claim_A_preflight_semantic_assessment(provisional_create_new_candidate)",
+        "claim_B_preflight_semantic_assessment(provisional_create_new_candidate)",
+        "request_A_acquires_namespace_serialization_right",
+        "request_A_reads_latest_catalog_version",
+        "request_A_rechecks_semantic_relations_against_latest_catalog",
+        "request_A_final_identity_resolution_decided(create_new)",
+        "request_A_atomically_commits_canonical_identity_and_unique_mechanism_id",
+        "request_A_releases_namespace_serialization_right",
+        "request_B_acquires_namespace_serialization_right",
+        "request_B_reads_latest_catalog_version_including_A_commit",
+        "request_B_rechecks_semantic_relations_against_new_identity",
+        "request_B_final_identity_resolution_decided(map_existing)",
+        "request_B_records_map_to_winning_canonical_identity",
+        "request_B_releases_namespace_serialization_right",
+    ]
+    if case.get("event_sequence") != expected_event_sequence:
+        errors.append(f"{prefix}.event_sequence: canonical serialization sequence mismatch")
     expected_pairs = [
         ("REQ-L04-A", "admissibility_reviewed(admissible)"),
         ("REQ-L04-B", "admissibility_reviewed(admissible)"),
