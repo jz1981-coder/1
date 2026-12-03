@@ -995,16 +995,41 @@ def validate_dimensional_comparison_pilot(
                 if revrefs.get(identity_ref.get("mechanism_id")) != identity_ref.get("mechanism_definition_revision_id") or set(revrefs) != {identity_ref.get("mechanism_id")}:
                     errors.append(f"{prefix}.{dim}: evidence {ref} mechanism revision binding mismatch")
 
+        def validate_assessment_evidence_refs(owner: dict[str, Any], owner_name: str) -> None:
+            refs = owner.get("supporting_evidence_refs", [])
+            if not isinstance(refs, list):
+                errors.append(f"{prefix}.{owner_name}.supporting_evidence_refs: must be list")
+                return
+            if len(refs) != len(set(refs)):
+                errors.append(f"{prefix}.{owner_name}.supporting_evidence_refs: duplicate evidence refs")
+            for evidence_ref in refs:
+                ev = evidence_by_ref.get(evidence_ref)
+                if ev is None:
+                    errors.append(f"{prefix}.{owner_name}: unresolved evidence ref {evidence_ref}")
+                    continue
+                claim_ref = ev.get("claim_ref", {})
+                endpoints = ev.get("compared_endpoints", [])
+                revrefs = _revision_refs(ev)
+                if (not isinstance(claim_ref, dict)
+                        or claim_ref.get("claim_id") != candidate_ref.get("claim_id")
+                        or claim_ref.get("claim_revision_id") != candidate_ref.get("claim_revision_id")
+                        or f"claim_revision:{candidate_ref.get('claim_revision_id')}" not in endpoints
+                        or f"identity:{identity_ref.get('mechanism_id')}" not in endpoints):
+                    errors.append(f"{prefix}.{owner_name}: evidence {evidence_ref} is not bound to both exact endpoints and claim revision")
+                if (revrefs.get(identity_ref.get("mechanism_id")) != identity_ref.get("mechanism_definition_revision_id")
+                        or set(revrefs) != {identity_ref.get("mechanism_id")}):
+                    errors.append(f"{prefix}.{owner_name}: evidence {evidence_ref} mechanism revision binding mismatch")
+
         causal_assessment = comp.get("causal_relation_assessment", {})
-        for evidence_ref in causal_assessment.get("supporting_evidence_refs", []) if isinstance(causal_assessment.get("supporting_evidence_refs", []), list) else []:
-            ev = evidence_by_ref.get(evidence_ref)
-            if ev is None:
-                errors.append(f"{prefix}.causal_relation_assessment: unresolved evidence ref {evidence_ref}")
-                continue
-            if (ev.get("claim_ref", {}).get("claim_revision_id") != candidate_ref.get("claim_revision_id")
-                    or f"claim_revision:{candidate_ref.get('claim_revision_id')}" not in ev.get("compared_endpoints", [])
-                    or f"identity:{identity_ref.get('mechanism_id')}" not in ev.get("compared_endpoints", [])):
-                errors.append(f"{prefix}.causal_relation_assessment: evidence {evidence_ref} is not bound to both exact endpoints")
+        if not isinstance(causal_assessment, dict):
+            errors.append(f"{prefix}.causal_relation_assessment: must be object")
+            causal_assessment = {}
+        validate_assessment_evidence_refs(causal_assessment, "causal_relation_assessment")
+        boundary_assessment = causal_assessment.get("identity_boundary_resolution", {})
+        if not isinstance(boundary_assessment, dict):
+            errors.append(f"{prefix}.identity_boundary_resolution: must be object")
+        else:
+            validate_assessment_evidence_refs(boundary_assessment, "identity_boundary_resolution")
         identity = item.get("identity_resolution", {})
         coverage = item.get("coverage", {})
         ids = [comparison_id] if _text(comparison_id) else []
