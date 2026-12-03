@@ -2826,7 +2826,7 @@
           "event_id": "L04-EV01",
           "request_id": "REQ-L04-A",
           "event_type": "claim_admissibility_reviewed",
-          "decision_id": null,
+          "decision_id": "L04-EVENT-DECISION-L04-EV01",
           "claim_revision_id": "CL-L04-A-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
@@ -2835,7 +2835,7 @@
           "event_id": "L04-EV02",
           "request_id": "REQ-L04-B",
           "event_type": "claim_admissibility_reviewed",
-          "decision_id": null,
+          "decision_id": "L04-EVENT-DECISION-L04-EV02",
           "claim_revision_id": "CL-L04-B-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
@@ -2844,7 +2844,7 @@
           "event_id": "L04-EV03",
           "request_id": "REQ-L04-A",
           "event_type": "preflight_provisional_only",
-          "decision_id": null,
+          "decision_id": "L04-EVENT-DECISION-L04-EV03",
           "claim_revision_id": "CL-L04-A-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
@@ -2853,7 +2853,7 @@
           "event_id": "L04-EV04",
           "request_id": "REQ-L04-B",
           "event_type": "preflight_provisional_only",
-          "decision_id": null,
+          "decision_id": "L04-EVENT-DECISION-L04-EV04",
           "claim_revision_id": "CL-L04-B-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
@@ -2862,7 +2862,7 @@
           "event_id": "L04-EV05",
           "request_id": "REQ-L04-A",
           "event_type": "namespace_serialization_acquired",
-          "decision_id": null,
+          "decision_id": "L04-EVENT-DECISION-L04-EV05",
           "claim_revision_id": "CL-L04-A-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
@@ -2871,7 +2871,7 @@
           "event_id": "L04-EV06",
           "request_id": "REQ-L04-A",
           "event_type": "latest_catalog_read",
-          "decision_id": null,
+          "decision_id": "L04-EVENT-DECISION-L04-EV06",
           "claim_revision_id": "CL-L04-A-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
@@ -2897,7 +2897,7 @@
           "event_id": "L04-EV08",
           "request_id": "REQ-L04-A",
           "event_type": "canonical_identity_committed",
-          "decision_id": null,
+          "decision_id": "L04-EVENT-DECISION-L04-EV08",
           "claim_revision_id": "CL-L04-A-R1",
           "evidence_refs": [
             "L04-A-DIST-01",
@@ -2908,13 +2908,17 @@
               "mechanism_id": "SYN-L04-CATALOG-OTHER",
               "mechanism_definition_revision_id": "SYN-L04-CATALOG-OTHER-DEF-R1"
             }
-          ]
+          ],
+          "result_identity_ref": {
+            "mechanism_id": "SYN-M-L04-A",
+            "mechanism_definition_revision_id": "SYN-M-L04-A-DEF-R1"
+          }
         },
         {
           "event_id": "L04-EV09",
           "request_id": "REQ-L04-B",
           "event_type": "namespace_serialization_acquired",
-          "decision_id": null,
+          "decision_id": "L04-EVENT-DECISION-L04-EV09",
           "claim_revision_id": "CL-L04-B-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
@@ -2923,7 +2927,7 @@
           "event_id": "L04-EV10",
           "request_id": "REQ-L04-B",
           "event_type": "latest_catalog_read_including_A",
-          "decision_id": null,
+          "decision_id": "L04-EVENT-DECISION-L04-EV10",
           "claim_revision_id": "CL-L04-B-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
@@ -2948,7 +2952,7 @@
           "event_id": "L04-EV12",
           "request_id": "REQ-L04-B",
           "event_type": "map_to_winning_canonical_identity_recorded",
-          "decision_id": null,
+          "decision_id": "L04-EVENT-DECISION-L04-EV12",
           "claim_revision_id": "CL-L04-B-R1",
           "evidence_refs": [
             "L04-B-EQ-01"
@@ -2958,7 +2962,11 @@
               "mechanism_id": "SYN-M-L04-A",
               "mechanism_definition_revision_id": "SYN-M-L04-A-DEF-R1"
             }
-          ]
+          ],
+          "result_identity_ref": {
+            "mechanism_id": "SYN-M-L04-A",
+            "mechanism_definition_revision_id": "SYN-M-L04-A-DEF-R1"
+          }
         }
       ],
       "exception_recovery_branch": {
@@ -2972,7 +2980,32 @@
         ]
       },
       "normal_serialized_path": "正常流程通过命名空间串行化与最新目录重读完成，不依赖唯一键冲突",
-      "event_binding_rule": "事件、证据、裁决和提交结果绑定同一request_id及对应claim_revision_id；决策事件引用证据对象和实际对照定义版本。"
+      "event_binding_rule": "事件、证据、裁决和提交结果绑定同一request_id及对应claim_revision_id；决策事件引用证据对象和实际对照定义版本。",
+      "commit_results": [
+        {
+          "request_id": "REQ-L04-A",
+          "claim_revision_id": "CL-L04-A-R1",
+          "decision_id": "L04-A-FINAL",
+          "result": "canonical_identity_created",
+          "mechanism_id": "SYN-M-L04-A",
+          "mechanism_definition_revision_id": "SYN-M-L04-A-DEF-R1",
+          "evidence_refs": [
+            "L04-A-DIST-01",
+            "L04-A-COV-01"
+          ]
+        },
+        {
+          "request_id": "REQ-L04-B",
+          "claim_revision_id": "CL-L04-B-R1",
+          "decision_id": "L04-B-FINAL",
+          "result": "mapped_to_existing_canonical_identity",
+          "mechanism_id": "SYN-M-L04-A",
+          "mechanism_definition_revision_id": "SYN-M-L04-A-DEF-R1",
+          "evidence_refs": [
+            "L04-B-EQ-01"
+          ]
+        }
+      ]
     },
     {
       "case_id": "L05",
