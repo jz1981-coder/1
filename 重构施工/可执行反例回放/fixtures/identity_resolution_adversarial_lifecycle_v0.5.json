@@ -139,7 +139,8 @@
         "reason": "按样本声明的合成目录语义比较结果创建新身份",
         "evidence_refs": [
           "N01-DIST-1",
-          "N01-DIST-2"
+          "N01-DIST-2",
+          "N01-COV-1"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -322,7 +323,8 @@
         "reason": "按样本声明的合成目录语义比较结果创建新身份",
         "evidence_refs": [
           "N02-DIST-1",
-          "N02-DIST-2"
+          "N02-DIST-2",
+          "N02-COV-1"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -1656,7 +1658,8 @@
         "reason": "按样本声明的合成目录语义比较结果创建新身份",
         "evidence_refs": [
           "N10-DIST-1",
-          "N10-DIST-2"
+          "N10-DIST-2",
+          "N10-COV-1"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -2083,7 +2086,8 @@
         "reason": "声明范围内无等价身份且有正向物理差异；本案证据仍不足",
         "evidence_refs": [
           "N12-DIST-01",
-          "N12-DIST-02"
+          "N12-DIST-02",
+          "N12B-COV-1"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
@@ -3397,7 +3401,8 @@
     "覆盖身份、证据端点、定义版本引用三者逐项闭合；不接受comparison自由文本。",
     "L01/L02 state events bind decision IDs, evidence refs, claim revisions, and applicable definition revisions; historical blocked_unknown remains immutable.",
     "L03 idempotency is based on server-recomputed canonical full definition projection, not caller digest.",
-    "L04 A/B have independent claims and revisions; A create_new cites distinction plus coverage; B map_existing cites equivalence to A winner; normal serialized path and unique-key exception recovery are separate; request IDs bind artifacts."
+    "L04 A/B have independent claims and revisions; A create_new cites distinction plus coverage; B map_existing cites equivalence to A winner; normal serialized path and unique-key exception recovery are separate; request IDs bind artifacts.",
+    "N01/N02/N10/N12B create_new decisions reference the exact coverage evidence objects used to establish declared-scope coverage."
   ],
   "state_schema": {
     "claim_admissibility": [
@@ -3462,6 +3467,7 @@
     "A canonical identity decision must cite the exact positive equivalence, positive distinction, or unresolved-coverage evidence objects that support it.",
     "Mechanism identity creation does not create a case formal_registration.",
     "N01-N06、N08-N10候选与对照身份均有完整结构化定义投影；N07明确保持observation_only，不伪造机理定义。",
-    "每项实际比较均绑定候选claim revision和对照身份不可变定义revision；零命中/未执行比较不得产生身份定义引用。"
+    "每项实际比较均绑定候选claim revision和对照身份不可变定义revision；零命中/未执行比较不得产生身份定义引用。",
+    "Every create_new identity-resolution decision references both positive distinction evidence and explicit coverage evidence."
   ]
 }
