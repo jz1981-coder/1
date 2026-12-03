@@ -1,7 +1,7 @@
 {
   "fixture_set_id": "EKB10-IDRES-ADVERSARIAL-005",
   "schema_version": "0.5",
-  "status": "revised_design_fixture_pending_fifth_independent_semantic_review",
+  "status": "semantic_review_passed_replay_contract_pending",
   "parent_fixture_set_id": "EKB10-IDRES-LIFECYCLE-004",
   "baseline_branch": "refactor/four-module-architecture",
   "event_sequence_status": "proposed_semantic_sequence_only; event names are not asserted to exist in runtime_trace.py",
