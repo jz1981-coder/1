@@ -378,6 +378,21 @@ class EKB10FixtureContractTests(unittest.TestCase):
         case["comparison_assessments"][0]["causal_relation_assessment"]["relation_type"] = "same_causal_identity"
         case["coverage"]["coverage_status"] = "complete_within_declared_synthetic_scope"
         case["coverage"]["unresolved_identity_refs"] = []
+        coverage_ref = "P03-COVERAGE-PILOT-01"
+        comp = case["comparison_assessments"][0]
+        comp["evidence_register"].append({
+            "evidence_ref": coverage_ref,
+            "evidence_kind": "comparison_coverage",
+            "statement": "声明范围内的比较覆盖完成",
+            "claim_ref": {"claim_id": "CL-P03-B", "claim_revision_id": "CL-P03-B-R1"},
+            "compared_endpoints": ["claim_revision:CL-P03-B-R1", "identity:SYN-M-003"],
+            "mechanism_definition_revision_refs": [{
+                "mechanism_id": "SYN-M-003",
+                "mechanism_definition_revision_id": "SYN-M-003-DEF-R1"
+            }],
+            "provenance": "fixture_oracle"
+        })
+        case["coverage"]["coverage_evidence_refs"] = [coverage_ref]
         self.assertEqual([], validate_dimensional_comparison_pilot(mutated, paired, self.adversarial))
 
     def _make_p02_distinct_pilot(self):
@@ -410,6 +425,36 @@ class EKB10FixtureContractTests(unittest.TestCase):
         })
         case["coverage"]["coverage_evidence_refs"] = [coverage_ref]
         return mutated, paired
+
+    def test_coverage_evidence_refs_must_resolve_and_bind_exact_revisions(self) -> None:
+        mutated, paired = self._make_p02_distinct_pilot()
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        case["coverage"]["coverage_evidence_refs"] = ["MISSING-COVERAGE-REF"]
+        errors = validate_dimensional_comparison_pilot(mutated, paired, self.adversarial)
+        self.assertTrue(any("coverage: unresolved coverage evidence ref MISSING-COVERAGE-REF" in e for e in errors),
+                        "\\n".join(errors))
+
+    def test_coverage_evidence_cannot_bind_another_claim_revision(self) -> None:
+        mutated, paired = self._make_p02_distinct_pilot()
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        comp = case["comparison_assessments"][0]
+        ev = copy.deepcopy(comp["evidence_register"][-1])
+        ev["evidence_ref"] = "P02-WRONG-COVERAGE-REV"
+        ev["claim_ref"]["claim_revision_id"] = "OTHER-REVISION"
+        comp["evidence_register"].append(ev)
+        case["coverage"]["coverage_evidence_refs"] = [ev["evidence_ref"]]
+        errors = validate_dimensional_comparison_pilot(mutated, paired, self.adversarial)
+        self.assertTrue(any("coverage: evidence P02-WRONG-COVERAGE-REV is not bound" in e for e in errors),
+                        "\\n".join(errors))
+
+    def test_complete_coverage_requires_explicit_evidence_refs(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        case["coverage"]["coverage_status"] = "complete_within_declared_synthetic_scope"
+        case["coverage"]["unresolved_identity_refs"] = []
+        errors = validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)
+        self.assertTrue(any("complete coverage requires explicit coverage_evidence_refs" in e for e in errors),
+                        "\\n".join(errors))
 
     def test_create_new_requires_positive_causal_difference_and_coverage(self) -> None:
         mutated, paired = self._make_p02_distinct_pilot()
