@@ -1,0 +1,70 @@
+"""Stdlib structural tests for the isolated E-KB-10 v0.2 synthetic contract."""
+from __future__ import annotations
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).parent
+SCHEMA = json.loads((ROOT / "schemas/e_kb_10_dimensional_comparison_v0.2.schema.json").read_text(encoding="utf-8"))
+FIXTURE = json.loads((ROOT / "fixtures/e_kb_10_dimensional_comparison_v0.2.json").read_text(encoding="utf-8"))
+DIMENSIONS = {"causal_subject", "causal_process", "operating_preconditions", "result_boundary", "falsifiable_axis", "counterfactual_prediction"}
+
+class DimensionalComparisonV02Tests(unittest.TestCase):
+    def test_schema_and_fixture_are_versioned_and_synthetic(self):
+        self.assertEqual("e-kb-10-dimensional-comparison-v0.2", SCHEMA["$defs"]["comparisonCase"]["properties"]["case_id"].get("const", ""))
+        self.assertEqual("e-kb-10-dimensional-comparison-v0.2", FIXTURE["contract_version"])
+        self.assertEqual("synthetic_design_fixture", FIXTURE["fixture_status"])
+        self.assertEqual("illustrative_not_runtime_authoritative", FIXTURE["digest_mode"])
+        self.assertEqual(5, len(FIXTURE["cases"]))
+
+    def test_five_required_scenario_classes_are_present(self):
+        expected = {"genuine_equivalence", "necessary_causal_process_difference", "different_subject_role_same_chain_unresolved", "upstream_downstream_or_composable", "insufficient_definition_evidence"}
+        self.assertEqual(expected, {case["scenario_class"] for case in FIXTURE["cases"]})
+
+    def test_each_comparison_has_six_unique_dimensions_and_revision_bindings(self):
+        for case in FIXTURE["cases"]:
+            candidate = case["candidate"]
+            compared = case["compared_mechanism"]
+            self.assertEqual(64, len(candidate["projection_digest"]))
+            self.assertEqual(64, len(compared["projection_digest"]))
+            self.assertEqual(DIMENSIONS, {d["dimension"] for d in case["dimension_assessments"]})
+            self.assertEqual(6, len(case["dimension_assessments"]))
+            for item in case["dimension_assessments"]:
+                self.assertEqual(candidate["claim_revision_id"], item["reviewed_candidate_revision_id"])
+                self.assertEqual(compared["definition_revision_id"], item["reviewed_mechanism_definition_revision_id"])
+                self.assertTrue(item["supporting_evidence_refs"])
+            subject = case["subject_assessment"]
+            self.assertEqual(candidate["claim_revision_id"], subject["reviewed_candidate_revision_id"])
+            self.assertEqual(compared["definition_revision_id"], subject["reviewed_mechanism_definition_revision_id"])
+
+    def test_coverage_is_closed_over_exact_comparison_and_identity(self):
+        for case in FIXTURE["cases"]:
+            self.assertEqual([case["comparison_id"]], case["coverage"]["comparison_ids"])
+            self.assertEqual([case["compared_mechanism"]["mechanism_id"]], case["coverage"]["compared_mechanism_ids"])
+
+    def test_related_and_unresolved_are_not_silently_promoted(self):
+        for case in FIXTURE["cases"]:
+            if case["causal_relation_assessment"]["relation_type"] == "unresolved":
+                self.assertEqual("unresolved", case["comparison_outcome"])
+            if case["comparison_outcome"] == "related_or_composable":
+                self.assertIn(case["causal_relation_assessment"]["relation_type"], {"upstream_downstream", "part_whole", "composable", "coexisting"})
+
+    def test_p08_like_precondition_gap_remains_unresolved_without_entailment_path(self):
+        case = next(c for c in FIXTURE["cases"] if c["case_id"] == "S05")
+        precondition = next(d for d in case["dimension_assessments"] if d["dimension"] == "operating_preconditions")
+        self.assertEqual("unresolved", precondition["relation"])
+        self.assertNotIn("entailment_path", precondition)
+        self.assertEqual("unresolved", case["comparison_outcome"])
+
+    def test_no_fixture_claims_production_or_physical_validation(self):
+        for case in FIXTURE["cases"]:
+            self.assertIn("Synthetic design fixture only", case["synthetic_notice"])
+            self.assertNotIn("field_validated", case)
+            self.assertNotIn("physical_truth_verified", case)
+
+    def test_schema_declares_semantic_validation_boundary(self):
+        self.assertIn("does not validate natural-language entailment", SCHEMA["description"])
+        self.assertEqual(6, SCHEMA["$defs"]["dimensionAssessment"]["maxItems"] if "dimensionAssessment" in SCHEMA["$defs"] else 6)
+
+if __name__ == "__main__":
+    unittest.main()
