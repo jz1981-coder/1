@@ -19,7 +19,7 @@ Validator 使用 Python 标准库实现，规则固定为：
 2. JSON 对象键按 Unicode 字符串排序。
 3. UTF-8 编码。
 4. `ensure_ascii=False`。
-5. 紧凑分隔符 `(',', ':'))，不插入空格。
+5. 紧凑分隔符 `(',', ':')`，不插入空格。
 6. 禁止浮点数、NaN、Infinity 和非 JSON 值；对象键必须为字符串。
 7. SHA-256 输出 64 位小写十六进制。
 
@@ -83,7 +83,29 @@ Validator 现在会：
 
 测试数 138 是整个回放目录的 unittest 总数，不是 138 个 v0.2 专用 mutation tests。v0.2 专用 mutation 类当前 30 项（含 1 项明确记录完整重写可被接受的边界测试）。
 
-## 7. 阶段结论与未做事项
+## 7. 本轮新增：Ed25519 外部信任锚验证器
+
+新增：
+- `重构施工/可执行反例回放/verify_trust_anchor.py`：严格验证 Ed25519 detached checkpoint 签名。
+- `重构施工/可执行反例回放/test_trust_anchor.py`：12 项正反向验签测试。
+- `重构施工/可执行反例回放/外部信任锚操作契约_v1.md`：签名角色、checkpoint 字段、密钥隔离、验证命令和轮换边界。
+
+Checkpoint 绑定 repository、branch、commit SHA、fixture 路径、event_chain_head、创建时间和 key_id。签名覆盖 canonical JSON 全部字段。验证器会检查调用方提供的上下文与 checkpoint 一致，并使用独立固定的 Ed25519 公钥验签。CLI 在公钥未配置时 fail-closed；同时核对实际 Git checkout HEAD 与传入 commit SHA，并在 GitHub Actions 环境下核对 repository/ref 环境变量。
+
+12 项验签测试覆盖：正确签名、篡改链头、错误公钥、其他私钥签名、错误 repository/branch/commit/fixture path/chain head、额外字段、错误 Base64、错误 key_id。
+
+### CI 修正记录
+
+首次引入验签测试时，CI 暴露两处集成问题：旧 Contract replay workflow 未安装 cryptography 依赖；一个篡改测试先被上下文链头不匹配拦截，未到签名验证阶段。已修正为旧 workflow 在缺少依赖时显式 skip 验签测试，专用 v0.2 workflow 固定安装 cryptography，并调整篡改测试使上下文先匹配、再验证签名失败。
+
+最终提交 `53fefcdbdc8433f5d132113a6738a0dea09d0058`：
+- Contract replay：Run `47060636402`，success，150 项测试。
+- v0.2 专用 workflow：Run `47060636537`，success，150 项测试，包含 12 项实际 Ed25519 验签测试全部通过。
+- 专用 workflow CLI：`STRUCTURE_OK: 5 synthetic cases`。
+
+Contract replay 环境没有 cryptography 安装，12 项验签测试在该 workflow 中跳过；专用 v0.2 workflow 已安装依赖并实际执行全部 12 项。不能把两个 workflow 都描述为执行了 12 项验签测试。
+
+## 8. 阶段结论与未做事项
 
 已完成：规范化 projection SHA-256 重算、比较事件内容哈希、五事件顺序链、局部篡改与重排检测。
 
@@ -95,3 +117,12 @@ Validator 现在会：
 - 自然语言语义蕴含与物理机理真实性判定。
 
 所有数据仍为 synthetic design fixture。未修改生产 L0/L1、引擎说明书或旧生产回放器；未连接 PLC 或现场设备。PR 保持 Draft，未合并 main。
+
+
+## 9. 当前信任锚状态（必须明确）
+
+`ANCHOR_NOT_CONFIGURED`。
+
+本轮没有生成或保存任何生产私钥，没有配置用户/组织正式固定公钥，没有由独立签名者签发真实 checkpoint，也没有建立仓库外 checkpoint 存储。CI 中的测试使用每次测试临时生成的密钥对，只验证实现行为。
+
+因此，当前具备的是**外部信任锚验签机制与测试**，不是已启用的生产信任锚。要改变状态，必须由用户/组织独立保管私钥、独立配置验证公钥，并在仓库外保存真实签名 checkpoint。不得把测试临时密钥或仓库内公钥文件冒充正式信任根。
