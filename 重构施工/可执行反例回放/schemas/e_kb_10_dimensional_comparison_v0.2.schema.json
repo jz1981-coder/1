@@ -359,7 +359,52 @@
               "entailment_evidence_refs": {
                 "$ref": "#/$defs/refList"
               }
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "relation": {
+                      "const": "refinement"
+                    }
+                  },
+                  "required": [
+                    "relation"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "refinement_type"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "refinement_type": {
+                      "const": "explicit_entailment"
+                    }
+                  },
+                  "required": [
+                    "refinement_type"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "entailment_path",
+                    "entailment_evidence_refs"
+                  ],
+                  "properties": {
+                    "entailment_path": {
+                      "minItems": 2
+                    },
+                    "entailment_evidence_refs": {
+                      "minItems": 1
+                    }
+                  }
+                }
+              }
+            ]
           }
         },
         "causal_relation_assessment": {
@@ -465,7 +510,144 @@
             }
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "comparison_outcome": {
+                "const": "equivalent_for_identity"
+              }
+            },
+            "required": [
+              "comparison_outcome"
+            ]
+          },
+          "then": {
+            "properties": {
+              "subject_assessment": {
+                "properties": {
+                  "subject_relation": {
+                    "not": {
+                      "const": "unresolved"
+                    }
+                  }
+                }
+              },
+              "dimension_assessments": {
+                "not": {
+                  "contains": {
+                    "properties": {
+                      "relation": {
+                        "const": "unresolved"
+                      }
+                    },
+                    "required": [
+                      "relation"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "comparison_outcome": {
+                "const": "distinct_mechanism_candidate"
+              }
+            },
+            "required": [
+              "comparison_outcome"
+            ]
+          },
+          "then": {
+            "properties": {
+              "dimension_assessments": {
+                "contains": {
+                  "properties": {
+                    "dimension": {
+                      "enum": [
+                        "causal_subject",
+                        "causal_process",
+                        "operating_preconditions",
+                        "counterfactual_prediction"
+                      ]
+                    },
+                    "relation": {
+                      "const": "materially_distinct"
+                    }
+                  },
+                  "required": [
+                    "dimension",
+                    "relation"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "causal_relation_assessment": {
+                "properties": {
+                  "relation_type": {
+                    "enum": [
+                      "upstream_downstream",
+                      "part_whole",
+                      "composable"
+                    ]
+                  }
+                },
+                "required": [
+                  "relation_type"
+                ]
+              }
+            },
+            "required": [
+              "causal_relation_assessment"
+            ]
+          },
+          "then": {
+            "properties": {
+              "comparison_outcome": {
+                "enum": [
+                  "related_or_composable",
+                  "unresolved"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "subject_assessment": {
+                "properties": {
+                  "subject_relation": {
+                    "const": "unresolved"
+                  }
+                },
+                "required": [
+                  "subject_relation"
+                ]
+              }
+            },
+            "required": [
+              "subject_assessment"
+            ]
+          },
+          "then": {
+            "properties": {
+              "comparison_outcome": {
+                "const": "unresolved"
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
