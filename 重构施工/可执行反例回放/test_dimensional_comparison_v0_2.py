@@ -28,6 +28,14 @@ class DimensionalComparisonV02Tests(unittest.TestCase):
             self.assertEqual(64, len(compared["projection_digest"]))
             self.assertEqual(DIMENSIONS, {d["dimension"] for d in case["dimension_assessments"]})
             self.assertEqual(6, len(case["dimension_assessments"]))
+            cf = case["counterfactual_prediction_assessment"]
+            for prediction_key in ("candidate_prediction", "compared_mechanism_prediction"):
+                prediction = cf[prediction_key]
+                self.assertTrue(prediction["intervention_target"])
+                self.assertTrue(prediction["intervention"])
+                self.assertIn("predicted_change", prediction)
+                self.assertIn("causal_link_targeted", prediction)
+                self.assertTrue(prediction["supporting_evidence_refs"])
             for item in case["dimension_assessments"]:
                 self.assertEqual(candidate["claim_revision_id"], item["reviewed_candidate_revision_id"])
                 self.assertEqual(compared["definition_revision_id"], item["reviewed_mechanism_definition_revision_id"])
