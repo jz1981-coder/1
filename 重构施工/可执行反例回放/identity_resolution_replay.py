@@ -1028,11 +1028,19 @@ def validate_dimensional_comparison_pilot(
         if outcome not in {"equivalent_for_identity", "distinct_mechanism_candidate", "related_or_composable", "unresolved"}:
             errors.append(f"{prefix}.comparison_outcome: unsupported outcome {outcome!r}")
         boundary = causal.get("identity_boundary_resolution", {})
-        if causal_type in {"upstream_downstream", "part_whole", "composable"}:
-            if (not isinstance(boundary, dict) or boundary.get("status") != "resolved"
-                    or not _text(boundary.get("rationale"))
-                    or not boundary.get("supporting_evidence_refs")):
-                errors.append(f"{prefix}: related/composable causal relation requires a resolved identity boundary")
+        related_types = {"upstream_downstream", "part_whole", "composable"}
+        if outcome == "related_or_composable" and causal_type not in related_types:
+            errors.append(f"{prefix}: related_or_composable outcome requires an upstream/downstream, part/whole, or composable causal relation")
+        if causal_type in related_types:
+            boundary_status = boundary.get("status") if isinstance(boundary, dict) else None
+            if boundary_status == "unresolved":
+                if outcome not in {"related_or_composable", "unresolved"}:
+                    errors.append(f"{prefix}: unresolved identity boundary requires related_or_composable or unresolved outcome")
+            elif boundary_status == "resolved":
+                if not _text(boundary.get("rationale")) or not boundary.get("supporting_evidence_refs"):
+                    errors.append(f"{prefix}: resolved identity boundary requires rationale and supporting evidence")
+            else:
+                errors.append(f"{prefix}: related/composable causal relation requires an explicit resolved or unresolved identity boundary")
         if status == "map_existing":
             if outcome != "equivalent_for_identity":
                 errors.append(f"{prefix}: map_existing requires equivalent_for_identity outcome")
