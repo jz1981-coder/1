@@ -1,7 +1,7 @@
 {
   "contract_version": "e-kb-10-dimensional-comparison-v0.2",
   "fixture_status": "synthetic_design_fixture",
-  "digest_mode": "illustrative_not_runtime_authoritative",
+  "digest_mode": "sha256_canonical_json_v1",
   "cases": [
     {
       "case_id": "S01",
@@ -11,7 +11,7 @@
       "candidate": {
         "claim_id": "S01-CLAIM",
         "claim_revision_id": "S01-CR1",
-        "projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "projection_digest": "0b48d80142677026b32e4a137ad63fc7b4834a0acf819ee265fcdeab85b4d7fe",
         "definition_projection": {
           "causal_subject": "继电器线圈",
           "causal_process": "端电压低于保持阈值导致衔铁释放",
@@ -28,7 +28,7 @@
       "compared_mechanism": {
         "mechanism_id": "SYN-RELAY-IDENTITY",
         "definition_revision_id": "S01-MR1",
-        "projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "projection_digest": "7abf87149d3d5f52d638cfd1dd727232ad63381f528153652d162fe19d944ce0",
         "definition_projection": {
           "causal_subject": "继电器线圈",
           "causal_process": "端电压低于保持阈值导致衔铁释放",
@@ -183,7 +183,7 @@
         "comparison_id": "S01-CMP1",
         "candidate_claim_id": "S01-CLAIM",
         "candidate_claim_revision_id": "S01-CR1",
-        "candidate_projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "candidate_projection_digest": "0b48d80142677026b32e4a137ad63fc7b4834a0acf819ee265fcdeab85b4d7fe",
         "candidate_projection_snapshot": {
           "causal_subject": "继电器线圈",
           "causal_process": "端电压低于保持阈值导致衔铁释放",
@@ -198,7 +198,7 @@
         },
         "compared_mechanism_id": "SYN-RELAY-IDENTITY",
         "compared_mechanism_definition_revision_id": "S01-MR1",
-        "compared_projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "compared_projection_digest": "7abf87149d3d5f52d638cfd1dd727232ad63381f528153652d162fe19d944ce0",
         "compared_projection_snapshot": {
           "causal_subject": "继电器线圈",
           "causal_process": "端电压低于保持阈值导致衔铁释放",
@@ -211,7 +211,10 @@
           ],
           "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
         },
-        "event_status": "synthetic_untrusted_event_fixture"
+        "event_status": "synthetic_untrusted_event_fixture",
+        "sequence": 1,
+        "previous_event_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "event_hash": "02c5f4bb0da410ccbba19caa5f63f812156f2dc6d7d338b3607b35264076a99e"
       }
     },
     {
@@ -222,7 +225,7 @@
       "candidate": {
         "claim_id": "S02-CLAIM",
         "claim_revision_id": "S02-CR1",
-        "projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "projection_digest": "7f994d4e3dbffec2fcaff016e784192fd36b87a64ba3b51f7c23dd8da0f85337",
         "definition_projection": {
           "causal_subject": "支路串联接点",
           "causal_process": "接触电阻增大导致支路压降并使负载欠压",
@@ -239,7 +242,7 @@
       "compared_mechanism": {
         "mechanism_id": "SYN-POWER-SOURCE",
         "definition_revision_id": "S02-MR1",
-        "projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "projection_digest": "d615725fab9c5818e7d34a9dec41e548154bca313df542900632d1e6a19a2ea7",
         "definition_projection": {
           "causal_subject": "上游电源输出级",
           "causal_process": "输出电压瞬时下降导致多个支路欠压",
@@ -394,7 +397,7 @@
         "comparison_id": "S02-CMP1",
         "candidate_claim_id": "S02-CLAIM",
         "candidate_claim_revision_id": "S02-CR1",
-        "candidate_projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "candidate_projection_digest": "7f994d4e3dbffec2fcaff016e784192fd36b87a64ba3b51f7c23dd8da0f85337",
         "candidate_projection_snapshot": {
           "causal_subject": "支路串联接点",
           "causal_process": "接触电阻增大导致支路压降并使负载欠压",
@@ -409,7 +412,7 @@
         },
         "compared_mechanism_id": "SYN-POWER-SOURCE",
         "compared_mechanism_definition_revision_id": "S02-MR1",
-        "compared_projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "compared_projection_digest": "d615725fab9c5818e7d34a9dec41e548154bca313df542900632d1e6a19a2ea7",
         "compared_projection_snapshot": {
           "causal_subject": "上游电源输出级",
           "causal_process": "输出电压瞬时下降导致多个支路欠压",
@@ -422,7 +425,10 @@
           ],
           "counterfactual_prediction": "若电源输出恢复且负载条件固定则多个支路欠压应同时消失"
         },
-        "event_status": "synthetic_untrusted_event_fixture"
+        "event_status": "synthetic_untrusted_event_fixture",
+        "sequence": 2,
+        "previous_event_hash": "02c5f4bb0da410ccbba19caa5f63f812156f2dc6d7d338b3607b35264076a99e",
+        "event_hash": "237ab35d99f37422e93215f40725bff89bf413ed4fa13881cc6c43ba39df7904"
       }
     },
     {
@@ -433,7 +439,7 @@
       "candidate": {
         "claim_id": "S03-CLAIM",
         "claim_revision_id": "S03-CR1",
-        "projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "projection_digest": "9e562bacc5a61833647d6f47320715b4e37b078705be96aac3d746a4c2cc5dd3",
         "definition_projection": {
           "causal_subject": "继电器线圈端电压",
           "causal_process": "端电压不足导致线圈磁力下降并释放",
@@ -450,7 +456,7 @@
       "compared_mechanism": {
         "mechanism_id": "SYN-RELAY-COIL",
         "definition_revision_id": "S03-MR1",
-        "projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "projection_digest": "0b48d80142677026b32e4a137ad63fc7b4834a0acf819ee265fcdeab85b4d7fe",
         "definition_projection": {
           "causal_subject": "继电器线圈",
           "causal_process": "端电压低于保持阈值导致衔铁释放",
@@ -605,7 +611,7 @@
         "comparison_id": "S03-CMP1",
         "candidate_claim_id": "S03-CLAIM",
         "candidate_claim_revision_id": "S03-CR1",
-        "candidate_projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "candidate_projection_digest": "9e562bacc5a61833647d6f47320715b4e37b078705be96aac3d746a4c2cc5dd3",
         "candidate_projection_snapshot": {
           "causal_subject": "继电器线圈端电压",
           "causal_process": "端电压不足导致线圈磁力下降并释放",
@@ -620,7 +626,7 @@
         },
         "compared_mechanism_id": "SYN-RELAY-COIL",
         "compared_mechanism_definition_revision_id": "S03-MR1",
-        "compared_projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "compared_projection_digest": "0b48d80142677026b32e4a137ad63fc7b4834a0acf819ee265fcdeab85b4d7fe",
         "compared_projection_snapshot": {
           "causal_subject": "继电器线圈",
           "causal_process": "端电压低于保持阈值导致衔铁释放",
@@ -633,7 +639,10 @@
           ],
           "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
         },
-        "event_status": "synthetic_untrusted_event_fixture"
+        "event_status": "synthetic_untrusted_event_fixture",
+        "sequence": 3,
+        "previous_event_hash": "237ab35d99f37422e93215f40725bff89bf413ed4fa13881cc6c43ba39df7904",
+        "event_hash": "d6f63d5432d7663aa63d5201c73101c60483d70af80e16fcce773444f41b28fc"
       }
     },
     {
@@ -644,7 +653,7 @@
       "candidate": {
         "claim_id": "S04-CLAIM",
         "claim_revision_id": "S04-CR1",
-        "projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "projection_digest": "42621f631ff5eb3547d729596354f7696087c4478fa1b779ff8cc6ae7411fff1",
         "definition_projection": {
           "causal_subject": "控制逻辑撤销命令",
           "causal_process": "逻辑撤销使驱动器停止输出",
@@ -661,7 +670,7 @@
       "compared_mechanism": {
         "mechanism_id": "SYN-DRIVE-OUTPUT",
         "definition_revision_id": "S04-MR1",
-        "projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "projection_digest": "e6b5ca6b59119cb3b3d004b285335b49f903ced566b900651460e38c364bfc4c",
         "definition_projection": {
           "causal_subject": "驱动器输出级",
           "causal_process": "输出级停止供能使执行机构停止",
@@ -816,7 +825,7 @@
         "comparison_id": "S04-CMP1",
         "candidate_claim_id": "S04-CLAIM",
         "candidate_claim_revision_id": "S04-CR1",
-        "candidate_projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "candidate_projection_digest": "42621f631ff5eb3547d729596354f7696087c4478fa1b779ff8cc6ae7411fff1",
         "candidate_projection_snapshot": {
           "causal_subject": "控制逻辑撤销命令",
           "causal_process": "逻辑撤销使驱动器停止输出",
@@ -831,7 +840,7 @@
         },
         "compared_mechanism_id": "SYN-DRIVE-OUTPUT",
         "compared_mechanism_definition_revision_id": "S04-MR1",
-        "compared_projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "compared_projection_digest": "e6b5ca6b59119cb3b3d004b285335b49f903ced566b900651460e38c364bfc4c",
         "compared_projection_snapshot": {
           "causal_subject": "驱动器输出级",
           "causal_process": "输出级停止供能使执行机构停止",
@@ -844,7 +853,10 @@
           ],
           "counterfactual_prediction": "若恢复驱动器输出供能则执行机构恢复动作"
         },
-        "event_status": "synthetic_untrusted_event_fixture"
+        "event_status": "synthetic_untrusted_event_fixture",
+        "sequence": 4,
+        "previous_event_hash": "d6f63d5432d7663aa63d5201c73101c60483d70af80e16fcce773444f41b28fc",
+        "event_hash": "325e438c612dc3f5e83a744ed8c88a42054bca602d967546df0eca0798ea9c22"
       }
     },
     {
@@ -855,7 +867,7 @@
       "candidate": {
         "claim_id": "S05-CLAIM",
         "claim_revision_id": "S05-CR1",
-        "projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "projection_digest": "243ce350ce1512d8c4b2c3f6c4a0b4630bd4d117e88d02c2c8b836dbc8295f21",
         "definition_projection": {
           "causal_subject": "传动环节间隙",
           "causal_process": "换向时间隙跨越后发生冲击",
@@ -872,7 +884,7 @@
       "compared_mechanism": {
         "mechanism_id": "SYN-TRANSMISSION",
         "definition_revision_id": "S05-MR1",
-        "projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "projection_digest": "da34b9440366d9bb203dd285175f1b1e543314b46d09787c9061006bb7013a46",
         "definition_projection": {
           "causal_subject": "传动链",
           "causal_process": "换向时传动链间隙跨越后发生冲击",
@@ -1027,7 +1039,7 @@
         "comparison_id": "S05-CMP1",
         "candidate_claim_id": "S05-CLAIM",
         "candidate_claim_revision_id": "S05-CR1",
-        "candidate_projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "candidate_projection_digest": "243ce350ce1512d8c4b2c3f6c4a0b4630bd4d117e88d02c2c8b836dbc8295f21",
         "candidate_projection_snapshot": {
           "causal_subject": "传动环节间隙",
           "causal_process": "换向时间隙跨越后发生冲击",
@@ -1042,7 +1054,7 @@
         },
         "compared_mechanism_id": "SYN-TRANSMISSION",
         "compared_mechanism_definition_revision_id": "S05-MR1",
-        "compared_projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "compared_projection_digest": "da34b9440366d9bb203dd285175f1b1e543314b46d09787c9061006bb7013a46",
         "compared_projection_snapshot": {
           "causal_subject": "传动链",
           "causal_process": "换向时传动链间隙跨越后发生冲击",
@@ -1055,8 +1067,13 @@
           ],
           "counterfactual_prediction": "若消除间隙且其他条件固定则冲击幅度下降"
         },
-        "event_status": "synthetic_untrusted_event_fixture"
+        "event_status": "synthetic_untrusted_event_fixture",
+        "sequence": 5,
+        "previous_event_hash": "325e438c612dc3f5e83a744ed8c88a42054bca602d967546df0eca0798ea9c22",
+        "event_hash": "05e7420f703848346db34437adc9e65a064d30d98fe1e0823facb99bb8741600"
       }
     }
-  ]
+  ],
+  "event_chain_version": "sha256_event_chain_v1",
+  "event_chain_head": "05e7420f703848346db34437adc9e65a064d30d98fe1e0823facb99bb8741600"
 }
