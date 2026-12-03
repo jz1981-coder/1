@@ -204,3 +204,32 @@ Contract replay 环境没有 cryptography 安装，12 项验签测试在该 work
 5. **当前 commit 未启用/未证明签名**：本轮看到的历史提交为 unsigned；本轮新提交也没有建立签名强制策略。
 
 因此状态继续保持 `ANCHOR_NOT_CONFIGURED`。本轮只完成可由仓库代码控制的 workflow 最小权限与静态回归约束，没有把 GitHub 管理面配置、签名者治理或生产信任根伪装成已完成。
+
+
+### 10.6 管理面配置建议（尚未执行）
+
+当前集成只能读取公开仓库元数据，不能写入 branch protection / rulesets；branch-protection 读取也返回权限不足。以下是待仓库所有者在 GitHub Settings 中实施的目标配置，不代表已经启用。
+
+**优先保护 `main`：**
+1. 对 `main` 建立 branch ruleset，目标分支仅匹配 `main`。
+2. Require a pull request before merging。
+3. Require status checks：`Contract replay` 与 `E-KB-10 v0.2 mutation tests`（确认实际 check-run 名称后再选）。
+4. Require conversation resolution。
+5. Require signed commits（启用前，提交者必须先配置自己的签名密钥；当前 HEAD 为 unsigned）。
+6. Block force pushes 与 deletion。
+7. Bypass list 尽量为空；不要默认给管理员绕过权。
+8. 对 `.github/workflows/**`、验签器、信任锚契约和相关测试要求独立 Code Owner 审查。当前没有已确认的第二位可信 reviewer，不能擅自写入虚构账号或团队。
+
+**工作分支：**
+- 在当前施工和 PR 仍需直接更新期间，不建议立刻锁死 `refactor/four-module-architecture` 的推送权限。
+- PR 完成后，可将该分支冻结或删除；如需长期保留，则增加 PR-only、禁止 force-push/deletion 的规则。
+- 不要让 main 的管理员 bypass 变成常规合并路径。
+
+**Actions 设置：**
+1. 在 Settings → Actions → General 将 GITHUB_TOKEN 默认权限设为 read-only。
+2. 限制允许使用的 Actions；第三方 Actions 固定 SHA。
+3. 不向 `pull_request` 工作流提供签名私钥或其他长期凭证。
+4. 签名操作应放在独立受保护环境/外部签名服务中，要求人工批准，并只签署已核对的 commit SHA 与 fixture chain head。
+5. 若使用 GitHub Environment，审查者与仓库写入者应尽可能分离；环境审批不能替代签名密钥隔离。
+
+**重要的反绕过说明：** 当前静态测试位于 PR 自己可修改的分支中。恶意 PR 可以同时修改 workflow 与测试，因此这些测试是回归护栏，不是独立的安全裁判。真正的门槛必须来自 main 上受保护的规则、不可由 PR 单方面修改的审查策略，以及独立权限域中的签名服务。
