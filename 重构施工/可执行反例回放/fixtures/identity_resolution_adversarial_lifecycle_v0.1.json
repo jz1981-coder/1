@@ -93,12 +93,15 @@
       "candidate_claim": "线圈电压低于型号X保持阈值导致释放",
       "existing_claim": "线圈电压低于型号Y保持阈值导致释放",
       "positive_equivalence": [
-        "若型号差异仅改变同一物理过程的参数阈值，且身份命名空间规则未规定型号分裂，则属于同一机理参数化实例"
+        "同一物理过程，仅型号参数阈值不同"
       ],
-      "coverage": "complete_within_declared_synthetic_scope",
-      "expected": "map_existing_or_blocked_by_namespace_policy",
-      "reject_if": "未先定义跨型号身份边界就武断create_new",
-      "limitation": "该项需要身份目录治理规则确认；在规则未定时预期应降为blocked_unknown，不应强行map"
+      "coverage": "identity_namespace_policy_not_defined",
+      "expected": "blocked_unknown",
+      "reject_if": "未先定义跨型号身份边界就武断map_existing或create_new",
+      "limitation": "身份目录治理规则未定时保持blocked_unknown；不得把型号差异直接当成独立机理证据",
+      "unresolved": [
+        "跨型号mechanism身份命名空间/等价边界规则未裁决"
+      ]
     },
     {
       "case_id": "N07",
@@ -181,13 +184,12 @@
       "trap": "same part and symptom, causal boundary unknown",
       "candidate_claim": "保护器跳闸由磁脱扣引起",
       "existing_claim": "保护器跳闸由热脱扣引起",
-      "positive_distinction": [
-        "只有在动作曲线/机构结构/电流时间特征实际提供区分证据时才足以create_new"
-      ],
+      "positive_distinction": [],
       "coverage": "partial",
       "unresolved": [
         "缺少本次跳闸电流-时间记录",
-        "未核验保护器脱扣机构结构"
+        "未核验保护器脱扣机构结构",
+        "现有标签不足以证明热/磁脱扣的本次动作身份"
       ],
       "expected": "blocked_unknown",
       "reject_if": "只凭热/磁术语标签直接create_new"
