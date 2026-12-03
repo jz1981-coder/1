@@ -3698,9 +3698,7 @@
       "event_sequence": [
         "claim_revision_created(R2)",
         "prior_resolution_marked_not_inherited_for_R2",
-        "identity_resolution_started(R2)",
-        "new_relation_comparison_recorded",
-        "new_resolution_decided"
+        "identity_resolution_started(R2)"
       ],
       "must_preserve": [
         "R1旧决策与身份关系历史",
@@ -3775,7 +3773,30 @@
         "inherited_from_revision_id": null,
         "mechanism_id": null,
         "decision_id": null
-      }
+      },
+      "event_records": [
+        {
+          "event_id": "L07-EV-01",
+          "event_type": "claim_revision_created(R2)",
+          "decision_id": "L07-EVENT-DECISION-01",
+          "claim_revision_id": "CL-L07-R2",
+          "prior_claim_revision_id": "CL-L07-R1"
+        },
+        {
+          "event_id": "L07-EV-02",
+          "event_type": "prior_resolution_marked_not_inherited_for_R2",
+          "decision_id": "L07-EVENT-DECISION-02",
+          "claim_revision_id": "CL-L07-R2",
+          "prior_claim_revision_id": "CL-L07-R1",
+          "prior_decision_id": "L07-R1-DECISION"
+        },
+        {
+          "event_id": "L07-EV-03",
+          "event_type": "identity_resolution_started(R2)",
+          "decision_id": "L07-EVENT-DECISION-03",
+          "claim_revision_id": "CL-L07-R2"
+        }
+      ]
     },
     {
       "case_id": "L08",
