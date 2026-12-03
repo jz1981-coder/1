@@ -83,6 +83,33 @@ class EKB10FixtureContractTests(unittest.TestCase):
         case["server_recomputation_contract"]["server_action"] = "trust caller content_digest"
         self.assertTrue(any("caller digest must be ignored" in e for e in self.errors()))
 
+    def test_four_layer_state_must_match_expected(self) -> None:
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P01")
+        case["identity_resolution"]["status"] = "create_new"
+        self.assertTrue(any("differs from expected" in e for e in self.errors()))
+
+    def test_invalid_state_enum_is_rejected(self) -> None:
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P01")
+        case["formal_registration"]["status"] = "implicitly_created"
+        self.assertTrue(any("invalid enum" in e for e in self.errors()))
+
+    def test_l05_multi_active_registration_conflict_fails_closed(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L05")
+        case["multi_active_registration_conflict"]["expected"] = "pick_first_active"
+        self.assertTrue(any("must fail closed" in e for e in self.errors()))
+
+    def test_l06_terminal_registration_requires_new_registration(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L06")
+        case["event_sequence"][-1] = "reuse_terminal_registration"
+        self.assertTrue(any("terminal-registration renewal order/content mismatch" in e
+                            for e in self.errors()))
+
+    def test_l08_conflicting_registration_state_must_block_reuse(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L08")
+        case["event_sequence"].remove("registration_reuse_blocked")
+        self.assertTrue(any("conflict-blocking order/content mismatch" in e
+                            for e in self.errors()))
+
     def test_canonical_projection_is_stable_and_ignores_extra_fields(self) -> None:
         projection = {
             "causal_subject": "泵",
