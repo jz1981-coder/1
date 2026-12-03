@@ -135,7 +135,7 @@ falsifiable_axis 的差异可以标记为 observational_only，但必须有 obse
 对声明覆盖范围内每一个实际比较的既有身份，均须满足：
 
 1. 六维全部评估，无 unresolved。
-2. 至少一个因果核心维度为 materially_distinct。核心维度为 causal_subject、causal_process、operating_preconditions、counterfactual_prediction；主体角色或主体字符串差异单独不够。
+2. 至少一个因果核心维度为 materially_distinct。核心维度为 causal_subject、causal_process、operating_preconditions、counterfactual_prediction；但 causal_subject 的角色/字符串差异不得单独作为 create_new 的充分差异。至少还须有 causal_process、operating_preconditions 或 counterfactual_prediction 中至少一维 materially_distinct，并有正向证据说明必要因果位置/过程/成立条件/反事实边界如何不同。
 3. 差异理由明确说明必要因果位置、必要过程、成立条件或反事实预测为何不同，并绑定正向证据。
 4. comparison_outcome=distinct_mechanism_candidate。
 5. 因果关系不得只是不同观察层或同一机理的改写。若 relation_type 为 upstream_downstream、part_whole 或 composable，不能仅因存在该关系就自动合并，也不能直接 create_new；必须增加明确的 identity_boundary_resolution，说明两端各自具有独立的必要因果命题/成立条件/反事实边界，并有对应依据。该边界未解决时阻断。若 relation_type=unresolved，则阻断。
