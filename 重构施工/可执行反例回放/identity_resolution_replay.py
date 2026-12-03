@@ -916,6 +916,8 @@ def validate_dimensional_comparison_pilot(
             errors.append(f"{prefix}.comparison_assessments: exactly one comparison assessment required")
             continue
         comp = comparisons[0]
+        if comp.get("comparison_version") != "dimension_comparison_v1":
+            errors.append(f"{prefix}.comparison_version: expected dimension_comparison_v1")
         comparison_id = comp.get("comparison_id")
         if not _text(comparison_id) or comparison_id in seen_comparisons:
             errors.append(f"{prefix}.comparison_id: must be unique and non-empty")
@@ -943,6 +945,8 @@ def validate_dimensional_comparison_pilot(
             if not isinstance(assessment, dict):
                 continue
             dim = assessment.get("dimension")
+            if not _text(assessment.get("rationale")) or not _text(assessment.get("reviewer_or_method")):
+                errors.append(f"{prefix}.{dim}: rationale and reviewer_or_method are required")
             if assessment.get("reviewed_candidate_revision_id") != candidate_ref.get("claim_revision_id"):
                 errors.append(f"{prefix}.{dim}: candidate revision binding mismatch")
             if assessment.get("reviewed_mechanism_definition_revision_id") != identity_ref.get("mechanism_definition_revision_id"):
@@ -991,6 +995,16 @@ def validate_dimensional_comparison_pilot(
                 if revrefs.get(identity_ref.get("mechanism_id")) != identity_ref.get("mechanism_definition_revision_id") or set(revrefs) != {identity_ref.get("mechanism_id")}:
                     errors.append(f"{prefix}.{dim}: evidence {ref} mechanism revision binding mismatch")
 
+        causal_assessment = comp.get("causal_relation_assessment", {})
+        for evidence_ref in causal_assessment.get("supporting_evidence_refs", []) if isinstance(causal_assessment.get("supporting_evidence_refs", []), list) else []:
+            ev = evidence_by_ref.get(evidence_ref)
+            if ev is None:
+                errors.append(f"{prefix}.causal_relation_assessment: unresolved evidence ref {evidence_ref}")
+                continue
+            if (ev.get("claim_ref", {}).get("claim_revision_id") != candidate_ref.get("claim_revision_id")
+                    or f"claim_revision:{candidate_ref.get('claim_revision_id')}" not in ev.get("compared_endpoints", [])
+                    or f"identity:{identity_ref.get('mechanism_id')}" not in ev.get("compared_endpoints", [])):
+                errors.append(f"{prefix}.causal_relation_assessment: evidence {evidence_ref} is not bound to both exact endpoints")
         identity = item.get("identity_resolution", {})
         coverage = item.get("coverage", {})
         ids = [comparison_id] if _text(comparison_id) else []
@@ -1046,6 +1060,21 @@ def validate_dimensional_comparison_pilot(
             distinct_core = [x for x in assessments if isinstance(x, dict) and x.get("dimension") in core and x.get("relation") == "materially_distinct" and x.get("supporting_evidence_refs")]
             if not distinct_core:
                 errors.append(f"{prefix}: create_new requires positive evidence on a materially distinct causal dimension")
+            positive_refs = {
+                ref for assessment in distinct_core
+                for ref in assessment.get("supporting_evidence_refs", [])
+                if evidence_by_ref.get(ref, {}).get("evidence_kind") in {"positive_distinction", "causal_independence", "synthetic_positive_distinction"}
+            }
+            if not positive_refs:
+                errors.append(f"{prefix}: create_new requires positive-distinction evidence on a causal dimension")
+            coverage_refs = coverage.get("coverage_evidence_refs", [])
+            if not isinstance(coverage_refs, list) or not coverage_refs:
+                errors.append(f"{prefix}: create_new requires explicit coverage_evidence_refs")
+            else:
+                for ref in coverage_refs:
+                    ev = evidence_by_ref.get(ref)
+                    if ev is None or ev.get("evidence_kind") not in {"comparison_coverage", "coverage_basis"}:
+                        errors.append(f"{prefix}: invalid coverage evidence ref {ref}")
             if identity.get("target_mechanism_id") not in (None, ""):
                 errors.append(f"{prefix}: create_new must not target the compared identity")
             if causal_type not in {"independent", "upstream_downstream", "part_whole", "composable"}:
