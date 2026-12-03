@@ -423,6 +423,7 @@
           "properties": {
             "relation_type": {
               "enum": [
+                "same_causal_identity",
                 "independent",
                 "upstream_downstream",
                 "part_whole",
@@ -643,6 +644,57 @@
             "properties": {
               "comparison_outcome": {
                 "const": "unresolved"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "comparison_outcome": {
+                "const": "equivalent_for_identity"
+              }
+            },
+            "required": [
+              "comparison_outcome"
+            ]
+          },
+          "then": {
+            "properties": {
+              "causal_relation_assessment": {
+                "properties": {
+                  "relation_type": {
+                    "const": "same_causal_identity"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "comparison_outcome": {
+                "enum": [
+                  "distinct_mechanism_candidate",
+                  "related_or_composable"
+                ]
+              }
+            },
+            "required": [
+              "comparison_outcome"
+            ]
+          },
+          "then": {
+            "properties": {
+              "causal_relation_assessment": {
+                "properties": {
+                  "relation_type": {
+                    "not": {
+                      "const": "same_causal_identity"
+                    }
+                  }
+                }
               }
             }
           }
