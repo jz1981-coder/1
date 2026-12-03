@@ -14,6 +14,7 @@ from identity_resolution_replay import (
     validate_fixture_pair,
     validate_dimensional_comparison_pilot,
     validate_n12_special_cases,
+    validate_legacy_dimensional_review,
 )
 
 ROOT = Path(__file__).parent
@@ -468,6 +469,44 @@ class EKB10FixtureContractTests(unittest.TestCase):
         case = next(x for x in self.adversarial["adversarial_cases"] if x["case_id"] == "N12B")
         case["production_decision_authorized"] = True
         self.assertTrue(any("quarantined from production decisions" in e for e in validate_n12_special_cases(self.adversarial)))
+
+
+    def test_legacy_ten_case_textual_review_is_source_bound_and_blocked(self) -> None:
+        pilot = copy.deepcopy(PILOT)
+        review = pilot["legacy_review"]
+        errors = validate_legacy_dimensional_review(review, self.paired, self.adversarial)
+        self.assertEqual([], errors)
+        self.assertEqual(10, len(review["cases"]))
+        self.assertTrue(all(x["production_decision_status"] == "blocked_unknown" for x in review["cases"]))
+
+    def test_legacy_review_rejects_candidate_projection_drift(self) -> None:
+        pilot = copy.deepcopy(PILOT)
+        case = next(x for x in pilot["legacy_review"]["cases"] if x["case_id"] == "N03")
+        case["candidate_definition_projection"]["causal_process"] = "unrelated process"
+        errors = validate_legacy_dimensional_review(pilot["legacy_review"], self.paired, self.adversarial)
+        self.assertTrue(any("differs from exact source claim revision" in e for e in errors))
+
+    def test_legacy_review_rejects_missing_or_duplicate_dimension(self) -> None:
+        pilot = copy.deepcopy(PILOT)
+        case = next(x for x in pilot["legacy_review"]["cases"] if x["case_id"] == "P04")
+        case["dimension_assessments"].pop()
+        errors = validate_legacy_dimensional_review(pilot["legacy_review"], self.paired, self.adversarial)
+        self.assertTrue(any("each canonical dimension must appear exactly once" in e for e in errors))
+
+    def test_legacy_review_cannot_authorize_production_decision(self) -> None:
+        pilot = copy.deepcopy(PILOT)
+        case = next(x for x in pilot["legacy_review"]["cases"] if x["case_id"] == "P07")
+        case["production_decision_authorized"] = True
+        case["production_decision_status"] = "create_new"
+        errors = validate_legacy_dimensional_review(pilot["legacy_review"], self.paired, self.adversarial)
+        self.assertTrue(any("production decision must remain blocked_unknown" in e for e in errors))
+
+    def test_legacy_review_cannot_promote_fixture_oracle_to_evidence(self) -> None:
+        pilot = copy.deepcopy(PILOT)
+        case = next(x for x in pilot["legacy_review"]["cases"] if x["case_id"] == "N04")
+        case["dimension_assessments"][0]["supporting_evidence_refs"] = ["N04-EQ-1"]
+        errors = validate_legacy_dimensional_review(pilot["legacy_review"], self.paired, self.adversarial)
+        self.assertTrue(any("must not promote fixture references" in e for e in errors))
 
 
 if __name__ == "__main__":
