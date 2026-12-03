@@ -125,10 +125,10 @@
         }
       ],
       "causal_relation_assessment": {
-        "relation_type": "coexisting",
+        "relation_type": "same_causal_identity",
         "direction": null,
         "shared_result_boundary": "Synthetic shared or compared result boundary.",
-        "combination_description": "No combination asserted in this synthetic sample.",
+        "combination_description": "The two synthetic descriptions represent the same causal mechanism identity, with an observation-axis wording difference only.",
         "why_not_same_identity": "Identity relation is not inferred from text resemblance alone.",
         "why_not_automatically_separate_identity": "Separate identity is not inferred from wording or observation-axis differences alone.",
         "supporting_evidence_refs": [
