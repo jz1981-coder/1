@@ -61,6 +61,30 @@ def projection_digest(projection: dict[str, Any]) -> str:
     return hashlib.sha256(canonical_projection_bytes(projection)).hexdigest()
 
 
+def replay_idempotency_vector(vector: dict[str, Any]) -> dict[str, str]:
+    """Execute same-revision idempotency using server-recomputed projections only."""
+    stored = vector.get("stored_definition_projection")
+    incoming = vector.get("incoming_definition_projection")
+    if not _projection_ok(stored) or not _projection_ok(incoming):
+        return {"action": "reject_invalid_definition_projection"}
+    # caller_content_digest is deliberately never read.
+    stored_digest = projection_digest(stored)
+    incoming_digest = projection_digest(incoming)
+    if stored_digest == incoming_digest:
+        return {
+            "action": "reuse_existing_decision",
+            "decision_id": str(vector.get("stored_decision_id", "")),
+            "mechanism_id": str(vector.get("stored_mechanism_id", "")),
+            "server_digest": incoming_digest,
+        }
+    return {
+        "action": "reject_revision_content_conflict",
+        "decision_id": "",
+        "mechanism_id": "",
+        "server_digest": incoming_digest,
+    }
+
+
 def _walk(value: Any):
     if isinstance(value, dict):
         yield value
@@ -378,6 +402,19 @@ def validate_lifecycle(case: dict[str, Any]) -> list[str]:
         contract = case.get("server_recomputation_contract", {})
         if "忽略调用方content_digest" not in contract.get("server_action", ""):
             errors.append(f"{prefix}.server_recomputation_contract: caller digest must be ignored")
+        vectors = case.get("idempotency_replay_vectors", [])
+        if len(vectors) != 2:
+            errors.append(f"{prefix}.idempotency_replay_vectors: expected same-projection and conflicting-projection vectors")
+        for vector in vectors:
+            result = replay_idempotency_vector(vector)
+            if result.get("action") != vector.get("expected_action"):
+                errors.append(f"{prefix}.{vector.get('vector_id')}: replay action differs from expected")
+            if vector.get("claim_id") != "CL-L03-001" or vector.get("claim_revision_id") != "CL-L03-R1":
+                errors.append(f"{prefix}.{vector.get('vector_id')}: vector must target the same immutable claim revision")
+        if len(vectors) == 2 and vectors[0].get("expected_action") != "reuse_existing_decision":
+            errors.append(f"{prefix}: same-projection vector must reuse prior decision")
+        if len(vectors) == 2 and vectors[1].get("expected_action") != "reject_revision_content_conflict":
+            errors.append(f"{prefix}: different-projection vector must reject same-revision conflict")
     elif cid == "L04":
         requests = case.get("requests", [])
         events = case.get("event_records", [])
