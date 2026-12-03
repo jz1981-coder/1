@@ -933,7 +933,10 @@ def validate_dimensional_comparison_pilot(
             errors.append(f"{prefix}.dimension_assessments: each canonical dimension must appear exactly once")
         evidence_register = comp.get("evidence_register", [])
         evidence_by_ref: dict[str, dict[str, Any]] = {}
-        for ev in evidence_register if isinstance(evidence_register, list) else []:
+        if not isinstance(evidence_register, list):
+            errors.append(f"{prefix}.evidence_register: must be list")
+            evidence_register = []
+        for ev in evidence_register:
             if not isinstance(ev, dict) or not _text(ev.get("evidence_ref")):
                 errors.append(f"{prefix}.evidence_register: malformed evidence object")
                 continue
@@ -958,6 +961,11 @@ def validate_dimensional_comparison_pilot(
             if not isinstance(refs, list):
                 errors.append(f"{prefix}.{dim}.supporting_evidence_refs: must be list")
                 refs = []
+            elif not all(_text(ref) for ref in refs):
+                errors.append(f"{prefix}.{dim}.supporting_evidence_refs: every ref must be a non-empty string")
+                refs = [ref for ref in refs if _text(ref)]
+            if len(refs) != len(set(refs)):
+                errors.append(f"{prefix}.{dim}.supporting_evidence_refs: duplicate evidence refs")
             if relation in {"equivalent", "refinement", "materially_distinct", "observational_only"} and not refs:
                 errors.append(f"{prefix}.{dim}: resolved relation requires supporting evidence")
             if relation == "observational_only":
@@ -999,6 +1007,9 @@ def validate_dimensional_comparison_pilot(
             refs = owner.get("supporting_evidence_refs", [])
             if not isinstance(refs, list):
                 errors.append(f"{prefix}.{owner_name}.supporting_evidence_refs: must be list")
+                return
+            if not all(_text(ref) for ref in refs):
+                errors.append(f"{prefix}.{owner_name}.supporting_evidence_refs: every ref must be a non-empty string")
                 return
             if len(refs) != len(set(refs)):
                 errors.append(f"{prefix}.{owner_name}.supporting_evidence_refs: duplicate evidence refs")
@@ -1043,12 +1054,17 @@ def validate_dimensional_comparison_pilot(
         compared_refs = coverage.get("compared_identity_refs", [])
         unresolved_refs = coverage.get("unresolved_identity_refs", [])
         coverage_status = coverage.get("coverage_status")
-        if not isinstance(compared_refs, list) or set(compared_refs) != {identity_ref.get("mechanism_id")}:
+        if not isinstance(compared_refs, list) or not all(_text(ref) for ref in compared_refs):
+            errors.append(f"{prefix}.coverage.compared_identity_refs: must be a list of non-empty identity refs")
+            compared_refs = []
+        elif set(compared_refs) != {identity_ref.get("mechanism_id")}:
             errors.append(f"{prefix}.coverage.compared_identity_refs: differs from compared identity")
-            compared_refs = compared_refs if isinstance(compared_refs, list) else []
         if not isinstance(unresolved_refs, list):
             errors.append(f"{prefix}.coverage.unresolved_identity_refs: must be list")
             unresolved_refs = []
+        if not all(_text(ref) for ref in unresolved_refs):
+            errors.append(f"{prefix}.coverage.unresolved_identity_refs: every ref must be a non-empty string")
+            unresolved_refs = [ref for ref in unresolved_refs if _text(ref)]
         if len(unresolved_refs) != len(set(unresolved_refs)):
             errors.append(f"{prefix}.coverage.unresolved_identity_refs: duplicate identity refs")
         if not set(unresolved_refs).issubset(set(compared_refs)):
@@ -1063,6 +1079,9 @@ def validate_dimensional_comparison_pilot(
         if not isinstance(coverage_refs, list):
             errors.append(f"{prefix}.coverage.coverage_evidence_refs: must be list")
             coverage_refs = []
+        elif not all(_text(ref) for ref in coverage_refs):
+            errors.append(f"{prefix}.coverage.coverage_evidence_refs: every ref must be a non-empty string")
+            coverage_refs = [ref for ref in coverage_refs if _text(ref)]
         if len(coverage_refs) != len(set(coverage_refs)):
             errors.append(f"{prefix}.coverage.coverage_evidence_refs: duplicate evidence refs")
         if coverage_status == "complete_within_declared_synthetic_scope" and not coverage_refs:
