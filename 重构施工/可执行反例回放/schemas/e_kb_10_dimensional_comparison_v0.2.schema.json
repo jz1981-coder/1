@@ -134,7 +134,8 @@
         "dimension_assessments",
         "causal_relation_assessment",
         "comparison_outcome",
-        "coverage"
+        "coverage",
+        "counterfactual_prediction_assessment"
       ],
       "properties": {
         "case_id": {
@@ -440,6 +441,26 @@
               "$ref": "#/$defs/refList"
             },
             "scope_note": {
+              "$ref": "#/$defs/nonEmpty"
+            }
+          }
+        },
+        "counterfactual_prediction_assessment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "candidate_prediction",
+            "compared_mechanism_prediction",
+            "comparison_note"
+          ],
+          "properties": {
+            "candidate_prediction": {
+              "$ref": "#/$defs/counterfactual"
+            },
+            "compared_mechanism_prediction": {
+              "$ref": "#/$defs/counterfactual"
+            },
+            "comparison_note": {
               "$ref": "#/$defs/nonEmpty"
             }
           }
