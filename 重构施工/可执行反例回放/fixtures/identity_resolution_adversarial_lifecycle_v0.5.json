@@ -3493,6 +3493,120 @@
           "创建第三个活动registration",
           "静默合并registration历史"
         ]
+      },
+      "registration_snapshots": [
+        {
+          "registration_id": "REG-L05-A",
+          "case_id": "CASE-L05-001",
+          "mechanism_id": "SYN-M-L05-001",
+          "claim_revision_id": "CL-L05-R2",
+          "status": "active",
+          "snapshot_status": "active"
+        }
+      ],
+      "event_records": [
+        {
+          "event_id": "L05-EV-01",
+          "event_type": "identity_resolution_decided(map_existing)",
+          "case_id": "L05",
+          "mechanism_id": "SYN-M-L05-001",
+          "registration_refs": []
+        },
+        {
+          "event_id": "L05-EV-02",
+          "event_type": "case_registration_lookup",
+          "case_id": "L05",
+          "mechanism_id": "SYN-M-L05-001",
+          "registration_refs": []
+        },
+        {
+          "event_id": "L05-EV-03",
+          "event_type": "active_registration_found",
+          "case_id": "L05",
+          "mechanism_id": "SYN-M-L05-001",
+          "registration_refs": [
+            "REG-L05-A"
+          ]
+        },
+        {
+          "event_id": "L05-EV-04",
+          "event_type": "registration_reuse_recorded",
+          "case_id": "L05",
+          "mechanism_id": "SYN-M-L05-001",
+          "registration_refs": [
+            "REG-L05-A"
+          ],
+          "result_registration_id": "REG-L05-A"
+        }
+      ],
+      "conflict_branch": {
+        "registration_snapshots": [
+          {
+            "registration_id": "REG-L05-C1",
+            "case_id": "CASE-L05-001",
+            "mechanism_id": "SYN-M-L05-001",
+            "claim_revision_id": "CL-L05-R1",
+            "status": "active",
+            "snapshot_status": "active"
+          },
+          {
+            "registration_id": "REG-L05-C2",
+            "case_id": "CASE-L05-001",
+            "mechanism_id": "SYN-M-L05-001",
+            "claim_revision_id": "CL-L05-R2",
+            "status": "active",
+            "snapshot_status": "active"
+          }
+        ],
+        "event_sequence": [
+          "case_registration_lookup",
+          "registration_state_conflict_detected",
+          "registration_reuse_blocked",
+          "state_conflict_reported"
+        ],
+        "event_records": [
+          {
+            "event_id": "L05-CF-01",
+            "event_type": "case_registration_lookup",
+            "case_id": "L05",
+            "mechanism_id": "SYN-M-L05-001",
+            "registration_refs": [
+              "REG-L05-C1",
+              "REG-L05-C2"
+            ]
+          },
+          {
+            "event_id": "L05-CF-02",
+            "event_type": "registration_state_conflict_detected",
+            "case_id": "L05",
+            "mechanism_id": "SYN-M-L05-001",
+            "registration_refs": [
+              "REG-L05-C1",
+              "REG-L05-C2"
+            ]
+          },
+          {
+            "event_id": "L05-CF-03",
+            "event_type": "registration_reuse_blocked",
+            "case_id": "L05",
+            "mechanism_id": "SYN-M-L05-001",
+            "registration_refs": [
+              "REG-L05-C1",
+              "REG-L05-C2"
+            ]
+          },
+          {
+            "event_id": "L05-CF-04",
+            "event_type": "state_conflict_reported",
+            "case_id": "L05",
+            "mechanism_id": "SYN-M-L05-001",
+            "registration_refs": [
+              "REG-L05-C1",
+              "REG-L05-C2"
+            ]
+          }
+        ],
+        "expected_action": "block_registration_reuse_and_emit_state_conflict"
       }
     },
     {
@@ -3518,7 +3632,59 @@
       "must_not": [
         "复活旧registration",
         "复用旧registration_id"
-      ]
+      ],
+      "registration_snapshots": [
+        {
+          "registration_id": "REG-L06-OLD",
+          "case_id": "CASE-L06-001",
+          "mechanism_id": "SYN-M-L06-001",
+          "claim_revision_id": "CL-L06-R1",
+          "status": "terminal",
+          "snapshot_status": "terminal"
+        }
+      ],
+      "event_records": [
+        {
+          "event_id": "L06-EV-01",
+          "event_type": "identity_resolution_decided(map_existing)",
+          "case_id": "L06",
+          "mechanism_id": "SYN-M-L06-001",
+          "registration_refs": []
+        },
+        {
+          "event_id": "L06-EV-02",
+          "event_type": "case_registration_lookup",
+          "case_id": "L06",
+          "mechanism_id": "SYN-M-L06-001",
+          "registration_refs": [
+            "REG-L06-OLD"
+          ]
+        },
+        {
+          "event_id": "L06-EV-03",
+          "event_type": "terminal_registration_found",
+          "case_id": "L06",
+          "mechanism_id": "SYN-M-L06-001",
+          "registration_refs": [
+            "REG-L06-OLD"
+          ]
+        },
+        {
+          "event_id": "L06-EV-04",
+          "event_type": "new_registration_created_for_same_mechanism",
+          "case_id": "L06",
+          "mechanism_id": "SYN-M-L06-001",
+          "registration_refs": [],
+          "result_registration_id": "REG-L06-NEW"
+        }
+      ],
+      "created_registration": {
+        "registration_id": "REG-L06-NEW",
+        "case_id": "CASE-L06-001",
+        "mechanism_id": "SYN-M-L06-001",
+        "claim_revision_id": "CL-L06-R2",
+        "status": "active"
+      }
     },
     {
       "case_id": "L07",
@@ -3621,7 +3787,74 @@
         "创建额外活动registration",
         "静默改写既有registration状态"
       ],
-      "limitation": "本夹具定义冲突阻塞预期，不替代L0正式规则裁决"
+      "limitation": "本夹具定义冲突阻塞预期，不替代L0正式规则裁决",
+      "registration_snapshots": [
+        {
+          "registration_id": "REG-L08-A",
+          "case_id": "CASE-L08-001",
+          "mechanism_id": "SYN-M-L08-001",
+          "claim_revision_id": "CL-L08-R1",
+          "status": "active",
+          "snapshot_status": "active"
+        },
+        {
+          "registration_id": "REG-L08-B",
+          "case_id": "CASE-L08-001",
+          "mechanism_id": "SYN-M-L08-001",
+          "claim_revision_id": "CL-L08-R2",
+          "status": "terminal",
+          "snapshot_status": "active"
+        }
+      ],
+      "event_records": [
+        {
+          "event_id": "L08-EV-01",
+          "event_type": "identity_resolution_decided(map_existing)",
+          "case_id": "L08",
+          "mechanism_id": "SYN-M-L08-001",
+          "registration_refs": []
+        },
+        {
+          "event_id": "L08-EV-02",
+          "event_type": "case_registration_lookup",
+          "case_id": "L08",
+          "mechanism_id": "SYN-M-L08-001",
+          "registration_refs": [
+            "REG-L08-A",
+            "REG-L08-B"
+          ]
+        },
+        {
+          "event_id": "L08-EV-03",
+          "event_type": "registration_state_conflict_detected",
+          "case_id": "L08",
+          "mechanism_id": "SYN-M-L08-001",
+          "registration_refs": [
+            "REG-L08-A",
+            "REG-L08-B"
+          ]
+        },
+        {
+          "event_id": "L08-EV-04",
+          "event_type": "registration_reuse_blocked",
+          "case_id": "L08",
+          "mechanism_id": "SYN-M-L08-001",
+          "registration_refs": [
+            "REG-L08-A",
+            "REG-L08-B"
+          ]
+        },
+        {
+          "event_id": "L08-EV-05",
+          "event_type": "state_conflict_reported",
+          "case_id": "L08",
+          "mechanism_id": "SYN-M-L08-001",
+          "registration_refs": [
+            "REG-L08-A",
+            "REG-L08-B"
+          ]
+        }
+      ]
     }
   ],
   "acceptance_checks": [
