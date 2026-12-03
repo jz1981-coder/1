@@ -99,14 +99,6 @@ def _state(case: dict[str, Any], key: str) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
-def _endpoint_identity_refs(evidence: dict[str, Any]) -> set[str]:
-    endpoints = evidence.get("compared_endpoints", [])
-    if not isinstance(endpoints, list):
-        return set()
-    return {x.split(":", 1)[1] for x in endpoints
-            if isinstance(x, str) and x.startswith("identity:")}
-
-
 def _revision_refs(evidence: dict[str, Any]) -> dict[str, str]:
     refs = evidence.get("mechanism_definition_revision_refs", [])
     if not isinstance(refs, list):
@@ -116,6 +108,23 @@ def _revision_refs(evidence: dict[str, Any]) -> dict[str, str]:
         if isinstance(item, dict) and _text(item.get("mechanism_id")) and _text(item.get("mechanism_definition_revision_id")):
             result[item["mechanism_id"]] = item["mechanism_definition_revision_id"]
     return result
+
+
+def _endpoint_identity_refs(evidence: dict[str, Any]) -> set[str]:
+    endpoints = evidence.get("compared_endpoints", [])
+    if not isinstance(endpoints, list):
+        return set()
+    revisions = _revision_refs(evidence)
+    found = set()
+    for endpoint in endpoints:
+        if not isinstance(endpoint, str):
+            continue
+        if endpoint.startswith("identity:"):
+            found.add(endpoint.split(":", 1)[1])
+        elif endpoint in revisions:
+            # Legacy N12 fixtures use bare mechanism IDs in coverage endpoints.
+            found.add(endpoint)
+    return found
 
 
 def _claim_ref_ok(evidence: dict[str, Any], claim: dict[str, Any]) -> bool:
