@@ -285,7 +285,7 @@ class EKB10FixtureContractTests(unittest.TestCase):
         self.assertEqual(projection_digest(projection), projection_digest(reduced))
 
 
-    def test_audit_exploit_map_existing_accepts_replaced_unrelated_mechanism(self) -> None:
+    def test_audit_exploit_map_existing_rejects_replaced_unrelated_mechanism(self) -> None:
         """Audit probe: stale equivalence evidence survives a changed comparison definition."""
         case = next(x for x in self.paired["cases"] if x["case_id"] == "P01")
         comparison = case["comparison_identities"][0]["definition_projection"]
@@ -301,7 +301,7 @@ class EKB10FixtureContractTests(unittest.TestCase):
         self.assertTrue(any("differs from the exact source mechanism definition revision" in e
                             for e in errors), "\\n".join(errors))
 
-    def test_audit_exploit_create_new_accepts_identical_candidate_and_comparison(self) -> None:
+    def test_audit_exploit_create_new_rejects_identical_candidate_and_comparison(self) -> None:
         """Audit probe: stale distinction evidence survives identical causal projections."""
         case = next(x for x in self.paired["cases"] if x["case_id"] == "P02")
         comparison = case["comparison_identities"][0]["definition_projection"]
