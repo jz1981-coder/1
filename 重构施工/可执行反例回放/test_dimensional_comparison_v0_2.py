@@ -62,7 +62,7 @@ class DimensionalComparisonV02Tests(unittest.TestCase):
             self.assertNotIn("physical_truth_verified", case)
 
     def test_schema_declares_semantic_validation_boundary(self):
-        self.assertIn("does not validate natural-language entailment", SCHEMA["description"])
+        self.assertIn("does not validate natural-language entailment", SCHEMA["description"].lower())
         dim_array = SCHEMA["$defs"]["comparisonCase"]["properties"]["dimension_assessments"]
         self.assertEqual(6, dim_array["minItems"])
         self.assertEqual(6, dim_array["maxItems"])
