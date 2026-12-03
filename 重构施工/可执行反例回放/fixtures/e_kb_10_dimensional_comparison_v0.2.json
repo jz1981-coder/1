@@ -146,6 +146,35 @@
           "SYN-RELAY-IDENTITY"
         ],
         "scope_note": "One explicitly named synthetic comparison only; not a claim of complete production KB coverage."
+      },
+      "counterfactual_prediction_assessment": {
+        "candidate_prediction": {
+          "intervention_target": "继电器线圈",
+          "intervention": "针对继电器线圈实施可识别干预：若恢复线圈端电压至保持阈值以上则不再释放",
+          "held_conditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "predicted_change": "若恢复线圈端电压至保持阈值以上则不再释放",
+          "causal_link_targeted": "端电压低于保持阈值导致衔铁释放",
+          "supporting_evidence_refs": [
+            "S01-E1"
+          ],
+          "reviewer_or_method": "synthetic-candidate-counterfactual-v0.2"
+        },
+        "compared_mechanism_prediction": {
+          "intervention_target": "继电器线圈",
+          "intervention": "针对继电器线圈实施可识别干预：若恢复线圈端电压至保持阈值以上则不再释放",
+          "held_conditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "predicted_change": "若恢复线圈端电压至保持阈值以上则不再释放",
+          "causal_link_targeted": "端电压低于保持阈值导致衔铁释放",
+          "supporting_evidence_refs": [
+            "S01-E1"
+          ],
+          "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
+        },
+        "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
       }
     },
     {
@@ -291,6 +320,35 @@
           "SYN-POWER-SOURCE"
         ],
         "scope_note": "One explicitly named synthetic comparison only; not a claim of complete production KB coverage."
+      },
+      "counterfactual_prediction_assessment": {
+        "candidate_prediction": {
+          "intervention_target": "支路串联接点",
+          "intervention": "针对支路串联接点实施可识别干预：旁路或更换接点后该支路压降应消失",
+          "held_conditions": [
+            "支路电流流经该串联接点"
+          ],
+          "predicted_change": "旁路或更换接点后该支路压降应消失",
+          "causal_link_targeted": "接触电阻增大导致支路压降并使负载欠压",
+          "supporting_evidence_refs": [
+            "S02-E1"
+          ],
+          "reviewer_or_method": "synthetic-candidate-counterfactual-v0.2"
+        },
+        "compared_mechanism_prediction": {
+          "intervention_target": "上游电源输出级",
+          "intervention": "针对上游电源输出级实施可识别干预：若电源输出恢复且负载条件固定则多个支路欠压应同时消失",
+          "held_conditions": [
+            "多个支路共同由该电源供电"
+          ],
+          "predicted_change": "若电源输出恢复且负载条件固定则多个支路欠压应同时消失",
+          "causal_link_targeted": "输出电压瞬时下降导致多个支路欠压",
+          "supporting_evidence_refs": [
+            "S02-E1"
+          ],
+          "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
+        },
+        "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
       }
     },
     {
@@ -436,6 +494,35 @@
           "SYN-RELAY-COIL"
         ],
         "scope_note": "One explicitly named synthetic comparison only; not a claim of complete production KB coverage."
+      },
+      "counterfactual_prediction_assessment": {
+        "candidate_prediction": {
+          "intervention_target": "继电器线圈端电压",
+          "intervention": "针对继电器线圈端电压实施可识别干预：若端电压恢复则线圈保持力恢复",
+          "held_conditions": [
+            "线圈已处于吸合保持状态"
+          ],
+          "predicted_change": "若端电压恢复则线圈保持力恢复",
+          "causal_link_targeted": "端电压不足导致线圈磁力下降并释放",
+          "supporting_evidence_refs": [
+            "S03-E1"
+          ],
+          "reviewer_or_method": "synthetic-candidate-counterfactual-v0.2"
+        },
+        "compared_mechanism_prediction": {
+          "intervention_target": "继电器线圈",
+          "intervention": "针对继电器线圈实施可识别干预：若恢复线圈端电压至保持阈值以上则不再释放",
+          "held_conditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "predicted_change": "若恢复线圈端电压至保持阈值以上则不再释放",
+          "causal_link_targeted": "端电压低于保持阈值导致衔铁释放",
+          "supporting_evidence_refs": [
+            "S03-E1"
+          ],
+          "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
+        },
+        "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
       }
     },
     {
@@ -581,6 +668,35 @@
           "SYN-DRIVE-OUTPUT"
         ],
         "scope_note": "One explicitly named synthetic comparison only; not a claim of complete production KB coverage."
+      },
+      "counterfactual_prediction_assessment": {
+        "candidate_prediction": {
+          "intervention_target": "控制逻辑撤销命令",
+          "intervention": "针对控制逻辑撤销命令实施可识别干预：若阻断撤销命令且其余条件固定则驱动器继续输出",
+          "held_conditions": [
+            "控制器已发出运行命令且撤销条件成立"
+          ],
+          "predicted_change": "若阻断撤销命令且其余条件固定则驱动器继续输出",
+          "causal_link_targeted": "逻辑撤销使驱动器停止输出",
+          "supporting_evidence_refs": [
+            "S04-E1"
+          ],
+          "reviewer_or_method": "synthetic-candidate-counterfactual-v0.2"
+        },
+        "compared_mechanism_prediction": {
+          "intervention_target": "驱动器输出级",
+          "intervention": "针对驱动器输出级实施可识别干预：若恢复驱动器输出供能则执行机构恢复动作",
+          "held_conditions": [
+            "驱动器使能链有效且供电正常"
+          ],
+          "predicted_change": "若恢复驱动器输出供能则执行机构恢复动作",
+          "causal_link_targeted": "输出级停止供能使执行机构停止",
+          "supporting_evidence_refs": [
+            "S04-E1"
+          ],
+          "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
+        },
+        "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
       }
     },
     {
@@ -726,6 +842,35 @@
           "SYN-TRANSMISSION"
         ],
         "scope_note": "One explicitly named synthetic comparison only; not a claim of complete production KB coverage."
+      },
+      "counterfactual_prediction_assessment": {
+        "candidate_prediction": {
+          "intervention_target": "传动环节间隙",
+          "intervention": "针对传动环节间隙实施可识别干预：若消除间隙且其他条件固定则冲击幅度下降",
+          "held_conditions": [
+            "负载方向发生换向"
+          ],
+          "predicted_change": "若消除间隙且其他条件固定则冲击幅度下降",
+          "causal_link_targeted": "换向时间隙跨越后发生冲击",
+          "supporting_evidence_refs": [
+            "S05-E1"
+          ],
+          "reviewer_or_method": "synthetic-candidate-counterfactual-v0.2"
+        },
+        "compared_mechanism_prediction": {
+          "intervention_target": "传动链",
+          "intervention": "针对传动链实施可识别干预：若消除间隙且其他条件固定则冲击幅度下降",
+          "held_conditions": [
+            "传动链存在间隙且负载方向发生换向"
+          ],
+          "predicted_change": "若消除间隙且其他条件固定则冲击幅度下降",
+          "causal_link_targeted": "换向时传动链间隙跨越后发生冲击",
+          "supporting_evidence_refs": [
+            "S05-E1"
+          ],
+          "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
+        },
+        "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
       }
     }
   ]
