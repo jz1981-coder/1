@@ -1972,7 +1972,7 @@
       "existing_claim": "保护器跳闸由热脱扣引起",
       "positive_distinction": [
         {
-          "evidence_ref": "N12-DIST-01",
+          "evidence_ref": "N12B-DIST-01",
           "evidence_kind": "positive_distinction",
           "statement": "磁脱扣由磁机构在相应大电流条件下触发；热脱扣由热元件的热积累触发，必要物理过程不同",
           "compared_endpoints": [
@@ -1994,7 +1994,7 @@
           ]
         },
         {
-          "evidence_ref": "N12-DIST-02",
+          "evidence_ref": "N12B-DIST-02",
           "evidence_kind": "positive_distinction",
           "statement": "磁动作电流/时间响应与热积累响应具有不同的可证伪判读轴",
           "compared_endpoints": [
@@ -2085,8 +2085,8 @@
         "status": "create_new",
         "reason": "声明范围内无等价身份且有正向物理差异；本案证据仍不足",
         "evidence_refs": [
-          "N12-DIST-01",
-          "N12-DIST-02",
+          "N12B-DIST-01",
+          "N12B-DIST-02",
           "N12B-COV-1"
         ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
@@ -3727,7 +3727,8 @@
             "counterfactual_prediction": "counterfactual-A"
           },
           "content_digest": null,
-          "digest_kind": "recompute_from_definition_projection"
+          "digest_kind": "recompute_from_definition_projection",
+          "claim_id": "CL-L07-001"
         },
         {
           "claim_revision_id": "CL-L07-R2",
@@ -3744,7 +3745,8 @@
             "counterfactual_prediction": "counterfactual-B"
           },
           "content_digest": null,
-          "digest_kind": "recompute_from_definition_projection"
+          "digest_kind": "recompute_from_definition_projection",
+          "claim_id": "CL-L07-001"
         }
       ],
       "digest_invariant": "R1/R2完整定义投影经规范化后结构不同；必须创建新claim_revision_id，R1身份决策不得继承",
@@ -3760,6 +3762,19 @@
         "normalization": "UTF-8 JSON; object keys sorted lexicographically; strings normalized to Unicode NFC; array order preserved; no trimming or semantic rewriting of string values; evidence attachments excluded",
         "comparison": "replay canonicalizes each full projection and compares canonical bytes; different projections require claim_definition_changed and a new claim_revision_id",
         "production_digest": "SHA-256 over canonical UTF-8 projection bytes; replay recomputes rather than trusting caller-supplied token"
+      },
+      "prior_identity_resolution": {
+        "status": "map_existing",
+        "claim_revision_id": "CL-L07-R1",
+        "mechanism_id": "SYN-M-L07-EXISTING",
+        "decision_id": "L07-R1-DECISION"
+      },
+      "revision_two_identity_resolution": {
+        "status": "under_review",
+        "claim_revision_id": "CL-L07-R2",
+        "inherited_from_revision_id": null,
+        "mechanism_id": null,
+        "decision_id": null
       }
     },
     {
