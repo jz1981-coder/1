@@ -247,7 +247,7 @@ def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) 
                 errors.append(f"{prefix}.identity_resolution: create_new lacks explicit coverage evidence")
         if status in {"blocked_unknown", "not_applicable", "not_started"} and status != "not_applicable":
             if status == "blocked_unknown" and not any(
-                x.get("evidence_kind") in {"unresolved_relation_or_coverage_gap", "coverage_basis"}
+                x.get("evidence_kind") in {"unresolved_relation", "unresolved_relation_or_coverage_gap", "coverage_basis"}
                 for x in referenced
             ):
                 errors.append(f"{prefix}.identity_resolution: blocked_unknown lacks unresolved/coverage evidence")
