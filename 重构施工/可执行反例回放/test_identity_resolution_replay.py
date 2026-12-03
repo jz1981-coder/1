@@ -182,6 +182,11 @@ class EKB10FixtureContractTests(unittest.TestCase):
         b["positive_distinction"][0]["evidence_ref"] = a["positive_distinction"][0]["evidence_ref"]
         self.assertTrue(any("global.evidence_ref" in e for e in self.errors()))
 
+    def test_l04_declared_event_sequence_cannot_be_reordered_or_rewritten(self) -> None:
+        c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
+        c["event_sequence"][11], c["event_sequence"][12] = c["event_sequence"][12], c["event_sequence"][11]
+        self.assertTrue(any("canonical serialization sequence mismatch" in e for e in self.errors()))
+
     def test_l04_event_ids_must_be_unique(self) -> None:
         c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
         c["event_records"][1]["event_id"] = c["event_records"][0]["event_id"]
