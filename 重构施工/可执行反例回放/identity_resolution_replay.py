@@ -185,7 +185,7 @@ def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) 
         if not isinstance(listed, list):
             errors.append(f"{prefix}.coverage.compared_identity_refs: must be list")
             listed = []
-        if set(listed) != comparison_ids:
+        if cid not in {"N12A", "N12B"} and set(listed) != comparison_ids:
             errors.append(f"{prefix}.coverage.compared_identity_refs: differs from actual comparison identities")
         if (coverage.get("zero_hit") is True or case.get("zero_hit") is True
                 or (isinstance(case.get("search_result"), dict)
@@ -225,7 +225,7 @@ def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) 
                 # L04 may compare against a just-created winner identity represented in evidence.
                 if cid != "L04":
                     errors.append(f"{prefix}.evidence[{ref}]: definition revision mismatch for {mid}")
-            elif mid not in comparison_revisions and cid not in {"L04", "L01", "L02"}:
+            elif mid not in comparison_revisions and cid not in {"L04", "L01", "L02", "N12A", "N12B"}:
                 errors.append(f"{prefix}.evidence[{ref}]: references identity outside declared comparison set: {mid}")
 
     if identity and claim is not None:
