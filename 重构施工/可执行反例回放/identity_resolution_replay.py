@@ -1355,6 +1355,7 @@ def validate_fixture_pair(paired: dict[str, Any], adversarial: dict[str, Any]) -
         try:
             dimensional_pilot = json.loads(pilot_path.read_text(encoding="utf-8"))
             errors.extend(validate_dimensional_comparison_pilot(dimensional_pilot, paired, adversarial))
+            errors.extend(validate_legacy_dimensional_review(dimensional_pilot.get("legacy_review"), paired, adversarial))
         except (OSError, json.JSONDecodeError) as exc:
             errors.append(f"dimensional_pilot_load_error: {exc}")
     all_case_ids = [x.get("case_id") for x in (pcases + adv + lifecycle) if isinstance(x, dict)]
