@@ -1558,7 +1558,7 @@
         "claim_created",
         "claim_revision_created",
         "admissibility_reviewed(admissible)",
-        "case_evidence_assessed",
+        "case_evidence_assessed(insufficient)",
         "identity_resolution_started",
         "identity_relation_recorded(undetermined)",
         "identity_resolution_decided(blocked_unknown)",
@@ -1629,7 +1629,9 @@
         "normalization": "UTF-8 JSON; object keys sorted lexicographically; strings normalized to Unicode NFC; array order preserved; no trimming or semantic rewriting of string values; evidence attachments excluded",
         "comparison": "replay must compare canonicalized full definition projections; supplied digest string alone is not proof of equality",
         "production_digest": "SHA-256 over canonical UTF-8 projection bytes; fixture replay may recompute or structurally compare projection"
-      }
+      },
+      "case_evidence_assessment_expected": "insufficient",
+      "case_evidence_boundary": "身份等价补证不自动改变本案证据充分性；该样本保持insufficient，formal_registration仍not_created"
     },
     {
       "case_id": "L02",
