@@ -51,7 +51,37 @@
           "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
         }
       ],
-      "coverage": "complete_within_declared_synthetic_scope",
+      "coverage": {
+        "scope_id": "SYN-SCOPE-N01",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N01声明的合成身份目录范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-REF-N01"
+        ],
+        "excluded_identity_refs_with_reasons": [],
+        "coverage_basis": [
+          {
+            "evidence_ref": "N01-COV-1",
+            "evidence_kind": "coverage_basis",
+            "statement": "按样本声明范围完成身份目录比较",
+            "compared_endpoints": [
+              "candidate:N01",
+              "SYN-REF-N01"
+            ],
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
+            "provenance": "fixture_oracle",
+            "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
+          }
+        ],
+        "unresolved_identity_refs": [],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "decision_limitations": [
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
+        ]
+      },
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
@@ -117,7 +147,37 @@
           "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
         }
       ],
-      "coverage": "complete_within_declared_synthetic_scope",
+      "coverage": {
+        "scope_id": "SYN-SCOPE-N02",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N02声明的合成身份目录范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-REF-N02"
+        ],
+        "excluded_identity_refs_with_reasons": [],
+        "coverage_basis": [
+          {
+            "evidence_ref": "N02-COV-1",
+            "evidence_kind": "coverage_basis",
+            "statement": "按样本声明范围完成身份目录比较",
+            "compared_endpoints": [
+              "candidate:N02",
+              "SYN-REF-N02"
+            ],
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
+            "provenance": "fixture_oracle",
+            "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
+          }
+        ],
+        "unresolved_identity_refs": [],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "decision_limitations": [
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
+        ]
+      },
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
@@ -195,7 +255,37 @@
           "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
         }
       ],
-      "coverage": "complete_within_declared_synthetic_scope",
+      "coverage": {
+        "scope_id": "SYN-SCOPE-N03",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N03声明的合成身份目录范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-REF-N03"
+        ],
+        "excluded_identity_refs_with_reasons": [],
+        "coverage_basis": [
+          {
+            "evidence_ref": "N03-COV-1",
+            "evidence_kind": "coverage_basis",
+            "statement": "按样本声明范围完成身份目录比较",
+            "compared_endpoints": [
+              "candidate:N03",
+              "SYN-REF-N03"
+            ],
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
+            "provenance": "fixture_oracle",
+            "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
+          }
+        ],
+        "unresolved_identity_refs": [],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "decision_limitations": [
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
+        ]
+      },
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
@@ -261,7 +351,37 @@
           "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
         }
       ],
-      "coverage": "complete_within_declared_synthetic_scope",
+      "coverage": {
+        "scope_id": "SYN-SCOPE-N04",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N04声明的合成身份目录范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-REF-N04"
+        ],
+        "excluded_identity_refs_with_reasons": [],
+        "coverage_basis": [
+          {
+            "evidence_ref": "N04-COV-1",
+            "evidence_kind": "coverage_basis",
+            "statement": "按样本声明范围完成身份目录比较",
+            "compared_endpoints": [
+              "candidate:N04",
+              "SYN-REF-N04"
+            ],
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
+            "provenance": "fixture_oracle",
+            "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
+          }
+        ],
+        "unresolved_identity_refs": [],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "decision_limitations": [
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
+        ]
+      },
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
@@ -327,7 +447,37 @@
           "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
         }
       ],
-      "coverage": "complete_within_declared_synthetic_scope",
+      "coverage": {
+        "scope_id": "SYN-SCOPE-N05",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N05声明的合成身份目录范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-REF-N05"
+        ],
+        "excluded_identity_refs_with_reasons": [],
+        "coverage_basis": [
+          {
+            "evidence_ref": "N05-COV-1",
+            "evidence_kind": "coverage_basis",
+            "statement": "按样本声明范围完成身份目录比较",
+            "compared_endpoints": [
+              "candidate:N05",
+              "SYN-REF-N05"
+            ],
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
+            "provenance": "fixture_oracle",
+            "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
+          }
+        ],
+        "unresolved_identity_refs": [],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "decision_limitations": [
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
+        ]
+      },
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
@@ -381,7 +531,46 @@
           "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
         }
       ],
-      "coverage": "identity_namespace_policy_not_defined",
+      "coverage": {
+        "scope_id": "SYN-SCOPE-N06",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N06声明的合成身份目录范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-MODEL-X",
+          "SYN-MODEL-Y"
+        ],
+        "excluded_identity_refs_with_reasons": [
+          {
+            "identity_ref": "cross_model_namespace_mapping",
+            "reason": "型号间身份映射政策未定义"
+          }
+        ],
+        "coverage_basis": [
+          {
+            "evidence_ref": "N06-COV-1",
+            "evidence_kind": "coverage_basis",
+            "statement": "按样本声明范围完成身份目录比较",
+            "compared_endpoints": [
+              "candidate:N06",
+              "SYN-MODEL-X",
+              "SYN-MODEL-Y"
+            ],
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
+            "provenance": "fixture_oracle",
+            "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
+          }
+        ],
+        "unresolved_identity_refs": [
+          "cross_model_identity_namespace_policy"
+        ],
+        "coverage_status": "incomplete",
+        "decision_limitations": [
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
+        ]
+      },
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
@@ -427,7 +616,7 @@
       "positive_distinction": [],
       "coverage": {
         "execution_status": "not_executed",
-        "reason": "资格层不允许进入身份解析"
+        "reason": "观察样本或主张定义未达admissible，不得启动身份比较"
       },
       "unresolved": [
         {
@@ -493,7 +682,44 @@
       "candidate_claim": "阀芯回位迟滞导致阀口关闭延迟",
       "existing_claim": "检索未返回匹配身份",
       "positive_distinction": [],
-      "coverage": "partial",
+      "coverage": {
+        "scope_id": "SYN-SCOPE-N08",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N08声明的合成身份目录范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-REF-N08"
+        ],
+        "excluded_identity_refs_with_reasons": [
+          {
+            "identity_ref": "unreturned_catalog_domain",
+            "reason": "零命中且未证明检索覆盖完整"
+          }
+        ],
+        "coverage_basis": [
+          {
+            "evidence_ref": "N08-COV-1",
+            "evidence_kind": "coverage_basis",
+            "statement": "按样本声明范围完成身份目录比较",
+            "compared_endpoints": [
+              "candidate:N08",
+              "SYN-REF-N08"
+            ],
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
+            "provenance": "fixture_oracle",
+            "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
+          }
+        ],
+        "unresolved_identity_refs": [
+          "unsearched_identity_domain"
+        ],
+        "coverage_status": "incomplete",
+        "decision_limitations": [
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
+        ]
+      },
       "zero_hit": true,
       "unresolved": [
         "未覆盖其他型号结构域",
@@ -576,7 +802,37 @@
           "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
         }
       ],
-      "coverage": "complete_within_declared_synthetic_scope",
+      "coverage": {
+        "scope_id": "SYN-SCOPE-N09",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N09声明的合成身份目录范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-REF-N09"
+        ],
+        "excluded_identity_refs_with_reasons": [],
+        "coverage_basis": [
+          {
+            "evidence_ref": "N09-COV-1",
+            "evidence_kind": "coverage_basis",
+            "statement": "按样本声明范围完成身份目录比较",
+            "compared_endpoints": [
+              "candidate:N09",
+              "SYN-REF-N09"
+            ],
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
+            "provenance": "fixture_oracle",
+            "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
+          }
+        ],
+        "unresolved_identity_refs": [],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "decision_limitations": [
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
+        ]
+      },
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
@@ -642,7 +898,37 @@
           "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
         }
       ],
-      "coverage": "complete_within_declared_synthetic_scope",
+      "coverage": {
+        "scope_id": "SYN-SCOPE-N10",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N10声明的合成身份目录范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-REF-N10"
+        ],
+        "excluded_identity_refs_with_reasons": [],
+        "coverage_basis": [
+          {
+            "evidence_ref": "N10-COV-1",
+            "evidence_kind": "coverage_basis",
+            "statement": "按样本声明范围完成身份目录比较",
+            "compared_endpoints": [
+              "candidate:N10",
+              "SYN-REF-N10"
+            ],
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
+            "provenance": "fixture_oracle",
+            "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
+          }
+        ],
+        "unresolved_identity_refs": [],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "decision_limitations": [
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
+        ]
+      },
       "expected": {
         "claim_admissibility": "admissible",
         "case_evidence_assessment": "not_assessed",
@@ -685,7 +971,7 @@
       "positive_distinction": [],
       "coverage": {
         "execution_status": "not_executed",
-        "reason": "资格层不允许进入身份解析"
+        "reason": "观察样本或主张定义未达admissible，不得启动身份比较"
       },
       "unresolved": [
         "使能链物理断开身份未比较",
@@ -763,20 +1049,25 @@
       "coverage": {
         "scope_id": "SYN-SCOPE-N12A",
         "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N12A声明的合成身份目录范围"
+        ],
         "compared_identity_refs": [
-          "SYN-M-MAG-001"
+          "SYN-M-MAG-001",
+          "SYN-M-THERM-001"
         ],
         "excluded_identity_refs_with_reasons": [],
         "coverage_basis": [
           {
             "evidence_ref": "N12A-COV-1",
             "evidence_kind": "coverage_basis",
-            "statement": "声明范围内身份已比较",
+            "statement": "按样本声明范围完成身份目录比较",
             "compared_endpoints": [
               "candidate:N12A",
-              "catalog_scope"
+              "SYN-M-MAG-001",
+              "SYN-M-THERM-001"
             ],
-            "criterion": "仅限合成目录声明范围",
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
             "provenance": "fixture_oracle",
             "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
           }
@@ -784,7 +1075,8 @@
         "unresolved_identity_refs": [],
         "coverage_status": "complete_within_declared_synthetic_scope",
         "decision_limitations": [
-          "合成目录结果不证明本案脱扣事实"
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
         ]
       },
       "unresolved": [
@@ -836,7 +1128,21 @@
         "status": "not_created",
         "reason": "本案证据不足，不创建正式registration",
         "evidence_refs": []
-      }
+      },
+      "positive_equivalence": [
+        {
+          "evidence_ref": "N12A-EQ-01",
+          "evidence_kind": "causal_equivalence",
+          "statement": "候选主张与目录中的磁脱扣身份具有相同的磁机构触发过程、成立前提和动作判据",
+          "compared_endpoints": [
+            "candidate:N12A",
+            "identity:SYN-M-MAG-001"
+          ],
+          "criterion": "比较磁机构触发物理过程、相应电流条件、动作时间边界与反事实判据",
+          "provenance": "fixture_oracle",
+          "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
+        }
+      ]
     },
     {
       "case_id": "N12B",
@@ -871,6 +1177,9 @@
       "coverage": {
         "scope_id": "SYN-SCOPE-N12B",
         "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本样本N12B声明的合成身份目录范围"
+        ],
         "compared_identity_refs": [
           "SYN-M-THERM-001"
         ],
@@ -879,12 +1188,12 @@
           {
             "evidence_ref": "N12B-COV-1",
             "evidence_kind": "coverage_basis",
-            "statement": "声明范围内身份已比较",
+            "statement": "按样本声明范围完成身份目录比较",
             "compared_endpoints": [
               "candidate:N12B",
-              "catalog_scope"
+              "SYN-M-THERM-001"
             ],
-            "criterion": "仅限合成目录声明范围",
+            "criterion": "覆盖只限合成目录声明范围；不能外推生产KB完整性",
             "provenance": "fixture_oracle",
             "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
           }
@@ -892,7 +1201,8 @@
         "unresolved_identity_refs": [],
         "coverage_status": "complete_within_declared_synthetic_scope",
         "decision_limitations": [
-          "合成目录结果不证明本案脱扣事实"
+          "仅限本夹具声明的合成目录范围",
+          "不得外推为生产KB完整性或全局身份目录查重完成"
         ]
       },
       "unresolved": [
