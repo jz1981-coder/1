@@ -2050,12 +2050,15 @@
           }
         ],
         "causal_relation_assessment": {
-          "relation_type": "upstream_downstream",
+          "relation_type": "unresolved",
           "identity_boundary_resolution": {
             "status": "unresolved",
-            "rationale": "上游直流电源输出级与线圈支路串联端子是不同故障位置，且按命题文本存在电源到支路的上下游关系；但未提供实际回路拓扑，不能确认端子位置、供电路径和身份边界。",
+            "rationale": "命题文本把候选描述为上游电源输出级、对照描述为支路串联端子，提示可能存在上下游位置关系；但没有实际回路拓扑，不能确认连接顺序、支路关系及身份边界。",
             "supporting_evidence_refs": []
-          }
+          },
+          "possible_relation_types": [
+            "upstream_downstream"
+          ]
         },
         "definition_level_outcome": "unresolved",
         "provisional_identity_hypothesis": "unresolved",
@@ -2407,12 +2410,16 @@
           }
         ],
         "causal_relation_assessment": {
-          "relation_type": "part_whole",
+          "relation_type": "unresolved",
           "identity_boundary_resolution": {
             "status": "unresolved",
-            "rationale": "候选主体“泵吸入口滤网”与对照“泵吸入口过滤器”可能是滤芯/滤网部件与过滤器总成的部分—整体关系，也可能只是术语泛称；仅凭当前定义不能认定同一主体层级。",
+            "rationale": "候选主体“泵吸入口滤网”与对照“泵吸入口过滤器”可能是滤芯/滤网部件与过滤器总成的部分—整体关系，也可能只是术语泛称；仅凭当前定义不能认定同一主体层级或确定部分—整体关系。",
             "supporting_evidence_refs": []
-          }
+          },
+          "possible_relation_types": [
+            "part_whole",
+            "same_causal_identity"
+          ]
         },
         "definition_level_outcome": "unresolved",
         "provisional_identity_hypothesis": "unresolved",
@@ -2526,12 +2533,16 @@
           }
         ],
         "causal_relation_assessment": {
-          "relation_type": "part_whole",
+          "relation_type": "unresolved",
           "identity_boundary_resolution": {
             "status": "unresolved",
-            "rationale": "候选“泵吸入口滤网”与对照“泵吸入过滤器”在流阻过程上高度一致，但滤网与过滤器是否同一主体或部件—总成关系没有结构依据，不能自动映射。",
+            "rationale": "候选“泵吸入口滤网”与对照“泵吸入过滤器”在流阻过程上高度一致，但滤网与过滤器是否同一主体或部件—总成关系没有结构依据，关系类型本身仍未解决。",
             "supporting_evidence_refs": []
-          }
+          },
+          "possible_relation_types": [
+            "part_whole",
+            "same_causal_identity"
+          ]
         },
         "definition_level_outcome": "unresolved",
         "provisional_identity_hypothesis": "unresolved",
@@ -2650,7 +2661,11 @@
             "status": "unresolved",
             "rationale": "节点B本地电源模块失效与节点A上游通信链路中断在主体、过程、前提、结果边界、观察轴和反事实上均不同；但“同一 chain_id”不足以证明二者独立，也不足以确定节点A是否位于节点B的上游依赖路径。",
             "supporting_evidence_refs": []
-          }
+          },
+          "possible_relation_types": [
+            "upstream_downstream",
+            "independent"
+          ]
         },
         "definition_level_outcome": "unresolved",
         "provisional_identity_hypothesis": "unresolved",
