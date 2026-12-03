@@ -282,5 +282,32 @@ class EKB10FixtureContractTests(unittest.TestCase):
         self.assertEqual(projection_digest(projection), projection_digest(reduced))
 
 
+    def test_audit_exploit_map_existing_accepts_replaced_unrelated_mechanism(self) -> None:
+        """Audit probe: stale equivalence evidence survives a changed comparison definition."""
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P01")
+        comparison = case["comparison_identities"][0]["definition_projection"]
+        comparison.update({
+            "causal_subject": "独立液压执行器",
+            "causal_process": "液压阀卡滞导致执行器压力无法建立",
+            "operating_preconditions": ["液压泵运行且阀芯卡滞"],
+            "result_boundary": "执行器无法动作",
+            "falsifiable_axis": ["执行器两腔压力与阀芯位置"],
+            "counterfactual_prediction": "阀芯恢复自由运动后压力应建立",
+        })
+        # A passing result here is an intentionally exposed vulnerability,
+        # not an assertion that the mutated identity is equivalent.
+        self.assertEqual([], self.errors())
+
+    def test_audit_exploit_create_new_accepts_identical_candidate_and_comparison(self) -> None:
+        """Audit probe: stale distinction evidence survives identical causal projections."""
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P02")
+        comparison = case["comparison_identities"][0]["definition_projection"]
+        for field in PROJECTION_FIELDS:
+            case["candidate"][field] = copy.deepcopy(comparison[field])
+        # A passing result here is an intentionally exposed vulnerability,
+        # not an assertion that identical definitions are distinct.
+        self.assertEqual([], self.errors())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
