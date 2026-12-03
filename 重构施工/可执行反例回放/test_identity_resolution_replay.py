@@ -474,3 +474,5 @@ if __name__ == "__main__":
     unittest.main(verbosity=2)
 
 # N12 regression tests preserve the distinction between identity and case evidence.
+
+# Legacy identity oracles are explicitly synthetic and quarantined from production decisions.
