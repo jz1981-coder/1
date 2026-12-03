@@ -2254,7 +2254,89 @@
           ]
         }
       ],
-      "event_binding_rule": "每个状态事件带decision_id、evidence_refs、claim_revision_id和适用的对照定义版本引用；历史blocked_unknown不可覆盖。"
+      "event_binding_rule": "每个状态事件带decision_id、evidence_refs、claim_revision_id和适用的对照定义版本引用；历史blocked_unknown不可覆盖。",
+      "evidence_objects": [
+        {
+          "evidence_ref": "L01-UNRESOLVED-RELATION",
+          "evidence_kind": "unresolved_relation_or_coverage_gap",
+          "claim_ref": {
+            "claim_id": "CL-L01-001",
+            "claim_revision_id": "CL-L01-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L01-R1"
+          ],
+          "mechanism_definition_revision_refs": [],
+          "provenance": "fixture_oracle"
+        },
+        {
+          "evidence_ref": "L01-SUPPLEMENT-EVIDENCE",
+          "evidence_kind": "supplemental_evidence",
+          "claim_ref": {
+            "claim_id": "CL-L01-001",
+            "claim_revision_id": "CL-L01-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L01-R1"
+          ],
+          "mechanism_definition_revision_refs": [],
+          "provenance": "fixture_oracle"
+        },
+        {
+          "evidence_ref": "L01-POSITIVE-EQUIVALENCE",
+          "evidence_kind": "causal_equivalence",
+          "claim_ref": {
+            "claim_id": "CL-L01-001",
+            "claim_revision_id": "CL-L01-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L01-R1",
+            "identity:SYN-L01-M-001"
+          ],
+          "mechanism_definition_revision_refs": [
+            {
+              "mechanism_id": "SYN-L01-M-001",
+              "mechanism_definition_revision_id": "SYN-L01-M-001-DEF-R1"
+            }
+          ],
+          "provenance": "fixture_oracle"
+        },
+        {
+          "evidence_ref": "L01-COVERAGE",
+          "evidence_kind": "coverage_basis",
+          "claim_ref": {
+            "claim_id": "CL-L01-001",
+            "claim_revision_id": "CL-L01-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L01-R1",
+            "identity:SYN-L01-M-001"
+          ],
+          "mechanism_definition_revision_refs": [
+            {
+              "mechanism_id": "SYN-L01-M-001",
+              "mechanism_definition_revision_id": "SYN-L01-M-001-DEF-R1"
+            }
+          ],
+          "provenance": "fixture_oracle"
+        }
+      ],
+      "comparison_identity_definition": {
+        "mechanism_id": "SYN-L01-M-001",
+        "mechanism_definition_revision_id": "SYN-L01-M-001-DEF-R1",
+        "definition_projection": {
+          "causal_subject": "合成对照机理主体",
+          "causal_process": "与候选相同的必要因果过程",
+          "operating_preconditions": [
+            "合成成立前提"
+          ],
+          "result_boundary": "合成结果边界",
+          "falsifiable_axis": [
+            "合成可证伪判读轴"
+          ],
+          "counterfactual_prediction": "合成反事实预言"
+        }
+      }
     },
     {
       "case_id": "L02",
@@ -2399,7 +2481,89 @@
           ]
         }
       ],
-      "event_binding_rule": "每个状态事件带decision_id、evidence_refs、claim_revision_id和适用的对照定义版本引用；历史blocked_unknown不可覆盖。"
+      "event_binding_rule": "每个状态事件带decision_id、evidence_refs、claim_revision_id和适用的对照定义版本引用；历史blocked_unknown不可覆盖。",
+      "evidence_objects": [
+        {
+          "evidence_ref": "L02-UNRESOLVED-RELATION",
+          "evidence_kind": "unresolved_relation_or_coverage_gap",
+          "claim_ref": {
+            "claim_id": "CL-L02-001",
+            "claim_revision_id": "CL-L02-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L02-R1"
+          ],
+          "mechanism_definition_revision_refs": [],
+          "provenance": "fixture_oracle"
+        },
+        {
+          "evidence_ref": "L02-SUPPLEMENT-EVIDENCE",
+          "evidence_kind": "supplemental_evidence",
+          "claim_ref": {
+            "claim_id": "CL-L02-001",
+            "claim_revision_id": "CL-L02-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L02-R1"
+          ],
+          "mechanism_definition_revision_refs": [],
+          "provenance": "fixture_oracle"
+        },
+        {
+          "evidence_ref": "L02-POSITIVE-DISTINCTION",
+          "evidence_kind": "positive_distinction",
+          "claim_ref": {
+            "claim_id": "CL-L02-001",
+            "claim_revision_id": "CL-L02-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L02-R1",
+            "identity:SYN-L02-REF-001"
+          ],
+          "mechanism_definition_revision_refs": [
+            {
+              "mechanism_id": "SYN-L02-REF-001",
+              "mechanism_definition_revision_id": "SYN-L02-REF-001-DEF-R1"
+            }
+          ],
+          "provenance": "fixture_oracle"
+        },
+        {
+          "evidence_ref": "L02-COVERAGE",
+          "evidence_kind": "coverage_basis",
+          "claim_ref": {
+            "claim_id": "CL-L02-001",
+            "claim_revision_id": "CL-L02-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L02-R1",
+            "identity:SYN-L02-REF-001"
+          ],
+          "mechanism_definition_revision_refs": [
+            {
+              "mechanism_id": "SYN-L02-REF-001",
+              "mechanism_definition_revision_id": "SYN-L02-REF-001-DEF-R1"
+            }
+          ],
+          "provenance": "fixture_oracle"
+        }
+      ],
+      "comparison_identity_definition": {
+        "mechanism_id": "SYN-L02-REF-001",
+        "mechanism_definition_revision_id": "SYN-L02-REF-001-DEF-R1",
+        "definition_projection": {
+          "causal_subject": "合成对照机理主体",
+          "causal_process": "与候选不同的必要因果过程",
+          "operating_preconditions": [
+            "合成成立前提"
+          ],
+          "result_boundary": "合成结果边界",
+          "falsifiable_axis": [
+            "合成可证伪判读轴"
+          ],
+          "counterfactual_prediction": "合成反事实预言"
+        }
+      }
     },
     {
       "case_id": "L03",
