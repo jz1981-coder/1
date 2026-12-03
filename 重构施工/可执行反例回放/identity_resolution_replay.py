@@ -354,6 +354,91 @@ def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) 
     return errors
 
 
+def _validate_registration_event_objects(case: dict[str, Any], prefix: str) -> list[str]:
+    errors: list[str] = []
+    cid = case.get("case_id")
+    snapshots = case.get("registration_snapshots", [])
+    if not isinstance(snapshots, list) or not snapshots:
+        return [f"{prefix}.registration_snapshots: required non-empty list"]
+    by_id = {x.get("registration_id"): x for x in snapshots if isinstance(x, dict)}
+    if len(by_id) != len(snapshots) or not all(_text(x) for x in by_id):
+        errors.append(f"{prefix}.registration_snapshots: registration IDs must be unique and non-empty")
+    for reg_id, snap in by_id.items():
+        if snap.get("case_id") != f"CASE-{cid}-001":
+            errors.append(f"{prefix}.registration_snapshots[{reg_id}]: case identity mismatch")
+        if snap.get("mechanism_id") != f"SYN-M-{cid}-001":
+            errors.append(f"{prefix}.registration_snapshots[{reg_id}]: mechanism identity mismatch")
+        if snap.get("status") not in {"active", "terminal"} or snap.get("snapshot_status") not in {"active", "terminal"}:
+            errors.append(f"{prefix}.registration_snapshots[{reg_id}]: invalid status snapshot")
+    sequence = case.get("event_sequence", [])
+    events = case.get("event_records", [])
+    if not isinstance(events, list) or len(events) != len(sequence):
+        return errors + [f"{prefix}.event_records: must match event_sequence length"]
+    seen = set()
+    for i, event in enumerate(events):
+        if event.get("event_type") != sequence[i]:
+            errors.append(f"{prefix}.event_records[{i}]: event order/type mismatch")
+        event_id = event.get("event_id")
+        if not _text(event_id) or event_id in seen:
+            errors.append(f"{prefix}.event_records[{i}]: missing or duplicate event_id")
+        seen.add(event_id)
+        if event.get("case_id") != cid or event.get("mechanism_id") != f"SYN-M-{cid}-001":
+            errors.append(f"{prefix}.event_records[{i}]: case/mechanism binding mismatch")
+        refs = event.get("registration_refs", [])
+        if not isinstance(refs, list) or any(ref not in by_id for ref in refs):
+            errors.append(f"{prefix}.event_records[{i}]: unknown registration reference")
+        if event.get("event_type") == "registration_reuse_recorded":
+            if len(refs) != 1 or event.get("result_registration_id") != refs[0]:
+                errors.append(f"{prefix}.event_records[{i}]: reused registration must be the exact found active ID")
+        if event.get("event_type") == "new_registration_created_for_same_mechanism":
+            new_id = event.get("result_registration_id")
+            if _text(new_id) and new_id in by_id:
+                errors.append(f"{prefix}.event_records[{i}]: new registration ID collides with prior registration")
+    if cid == "L05":
+        if len(by_id) != 1 or next(iter(by_id.values())).get("status") != "active":
+            errors.append(f"{prefix}: normal reuse path requires exactly one active registration")
+        if events and events[-1].get("result_registration_id") != next(iter(by_id), None):
+            errors.append(f"{prefix}: reuse result does not preserve existing registration ID")
+        branch = case.get("conflict_branch", {})
+        branch_snaps = branch.get("registration_snapshots", [])
+        branch_events = branch.get("event_records", [])
+        branch_ids = {x.get("registration_id"): x for x in branch_snaps if isinstance(x, dict)}
+        if len(branch_ids) < 2 or any(x.get("status") != "active" for x in branch_ids.values()):
+            errors.append(f"{prefix}.conflict_branch: must contain at least two active registrations")
+        branch_seq = branch.get("event_sequence", [])
+        if [x.get("event_type") for x in branch_events] != branch_seq:
+            errors.append(f"{prefix}.conflict_branch: event records do not match conflict sequence")
+        if branch.get("expected_action") != "block_registration_reuse_and_emit_state_conflict":
+            errors.append(f"{prefix}.conflict_branch: expected fail-closed action missing")
+        for i, event in enumerate(branch_events):
+            if any(ref not in branch_ids for ref in event.get("registration_refs", [])):
+                errors.append(f"{prefix}.conflict_branch.event_records[{i}]: unknown registration reference")
+            if event.get("event_type") in {"registration_state_conflict_detected", "registration_reuse_blocked", "state_conflict_reported"} and set(event.get("registration_refs", [])) != set(branch_ids):
+                errors.append(f"{prefix}.conflict_branch.event_records[{i}]: must preserve all conflicting registration IDs")
+    elif cid == "L06":
+        old = next(iter(by_id.values())) if len(by_id) == 1 else {}
+        new = case.get("created_registration", {})
+        if old.get("status") != "terminal":
+            errors.append(f"{prefix}: prior registration must remain terminal")
+        if not _text(new.get("registration_id")) or new.get("registration_id") in by_id:
+            errors.append(f"{prefix}.created_registration: new registration must have a distinct ID")
+        if new.get("case_id") != old.get("case_id") or new.get("mechanism_id") != old.get("mechanism_id"):
+            errors.append(f"{prefix}.created_registration: must retain case and mechanism identity")
+        if new.get("claim_revision_id") == old.get("claim_revision_id"):
+            errors.append(f"{prefix}.created_registration: new registration must bind the new claim revision")
+        if events and events[-1].get("result_registration_id") != new.get("registration_id"):
+            errors.append(f"{prefix}: creation event does not point to new registration")
+    elif cid == "L08":
+        mismatch = [rid for rid, snap in by_id.items() if snap.get("status") != snap.get("snapshot_status")]
+        duplicate_active = sum(1 for snap in by_id.values() if snap.get("status") == "active") > 1
+        if not mismatch and not duplicate_active:
+            errors.append(f"{prefix}: fixture must contain an actual registration-state conflict")
+        for i, event in enumerate(events):
+            if event.get("event_type") in {"registration_state_conflict_detected", "registration_reuse_blocked", "state_conflict_reported"} and set(event.get("registration_refs", [])) != set(by_id):
+                errors.append(f"{prefix}.event_records[{i}]: conflict event must retain all registration IDs")
+    return errors
+
+
 def validate_lifecycle(case: dict[str, Any]) -> list[str]:
     cid = case.get("case_id", "<missing-case-id>")
     prefix = f"lifecycle:{cid}"
@@ -503,6 +588,8 @@ def validate_lifecycle(case: dict[str, Any]) -> list[str]:
                 errors.append(f"{prefix}.event_sequence: conflict-blocking order/content mismatch")
             if "registration_reuse_blocked" not in sequence or "state_conflict_reported" not in sequence:
                 errors.append(f"{prefix}: conflicting registration state must block reuse and report conflict")
+    elif cid in {"L05", "L06", "L08"}:
+        errors.extend(_validate_registration_event_objects(case, prefix))
     elif cid == "L07":
         snaps = case.get("revision_snapshots", [])
         if len(snaps) != 2:
