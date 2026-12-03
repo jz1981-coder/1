@@ -424,6 +424,25 @@ class EKB10FixtureContractTests(unittest.TestCase):
         self.assertTrue(any("requires a resolved identity boundary" in e
                             for e in validate_dimensional_comparison_pilot(mutated, paired, self.adversarial)))
 
+    def test_unresolved_composable_boundary_can_remain_blocked(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        comp = case["comparison_assessments"][0]
+        causal = comp["causal_relation_assessment"]
+        causal["relation_type"] = "composable"
+        causal["identity_boundary_resolution"]["status"] = "unresolved"
+        comp["comparison_outcome"] = "related_or_composable"
+        self.assertEqual([], validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial))
+
+    def test_related_outcome_cannot_be_detached_from_related_causal_relation(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        comp = case["comparison_assessments"][0]
+        comp["causal_relation_assessment"]["relation_type"] = "independent"
+        comp["comparison_outcome"] = "related_or_composable"
+        self.assertTrue(any("related_or_composable outcome requires" in e
+                            for e in validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)))
+
     def test_explicit_entailment_refinement_requires_locatable_path(self) -> None:
         mutated = copy.deepcopy(PILOT)
         paired = copy.deepcopy(self.paired)
