@@ -2231,7 +2231,9 @@
           "event_type": "admissibility_reviewed(admissible)",
           "decision_id": "L01-EVT-DEC-03",
           "claim_revision_id": "CL-L01-R1",
-          "evidence_refs": [],
+          "evidence_refs": [
+            "L01-CLAIM-ADMISSIBILITY"
+          ],
           "mechanism_definition_revision_refs": []
         },
         {
@@ -2239,7 +2241,9 @@
           "event_type": "case_evidence_assessed(insufficient)",
           "decision_id": "L01-EVT-DEC-04",
           "claim_revision_id": "CL-L01-R1",
-          "evidence_refs": [],
+          "evidence_refs": [
+            "L01-CASE-EVIDENCE-INSUFFICIENT"
+          ],
           "mechanism_definition_revision_refs": []
         },
         {
@@ -2394,6 +2398,36 @@
           "provenance": "fixture_oracle",
           "statement": "已完成本夹具声明合成目录范围内的对照身份比较",
           "criterion": "覆盖结论仅限所列合成身份，不外推生产KB完整性"
+        },
+        {
+          "evidence_ref": "L01-CLAIM-ADMISSIBILITY",
+          "evidence_kind": "claim_definition_review",
+          "statement": "候选主张具有完整因果主体、过程、成立前提、结果边界、可证伪轴与反事实预言",
+          "criterion": "只评价定义充分性，不代表本案机理成立",
+          "claim_ref": {
+            "claim_id": "CL-L01-001",
+            "claim_revision_id": "CL-L01-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L01-R1"
+          ],
+          "mechanism_definition_revision_refs": [],
+          "provenance": "fixture_oracle"
+        },
+        {
+          "evidence_ref": "L01-CASE-EVIDENCE-INSUFFICIENT",
+          "evidence_kind": "case_evidence_assessment",
+          "statement": "本案现场证据尚不足以确认或否定该机理",
+          "criterion": "case evidence insufficiency is independent from claim admissibility and identity relation",
+          "claim_ref": {
+            "claim_id": "CL-L01-001",
+            "claim_revision_id": "CL-L01-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L01-R1"
+          ],
+          "mechanism_definition_revision_refs": [],
+          "provenance": "fixture_oracle"
         }
       ],
       "comparison_identity_definition": {
@@ -2531,7 +2565,9 @@
           "event_type": "admissibility_reviewed(admissible)",
           "decision_id": "L02-EVT-DEC-03",
           "claim_revision_id": "CL-L02-R1",
-          "evidence_refs": [],
+          "evidence_refs": [
+            "L02-CLAIM-ADMISSIBILITY"
+          ],
           "mechanism_definition_revision_refs": []
         },
         {
@@ -2539,7 +2575,9 @@
           "event_type": "case_evidence_assessed(insufficient)",
           "decision_id": "L02-EVT-DEC-04",
           "claim_revision_id": "CL-L02-R1",
-          "evidence_refs": [],
+          "evidence_refs": [
+            "L02-CASE-EVIDENCE-INSUFFICIENT"
+          ],
           "mechanism_definition_revision_refs": []
         },
         {
@@ -2720,6 +2758,36 @@
           "provenance": "fixture_oracle",
           "statement": "已完成本夹具声明合成目录范围内的对照身份比较",
           "criterion": "覆盖结论仅限所列合成身份，不外推生产KB完整性"
+        },
+        {
+          "evidence_ref": "L02-CLAIM-ADMISSIBILITY",
+          "evidence_kind": "claim_definition_review",
+          "statement": "候选主张具有完整因果主体、过程、成立前提、结果边界、可证伪轴与反事实预言",
+          "criterion": "只评价定义充分性，不代表本案机理成立",
+          "claim_ref": {
+            "claim_id": "CL-L02-001",
+            "claim_revision_id": "CL-L02-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L02-R1"
+          ],
+          "mechanism_definition_revision_refs": [],
+          "provenance": "fixture_oracle"
+        },
+        {
+          "evidence_ref": "L02-CASE-EVIDENCE-INSUFFICIENT",
+          "evidence_kind": "case_evidence_assessment",
+          "statement": "本案现场证据尚不足以确认或否定该机理",
+          "criterion": "case evidence insufficiency is independent from claim admissibility and identity relation",
+          "claim_ref": {
+            "claim_id": "CL-L02-001",
+            "claim_revision_id": "CL-L02-R1"
+          },
+          "compared_endpoints": [
+            "claim_revision:CL-L02-R1"
+          ],
+          "mechanism_definition_revision_refs": [],
+          "provenance": "fixture_oracle"
         }
       ],
       "comparison_identity_definition": {
