@@ -2,6 +2,7 @@
 from __future__ import annotations
 import json
 import unittest
+from jsonschema import Draft202012Validator
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -10,6 +11,30 @@ FIXTURE = json.loads((ROOT / "fixtures/e_kb_10_dimensional_comparison_v0.2.json"
 DIMENSIONS = {"causal_subject", "causal_process", "operating_preconditions", "result_boundary", "falsifiable_axis", "counterfactual_prediction"}
 
 class DimensionalComparisonV02Tests(unittest.TestCase):
+    def test_fixture_validates_against_draft_2020_12_schema(self):
+        errors = sorted(Draft202012Validator(SCHEMA).iter_errors(FIXTURE), key=lambda e: list(e.path))
+        self.assertEqual([], [e.message for e in errors])
+
+    def test_schema_mutations_reject_missing_dimension_and_refinement_path(self):
+        import copy
+        broken = copy.deepcopy(FIXTURE)
+        broken["cases"][0]["dimension_assessments"].pop()
+        self.assertTrue(list(Draft202012Validator(SCHEMA).iter_errors(broken)))
+        broken = copy.deepcopy(FIXTURE)
+        item = broken["cases"][0]["dimension_assessments"][1]
+        item["relation"] = "refinement"
+        item.pop("refinement_type", None)
+        self.assertTrue(list(Draft202012Validator(SCHEMA).iter_errors(broken)))
+
+    def test_schema_mutations_reject_unresolved_promotion_and_composable_create(self):
+        import copy
+        broken = copy.deepcopy(FIXTURE)
+        broken["cases"][2]["comparison_outcome"] = "equivalent_for_identity"
+        self.assertTrue(list(Draft202012Validator(SCHEMA).iter_errors(broken)))
+        broken = copy.deepcopy(FIXTURE)
+        broken["cases"][3]["comparison_outcome"] = "distinct_mechanism_candidate"
+        self.assertTrue(list(Draft202012Validator(SCHEMA).iter_errors(broken)))
+
     def test_schema_and_fixture_are_versioned_and_synthetic(self):
         self.assertEqual("e-kb-10-dimensional-comparison-v0.2", FIXTURE["contract_version"])
         self.assertEqual("synthetic_design_fixture", FIXTURE["fixture_status"])
@@ -55,6 +80,14 @@ class DimensionalComparisonV02Tests(unittest.TestCase):
                 self.assertEqual("unresolved", case["comparison_outcome"])
             if case["comparison_outcome"] == "related_or_composable":
                 self.assertIn(case["causal_relation_assessment"]["relation_type"], {"upstream_downstream", "part_whole", "composable", "coexisting"})
+
+    def test_schema_mutation_rejects_explicit_entailment_without_path(self):
+        import copy
+        broken = copy.deepcopy(FIXTURE)
+        item = next(d for d in broken["cases"][4]["dimension_assessments"] if d["dimension"] == "operating_preconditions")
+        item["relation"] = "refinement"
+        item["refinement_type"] = "explicit_entailment"
+        self.assertTrue(list(Draft202012Validator(SCHEMA).iter_errors(broken)))
 
     def test_p08_like_precondition_gap_remains_unresolved_without_entailment_path(self):
         case = next(c for c in FIXTURE["cases"] if c["case_id"] == "S05")
