@@ -25,8 +25,8 @@ DIGEST_RE = re.compile(r"^[a-f0-9]{64}$")
 
 def validate_fixture(data: dict[str, Any]) -> list[str]:
     errors: list[str] = []
-    if data.get("contract_version") != "e-kb-10-dim-comparison/0.2":
-        errors.append("contract_version must be e-kb-10-dim-comparison/0.2")
+    if data.get("contract_version") != "e-kb-10-dimensional-comparison-v0.2":
+        errors.append("contract_version must be e-kb-10-dimensional-comparison-v0.2")
     if data.get("fixture_status") != "synthetic_design_fixture":
         errors.append("fixture_status must be synthetic_design_fixture")
     if data.get("digest_mode") != "illustrative_not_runtime_authoritative":
