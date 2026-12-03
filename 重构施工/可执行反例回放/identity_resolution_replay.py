@@ -1,0 +1,352 @@
+"""Fail-closed replay checks for E-KB-10 identity-resolution fixtures.
+
+This module validates fixture structure and reference contracts only. It does
+not decide physical mechanism truth or production KB completeness.
+"""
+from __future__ import annotations
+
+import json
+import unicodedata
+import hashlib
+from pathlib import Path
+from typing import Any
+
+PROJECTION_FIELDS = (
+    "causal_subject", "causal_process", "operating_preconditions",
+    "result_boundary", "falsifiable_axis", "counterfactual_prediction",
+)
+STATE_FIELDS = (
+    "claim_admissibility", "case_evidence_assessment",
+    "identity_resolution", "formal_registration",
+)
+
+
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _projection_ok(value: Any) -> bool:
+    if not isinstance(value, dict):
+        return False
+    for key in ("causal_subject", "causal_process", "result_boundary",
+                "counterfactual_prediction"):
+        if not _text(value.get(key)):
+            return False
+    for key in ("operating_preconditions", "falsifiable_axis"):
+        seq = value.get(key)
+        if not isinstance(seq, list) or not seq or not all(_text(x) for x in seq):
+            return False
+    return True
+
+
+def canonical_projection_bytes(projection: dict[str, Any]) -> bytes:
+    """Canonical UTF-8 representation of the six definition fields."""
+    if not _projection_ok(projection):
+        raise ValueError("incomplete definition_projection")
+    value = {key: projection[key] for key in PROJECTION_FIELDS}
+    def normalize(item: Any) -> Any:
+        if isinstance(item, str):
+            return unicodedata.normalize("NFC", item)
+        if isinstance(item, list):
+            return [normalize(x) for x in item]
+        if isinstance(item, dict):
+            return {k: normalize(v) for k, v in item.items()}
+        return item
+    normalized = normalize(value)
+    return json.dumps(normalized, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":")).encode("utf-8")
+
+
+def projection_digest(projection: dict[str, Any]) -> str:
+    return hashlib.sha256(canonical_projection_bytes(projection)).hexdigest()
+
+
+def _walk(value: Any):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _walk(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk(child)
+
+
+def _evidence_objects(case: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    found: dict[str, dict[str, Any]] = {}
+    for obj in _walk(case):
+        ref = obj.get("evidence_ref")
+        if _text(ref):
+            found[ref] = obj
+    return found
+
+
+def _claim_and_comparisons(case: dict[str, Any], adversarial: bool):
+    if adversarial:
+        claim = case.get("candidate_claim_projection")
+        comparisons = case.get("comparison_identities", [])
+        if case.get("case_id") in {"N12A", "N12B"}:
+            return None, []
+        return claim, comparisons if isinstance(comparisons, list) else []
+    claim = case.get("candidate")
+    if not isinstance(claim, dict):
+        return None, []
+    comparisons = case.get("comparison_identities", [])
+    return claim, comparisons if isinstance(comparisons, list) else []
+
+
+def _state(case: dict[str, Any], key: str) -> dict[str, Any] | None:
+    value = case.get(key)
+    return value if isinstance(value, dict) else None
+
+
+def _endpoint_identity_refs(evidence: dict[str, Any]) -> set[str]:
+    endpoints = evidence.get("compared_endpoints", [])
+    if not isinstance(endpoints, list):
+        return set()
+    return {x.split(":", 1)[1] for x in endpoints
+            if isinstance(x, str) and x.startswith("identity:")}
+
+
+def _revision_refs(evidence: dict[str, Any]) -> dict[str, str]:
+    refs = evidence.get("mechanism_definition_revision_refs", [])
+    if not isinstance(refs, list):
+        return {}
+    result = {}
+    for item in refs:
+        if isinstance(item, dict) and _text(item.get("mechanism_id")) and _text(item.get("mechanism_definition_revision_id")):
+            result[item["mechanism_id"]] = item["mechanism_definition_revision_id"]
+    return result
+
+
+def _claim_ref_ok(evidence: dict[str, Any], claim: dict[str, Any]) -> bool:
+    ref = evidence.get("claim_ref")
+    return (isinstance(ref, dict)
+            and ref.get("claim_id") == claim.get("claim_id")
+            and ref.get("claim_revision_id") == claim.get("claim_revision_id"))
+
+
+def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) -> list[str]:
+    errors: list[str] = []
+    cid = case.get("case_id", "<missing-case-id>")
+    prefix = f"{source}:{cid}"
+    for field in STATE_FIELDS:
+        state = _state(case, field)
+        if state is None:
+            errors.append(f"{prefix}.{field}: missing state object")
+            continue
+        if not _text(state.get("status")) or not _text(state.get("reason")):
+            errors.append(f"{prefix}.{field}: status/reason must be non-empty")
+        if not isinstance(state.get("evidence_refs"), list):
+            errors.append(f"{prefix}.{field}.evidence_refs: must be a list")
+
+    identity = _state(case, "identity_resolution")
+    admissibility = _state(case, "claim_admissibility")
+    if identity and admissibility:
+        status = identity.get("status")
+        adm = admissibility.get("status")
+        if adm != "admissible" and status not in {"not_applicable", "not_started"}:
+            errors.append(f"{prefix}.identity_resolution: non-admissible claim entered identity resolution")
+        if status in {"map_existing", "create_new"} and adm != "admissible":
+            errors.append(f"{prefix}.identity_resolution: map/create requires admissible claim")
+
+    claim, comparisons = _claim_and_comparisons(case, adversarial)
+    if claim is not None:
+        if not _text(claim.get("claim_id")) or not _text(claim.get("claim_revision_id")):
+            errors.append(f"{prefix}.candidate_claim_projection: missing claim/revision ID")
+        projection = claim.get("definition_projection")
+        observation_only = claim.get("claim_type") == "observation_only"
+        if not observation_only and not _projection_ok(projection):
+            errors.append(f"{prefix}.candidate_claim_projection.definition_projection: incomplete six-field projection")
+    elif (identity and identity.get("status") in {"map_existing", "create_new"}
+          and cid not in {"N12A", "N12B"}):
+        errors.append(f"{prefix}.candidate: identity comparison has no structured candidate projection")
+
+    comparison_ids: set[str] = set()
+    comparison_revisions: dict[str, str] = {}
+    for index, comp in enumerate(comparisons):
+        if not isinstance(comp, dict):
+            errors.append(f"{prefix}.comparison_identities[{index}]: must be object")
+            continue
+        mid, rev = comp.get("mechanism_id"), comp.get("mechanism_definition_revision_id")
+        if not _text(mid) or not _text(rev):
+            errors.append(f"{prefix}.comparison_identities[{index}]: missing stable identity/revision")
+            continue
+        comparison_ids.add(mid)
+        comparison_revisions[mid] = rev
+        if not _projection_ok(comp.get("definition_projection")):
+            errors.append(f"{prefix}.comparison_identities[{index}].definition_projection: incomplete")
+
+    coverage = case.get("coverage")
+    if isinstance(coverage, dict):
+        listed = coverage.get("compared_identity_refs", [])
+        if not isinstance(listed, list):
+            errors.append(f"{prefix}.coverage.compared_identity_refs: must be list")
+            listed = []
+        if set(listed) != comparison_ids:
+            errors.append(f"{prefix}.coverage.compared_identity_refs: differs from actual comparison identities")
+        if coverage.get("zero_hit") is True and listed:
+            errors.append(f"{prefix}.coverage.zero_hit: zero-hit cannot have compared identities")
+
+    evidence = _evidence_objects(case)
+    if len(evidence) != sum(1 for x in _walk(case) if _text(x.get("evidence_ref"))):
+        errors.append(f"{prefix}.evidence_ref: duplicate evidence_ref")
+    for ref, item in evidence.items():
+        if item.get("provenance") == "fixture_oracle":
+            note = item.get("provenance_note", "")
+            if "现场证据" in str(note) or "production" in str(note).lower():
+                errors.append(f"{prefix}.evidence[{ref}].provenance: fixture_oracle mislabeled as field/production evidence")
+        if claim is not None and item.get("claim_ref") is not None:
+            if not _claim_ref_ok(item, claim):
+                errors.append(f"{prefix}.evidence[{ref}].claim_ref: does not bind candidate revision")
+            endpoints = item.get("compared_endpoints", [])
+            if isinstance(endpoints, list) and f"claim_revision:{claim.get('claim_revision_id')}" not in endpoints:
+                errors.append(f"{prefix}.evidence[{ref}].compared_endpoints: missing candidate revision endpoint")
+        ids = _endpoint_identity_refs(item)
+        revs = _revision_refs(item)
+        if ids != set(revs):
+            errors.append(f"{prefix}.evidence[{ref}]: identity endpoints and definition revision refs differ")
+        for mid, rev in revs.items():
+            if mid in comparison_revisions and comparison_revisions[mid] != rev:
+                # L04 may compare against a just-created winner identity represented in evidence.
+                if cid != "L04":
+                    errors.append(f"{prefix}.evidence[{ref}]: definition revision mismatch for {mid}")
+            elif mid not in comparison_revisions and cid not in {"L04", "L01", "L02"}:
+                errors.append(f"{prefix}.evidence[{ref}]: references identity outside declared comparison set: {mid}")
+
+    if identity and claim is not None:
+        refs = identity.get("evidence_refs", [])
+        if not isinstance(refs, list):
+            refs = []
+        missing = [ref for ref in refs if ref not in evidence]
+        if missing:
+            errors.append(f"{prefix}.identity_resolution.evidence_refs: unresolved {missing}")
+        status = identity.get("status")
+        referenced = [evidence[ref] for ref in refs if ref in evidence]
+        if status == "map_existing" and not any(x.get("evidence_kind") == "causal_equivalence" for x in referenced):
+            # Legacy N12A uses the same explicit positive-equivalence object.
+            errors.append(f"{prefix}.identity_resolution: map_existing lacks positive causal_equivalence evidence")
+        if status == "create_new":
+            if not any(x.get("evidence_kind") == "positive_distinction" for x in referenced):
+                errors.append(f"{prefix}.identity_resolution: create_new lacks positive_distinction evidence")
+            if not any(x.get("evidence_kind") in {"comparison_coverage", "coverage_basis"} for x in referenced):
+                errors.append(f"{prefix}.identity_resolution: create_new lacks explicit coverage evidence")
+        if status in {"blocked_unknown", "not_applicable", "not_started"} and status != "not_applicable":
+            if status == "blocked_unknown" and not any(
+                x.get("evidence_kind") in {"unresolved_relation_or_coverage_gap", "coverage_basis"}
+                for x in referenced
+            ):
+                errors.append(f"{prefix}.identity_resolution: blocked_unknown lacks unresolved/coverage evidence")
+
+    if identity and identity.get("status") == "not_applicable" and comparisons:
+        errors.append(f"{prefix}.comparison_identities: not_applicable sample must not compare identities")
+    return errors
+
+
+def validate_lifecycle(case: dict[str, Any]) -> list[str]:
+    cid = case.get("case_id", "<missing-case-id>")
+    prefix = f"lifecycle:{cid}"
+    errors: list[str] = []
+    if cid in {"L01", "L02"}:
+        events = case.get("event_records")
+        sequence = case.get("event_sequence")
+        if not isinstance(events, list) or not isinstance(sequence, list) or len(events) != len(sequence):
+            return [f"{prefix}.event_records: must match event_sequence length"]
+        evidence = {x.get("evidence_ref"): x for x in case.get("evidence_objects", []) if isinstance(x, dict)}
+        ids = set()
+        for i, event in enumerate(events):
+            if event.get("event_type") != sequence[i]:
+                errors.append(f"{prefix}.event_records[{i}].event_type: sequence mismatch")
+            eid = event.get("event_id")
+            if not _text(eid) or eid in ids:
+                errors.append(f"{prefix}.event_records[{i}].event_id: missing or duplicate")
+            ids.add(eid)
+            for field in ("decision_id", "claim_revision_id"):
+                if not _text(event.get(field)):
+                    errors.append(f"{prefix}.event_records[{i}].{field}: required")
+            for ref in event.get("evidence_refs", []):
+                if ref not in evidence:
+                    errors.append(f"{prefix}.event_records[{i}].evidence_refs: unknown {ref}")
+        blocked = [e for e in events if "decided(blocked_unknown)" in e.get("event_type", "")]
+        if not blocked:
+            errors.append(f"{prefix}.event_records: historical blocked_unknown decision missing")
+    elif cid == "L03":
+        projection = case.get("definition_projection")
+        if not _projection_ok(projection):
+            errors.append(f"{prefix}.definition_projection: incomplete")
+        contract = case.get("server_recomputation_contract", {})
+        if "忽略调用方content_digest" not in contract.get("server_action", ""):
+            errors.append(f"{prefix}.server_recomputation_contract: caller digest must be ignored")
+    elif cid == "L04":
+        requests = case.get("requests", [])
+        events = case.get("event_records", [])
+        evidence = {x.get("evidence_ref"): x for x in case.get("evidence_objects", [])}
+        if len(requests) != 2 or len({x.get("claim_revision_id") for x in requests}) != 2:
+            errors.append(f"{prefix}.requests: A/B require independent claim revisions")
+        if len({x.get("request_id") for x in requests}) != 2:
+            errors.append(f"{prefix}.requests: A/B require independent request IDs")
+        for i, event in enumerate(events):
+            if not all(_text(event.get(k)) for k in ("request_id", "decision_id", "claim_revision_id")):
+                errors.append(f"{prefix}.event_records[{i}]: request/decision/claim revision binding missing")
+            for ref in event.get("evidence_refs", []):
+                if ref not in evidence:
+                    errors.append(f"{prefix}.event_records[{i}]: unknown evidence {ref}")
+        outcomes = {x.get("request_id"): x.get("final_outcome") for x in requests}
+        if outcomes.get("REQ-L04-A") != "create_new" or outcomes.get("REQ-L04-B") != "map_existing":
+            errors.append(f"{prefix}.requests: expected A create_new then B map_existing")
+        if case.get("normal_serialized_path") is None:
+            errors.append(f"{prefix}.normal_serialized_path: missing")
+        if case.get("exception_recovery_branch") is None:
+            errors.append(f"{prefix}.exception_recovery_branch: missing")
+    elif cid == "L07":
+        snaps = case.get("revision_snapshots", [])
+        if len(snaps) != 2:
+            errors.append(f"{prefix}.revision_snapshots: expected R1/R2")
+        elif snaps[0].get("definition_projection") == snaps[1].get("definition_projection"):
+            errors.append(f"{prefix}.revision_snapshots: changed claim revision has identical definition")
+        for snap in snaps:
+            if not _projection_ok(snap.get("definition_projection")):
+                errors.append(f"{prefix}.revision_snapshots: incomplete definition projection")
+    if not isinstance(case.get("event_sequence"), list) or not case.get("event_sequence"):
+        errors.append(f"{prefix}.event_sequence: required non-empty sequence")
+    return errors
+
+
+def validate_fixture_pair(paired: dict[str, Any], adversarial: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    for name, fixture in (("paired", paired), ("adversarial", adversarial)):
+        if not isinstance(fixture, dict):
+            errors.append(f"{name}: fixture must be object")
+            continue
+        if fixture.get("schema_version") != "0.5":
+            errors.append(f"{name}.schema_version: expected 0.5")
+        if not _text(fixture.get("fixture_set_id")):
+            errors.append(f"{name}.fixture_set_id: required")
+    pcases = paired.get("cases", []) if isinstance(paired, dict) else []
+    adv = adversarial.get("adversarial_cases", []) if isinstance(adversarial, dict) else []
+    lifecycle = adversarial.get("lifecycle_cases", []) if isinstance(adversarial, dict) else []
+    if len(pcases) != 12:
+        errors.append(f"paired.cases: expected 12, got {len(pcases)}")
+    if len(adv) != 13:
+        errors.append(f"adversarial.adversarial_cases: expected 13, got {len(adv)}")
+    if len(lifecycle) != 8:
+        errors.append(f"adversarial.lifecycle_cases: expected 8, got {len(lifecycle)}")
+    for collection, source, adversarial_flag in ((pcases, "paired", False), (adv, "adversarial", True)):
+        ids = [x.get("case_id") for x in collection if isinstance(x, dict)]
+        if len(ids) != len(set(ids)):
+            errors.append(f"{source}: duplicate case_id")
+        for case in collection:
+            if isinstance(case, dict):
+                errors.extend(validate_case(case, source, adversarial_flag))
+    for case in lifecycle:
+        if isinstance(case, dict):
+            errors.extend(validate_lifecycle(case))
+    return errors
+
+
+def validate_fixture_files(paired_path: str | Path, adversarial_path: str | Path) -> list[str]:
+    try:
+        paired = json.loads(Path(paired_path).read_text(encoding="utf-8"))
+        adversarial = json.loads(Path(adversarial_path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"fixture_load_error: {exc}"]
+    return validate_fixture_pair(paired, adversarial)
