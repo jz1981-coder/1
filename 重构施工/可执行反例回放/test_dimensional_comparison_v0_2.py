@@ -26,6 +26,12 @@ class DimensionalComparisonV02Tests(unittest.TestCase):
         item.pop("refinement_type", None)
         self.assertTrue(list(Draft202012Validator(SCHEMA).iter_errors(broken)))
 
+    def test_schema_mutation_rejects_equivalence_without_same_causal_identity_relation(self):
+        import copy
+        broken = copy.deepcopy(FIXTURE)
+        broken["cases"][0]["causal_relation_assessment"]["relation_type"] = "coexisting"
+        self.assertTrue(list(Draft202012Validator(SCHEMA).iter_errors(broken)))
+
     def test_schema_mutations_reject_unresolved_promotion_and_composable_create(self):
         import copy
         broken = copy.deepcopy(FIXTURE)
