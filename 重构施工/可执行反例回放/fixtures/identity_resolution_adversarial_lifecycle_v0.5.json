@@ -1233,7 +1233,7 @@
             "evidence_kind": "coverage_basis",
             "statement": "已对声明的检索域执行检索但零命中；未形成任何实际身份比较",
             "compared_endpoints": [
-              "candidate:N08"
+              "claim_revision:CL-N08-FIXTURE-R1"
             ],
             "criterion": "检索尝试与身份比较对象分离；零命中不等于完成身份目录比较",
             "provenance": "fixture_oracle",
