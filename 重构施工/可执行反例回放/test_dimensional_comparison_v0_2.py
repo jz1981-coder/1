@@ -44,7 +44,9 @@ class DimensionalComparisonV02Tests(unittest.TestCase):
     def test_schema_and_fixture_are_versioned_and_synthetic(self):
         self.assertEqual("e-kb-10-dimensional-comparison-v0.2", FIXTURE["contract_version"])
         self.assertEqual("synthetic_design_fixture", FIXTURE["fixture_status"])
-        self.assertEqual("illustrative_not_runtime_authoritative", FIXTURE["digest_mode"])
+        self.assertEqual("sha256_canonical_json_v1", FIXTURE["digest_mode"])
+        self.assertEqual("sha256_event_chain_v1", FIXTURE["event_chain_version"])
+        self.assertEqual(FIXTURE["cases"][-1]["comparison_event"]["event_hash"], FIXTURE["event_chain_head"])
         self.assertEqual(5, len(FIXTURE["cases"]))
 
     def test_five_required_scenario_classes_are_present(self):
