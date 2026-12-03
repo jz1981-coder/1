@@ -49,7 +49,7 @@ class EKB10FixtureContractTests(unittest.TestCase):
         mapping = case["comparison_identities"][0]["observation_axis_mapping_evidence"][0]
         mapping["evidence_kind"] = "positive_distinction"
         errors = self.errors()
-        self.assertTrue(any("observation-axis evidence must be explicitly non-distinguishing" in e
+        self.assertTrue(any("observation-axis mapping cannot be relabeled" in e
                             for e in errors))
 
     def test_create_new_requires_coverage_evidence_reference(self) -> None:
