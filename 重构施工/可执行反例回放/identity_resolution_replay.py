@@ -385,6 +385,43 @@ def validate_lifecycle(case: dict[str, Any]) -> list[str]:
             errors.append(f"{prefix}.normal_serialized_path: missing")
         if case.get("exception_recovery_branch") is None:
             errors.append(f"{prefix}.exception_recovery_branch: missing")
+        request_by_id = {x.get("request_id"): x for x in requests if isinstance(x, dict)}
+        for i, event in enumerate(events):
+            request = request_by_id.get(event.get("request_id"))
+            if request is None:
+                errors.append(f"{prefix}.event_records[{i}]: unknown request_id")
+                continue
+            if event.get("claim_revision_id") != request.get("claim_revision_id"):
+                errors.append(f"{prefix}.event_records[{i}]: claim revision does not match request")
+            if event.get("event_type") in {
+                "final_identity_resolution_decided(create_new)",
+                "final_identity_resolution_decided(map_existing)",
+                "atomically_commits_canonical_identity_and_unique_mechanism_id",
+                "records_map_to_winning_canonical_identity",
+            } and event.get("decision_id") != request.get("final_decision_id"):
+                errors.append(f"{prefix}.event_records[{i}]: final event decision_id does not match request")
+            if event.get("event_type") == "final_identity_resolution_decided(create_new)" and request.get("final_outcome") != "create_new":
+                errors.append(f"{prefix}.event_records[{i}]: create_new event bound to non-create_new request")
+            if event.get("event_type") == "final_identity_resolution_decided(map_existing)" and request.get("final_outcome") != "map_existing":
+                errors.append(f"{prefix}.event_records[{i}]: map_existing event bound to non-map_existing request")
+        commits = case.get("commit_results", [])
+        if len(commits) != 2:
+            errors.append(f"{prefix}.commit_results: expected exactly two request outcomes")
+        for commit in commits:
+            request = request_by_id.get(commit.get("request_id"))
+            if request is None:
+                errors.append(f"{prefix}.commit_results: unknown request_id")
+                continue
+            for field in ("claim_revision_id", "decision_id"):
+                expected_field = "final_decision_id" if field == "decision_id" else field
+                if commit.get(field) != request.get(expected_field):
+                    errors.append(f"{prefix}.commit_results: {field} does not match request")
+            if commit.get("request_id") == "REQ-L04-A":
+                if commit.get("result") != "canonical_identity_created" or commit.get("mechanism_id") != request.get("created_mechanism_id"):
+                    errors.append(f"{prefix}.commit_results: A commit does not match create_new request")
+            elif commit.get("request_id") == "REQ-L04-B":
+                if commit.get("result") != "mapped_to_existing_canonical_identity" or commit.get("mechanism_id") != request.get("mapped_mechanism_id"):
+                    errors.append(f"{prefix}.commit_results: B commit does not map to A's canonical identity")
     elif cid in {"L05", "L06", "L08"}:
         sequence = case.get("event_sequence", [])
         if cid == "L05":
