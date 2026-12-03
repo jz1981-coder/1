@@ -435,6 +435,29 @@ class EKB10FixtureContractTests(unittest.TestCase):
         comp["comparison_outcome"] = "related_or_composable"
         self.assertEqual([], validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial))
 
+    def test_identity_boundary_evidence_refs_must_resolve_and_bind_exact_revisions(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        boundary = case["comparison_assessments"][0]["causal_relation_assessment"]["identity_boundary_resolution"]
+        boundary["supporting_evidence_refs"] = ["DOES-NOT-EXIST"]
+        errors = validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)
+        self.assertTrue(any("identity_boundary_resolution: unresolved evidence ref DOES-NOT-EXIST" in e
+                            for e in errors), "\\n".join(errors))
+
+    def test_identity_boundary_evidence_cannot_bind_another_candidate_revision(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        comp = case["comparison_assessments"][0]
+        boundary = comp["causal_relation_assessment"]["identity_boundary_resolution"]
+        ev = copy.deepcopy(comp["evidence_register"][0])
+        ev["evidence_ref"] = "P02-BOUNDARY-EVIDENCE"
+        ev["claim_ref"]["claim_revision_id"] = "OTHER-CLAIM-R9"
+        boundary["supporting_evidence_refs"] = [ev["evidence_ref"]]
+        comp["evidence_register"].append(ev)
+        errors = validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)
+        self.assertTrue(any("identity_boundary_resolution: evidence P02-BOUNDARY-EVIDENCE is not bound" in e
+                            for e in errors), "\\n".join(errors))
+
     def test_related_outcome_cannot_be_detached_from_related_causal_relation(self) -> None:
         mutated = copy.deepcopy(PILOT)
         case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
