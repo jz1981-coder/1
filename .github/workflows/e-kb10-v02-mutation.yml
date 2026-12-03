@@ -1,0 +1,35 @@
+name: E-KB-10 v0.2 mutation tests
+
+on:
+  push:
+    branches:
+      - refactor/four-module-architecture
+    paths:
+      - "重构施工/可执行反例回放/**"
+      - ".github/workflows/e-kb10-v02-mutation.yml"
+  pull_request:
+    paths:
+      - "重构施工/可执行反例回放/**"
+      - ".github/workflows/e-kb10-v02-mutation.yml"
+  workflow_dispatch:
+
+jobs:
+  v02-mutation-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run independent v0.2 mutation tests
+        run: |
+          python -m unittest discover \
+            -s "重构施工/可执行反例回放" \
+            -p "test_validate_v0_2.py" \
+            -v
+      - name: Validate fixture through CLI
+        run: |
+          python "重构施工/可执行反例回放/validate_v0_2.py" \
+            "重构施工/可执行反例回放/fixtures/e_kb_10_dimensional_comparison_v0.2.json"
