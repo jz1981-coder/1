@@ -342,6 +342,9 @@ class EKB10FixtureContractTests(unittest.TestCase):
     def test_map_existing_cannot_use_observational_only_dimension(self) -> None:
         mutated = copy.deepcopy(PILOT)
         case = next(x for x in mutated["cases"] if x["case_id"] == "P03")
+        source_case = next(x for x in self.paired["cases"] if x["case_id"] == "P03")
+        source_case["identity_resolution"]["status"] = "map_existing"
+        source_case["expected"]["identity_resolution"] = "map_existing"
         case["identity_resolution"]["status"] = "map_existing"
         case["identity_resolution"]["target_mechanism_id"] = "SYN-M-003"
         case["comparison_assessments"][0]["comparison_outcome"] = "equivalent_for_identity"
@@ -350,6 +353,38 @@ class EKB10FixtureContractTests(unittest.TestCase):
         case["coverage"]["unresolved_identity_refs"] = []
         self.assertTrue(any("complete observation-axis mapping" in e
                             for e in validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)))
+
+    def test_map_existing_allows_observational_axis_with_explicit_mapping(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        paired = copy.deepcopy(self.paired)
+        source_case = next(x for x in paired["cases"] if x["case_id"] == "P03")
+        source_case["identity_resolution"]["status"] = "map_existing"
+        source_case["expected"]["identity_resolution"] = "map_existing"
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P03")
+        case["identity_resolution"]["status"] = "map_existing"
+        case["identity_resolution"]["target_mechanism_id"] = "SYN-M-003"
+        case["comparison_assessments"][0]["comparison_outcome"] = "equivalent_for_identity"
+        case["coverage"]["coverage_status"] = "complete_within_declared_synthetic_scope"
+        case["coverage"]["unresolved_identity_refs"] = []
+        self.assertEqual([], validate_dimensional_comparison_pilot(mutated, paired, self.adversarial))
+
+    def test_explicit_entailment_refinement_requires_locatable_path(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        paired = copy.deepcopy(self.paired)
+        source_case = next(x for x in paired["cases"] if x["case_id"] == "P03")
+        source_case["identity_resolution"]["status"] = "map_existing"
+        source_case["expected"]["identity_resolution"] = "map_existing"
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P03")
+        case["identity_resolution"]["status"] = "map_existing"
+        case["identity_resolution"]["target_mechanism_id"] = "SYN-M-003"
+        case["comparison_assessments"][0]["comparison_outcome"] = "equivalent_for_identity"
+        case["coverage"]["coverage_status"] = "complete_within_declared_synthetic_scope"
+        case["coverage"]["unresolved_identity_refs"] = []
+        pre = next(x for x in case["comparison_assessments"][0]["dimension_assessments"] if x["dimension"] == "operating_preconditions")
+        pre["relation"] = "refinement"
+        pre["refinement_type"] = "explicit_entailment"
+        self.assertTrue(any("explicit_entailment requires a locatable path" in e
+                            for e in validate_dimensional_comparison_pilot(mutated, paired, self.adversarial)))
 
 
     def test_legacy_identity_states_are_downgraded_when_dimensional_review_is_unresolved(self) -> None:
