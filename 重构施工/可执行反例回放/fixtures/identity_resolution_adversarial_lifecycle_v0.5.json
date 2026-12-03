@@ -2151,16 +2151,18 @@
         "claim_id": "CL-L01-001",
         "claim_revision_id": "CL-L01-R1",
         "definition_projection": {
-          "causal_subject": "fixture-subject",
-          "causal_process": "fixture-process",
+          "causal_subject": "继电器线圈支路串联端子",
+          "causal_process": "端子接触电阻间歇升高形成局部压降，使线圈端电压跌破保持阈值并释放",
           "operating_preconditions": [
-            "fixture-precondition"
+            "线圈电流经过该串联端子",
+            "端子接触电阻变化足以造成线圈端欠压"
           ],
-          "result_boundary": "fixture-result",
+          "result_boundary": "继电器线圈欠压并释放",
           "falsifiable_axis": [
-            "fixture-axis"
+            "端子两端压降",
+            "线圈端电压与释放时序"
           ],
-          "counterfactual_prediction": "fixture-counterfactual"
+          "counterfactual_prediction": "若端子压降正常而上游电源输出先跌落，则该主张受到反证"
         },
         "content_digest": null,
         "digest_kind": "not_stored_fixture_projection_comparison",
@@ -2173,16 +2175,18 @@
         "content_digest": null,
         "digest_kind": "not_stored_fixture_projection_comparison",
         "definition_projection": {
-          "causal_subject": "fixture-subject",
-          "causal_process": "fixture-process",
+          "causal_subject": "继电器线圈支路串联端子",
+          "causal_process": "端子接触电阻间歇升高形成局部压降，使线圈端电压跌破保持阈值并释放",
           "operating_preconditions": [
-            "fixture-precondition"
+            "线圈电流经过该串联端子",
+            "端子接触电阻变化足以造成线圈端欠压"
           ],
-          "result_boundary": "fixture-result",
+          "result_boundary": "继电器线圈欠压并释放",
           "falsifiable_axis": [
-            "fixture-axis"
+            "端子两端压降",
+            "线圈端电压与释放时序"
           ],
-          "counterfactual_prediction": "fixture-counterfactual"
+          "counterfactual_prediction": "若端子压降正常而上游电源输出先跌落，则该主张受到反证"
         },
         "digest_scope": "canonical definition projection only; excludes evidence attachments",
         "digest_authority": "none"
@@ -2330,7 +2334,9 @@
             "claim_revision:CL-L01-R1"
           ],
           "mechanism_definition_revision_refs": [],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "初始阶段对候选与目录身份关系尚不能判定",
+          "criterion": "缺少足以支持等价或差异的定义比较/证据"
         },
         {
           "evidence_ref": "L01-SUPPLEMENT-EVIDENCE",
@@ -2343,7 +2349,9 @@
             "claim_revision:CL-L01-R1"
           ],
           "mechanism_definition_revision_refs": [],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "补入与该claim revision关联的追加证据；不改变候选定义投影",
+          "criterion": "证据补充不改变claim revision定义字段"
         },
         {
           "evidence_ref": "L01-POSITIVE-EQUIVALENCE",
@@ -2362,7 +2370,9 @@
               "mechanism_definition_revision_id": "SYN-L01-M-001-DEF-R1"
             }
           ],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "候选与既有身份的因果主体、必要过程、成立前提、结果边界及反事实预言一致",
+          "criterion": "对完整定义投影逐字段比较，不能只凭结果相同或术语相似"
         },
         {
           "evidence_ref": "L01-COVERAGE",
@@ -2381,25 +2391,30 @@
               "mechanism_definition_revision_id": "SYN-L01-M-001-DEF-R1"
             }
           ],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "已完成本夹具声明合成目录范围内的对照身份比较",
+          "criterion": "覆盖结论仅限所列合成身份，不外推生产KB完整性"
         }
       ],
       "comparison_identity_definition": {
         "mechanism_id": "SYN-L01-M-001",
         "mechanism_definition_revision_id": "SYN-L01-M-001-DEF-R1",
         "definition_projection": {
-          "causal_subject": "合成对照机理主体",
-          "causal_process": "与候选相同的必要因果过程",
+          "causal_subject": "继电器线圈支路串联端子",
+          "causal_process": "端子接触电阻间歇升高形成局部压降，使线圈端电压跌破保持阈值并释放",
           "operating_preconditions": [
-            "合成成立前提"
+            "线圈电流经过该串联端子",
+            "端子接触电阻变化足以造成线圈端欠压"
           ],
-          "result_boundary": "合成结果边界",
+          "result_boundary": "继电器线圈欠压并释放",
           "falsifiable_axis": [
-            "合成可证伪判读轴"
+            "端子两端压降",
+            "线圈端电压与释放时序"
           ],
-          "counterfactual_prediction": "合成反事实预言"
+          "counterfactual_prediction": "若端子压降正常而上游电源输出先跌落，则该主张受到反证"
         }
-      }
+      },
+      "created_identity_definition": null
     },
     {
       "case_id": "L02",
@@ -2438,16 +2453,18 @@
         "claim_id": "CL-L02-001",
         "claim_revision_id": "CL-L02-R1",
         "definition_projection": {
-          "causal_subject": "fixture-subject",
-          "causal_process": "fixture-process",
+          "causal_subject": "上游直流电源输出级",
+          "causal_process": "电源输出瞬降使线圈端电压跌破保持阈值并导致释放",
           "operating_preconditions": [
-            "fixture-precondition"
+            "电源带载",
+            "输出端电压瞬降足以传递至线圈支路"
           ],
-          "result_boundary": "fixture-result",
+          "result_boundary": "继电器线圈欠压并释放",
           "falsifiable_axis": [
-            "fixture-axis"
+            "电源输出端电压波形",
+            "线圈端电压先后关系"
           ],
-          "counterfactual_prediction": "fixture-counterfactual"
+          "counterfactual_prediction": "若电源输出端稳定而端子压降异常，则该主张受到反证"
         },
         "content_digest": null,
         "digest_kind": "not_stored_fixture_projection_comparison",
@@ -2460,16 +2477,18 @@
         "content_digest": null,
         "digest_kind": "not_stored_fixture_projection_comparison",
         "definition_projection": {
-          "causal_subject": "fixture-subject",
-          "causal_process": "fixture-process",
+          "causal_subject": "上游直流电源输出级",
+          "causal_process": "电源输出瞬降使线圈端电压跌破保持阈值并导致释放",
           "operating_preconditions": [
-            "fixture-precondition"
+            "电源带载",
+            "输出端电压瞬降足以传递至线圈支路"
           ],
-          "result_boundary": "fixture-result",
+          "result_boundary": "继电器线圈欠压并释放",
           "falsifiable_axis": [
-            "fixture-axis"
+            "电源输出端电压波形",
+            "线圈端电压先后关系"
           ],
-          "counterfactual_prediction": "fixture-counterfactual"
+          "counterfactual_prediction": "若电源输出端稳定而端子压降异常，则该主张受到反证"
         },
         "digest_scope": "canonical definition projection only; excludes evidence attachments",
         "digest_authority": "none"
@@ -2641,7 +2660,9 @@
             "claim_revision:CL-L02-R1"
           ],
           "mechanism_definition_revision_refs": [],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "初始阶段对候选与目录身份关系尚不能判定",
+          "criterion": "缺少足以支持等价或差异的定义比较/证据"
         },
         {
           "evidence_ref": "L02-SUPPLEMENT-EVIDENCE",
@@ -2654,7 +2675,9 @@
             "claim_revision:CL-L02-R1"
           ],
           "mechanism_definition_revision_refs": [],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "补入与该claim revision关联的追加证据；不改变候选定义投影",
+          "criterion": "证据补充不改变claim revision定义字段"
         },
         {
           "evidence_ref": "L02-POSITIVE-DISTINCTION",
@@ -2673,7 +2696,9 @@
               "mechanism_definition_revision_id": "SYN-L02-REF-001-DEF-R1"
             }
           ],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "候选与对照身份的必要因果主体及过程不同，且分别有独立测量端点和反事实预言",
+          "criterion": "必须指出独立必要因果差异，不得仅凭零命中或观察轴差异"
         },
         {
           "evidence_ref": "L02-COVERAGE",
@@ -2692,23 +2717,45 @@
               "mechanism_definition_revision_id": "SYN-L02-REF-001-DEF-R1"
             }
           ],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "已完成本夹具声明合成目录范围内的对照身份比较",
+          "criterion": "覆盖结论仅限所列合成身份，不外推生产KB完整性"
         }
       ],
       "comparison_identity_definition": {
         "mechanism_id": "SYN-L02-REF-001",
         "mechanism_definition_revision_id": "SYN-L02-REF-001-DEF-R1",
         "definition_projection": {
-          "causal_subject": "合成对照机理主体",
-          "causal_process": "与候选不同的必要因果过程",
+          "causal_subject": "继电器线圈支路串联端子",
+          "causal_process": "端子接触电阻间歇升高形成局部压降，使线圈端电压跌破保持阈值并释放",
           "operating_preconditions": [
-            "合成成立前提"
+            "线圈电流经过该串联端子",
+            "端子接触电阻变化足以造成线圈端欠压"
           ],
-          "result_boundary": "合成结果边界",
+          "result_boundary": "继电器线圈欠压并释放",
           "falsifiable_axis": [
-            "合成可证伪判读轴"
+            "端子两端压降",
+            "线圈端电压与释放时序"
           ],
-          "counterfactual_prediction": "合成反事实预言"
+          "counterfactual_prediction": "若端子压降正常而上游电源输出先跌落，则该主张受到反证"
+        }
+      },
+      "created_identity_definition": {
+        "mechanism_id": "SYN-L02-M-001",
+        "mechanism_definition_revision_id": "SYN-L02-M-001-DEF-R1",
+        "definition_projection": {
+          "causal_subject": "上游直流电源输出级",
+          "causal_process": "电源输出瞬降使线圈端电压跌破保持阈值并导致释放",
+          "operating_preconditions": [
+            "电源带载",
+            "输出端电压瞬降足以传递至线圈支路"
+          ],
+          "result_boundary": "继电器线圈欠压并释放",
+          "falsifiable_axis": [
+            "电源输出端电压波形",
+            "线圈端电压先后关系"
+          ],
+          "counterfactual_prediction": "若电源输出端稳定而端子压降异常，则该主张受到反证"
         }
       }
     },
@@ -2909,30 +2956,32 @@
       ],
       "claim_definition_projections": {
         "CL-L04-A-R1": {
-          "causal_subject": "同一执行器线圈支路",
-          "causal_process": "线圈端电压跌破保持阈值导致继电器释放",
+          "causal_subject": "继电器线圈支路串联端子",
+          "causal_process": "端子接触电阻间歇升高形成局部压降，使线圈端电压跌破保持阈值并释放",
           "operating_preconditions": [
-            "继电器处于吸合保持状态",
-            "线圈端电压低于保持阈值"
+            "线圈电流经过该串联端子",
+            "端子接触电阻变化足以造成线圈端欠压"
           ],
-          "result_boundary": "继电器释放",
+          "result_boundary": "继电器线圈欠压并释放",
           "falsifiable_axis": [
-            "线圈端电压波形与释放时刻"
+            "端子两端压降",
+            "线圈端电压与释放时序"
           ],
-          "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言由欠压导致释放"
+          "counterfactual_prediction": "若端子压降正常而上游电源输出先跌落，则该主张受到反证"
         },
         "CL-L04-B-R1": {
-          "causal_subject": "同一执行器线圈支路",
-          "causal_process": "线圈端电压跌破保持阈值导致继电器释放",
+          "causal_subject": "继电器线圈支路串联端子",
+          "causal_process": "端子接触电阻间歇升高形成局部压降，使线圈端电压跌破保持阈值并释放",
           "operating_preconditions": [
-            "继电器处于吸合保持状态",
-            "线圈端电压低于保持阈值"
+            "线圈电流经过该串联端子",
+            "端子接触电阻变化足以造成线圈端欠压"
           ],
-          "result_boundary": "继电器释放",
+          "result_boundary": "继电器线圈欠压并释放",
           "falsifiable_axis": [
-            "线圈端电压波形与释放时刻"
+            "端子两端压降",
+            "线圈端电压与释放时序"
           ],
-          "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言由欠压导致释放"
+          "counterfactual_prediction": "若端子压降正常而上游电源输出先跌落，则该主张受到反证"
         }
       },
       "evidence_objects": [
@@ -2953,7 +3002,9 @@
               "mechanism_definition_revision_id": "SYN-L04-CATALOG-OTHER-DEF-R1"
             }
           ],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "候选必要致因位于线圈支路串联端子接触电阻；目录对照身份必要致因位于上游直流电源输出级，两者可由端子压降与电源输出端电压分别检验",
+          "criterion": "create_new必须指出候选与每个实际对照身份之间不同的必要因果过程/位置及各自可证伪预测"
         },
         {
           "evidence_ref": "L04-A-COV-01",
@@ -2972,7 +3023,9 @@
               "mechanism_definition_revision_id": "SYN-L04-CATALOG-OTHER-DEF-R1"
             }
           ],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "已完成本夹具声明目录范围内的对照身份比较，未把范围外身份当作已比较",
+          "criterion": "覆盖仅限本夹具列明的合成目录范围，不外推生产KB完整性"
         },
         {
           "evidence_ref": "L04-B-EQ-01",
@@ -2991,7 +3044,9 @@
               "mechanism_definition_revision_id": "SYN-M-L04-A-DEF-R1"
             }
           ],
-          "provenance": "fixture_oracle"
+          "provenance": "fixture_oracle",
+          "statement": "B revision与A已创建canonical identity的必要因果过程、成立前提、结果边界及反事实预言一致",
+          "criterion": "map_existing必须基于完整定义投影的正向因果等价，而非唯一键冲突或仅相同结果"
         }
       ],
       "event_records": [
@@ -3234,17 +3289,18 @@
         "mechanism_id": "SYN-M-L04-A",
         "mechanism_definition_revision_id": "SYN-M-L04-A-DEF-R1",
         "definition_projection": {
-          "causal_subject": "同一执行器线圈支路",
-          "causal_process": "线圈端电压跌破保持阈值导致继电器释放",
+          "causal_subject": "继电器线圈支路串联端子",
+          "causal_process": "端子接触电阻间歇升高形成局部压降，使线圈端电压跌破保持阈值并释放",
           "operating_preconditions": [
-            "继电器处于吸合保持状态",
-            "线圈端电压低于保持阈值"
+            "线圈电流经过该串联端子",
+            "端子接触电阻变化足以造成线圈端欠压"
           ],
-          "result_boundary": "继电器释放",
+          "result_boundary": "继电器线圈欠压并释放",
           "falsifiable_axis": [
-            "线圈端电压波形与释放时刻"
+            "端子两端压降",
+            "线圈端电压与释放时序"
           ],
-          "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言由欠压导致释放"
+          "counterfactual_prediction": "若端子压降正常而上游电源输出先跌落，则该主张受到反证"
         }
       },
       "catalog_identity_definitions": [
@@ -3252,17 +3308,18 @@
           "mechanism_id": "SYN-L04-CATALOG-OTHER",
           "mechanism_definition_revision_id": "SYN-L04-CATALOG-OTHER-DEF-R1",
           "definition_projection": {
-            "causal_subject": "其他继电器线圈支路",
-            "causal_process": "上游电源输出瞬降导致线圈端欠压",
+            "causal_subject": "上游直流电源输出级",
+            "causal_process": "电源输出瞬降使线圈端电压跌破保持阈值并导致释放",
             "operating_preconditions": [
               "电源带载",
-              "输出端电压跌破线圈保持阈值"
+              "输出端电压瞬降足以传递至线圈支路"
             ],
-            "result_boundary": "继电器释放",
+            "result_boundary": "继电器线圈欠压并释放",
             "falsifiable_axis": [
-              "电源输出端电压先于线圈端电压下降"
+              "电源输出端电压波形",
+              "线圈端电压先后关系"
             ],
-            "counterfactual_prediction": "若电源输出稳定则该机理不预言由电源瞬降导致释放"
+            "counterfactual_prediction": "若电源输出端稳定而端子压降异常，则该主张受到反证"
           }
         }
       ]
