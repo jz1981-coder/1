@@ -1398,8 +1398,7 @@
           "evidence_kind": "positive_distinction",
           "statement": "磁脱扣由磁机构在相应大电流条件下触发；热脱扣由热元件的热积累触发，必要物理过程不同",
           "compared_endpoints": [
-            "candidate:N12A",
-            "identity:SYN-M-MAG-001",
+            "candidate:N12B",
             "identity:SYN-M-THERM-001"
           ],
           "criterion": "比较触发能量转换路径、成立条件与可区分动作判据，而非只比较术语标签",
@@ -1425,8 +1424,7 @@
           "evidence_kind": "positive_distinction",
           "statement": "磁动作电流/时间响应与热积累响应具有不同的可证伪判读轴",
           "compared_endpoints": [
-            "candidate:N12A",
-            "identity:SYN-M-MAG-001",
+            "candidate:N12B",
             "identity:SYN-M-THERM-001"
           ],
           "criterion": "需要对应保护器型号曲线、结构和机构证据验证；此夹具仅定义应比较的物理差异",
@@ -2036,7 +2034,8 @@
     "N08 zero_hit=true implies compared_identity_refs=[]; search attempts/domains are recorded separately.",
     "N12A/N12B evidence endpoints identify the actual candidate and compared mechanism identities; catalog absence is not positive distinction evidence.",
     "L01/L02 explicitly record admissibility and case evidence assessment and keep knowledge identity creation separate from formal registration.",
-    "Revision comparison is reproducible from complete canonical definition projections; opaque fixture digest tokens are not accepted."
+    "Revision comparison is reproducible from complete canonical definition projections; opaque fixture digest tokens are not accepted.",
+    "blocked_unknown decisions cite explicit unresolved-relation or coverage-gap evidence, version-bound to the candidate claim."
   ],
   "state_schema": {
     "claim_admissibility": [
