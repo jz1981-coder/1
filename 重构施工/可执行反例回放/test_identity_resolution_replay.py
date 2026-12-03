@@ -98,6 +98,12 @@ class EKB10FixtureContractTests(unittest.TestCase):
         case["multi_active_registration_conflict"]["expected"] = "pick_first_active"
         self.assertTrue(any("must fail closed" in e for e in self.errors()))
 
+    def test_l04_commit_result_must_match_request_revision_and_decision(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
+        case["commit_results"][1]["claim_revision_id"] = "CL-L04-A-R1"
+        self.assertTrue(any("claim_revision_id does not match request" in e
+                            for e in self.errors()))
+
     def test_l06_terminal_registration_requires_new_registration(self) -> None:
         case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L06")
         case["event_sequence"][-1] = "reuse_terminal_registration"
