@@ -1733,6 +1733,25 @@
         {
           "relation_question": "equivalence_to_unsearched_identity_domain",
           "determination": "undetermined"
+        },
+        {
+          "evidence_ref": "P10-UNRESOLVED-RELATION-01",
+          "evidence_kind": "unresolved_relation",
+          "statement": "身份关系仍未解决；该记录只证明阻塞理由存在，不证明语义等价或差异",
+          "compared_endpoints": [
+            "candidate:P10"
+          ],
+          "unresolved_relation_refs": [
+            "equivalence_to_unsearched_identity_domain"
+          ],
+          "criterion": "blocked_unknown必须指向明确未解决关系或覆盖缺口，不得据此create_new或map_existing",
+          "claim_ref": {
+            "claim_id": "CL-P10-A",
+            "claim_revision_id": "CL-P10-A-R1"
+          },
+          "mechanism_definition_revision_refs": [],
+          "provenance": "fixture_oracle",
+          "provenance_note": "合成夹具预设，不是现场证据或生产KB证据"
         }
       ],
       "expected": {
@@ -1756,7 +1775,9 @@
       "identity_resolution": {
         "status": "blocked_unknown",
         "reason": "按本夹具的合成目录比较结果测试身份解析；不代表正式登记",
-        "evidence_refs": [],
+        "evidence_refs": [
+          "P10-UNRESOLVED-RELATION-01"
+        ],
         "evidence_binding_rule": "all referenced evidence must match claim_ref and compared mechanism_definition_revision_refs"
       },
       "formal_registration": {
@@ -2052,6 +2073,7 @@
     "needs_definition不得有已执行身份比较或覆盖完成回执。",
     "expected与四层状态完全一致。",
     "fixture_oracle不得伪装现场证据。",
-    "Evidence objects carry immutable claim and mechanism-definition revision references, and formal identity decisions cite their supporting evidence refs."
+    "Evidence objects carry immutable claim and mechanism-definition revision references, and formal identity decisions cite their supporting evidence refs.",
+    "blocked_unknown decisions cite explicit unresolved-relation or coverage-gap evidence, version-bound to the candidate claim."
   ]
 }
