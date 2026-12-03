@@ -270,10 +270,10 @@
         }
       ],
       "causal_relation_assessment": {
-        "relation_type": "unresolved",
+        "relation_type": "coexisting",
         "direction": null,
         "shared_result_boundary": "Synthetic shared or compared result boundary.",
-        "combination_description": "No combination asserted in this synthetic sample.",
+        "combination_description": "The two synthetic causes can coexist while remaining distinct causal mechanisms; coexistence does not establish independence or field truth.",
         "why_not_same_identity": "The necessary causal locations and processes differ in the synthetic definitions.",
         "why_not_automatically_separate_identity": "The synthetic fixture asserts distinct causal links but does not claim field truth.",
         "supporting_evidence_refs": [
