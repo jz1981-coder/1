@@ -12,11 +12,13 @@ from identity_resolution_replay import (
     projection_digest,
     replay_idempotency_vector,
     validate_fixture_pair,
+    validate_dimensional_comparison_pilot,
 )
 
 ROOT = Path(__file__).parent
 PAIRED = json.loads((ROOT / "fixtures/identity_resolution_paired_cases_v0.5.json").read_text(encoding="utf-8"))
 ADVERSARIAL = json.loads((ROOT / "fixtures/identity_resolution_adversarial_lifecycle_v0.5.json").read_text(encoding="utf-8"))
+PILOT = json.loads((ROOT / "fixtures/e_kb10_dimensional_comparison_pilot_v0.1.json").read_text(encoding="utf-8"))
 
 
 class EKB10FixtureContractTests(unittest.TestCase):
@@ -307,6 +309,43 @@ class EKB10FixtureContractTests(unittest.TestCase):
         # A passing result here is an intentionally exposed vulnerability,
         # not an assertion that identical definitions are distinct.
         self.assertEqual([], self.errors())
+
+
+    def dimensional_errors(self):
+        return validate_dimensional_comparison_pilot(PILOT, self.paired, self.adversarial)
+
+    def test_dimensional_pilot_binds_all_six_cases_to_source_revisions(self) -> None:
+        self.assertEqual([], self.dimensional_errors())
+
+    def test_p01_replaced_comparison_definition_is_rejected_by_revision_binding(self) -> None:
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P01")
+        case["comparison_identities"][0]["definition_projection"].update({
+            "causal_subject": "独立液压执行器",
+            "causal_process": "液压阀卡滞导致执行器压力无法建立",
+            "operating_preconditions": ["液压泵运行且阀芯卡滞"],
+            "result_boundary": "执行器无法动作",
+            "falsifiable_axis": ["执行器两腔压力与阀芯位置"],
+            "counterfactual_prediction": "阀芯恢复自由运动后压力应建立",
+        })
+        self.assertTrue(any("differs from the exact source mechanism definition revision" in e
+                            for e in self.dimensional_errors()))
+
+    def test_p02_identical_candidate_and_comparison_is_rejected_by_revision_binding(self) -> None:
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P02")
+        comparison = case["comparison_identities"][0]["definition_projection"]
+        for field in PROJECTION_FIELDS:
+            case["candidate"][field] = copy.deepcopy(comparison[field])
+        self.assertTrue(any("differs from the exact source claim revision content" in e
+                            for e in self.dimensional_errors()))
+
+    def test_map_existing_cannot_use_observational_only_dimension(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P03")
+        case["identity_resolution"]["status"] = "map_existing"
+        case["identity_resolution"]["target_mechanism_id"] = "SYN-M-003"
+        case["comparison_assessments"][0]["comparison_outcome"] = "equivalent_for_identity"
+        self.assertTrue(any("six resolved equivalent/refinement dimensions" in e
+                            for e in validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)))
 
 
 if __name__ == "__main__":

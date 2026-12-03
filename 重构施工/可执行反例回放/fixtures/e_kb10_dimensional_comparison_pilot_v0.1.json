@@ -1,7 +1,7 @@
 {
   "fixture_set_id": "E-KB-10-DIMENSIONAL-COMPARISON-PILOT-v0.1",
   "schema_version": "e_kb_10_dimensional_comparison_pilot_v0.1",
-  "status": "synthetic_pilot_not_connected_to_validator",
+  "status": "synthetic_pilot_requires_independent_semantic_review_and_validator_replay",
   "baseline_branch": "refactor/four-module-architecture",
   "baseline_commit": "621393f84ec6a58f4f195331e331e183c61889f7",
   "contract_reference": "E-KB-10_通用逐维比较契约实施规格_v0.1.md",
@@ -610,7 +610,7 @@
             ],
             "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
           },
-          "comparison_outcome": "equivalent_for_identity",
+          "comparison_outcome": "unresolved",
           "evidence_register": [
             {
               "evidence_ref": "P03-SYN-DIM-1",
@@ -765,20 +765,22 @@
           "CMP-P03-01"
         ],
         "excluded_identity_refs": [],
-        "unresolved_identity_refs": [],
-        "coverage_status": "complete_within_declared_synthetic_scope",
+        "unresolved_identity_refs": [
+          "SYN-M-003"
+        ],
+        "coverage_status": "incomplete_for_identity_decision",
         "provenance": "fixture_oracle",
         "decision_limitations": [
           "只用于结构回放试验，不代表生产KB全局覆盖或现场事实"
         ]
       },
       "identity_resolution": {
-        "status": "map_existing",
-        "target_mechanism_id": "SYN-M-003",
+        "status": "blocked_unknown",
+        "target_mechanism_id": null,
         "comparison_ids": [
           "CMP-P03-01"
         ],
-        "reason": "仅用于验证契约结构；六维等价判断为合成预设，需独立语义审查后方可作为真实结论。"
+        "reason": "falsifiable_axis 仅标记为 observational_only，不能证明同一可证伪边界；该维度未解决，身份映射保持阻断。"
       },
       "formal_registration": {
         "status": "not_created",

@@ -45,6 +45,10 @@ def canonical_projection_bytes(projection: dict[str, Any]) -> bytes:
         raise ValueError("incomplete definition_projection")
     value = {key: projection[key] for key in PROJECTION_FIELDS}
     def normalize(item: Any) -> Any:
+        if isinstance(item, float):
+            raise ValueError("floating-point values are forbidden in canonical projections")
+        if isinstance(item, dict) and any(not isinstance(k, str) for k in item):
+            raise ValueError("canonical projection object keys must be strings")
         if isinstance(item, str):
             return unicodedata.normalize("NFC", item)
         if isinstance(item, list):
@@ -814,6 +818,197 @@ def _validate_global_evidence_refs(paired: dict[str, Any], adversarial: dict[str
             errors.append(f"global.evidence_ref[{ref}]: reused across cases {locations}")
     return errors
 
+
+
+def validate_dimensional_comparison_pilot(
+    pilot: dict[str, Any],
+    paired: dict[str, Any],
+    adversarial: dict[str, Any],
+) -> list[str]:
+    """Validate exact revision/content bindings and fail-closed six-dimension decisions.
+
+    Structural replay only: it cannot prove that human-authored semantic
+    assessments or physical mechanisms are true.
+    """
+    errors: list[str] = []
+    if not isinstance(pilot, dict) or pilot.get("schema_version") != "e_kb_10_dimensional_comparison_pilot_v0.1":
+        return ["pilot.schema_version: unsupported dimensional-comparison pilot"]
+    dimensions = tuple(pilot.get("dimensions", ()))
+    if dimensions != PROJECTION_FIELDS:
+        errors.append("pilot.dimensions: must equal the canonical six-field order")
+    pilot_cases = pilot.get("cases", [])
+    if not isinstance(pilot_cases, list) or len(pilot_cases) != 6:
+        errors.append("pilot.cases: expected exactly six pilot cases")
+        pilot_cases = pilot_cases if isinstance(pilot_cases, list) else []
+    source_cases: dict[str, dict[str, Any]] = {}
+    for case in paired.get("cases", []):
+        if isinstance(case, dict):
+            source_cases[case.get("case_id")] = case
+    for case in adversarial.get("adversarial_cases", []):
+        if isinstance(case, dict):
+            source_cases[case.get("case_id")] = case
+
+    seen_case_ids: set[str] = set()
+    seen_comparisons: set[str] = set()
+    revision_content: dict[tuple[str, str], str] = {}
+    for index, item in enumerate(pilot_cases):
+        prefix = f"pilot.cases[{index}]"
+        if not isinstance(item, dict):
+            errors.append(f"{prefix}: must be object")
+            continue
+        cid = item.get("case_id")
+        if not _text(cid) or cid in seen_case_ids:
+            errors.append(f"{prefix}.case_id: must be unique and non-empty")
+        seen_case_ids.add(cid)
+        source = source_cases.get(cid)
+        if source is None:
+            errors.append(f"{prefix}.case_id: source fixture case not found: {cid!r}")
+            continue
+        candidate_ref = item.get("candidate_ref", {})
+        identity_ref = item.get("compared_identity_ref", {})
+        candidate_projection = item.get("candidate_definition_projection")
+        compared_projection = item.get("compared_definition_projection")
+        if not _projection_ok(candidate_projection) or not _projection_ok(compared_projection):
+            errors.append(f"{prefix}: both bound definition projections must contain all six fields")
+            continue
+
+        if cid in {x.get("case_id") for x in paired.get("cases", []) if isinstance(x, dict)}:
+            source_candidate = source.get("candidate", {})
+            source_candidate_projection = source_candidate.get("definition_projection")
+            if source_candidate_projection is None:
+                source_candidate_projection = {k: source_candidate.get(k) for k in PROJECTION_FIELDS}
+        else:
+            source_candidate = source.get("candidate_claim_projection", {})
+            source_candidate_projection = source_candidate.get("definition_projection")
+        source_comparisons = source.get("comparison_identities", [])
+        if candidate_ref.get("claim_id") != source_candidate.get("claim_id") or candidate_ref.get("claim_revision_id") != source_candidate.get("claim_revision_id"):
+            errors.append(f"{prefix}.candidate_ref: does not bind the source claim revision")
+        if not _projection_ok(source_candidate_projection) or projection_digest(candidate_projection) != projection_digest(source_candidate_projection):
+            errors.append(f"{prefix}.candidate_definition_projection: differs from the exact source claim revision content")
+        if not isinstance(source_comparisons, list) or len(source_comparisons) != 1:
+            errors.append(f"{prefix}: pilot currently requires exactly one source comparison identity")
+            continue
+        source_identity = source_comparisons[0]
+        source_identity_projection = source_identity.get("definition_projection")
+        if identity_ref.get("mechanism_id") != source_identity.get("mechanism_id") or identity_ref.get("mechanism_definition_revision_id") != source_identity.get("mechanism_definition_revision_id"):
+            errors.append(f"{prefix}.compared_identity_ref: does not bind the source mechanism definition revision")
+        if not _projection_ok(source_identity_projection) or projection_digest(compared_projection) != projection_digest(source_identity_projection):
+            errors.append(f"{prefix}.compared_definition_projection: differs from the exact source mechanism definition revision")
+
+        candidate_digest = projection_digest(candidate_projection)
+        compared_digest = projection_digest(compared_projection)
+        if candidate_ref.get("projection_digest") != f"sha256:{candidate_digest}":
+            errors.append(f"{prefix}.candidate_ref.projection_digest: caller digest differs from server recomputation")
+        if identity_ref.get("projection_digest") != f"sha256:{compared_digest}":
+            errors.append(f"{prefix}.compared_identity_ref.projection_digest: caller digest differs from server recomputation")
+        for kind, revision, digest in (
+            ("claim", candidate_ref.get("claim_revision_id"), candidate_digest),
+            ("mechanism", identity_ref.get("mechanism_definition_revision_id"), compared_digest),
+        ):
+            registry_key = (kind, str(revision))
+            previous = revision_content.get(registry_key)
+            if previous is not None and previous != digest:
+                errors.append(f"{prefix}: immutable {kind} revision ID maps to conflicting projection content")
+            revision_content[registry_key] = digest
+
+        comparisons = item.get("comparison_assessments")
+        if not isinstance(comparisons, list) or len(comparisons) != 1:
+            errors.append(f"{prefix}.comparison_assessments: exactly one comparison assessment required")
+            continue
+        comp = comparisons[0]
+        comparison_id = comp.get("comparison_id")
+        if not _text(comparison_id) or comparison_id in seen_comparisons:
+            errors.append(f"{prefix}.comparison_id: must be unique and non-empty")
+        seen_comparisons.add(comparison_id)
+        if comp.get("candidate_ref") != candidate_ref or comp.get("compared_identity_ref") != identity_ref:
+            errors.append(f"{prefix}.comparison_assessment: endpoint revisions/digests differ from case bindings")
+        assessments = comp.get("dimension_assessments")
+        if not isinstance(assessments, list):
+            errors.append(f"{prefix}.dimension_assessments: must be list")
+            assessments = []
+        names = [x.get("dimension") for x in assessments if isinstance(x, dict)]
+        if len(names) != 6 or set(names) != set(PROJECTION_FIELDS) or len(names) != len(set(names)):
+            errors.append(f"{prefix}.dimension_assessments: each canonical dimension must appear exactly once")
+        evidence_register = comp.get("evidence_register", [])
+        evidence_by_ref: dict[str, dict[str, Any]] = {}
+        for ev in evidence_register if isinstance(evidence_register, list) else []:
+            if not isinstance(ev, dict) or not _text(ev.get("evidence_ref")):
+                errors.append(f"{prefix}.evidence_register: malformed evidence object")
+                continue
+            ref = ev["evidence_ref"]
+            if ref in evidence_by_ref:
+                errors.append(f"{prefix}.evidence_register: duplicate evidence_ref {ref}")
+            evidence_by_ref[ref] = ev
+        for assessment in assessments:
+            if not isinstance(assessment, dict):
+                continue
+            dim = assessment.get("dimension")
+            if assessment.get("reviewed_candidate_revision_id") != candidate_ref.get("claim_revision_id"):
+                errors.append(f"{prefix}.{dim}: candidate revision binding mismatch")
+            if assessment.get("reviewed_mechanism_definition_revision_id") != identity_ref.get("mechanism_definition_revision_id"):
+                errors.append(f"{prefix}.{dim}: mechanism definition revision binding mismatch")
+            relation = assessment.get("relation")
+            if relation not in {"equivalent", "refinement", "materially_distinct", "observational_only", "unresolved"}:
+                errors.append(f"{prefix}.{dim}: unsupported dimension relation {relation!r}")
+            refs = assessment.get("supporting_evidence_refs", [])
+            if not isinstance(refs, list):
+                errors.append(f"{prefix}.{dim}.supporting_evidence_refs: must be list")
+                refs = []
+            for ref in refs:
+                ev = evidence_by_ref.get(ref)
+                if ev is None:
+                    errors.append(f"{prefix}.{dim}: unresolved supporting evidence ref {ref}")
+                    continue
+                claim_ref = ev.get("claim_ref", {})
+                if claim_ref.get("claim_id") != candidate_ref.get("claim_id") or claim_ref.get("claim_revision_id") != candidate_ref.get("claim_revision_id"):
+                    errors.append(f"{prefix}.{dim}: evidence {ref} does not bind the candidate revision")
+                endpoints = ev.get("compared_endpoints", [])
+                if f"claim_revision:{candidate_ref.get('claim_revision_id')}" not in endpoints or f"identity:{identity_ref.get('mechanism_id')}" not in endpoints:
+                    errors.append(f"{prefix}.{dim}: evidence {ref} does not bind both comparison endpoints")
+                revrefs = _revision_refs(ev)
+                if revrefs.get(identity_ref.get("mechanism_id")) != identity_ref.get("mechanism_definition_revision_id") or set(revrefs) != {identity_ref.get("mechanism_id")}:
+                    errors.append(f"{prefix}.{dim}: evidence {ref} mechanism revision binding mismatch")
+
+        identity = item.get("identity_resolution", {})
+        coverage = item.get("coverage", {})
+        ids = [comparison_id] if _text(comparison_id) else []
+        if identity.get("comparison_ids") != ids:
+            errors.append(f"{prefix}.identity_resolution.comparison_ids: not closed over comparison assessments")
+        if coverage.get("comparison_ids") != ids:
+            errors.append(f"{prefix}.coverage.comparison_ids: not closed over comparison assessments")
+        if set(coverage.get("compared_identity_refs", [])) != {identity_ref.get("mechanism_id")}:
+            errors.append(f"{prefix}.coverage.compared_identity_refs: differs from compared identity")
+        status = identity.get("status")
+        relations = {x.get("dimension"): x.get("relation") for x in assessments if isinstance(x, dict)}
+        if status == "map_existing":
+            if comp.get("comparison_outcome") != "equivalent_for_identity":
+                errors.append(f"{prefix}: map_existing requires equivalent_for_identity outcome")
+            if any(relations.get(d) not in {"equivalent", "refinement"} for d in PROJECTION_FIELDS):
+                errors.append(f"{prefix}: map_existing requires six resolved equivalent/refinement dimensions")
+            if comp.get("causal_relation_assessment", {}).get("relation_type") != "same_causal_identity":
+                errors.append(f"{prefix}: map_existing requires same_causal_identity")
+            if identity.get("target_mechanism_id") != identity_ref.get("mechanism_id"):
+                errors.append(f"{prefix}: map_existing target must be the compared identity")
+            if coverage.get("coverage_status") != "complete_within_declared_synthetic_scope" or coverage.get("unresolved_identity_refs"):
+                errors.append(f"{prefix}: map_existing requires closed declared-scope coverage")
+        elif status == "create_new":
+            core = {"causal_process", "operating_preconditions", "counterfactual_prediction"}
+            if comp.get("comparison_outcome") != "materially_distinct_for_identity":
+                errors.append(f"{prefix}: create_new requires materially_distinct_for_identity outcome")
+            if not any(relations.get(d) == "materially_distinct" for d in core):
+                errors.append(f"{prefix}: create_new requires a material causal-dimension distinction")
+            if identity.get("target_mechanism_id") not in (None, ""):
+                errors.append(f"{prefix}: create_new must not target the compared identity")
+            if comp.get("causal_relation_assessment", {}).get("relation_type") != "independent_causal_identity":
+                errors.append(f"{prefix}: create_new requires independent_causal_identity")
+        elif status == "blocked_unknown":
+            if identity.get("target_mechanism_id") not in (None, ""):
+                errors.append(f"{prefix}: blocked_unknown cannot carry a target mechanism ID")
+            if comp.get("comparison_outcome") != "unresolved":
+                errors.append(f"{prefix}: blocked_unknown requires unresolved comparison outcome")
+        else:
+            errors.append(f"{prefix}.identity_resolution.status: unsupported decision state {status!r}")
+    return errors
 
 def validate_fixture_pair(paired: dict[str, Any], adversarial: dict[str, Any]) -> list[str]:
     errors: list[str] = []
