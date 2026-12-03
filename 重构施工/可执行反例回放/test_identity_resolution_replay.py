@@ -194,7 +194,7 @@ class EKB10FixtureContractTests(unittest.TestCase):
 
     def test_l04_a_final_decision_requires_distinction_and_coverage(self) -> None:
         c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
-        e = next(x for x in c["event_records"] if x["event_type"] == "request_A_final_identity_resolution_decided(create_new)")
+        e = next(x for x in c["event_records"] if x["event_type"] == "final_identity_resolution_decided(create_new)" and x["request_id"] == "REQ-L04-A")
         e["evidence_refs"] = ["L04-A-DIST-01"]
         self.assertTrue(any("final decision lacks its exact positive evidence closure" in e for e in self.errors()))
 
