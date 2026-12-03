@@ -603,7 +603,7 @@
             }
           ],
           "causal_relation_assessment": {
-            "relation_type": "same_causal_identity",
+            "relation_type": "unresolved",
             "direction": null,
             "shared_result_boundary": "继电器释放",
             "supporting_evidence_refs": [
