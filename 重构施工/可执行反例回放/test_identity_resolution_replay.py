@@ -176,6 +176,50 @@ class EKB10FixtureContractTests(unittest.TestCase):
         self.assertEqual("reject_revision_content_conflict",
                          replay_idempotency_vector(vector)["action"])
 
+    def test_global_evidence_refs_must_not_alias_across_cases(self) -> None:
+        a = next(x for x in self.adversarial["adversarial_cases"] if x["case_id"] == "N01")
+        b = next(x for x in self.adversarial["adversarial_cases"] if x["case_id"] == "N02")
+        b["positive_distinction"][0]["evidence_ref"] = a["positive_distinction"][0]["evidence_ref"]
+        self.assertTrue(any("global.evidence_ref" in e for e in self.errors()))
+
+    def test_l04_event_ids_must_be_unique(self) -> None:
+        c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
+        c["event_records"][1]["event_id"] = c["event_records"][0]["event_id"]
+        self.assertTrue(any("event_id values must be unique" in e for e in self.errors()))
+
+    def test_l04_event_records_must_match_sequence(self) -> None:
+        c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
+        c["event_records"][11], c["event_records"][12] = c["event_records"][12], c["event_records"][11]
+        self.assertTrue(any("records do not exactly cover event_sequence" in e for e in self.errors()))
+
+    def test_l04_a_final_decision_requires_distinction_and_coverage(self) -> None:
+        c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
+        e = next(x for x in c["event_records"] if x["event_type"] == "request_A_final_identity_resolution_decided(create_new)")
+        e["evidence_refs"] = ["L04-A-DIST-01"]
+        self.assertTrue(any("final decision lacks its exact positive evidence closure" in e for e in self.errors()))
+
+    def test_l04_b_equivalence_must_target_winning_identity(self) -> None:
+        c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
+        e = next(x for x in c["evidence_objects"] if x["evidence_ref"] == "L04-B-EQ-01")
+        e["compared_endpoints"] = ["claim_revision:CL-L04-B-R1", "identity:SYN-M-OTHER"]
+        self.assertTrue(any("does not target the winning canonical identity" in x for x in self.errors()))
+
+    def test_l04_exception_recovery_requires_persistence_conflict(self) -> None:
+        c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
+        c["exception_recovery_branch"]["trigger"] = "normal serialized execution"
+        self.assertTrue(any("explicitly conditional on persistence conflict" in e for e in self.errors()))
+
+    def test_l07_r2_must_not_inherit_r1_identity_mapping(self) -> None:
+        c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L07")
+        c["revision_two_identity_resolution"]["mechanism_id"] = "SYN-M-L07-EXISTING"
+        c["revision_two_identity_resolution"]["inherited_from_revision_id"] = "CL-L07-R1"
+        self.assertTrue(any("R1 identity mapping must not be inherited" in e for e in self.errors()))
+
+    def test_l07_revision_snapshots_must_share_claim_id(self) -> None:
+        c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L07")
+        c["revision_snapshots"][1]["claim_id"] = "CL-L07-OTHER"
+        self.assertTrue(any("same claim_id" in e for e in self.errors()))
+
     def test_canonical_projection_is_stable_and_ignores_extra_fields(self) -> None:
         projection = {
             "causal_subject": "泵",
