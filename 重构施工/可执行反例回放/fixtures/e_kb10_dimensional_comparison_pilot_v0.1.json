@@ -1,0 +1,1453 @@
+{
+  "fixture_set_id": "E-KB-10-DIMENSIONAL-COMPARISON-PILOT-v0.1",
+  "schema_version": "e_kb_10_dimensional_comparison_pilot_v0.1",
+  "status": "synthetic_pilot_not_connected_to_validator",
+  "baseline_branch": "refactor/four-module-architecture",
+  "baseline_commit": "621393f84ec6a58f4f195331e331e183c61889f7",
+  "contract_reference": "E-KB-10_通用逐维比较契约实施规格_v0.1.md",
+  "digest_mode": "sha256_canonical_json_v1",
+  "dimensions": [
+    "causal_subject",
+    "causal_process",
+    "operating_preconditions",
+    "result_boundary",
+    "falsifiable_axis",
+    "counterfactual_prediction"
+  ],
+  "cases": [
+    {
+      "case_id": "P01",
+      "source_fixture": "identity_resolution_paired_cases_v0.5.json",
+      "candidate_ref": {
+        "claim_id": "CL-P01-B",
+        "claim_revision_id": "CL-P01-B-R1"
+      },
+      "candidate_definition_projection": {
+        "causal_subject": "继电器线圈",
+        "causal_process": "线圈端电压短时低于保持阈值，导致继电器释放",
+        "operating_preconditions": [
+          "继电器处于吸合保持状态",
+          "线圈端电压低于该继电器保持阈值"
+        ],
+        "result_boundary": "解释继电器释放",
+        "falsifiable_axis": [
+          "线圈端电压波形与释放时刻"
+        ],
+        "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则该命题不预言由欠压导致释放"
+      },
+      "compared_identity_ref": {
+        "mechanism_id": "SYN-M-001",
+        "mechanism_definition_revision_id": "SYN-M-001-DEF-R1"
+      },
+      "compared_definition_projection": {
+        "causal_subject": "继电器线圈端电压",
+        "causal_process": "线圈端电压短时跌破保持阈值，使线圈失去保持能力并释放",
+        "operating_preconditions": [
+          "继电器处于吸合保持状态",
+          "线圈端电压短时低于该继电器保持阈值"
+        ],
+        "result_boundary": "继电器释放",
+        "falsifiable_axis": [
+          "线圈端电压波形与释放时刻"
+        ],
+        "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言由欠压导致释放"
+      },
+      "comparison_assessments": [
+        {
+          "comparison_id": "CMP-P01-01",
+          "comparison_version": "dimension_comparison_v1",
+          "candidate_ref": {
+            "claim_id": "CL-P01-B",
+            "claim_revision_id": "CL-P01-B-R1",
+            "projection_digest": "sha256:8d5c1213f76500c3f4e4465b0a3631ff6c91e492b12ee99da67d78ae2c8ee486"
+          },
+          "compared_identity_ref": {
+            "mechanism_id": "SYN-M-001",
+            "mechanism_definition_revision_id": "SYN-M-001-DEF-R1",
+            "projection_digest": "sha256:c0f27b0e08a7642b8f20f6c5339c56700e8e8e40e286514037bfc0b3b182d6d1"
+          },
+          "dimension_assessments": [
+            {
+              "dimension": "causal_subject",
+              "relation": "unresolved",
+              "rationale": "候选主体为继电器线圈，对照主体为线圈端电压；缺少主体角色/状态关系的结构来源。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P01-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-001-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "causal_process",
+              "relation": "unresolved",
+              "rationale": "候选与对照表述不同，缺少可复核的主体关系解释，不能沿用旧等价证据。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P01-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-001-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "operating_preconditions",
+              "relation": "unresolved",
+              "rationale": "前提文本近似，但主体关系未解决，不能据此确认整体因果身份。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P01-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-001-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "result_boundary",
+              "relation": "unresolved",
+              "rationale": "结果边界措辞不同，缺少足以支撑身份等价的独立审查。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P01-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-001-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "falsifiable_axis",
+              "relation": "unresolved",
+              "rationale": "测量轴表述相同不解决主体身份关系。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P01-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-001-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "counterfactual_prediction",
+              "relation": "unresolved",
+              "rationale": "反事实表述接近，但不能弥补主体身份关系缺口。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P01-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-001-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            }
+          ],
+          "causal_relation_assessment": {
+            "relation_type": "unresolved",
+            "direction": null,
+            "shared_result_boundary": null,
+            "supporting_evidence_refs": [],
+            "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+          },
+          "comparison_outcome": "unresolved",
+          "evidence_register": [],
+          "semantic_review_status": "not_independently_reviewed"
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P01",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "P01样本声明的合成身份范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-001"
+        ],
+        "comparison_ids": [
+          "CMP-P01-01"
+        ],
+        "excluded_identity_refs": [],
+        "unresolved_identity_refs": [
+          "SYN-M-001"
+        ],
+        "coverage_status": "incomplete_for_identity_decision",
+        "provenance": "fixture_oracle",
+        "decision_limitations": [
+          "只用于结构回放试验，不代表生产KB全局覆盖或现场事实"
+        ]
+      },
+      "identity_resolution": {
+        "status": "blocked_unknown",
+        "target_mechanism_id": null,
+        "comparison_ids": [
+          "CMP-P01-01"
+        ],
+        "reason": "主体角色关系缺少结构或定义来源；不能仅凭名称接近判定 component 与 state-variable 等价。"
+      },
+      "formal_registration": {
+        "status": "not_created",
+        "reason": "pilot不执行正式登记"
+      }
+    },
+    {
+      "case_id": "P02",
+      "source_fixture": "identity_resolution_paired_cases_v0.5.json",
+      "candidate_ref": {
+        "claim_id": "CL-P02-B",
+        "claim_revision_id": "CL-P02-B-R1"
+      },
+      "candidate_definition_projection": {
+        "causal_subject": "继电器线圈支路串联接点",
+        "causal_process": "接点接触电阻间歇增大，使线圈端电压跌破保持阈值并释放",
+        "operating_preconditions": [
+          "线圈支路电流经过该串联接点",
+          "接点电阻变化足以造成线圈端欠压"
+        ],
+        "result_boundary": "解释线圈端欠压及继电器释放",
+        "falsifiable_axis": [
+          "接点两端压降",
+          "线圈端电压",
+          "接点状态与释放时序"
+        ],
+        "counterfactual_prediction": "若旁路该接点后异常仍在且接点压降正常，则该命题受到反证"
+      },
+      "compared_identity_ref": {
+        "mechanism_id": "SYN-M-002",
+        "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+      },
+      "compared_definition_projection": {
+        "causal_subject": "直流控制电源输出级",
+        "causal_process": "电源输出瞬时跌落使线圈端电压跌破保持阈值",
+        "operating_preconditions": [
+          "电源带载且输出级电压瞬降传递至线圈支路"
+        ],
+        "result_boundary": "线圈欠压并导致继电器释放",
+        "falsifiable_axis": [
+          "电源输出端电压",
+          "线圈端电压"
+        ],
+        "counterfactual_prediction": "若电源输出稳定而接点压降异常，则该机理受到反证"
+      },
+      "comparison_assessments": [
+        {
+          "comparison_id": "CMP-P02-01",
+          "comparison_version": "dimension_comparison_v1",
+          "candidate_ref": {
+            "claim_id": "CL-P02-B",
+            "claim_revision_id": "CL-P02-B-R1",
+            "projection_digest": "sha256:4d4db68a834dd24f00e978db902e68ab8d1c8989d5987e6e2ab214c882d960d5"
+          },
+          "compared_identity_ref": {
+            "mechanism_id": "SYN-M-002",
+            "mechanism_definition_revision_id": "SYN-M-002-DEF-R1",
+            "projection_digest": "sha256:08a1e167b64f04884bf18ee193e030e1bc83ec5d77da892037e758bf3569eb21"
+          },
+          "dimension_assessments": [
+            {
+              "dimension": "causal_subject",
+              "relation": "materially_distinct",
+              "rationale": "候选主体为支路串联接点，对照主体为电源输出级；主体差异不单独作为判异充分条件。",
+              "supporting_evidence_refs": [
+                "P02-SYN-DIM-1"
+              ],
+              "reviewed_candidate_revision_id": "CL-P02-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-002-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "causal_process",
+              "relation": "materially_distinct",
+              "rationale": "接点接触电阻上升与电源输出瞬降是不同必要过程；仅为定义层差异。",
+              "supporting_evidence_refs": [
+                "P02-SYN-DIM-2"
+              ],
+              "reviewed_candidate_revision_id": "CL-P02-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-002-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "operating_preconditions",
+              "relation": "materially_distinct",
+              "rationale": "候选要求接点电阻变化，对照要求电源带载输出瞬降。",
+              "supporting_evidence_refs": [
+                "P02-SYN-DIM-3"
+              ],
+              "reviewed_candidate_revision_id": "CL-P02-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-002-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "result_boundary",
+              "relation": "equivalent",
+              "rationale": "两者均通向线圈欠压及继电器释放。",
+              "supporting_evidence_refs": [
+                "P02-SYN-DIM-4"
+              ],
+              "reviewed_candidate_revision_id": "CL-P02-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-002-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "falsifiable_axis",
+              "relation": "materially_distinct",
+              "rationale": "两端可观察位置不同，但观察轴差异本身不作判异依据。",
+              "supporting_evidence_refs": [
+                "P02-SYN-DIM-5"
+              ],
+              "reviewed_candidate_revision_id": "CL-P02-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-002-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "counterfactual_prediction",
+              "relation": "materially_distinct",
+              "rationale": "旁路接点与电源稳定条件分别给出不同反事实检验。",
+              "supporting_evidence_refs": [
+                "P02-SYN-DIM-6"
+              ],
+              "reviewed_candidate_revision_id": "CL-P02-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-002-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            }
+          ],
+          "causal_relation_assessment": {
+            "relation_type": "upstream_downstream",
+            "direction": "candidate_is_downstream_of_reference",
+            "shared_result_boundary": "线圈欠压及继电器释放",
+            "supporting_evidence_refs": [
+              "P02-SYN-DIM-1",
+              "P02-SYN-DIM-2",
+              "P02-SYN-DIM-3",
+              "P02-SYN-DIM-4",
+              "P02-SYN-DIM-5",
+              "P02-SYN-DIM-6"
+            ],
+            "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review",
+            "identity_boundary_resolution": {
+              "status": "unresolved",
+              "rationale": "上下游关系已提出，但两端是否具有各自独立的必要因果命题、成立条件与反事实边界尚未证明。",
+              "supporting_evidence_refs": [],
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            }
+          },
+          "comparison_outcome": "related_or_composable",
+          "evidence_register": [
+            {
+              "evidence_ref": "P02-SYN-DIM-1",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "候选主体为支路串联接点，对照主体为电源输出级；主体差异不单独作为判异充分条件。",
+              "claim_ref": {
+                "claim_id": "CL-P02-B",
+                "claim_revision_id": "CL-P02-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P02-B-R1",
+                "identity:SYN-M-002"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-002",
+                  "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P02-SYN-DIM-2",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "接点接触电阻上升与电源输出瞬降是不同必要过程；仅为定义层差异。",
+              "claim_ref": {
+                "claim_id": "CL-P02-B",
+                "claim_revision_id": "CL-P02-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P02-B-R1",
+                "identity:SYN-M-002"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-002",
+                  "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P02-SYN-DIM-3",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "候选要求接点电阻变化，对照要求电源带载输出瞬降。",
+              "claim_ref": {
+                "claim_id": "CL-P02-B",
+                "claim_revision_id": "CL-P02-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P02-B-R1",
+                "identity:SYN-M-002"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-002",
+                  "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P02-SYN-DIM-4",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "两者均通向线圈欠压及继电器释放。",
+              "claim_ref": {
+                "claim_id": "CL-P02-B",
+                "claim_revision_id": "CL-P02-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P02-B-R1",
+                "identity:SYN-M-002"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-002",
+                  "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P02-SYN-DIM-5",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "两端可观察位置不同，但观察轴差异本身不作判异依据。",
+              "claim_ref": {
+                "claim_id": "CL-P02-B",
+                "claim_revision_id": "CL-P02-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P02-B-R1",
+                "identity:SYN-M-002"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-002",
+                  "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P02-SYN-DIM-6",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "旁路接点与电源稳定条件分别给出不同反事实检验。",
+              "claim_ref": {
+                "claim_id": "CL-P02-B",
+                "claim_revision_id": "CL-P02-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P02-B-R1",
+                "identity:SYN-M-002"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-002",
+                  "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            }
+          ],
+          "semantic_review_status": "not_independently_reviewed"
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P02",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "P02样本声明的合成身份范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-002"
+        ],
+        "comparison_ids": [
+          "CMP-P02-01"
+        ],
+        "excluded_identity_refs": [],
+        "unresolved_identity_refs": [
+          "SYN-M-002"
+        ],
+        "coverage_status": "incomplete_for_identity_decision",
+        "provenance": "fixture_oracle",
+        "decision_limitations": [
+          "只用于结构回放试验，不代表生产KB全局覆盖或现场事实"
+        ]
+      },
+      "identity_resolution": {
+        "status": "blocked_unknown",
+        "target_mechanism_id": null,
+        "comparison_ids": [
+          "CMP-P02-01"
+        ],
+        "reason": "定义过程存在差异，但同一供电链路中的上下游/可组合身份边界未解决。"
+      },
+      "formal_registration": {
+        "status": "not_created",
+        "reason": "pilot不执行正式登记"
+      }
+    },
+    {
+      "case_id": "P03",
+      "source_fixture": "identity_resolution_paired_cases_v0.5.json",
+      "candidate_ref": {
+        "claim_id": "CL-P03-B",
+        "claim_revision_id": "CL-P03-B-R1"
+      },
+      "candidate_definition_projection": {
+        "causal_subject": "继电器线圈",
+        "causal_process": "线圈端电压低于保持阈值导致继电器释放",
+        "operating_preconditions": [
+          "继电器处于吸合状态",
+          "线圈端电压低于保持阈值"
+        ],
+        "result_boundary": "解释继电器释放",
+        "falsifiable_axis": [
+          "触点释放时序与线圈电压的对应关系"
+        ],
+        "counterfactual_prediction": "没有欠压事件时不预言欠压释放"
+      },
+      "compared_identity_ref": {
+        "mechanism_id": "SYN-M-003",
+        "mechanism_definition_revision_id": "SYN-M-003-DEF-R1"
+      },
+      "compared_definition_projection": {
+        "causal_subject": "继电器线圈",
+        "causal_process": "线圈端电压低于保持阈值导致继电器释放",
+        "operating_preconditions": [
+          "继电器处于吸合保持状态且线圈端电压跌破保持阈值"
+        ],
+        "result_boundary": "继电器释放",
+        "falsifiable_axis": [
+          "线圈端电压波形与释放时刻"
+        ],
+        "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言欠压释放"
+      },
+      "comparison_assessments": [
+        {
+          "comparison_id": "CMP-P03-01",
+          "comparison_version": "dimension_comparison_v1",
+          "candidate_ref": {
+            "claim_id": "CL-P03-B",
+            "claim_revision_id": "CL-P03-B-R1",
+            "projection_digest": "sha256:d55001eb261332d069e0f3c8f0ca060135c8f9ec8b4e323ce6c57913e8cdd8d0"
+          },
+          "compared_identity_ref": {
+            "mechanism_id": "SYN-M-003",
+            "mechanism_definition_revision_id": "SYN-M-003-DEF-R1",
+            "projection_digest": "sha256:59156b1b199a0c1156b91af9f361946913b14bad7efde75808cf244f656d8626"
+          },
+          "dimension_assessments": [
+            {
+              "dimension": "causal_subject",
+              "relation": "equivalent",
+              "rationale": "候选与对照均指向继电器线圈；本项仅按合成定义比较，非设备结构实证。",
+              "supporting_evidence_refs": [
+                "P03-SYN-DIM-1"
+              ],
+              "reviewed_candidate_revision_id": "CL-P03-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-003-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "causal_process",
+              "relation": "equivalent",
+              "rationale": "必要过程均为线圈端欠压导致继电器释放。",
+              "supporting_evidence_refs": [
+                "P03-SYN-DIM-2"
+              ],
+              "reviewed_candidate_revision_id": "CL-P03-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-003-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "operating_preconditions",
+              "relation": "equivalent",
+              "rationale": "两端前提均要求继电器处于吸合状态且线圈电压跌破保持阈值；措辞粒度不同但合成夹具视为同一条件。",
+              "supporting_evidence_refs": [
+                "P03-SYN-DIM-3"
+              ],
+              "reviewed_candidate_revision_id": "CL-P03-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-003-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "result_boundary",
+              "relation": "equivalent",
+              "rationale": "两端均解释继电器释放。",
+              "supporting_evidence_refs": [
+                "P03-SYN-DIM-4"
+              ],
+              "reviewed_candidate_revision_id": "CL-P03-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-003-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "falsifiable_axis",
+              "relation": "observational_only",
+              "rationale": "观测轴不同；合成映射说明触点释放时序可与线圈电压及释放时刻关联。仅为观察轴，不支持新身份。",
+              "supporting_evidence_refs": [
+                "P03-SYN-DIM-5"
+              ],
+              "reviewed_candidate_revision_id": "CL-P03-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-003-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "counterfactual_prediction",
+              "relation": "equivalent",
+              "rationale": "两端反事实均表达无欠压则不预言欠压释放。",
+              "supporting_evidence_refs": [
+                "P03-SYN-DIM-6"
+              ],
+              "reviewed_candidate_revision_id": "CL-P03-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-003-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            }
+          ],
+          "causal_relation_assessment": {
+            "relation_type": "same_causal_identity",
+            "direction": null,
+            "shared_result_boundary": "继电器释放",
+            "supporting_evidence_refs": [
+              "P03-SYN-DIM-1",
+              "P03-SYN-DIM-2",
+              "P03-SYN-DIM-3",
+              "P03-SYN-DIM-4",
+              "P03-SYN-DIM-5",
+              "P03-SYN-DIM-6"
+            ],
+            "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+          },
+          "comparison_outcome": "equivalent_for_identity",
+          "evidence_register": [
+            {
+              "evidence_ref": "P03-SYN-DIM-1",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "候选与对照均指向继电器线圈；本项仅按合成定义比较，非设备结构实证。",
+              "claim_ref": {
+                "claim_id": "CL-P03-B",
+                "claim_revision_id": "CL-P03-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P03-B-R1",
+                "identity:SYN-M-003"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-003",
+                  "mechanism_definition_revision_id": "SYN-M-003-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P03-SYN-DIM-2",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "必要过程均为线圈端欠压导致继电器释放。",
+              "claim_ref": {
+                "claim_id": "CL-P03-B",
+                "claim_revision_id": "CL-P03-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P03-B-R1",
+                "identity:SYN-M-003"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-003",
+                  "mechanism_definition_revision_id": "SYN-M-003-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P03-SYN-DIM-3",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "两端前提均要求继电器处于吸合状态且线圈电压跌破保持阈值；措辞粒度不同但合成夹具视为同一条件。",
+              "claim_ref": {
+                "claim_id": "CL-P03-B",
+                "claim_revision_id": "CL-P03-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P03-B-R1",
+                "identity:SYN-M-003"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-003",
+                  "mechanism_definition_revision_id": "SYN-M-003-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P03-SYN-DIM-4",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "两端均解释继电器释放。",
+              "claim_ref": {
+                "claim_id": "CL-P03-B",
+                "claim_revision_id": "CL-P03-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P03-B-R1",
+                "identity:SYN-M-003"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-003",
+                  "mechanism_definition_revision_id": "SYN-M-003-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P03-SYN-DIM-5",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "观测轴不同；合成映射说明触点释放时序可与线圈电压及释放时刻关联。仅为观察轴，不支持新身份。",
+              "claim_ref": {
+                "claim_id": "CL-P03-B",
+                "claim_revision_id": "CL-P03-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P03-B-R1",
+                "identity:SYN-M-003"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-003",
+                  "mechanism_definition_revision_id": "SYN-M-003-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P03-SYN-DIM-6",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "两端反事实均表达无欠压则不预言欠压释放。",
+              "claim_ref": {
+                "claim_id": "CL-P03-B",
+                "claim_revision_id": "CL-P03-B-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P03-B-R1",
+                "identity:SYN-M-003"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-003",
+                  "mechanism_definition_revision_id": "SYN-M-003-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            }
+          ],
+          "semantic_review_status": "not_independently_reviewed",
+          "observation_axis_mapping": {
+            "candidate_axis": [
+              "触点释放时序与线圈电压的对应关系"
+            ],
+            "reference_axis": [
+              "线圈端电压波形与释放时刻"
+            ],
+            "semantic_role": "measurement_or_observation_axis_only",
+            "must_not_support_create_new": true
+          }
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P03",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "P03样本声明的合成身份范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-003"
+        ],
+        "comparison_ids": [
+          "CMP-P03-01"
+        ],
+        "excluded_identity_refs": [],
+        "unresolved_identity_refs": [],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "provenance": "fixture_oracle",
+        "decision_limitations": [
+          "只用于结构回放试验，不代表生产KB全局覆盖或现场事实"
+        ]
+      },
+      "identity_resolution": {
+        "status": "map_existing",
+        "target_mechanism_id": "SYN-M-003",
+        "comparison_ids": [
+          "CMP-P03-01"
+        ],
+        "reason": "仅用于验证契约结构；六维等价判断为合成预设，需独立语义审查后方可作为真实结论。"
+      },
+      "formal_registration": {
+        "status": "not_created",
+        "reason": "pilot不执行正式登记"
+      }
+    },
+    {
+      "case_id": "N05",
+      "source_fixture": "identity_resolution_adversarial_lifecycle_v0.5.json",
+      "candidate_ref": {
+        "claim_id": "CL-N05-FIXTURE",
+        "claim_revision_id": "CL-N05-FIXTURE-R1"
+      },
+      "candidate_definition_projection": {
+        "causal_subject": "传动机构间隙",
+        "causal_process": "换向时隙从一侧切换至另一侧并产生冲击",
+        "operating_preconditions": [
+          "传动链存在间隙且负载方向发生换向"
+        ],
+        "result_boundary": "换向瞬间冲击或振动",
+        "falsifiable_axis": [
+          "负载方向",
+          "换向时序与冲击相位"
+        ],
+        "counterfactual_prediction": "无间隙或无间隙跨越仍同样冲击则不支持"
+      },
+      "compared_identity_ref": {
+        "mechanism_id": "SYN-REF-N05",
+        "mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1"
+      },
+      "compared_definition_projection": {
+        "causal_subject": "传动机构间隙",
+        "causal_process": "换向时传动间隙跨越并产生冲击",
+        "operating_preconditions": [
+          "传动链存在间隙且负载方向发生换向"
+        ],
+        "result_boundary": "换向瞬间冲击或振动",
+        "falsifiable_axis": [
+          "负载方向",
+          "换向时序与冲击相位"
+        ],
+        "counterfactual_prediction": "无间隙或无间隙跨越仍同样冲击则不支持"
+      },
+      "comparison_assessments": [
+        {
+          "comparison_id": "CMP-N05-01",
+          "comparison_version": "dimension_comparison_v1",
+          "candidate_ref": {
+            "claim_id": "CL-N05-FIXTURE",
+            "claim_revision_id": "CL-N05-FIXTURE-R1",
+            "projection_digest": "sha256:0ad91e92184dfec33c46bb5439aa208bbfeda2c46b8101414939bf0db25b2daf"
+          },
+          "compared_identity_ref": {
+            "mechanism_id": "SYN-REF-N05",
+            "mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1",
+            "projection_digest": "sha256:f3ed8708e42a492eeac49d49353f4f8c41f9a6ddc6ceff15bd1c08352b57c954"
+          },
+          "dimension_assessments": [
+            {
+              "dimension": "causal_subject",
+              "relation": "equivalent",
+              "rationale": "候选与对照主体均为传动机构间隙。",
+              "supporting_evidence_refs": [
+                "N05-SYN-DIM-1"
+              ],
+              "reviewed_candidate_revision_id": "CL-N05-FIXTURE-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "causal_process",
+              "relation": "equivalent",
+              "rationale": "两端均描述换向时隙跨越并产生冲击。",
+              "supporting_evidence_refs": [
+                "N05-SYN-DIM-2"
+              ],
+              "reviewed_candidate_revision_id": "CL-N05-FIXTURE-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "operating_preconditions",
+              "relation": "unresolved",
+              "rationale": "虽然文本条件相同，但声称的显式化蕴含路径缺失；不能确认其为已蕴含前提。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-N05-FIXTURE-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "result_boundary",
+              "relation": "equivalent",
+              "rationale": "两端均指向换向冲击。",
+              "supporting_evidence_refs": [
+                "N05-SYN-DIM-4"
+              ],
+              "reviewed_candidate_revision_id": "CL-N05-FIXTURE-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "falsifiable_axis",
+              "relation": "equivalent",
+              "rationale": "两端均观察负载方向与换向冲击相位。",
+              "supporting_evidence_refs": [
+                "N05-SYN-DIM-5"
+              ],
+              "reviewed_candidate_revision_id": "CL-N05-FIXTURE-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "counterfactual_prediction",
+              "relation": "equivalent",
+              "rationale": "两端反事实表述接近；仍属合成文本比较。",
+              "supporting_evidence_refs": [
+                "N05-SYN-DIM-6"
+              ],
+              "reviewed_candidate_revision_id": "CL-N05-FIXTURE-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            }
+          ],
+          "causal_relation_assessment": {
+            "relation_type": "unresolved",
+            "direction": null,
+            "shared_result_boundary": null,
+            "supporting_evidence_refs": [
+              "N05-SYN-DIM-1",
+              "N05-SYN-DIM-2",
+              "N05-SYN-DIM-4",
+              "N05-SYN-DIM-5",
+              "N05-SYN-DIM-6"
+            ],
+            "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+          },
+          "comparison_outcome": "unresolved",
+          "evidence_register": [
+            {
+              "evidence_ref": "N05-SYN-DIM-1",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "候选与对照主体均为传动机构间隙。",
+              "claim_ref": {
+                "claim_id": "CL-N05-FIXTURE",
+                "claim_revision_id": "CL-N05-FIXTURE-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-N05-FIXTURE-R1",
+                "identity:SYN-REF-N05"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-REF-N05",
+                  "mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "N05-SYN-DIM-2",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "两端均描述换向时隙跨越并产生冲击。",
+              "claim_ref": {
+                "claim_id": "CL-N05-FIXTURE",
+                "claim_revision_id": "CL-N05-FIXTURE-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-N05-FIXTURE-R1",
+                "identity:SYN-REF-N05"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-REF-N05",
+                  "mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "N05-SYN-DIM-4",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "两端均指向换向冲击。",
+              "claim_ref": {
+                "claim_id": "CL-N05-FIXTURE",
+                "claim_revision_id": "CL-N05-FIXTURE-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-N05-FIXTURE-R1",
+                "identity:SYN-REF-N05"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-REF-N05",
+                  "mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "N05-SYN-DIM-5",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "两端均观察负载方向与换向冲击相位。",
+              "claim_ref": {
+                "claim_id": "CL-N05-FIXTURE",
+                "claim_revision_id": "CL-N05-FIXTURE-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-N05-FIXTURE-R1",
+                "identity:SYN-REF-N05"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-REF-N05",
+                  "mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "N05-SYN-DIM-6",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "两端反事实表述接近；仍属合成文本比较。",
+              "claim_ref": {
+                "claim_id": "CL-N05-FIXTURE",
+                "claim_revision_id": "CL-N05-FIXTURE-R1"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-N05-FIXTURE-R1",
+                "identity:SYN-REF-N05"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-REF-N05",
+                  "mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            }
+          ],
+          "semantic_review_status": "not_independently_reviewed"
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-N05",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "N05样本声明的合成身份范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-REF-N05"
+        ],
+        "comparison_ids": [
+          "CMP-N05-01"
+        ],
+        "excluded_identity_refs": [],
+        "unresolved_identity_refs": [
+          "SYN-REF-N05"
+        ],
+        "coverage_status": "incomplete_for_identity_decision",
+        "provenance": "fixture_oracle",
+        "decision_limitations": [
+          "只用于结构回放试验，不代表生产KB全局覆盖或现场事实"
+        ]
+      },
+      "identity_resolution": {
+        "status": "blocked_unknown",
+        "target_mechanism_id": null,
+        "comparison_ids": [
+          "CMP-N05-01"
+        ],
+        "reason": "六字段大体对应，但旧证据只断言新增前提是隐含条件，没有可定位的源字段/源语句到目标条件的蕴含路径。"
+      },
+      "formal_registration": {
+        "status": "not_created",
+        "reason": "pilot不执行正式登记"
+      }
+    },
+    {
+      "case_id": "P08",
+      "source_fixture": "identity_resolution_paired_cases_v0.5.json",
+      "candidate_ref": {
+        "claim_id": "CL-P08-B",
+        "claim_revision_id": "CL-P08-B-R2"
+      },
+      "candidate_definition_projection": {
+        "causal_subject": "传动环节间隙",
+        "causal_process": "间隙在换向时形成冲击",
+        "operating_preconditions": [
+          "传动比已明确",
+          "负载方向与换向工况已明确"
+        ],
+        "result_boundary": "解释换向冲击",
+        "falsifiable_axis": [
+          "间隙量、负载方向与冲击时刻关系"
+        ],
+        "counterfactual_prediction": "间隙消除或不发生换向时不预言该间隙冲击"
+      },
+      "compared_identity_ref": {
+        "mechanism_id": "SYN-M-008",
+        "mechanism_definition_revision_id": "SYN-M-008-DEF-R1"
+      },
+      "compared_definition_projection": {
+        "causal_subject": "传动环节间隙",
+        "causal_process": "间隙在换向时跨越并形成冲击",
+        "operating_preconditions": [
+          "传动链存在间隙且负载方向发生换向"
+        ],
+        "result_boundary": "换向冲击",
+        "falsifiable_axis": [
+          "间隙量",
+          "负载方向与冲击时刻"
+        ],
+        "counterfactual_prediction": "若间隙消除或不发生换向时仍出现同样冲击，则该机理受到反证"
+      },
+      "comparison_assessments": [
+        {
+          "comparison_id": "CMP-P08-01",
+          "comparison_version": "dimension_comparison_v1",
+          "candidate_ref": {
+            "claim_id": "CL-P08-B",
+            "claim_revision_id": "CL-P08-B-R2",
+            "projection_digest": "sha256:de2643eb3f6c2ded7b9cdcb764bd24fdedbd68d8ebbe7d597eb0901ec6a52d53"
+          },
+          "compared_identity_ref": {
+            "mechanism_id": "SYN-M-008",
+            "mechanism_definition_revision_id": "SYN-M-008-DEF-R1",
+            "projection_digest": "sha256:56442c766db3abdd4a14e39b374dde25ef2d8591dd9413ec5acf874219d32ae9"
+          },
+          "dimension_assessments": [
+            {
+              "dimension": "causal_subject",
+              "relation": "equivalent",
+              "rationale": "主体均为传动环节间隙。",
+              "supporting_evidence_refs": [
+                "P08-SYN-DIM-1"
+              ],
+              "reviewed_candidate_revision_id": "CL-P08-B-R2",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-008-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "causal_process",
+              "relation": "equivalent",
+              "rationale": "均描述间隙在换向时形成冲击。",
+              "supporting_evidence_refs": [
+                "P08-SYN-DIM-2"
+              ],
+              "reviewed_candidate_revision_id": "CL-P08-B-R2",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-008-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "operating_preconditions",
+              "relation": "unresolved",
+              "rationale": "候选要求传动比与负载方向/工况明确；无蕴含路径证明对照定义已包含这些必要前提。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P08-B-R2",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-008-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "result_boundary",
+              "relation": "equivalent",
+              "rationale": "均解释换向冲击。",
+              "supporting_evidence_refs": [
+                "P08-SYN-DIM-4"
+              ],
+              "reviewed_candidate_revision_id": "CL-P08-B-R2",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-008-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "falsifiable_axis",
+              "relation": "unresolved",
+              "rationale": "观察轴的具体表述不同，需进一步确认映射。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P08-B-R2",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-008-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "counterfactual_prediction",
+              "relation": "unresolved",
+              "rationale": "反事实文字范围不完全一致，缺少独立等价依据。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P08-B-R2",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-008-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            }
+          ],
+          "causal_relation_assessment": {
+            "relation_type": "unresolved",
+            "direction": null,
+            "shared_result_boundary": null,
+            "supporting_evidence_refs": [
+              "P08-SYN-DIM-1",
+              "P08-SYN-DIM-2",
+              "P08-SYN-DIM-4"
+            ],
+            "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+          },
+          "comparison_outcome": "unresolved",
+          "evidence_register": [
+            {
+              "evidence_ref": "P08-SYN-DIM-1",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "主体均为传动环节间隙。",
+              "claim_ref": {
+                "claim_id": "CL-P08-B",
+                "claim_revision_id": "CL-P08-B-R2"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P08-B-R2",
+                "identity:SYN-M-008"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-008",
+                  "mechanism_definition_revision_id": "SYN-M-008-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P08-SYN-DIM-2",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "均描述间隙在换向时形成冲击。",
+              "claim_ref": {
+                "claim_id": "CL-P08-B",
+                "claim_revision_id": "CL-P08-B-R2"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P08-B-R2",
+                "identity:SYN-M-008"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-008",
+                  "mechanism_definition_revision_id": "SYN-M-008-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            },
+            {
+              "evidence_ref": "P08-SYN-DIM-4",
+              "evidence_kind": "synthetic_dimension_review",
+              "statement": "均解释换向冲击。",
+              "claim_ref": {
+                "claim_id": "CL-P08-B",
+                "claim_revision_id": "CL-P08-B-R2"
+              },
+              "compared_endpoints": [
+                "claim_revision:CL-P08-B-R2",
+                "identity:SYN-M-008"
+              ],
+              "mechanism_definition_revision_refs": [
+                {
+                  "mechanism_id": "SYN-M-008",
+                  "mechanism_definition_revision_id": "SYN-M-008-DEF-R1"
+                }
+              ],
+              "provenance": "fixture_oracle",
+              "provenance_note": "合成结构测试预设，不是现场证据、生产KB证据或独立语义审查。"
+            }
+          ],
+          "semantic_review_status": "not_independently_reviewed"
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P08",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "P08样本声明的合成身份范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-008"
+        ],
+        "comparison_ids": [
+          "CMP-P08-01"
+        ],
+        "excluded_identity_refs": [],
+        "unresolved_identity_refs": [
+          "SYN-M-008"
+        ],
+        "coverage_status": "incomplete_for_identity_decision",
+        "provenance": "fixture_oracle",
+        "decision_limitations": [
+          "只用于结构回放试验，不代表生产KB全局覆盖或现场事实"
+        ]
+      },
+      "identity_resolution": {
+        "status": "blocked_unknown",
+        "target_mechanism_id": null,
+        "comparison_ids": [
+          "CMP-P08-01"
+        ],
+        "reason": "候选增加传动比明确等前提；旧样本没有证明这些前提已由对照定义蕴含，不能继承旧 map_existing。"
+      },
+      "formal_registration": {
+        "status": "not_created",
+        "reason": "pilot不执行正式登记"
+      }
+    },
+    {
+      "case_id": "P11",
+      "source_fixture": "identity_resolution_paired_cases_v0.5.json",
+      "candidate_ref": {
+        "claim_id": "CL-P11-B",
+        "claim_revision_id": "CL-P11-B-R1"
+      },
+      "candidate_definition_projection": {
+        "causal_subject": "泵吸入口过滤器",
+        "causal_process": "过滤器阻塞造成吸入侧压降增大、流量下降",
+        "operating_preconditions": [
+          "过滤器位于泵吸入口",
+          "阻塞程度足以造成吸入压降"
+        ],
+        "result_boundary": "解释泵流量下降",
+        "falsifiable_axis": [
+          "过滤器前后压差与泵流量"
+        ],
+        "counterfactual_prediction": "清除阻塞后压差和流量应恢复"
+      },
+      "compared_identity_ref": {
+        "mechanism_id": "SYN-M-011",
+        "mechanism_definition_revision_id": "SYN-M-011-DEF-R1"
+      },
+      "compared_definition_projection": {
+        "causal_subject": "泵吸入口滤网",
+        "causal_process": "滤网堵塞增加吸入流阻并导致入口压降和流量下降",
+        "operating_preconditions": [
+          "介质经过滤网且堵塞程度足以增加流阻"
+        ],
+        "result_boundary": "泵入口压降增大、流量下降",
+        "falsifiable_axis": [
+          "滤网前后压差",
+          "泵入口流量"
+        ],
+        "counterfactual_prediction": "清除堵塞后压差和流量应恢复"
+      },
+      "comparison_assessments": [
+        {
+          "comparison_id": "CMP-P11-01",
+          "comparison_version": "dimension_comparison_v1",
+          "candidate_ref": {
+            "claim_id": "CL-P11-B",
+            "claim_revision_id": "CL-P11-B-R1",
+            "projection_digest": "sha256:8c5974b9531b87dae31d9691b277bade3e3908f17656eddab4140c3813ecd79e"
+          },
+          "compared_identity_ref": {
+            "mechanism_id": "SYN-M-011",
+            "mechanism_definition_revision_id": "SYN-M-011-DEF-R1",
+            "projection_digest": "sha256:8a1dce1ba3bf27d5cbaeaf9d24dd0a90101f875b43aec64f7f2c7f7278357021"
+          },
+          "dimension_assessments": [
+            {
+              "dimension": "causal_subject",
+              "relation": "unresolved",
+              "rationale": "“过滤器”与“滤网”的实体/结构位置等价仅为旧 oracle 断言；缺少可定位的设备结构、物料或拓扑来源。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P11-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-011-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "causal_process",
+              "relation": "unresolved",
+              "rationale": "“过滤器”与“滤网”的实体/结构位置等价仅为旧 oracle 断言；缺少可定位的设备结构、物料或拓扑来源。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P11-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-011-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "operating_preconditions",
+              "relation": "unresolved",
+              "rationale": "“过滤器”与“滤网”的实体/结构位置等价仅为旧 oracle 断言；缺少可定位的设备结构、物料或拓扑来源。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P11-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-011-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "result_boundary",
+              "relation": "unresolved",
+              "rationale": "“过滤器”与“滤网”的实体/结构位置等价仅为旧 oracle 断言；缺少可定位的设备结构、物料或拓扑来源。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P11-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-011-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "falsifiable_axis",
+              "relation": "unresolved",
+              "rationale": "“过滤器”与“滤网”的实体/结构位置等价仅为旧 oracle 断言；缺少可定位的设备结构、物料或拓扑来源。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P11-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-011-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            },
+            {
+              "dimension": "counterfactual_prediction",
+              "relation": "unresolved",
+              "rationale": "“过滤器”与“滤网”的实体/结构位置等价仅为旧 oracle 断言；缺少可定位的设备结构、物料或拓扑来源。",
+              "supporting_evidence_refs": [],
+              "reviewed_candidate_revision_id": "CL-P11-B-R1",
+              "reviewed_mechanism_definition_revision_id": "SYN-M-011-DEF-R1",
+              "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+            }
+          ],
+          "causal_relation_assessment": {
+            "relation_type": "unresolved",
+            "direction": null,
+            "shared_result_boundary": null,
+            "supporting_evidence_refs": [],
+            "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
+          },
+          "comparison_outcome": "unresolved",
+          "evidence_register": [],
+          "semantic_review_status": "not_independently_reviewed"
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P11",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "P11样本声明的合成身份范围"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-011"
+        ],
+        "comparison_ids": [
+          "CMP-P11-01"
+        ],
+        "excluded_identity_refs": [],
+        "unresolved_identity_refs": [
+          "SYN-M-011"
+        ],
+        "coverage_status": "incomplete_for_identity_decision",
+        "provenance": "fixture_oracle",
+        "decision_limitations": [
+          "只用于结构回放试验，不代表生产KB全局覆盖或现场事实"
+        ]
+      },
+      "identity_resolution": {
+        "status": "blocked_unknown",
+        "target_mechanism_id": null,
+        "comparison_ids": [
+          "CMP-P11-01"
+        ],
+        "reason": "“过滤器”与“滤网”的实体/结构位置等价仅为旧 oracle 断言；缺少可定位的设备结构、物料或拓扑来源。"
+      },
+      "formal_registration": {
+        "status": "not_created",
+        "reason": "pilot不执行正式登记"
+      }
+    }
+  ],
+  "global_assertions": [
+    "全部六个样本均为合成夹具数据，不是现场证据、生产KB证据或独立语义审查。",
+    "projection_digest依据实际六字段投影按 sha256_canonical_json_v1 计算；回放器仍须独立重算。",
+    "map_existing仅在P03的合成预设中出现，不构成生产身份裁决。",
+    "P01/P02/N05/P08/P11均保持blocked_unknown；P02关系标记related_or_composable，不得map/create。",
+    "本pilot不修改validator、不迁移正式样本、不修改L0/L1，不创建registration。"
+  ]
+}
