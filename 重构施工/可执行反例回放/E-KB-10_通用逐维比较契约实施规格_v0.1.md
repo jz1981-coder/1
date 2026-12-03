@@ -70,7 +70,7 @@
 }
 ~~~
 
-以上为结构示意，不是完整可用夹具；实际 dimension_assessments 必须恰好包含六个维度，每维一次。六维顺序固定为：
+以上为结构示意，不是完整可用夹具；实际 dimension_assessments 必须恰好包含六个维度，每维一次。\n\n存放位置与决策引用统一如下：每个 case 根对象增加 comparison_assessments 数组；数组中每个元素比较一个 candidate revision 与一个具体 mechanism definition revision。identity_resolution 增加 comparison_ids 数组：map_existing 必须只引用唯一胜出的等价比较；create_new 必须引用声明范围内全部实际比较；blocked_unknown 可以引用未解决的比较，但不得引用为最终 map/create 依据。coverage 增加 comparison_ids，并与 comparison_assessments 的 ID 集合及 compared_identity_refs 逐项闭合。零命中、观察项、needs_definition、not_applicable 样本的 comparison_assessments 和 comparison_ids 必须为空。\n\n候选定义投影取值规则：paired 样本优先取 candidate.definition_projection；若旧夹具以六字段平铺存储，则只提取固定六字段。adversarial 样本取 candidate_claim_projection.definition_projection。对照定义取 comparison_identities[i].definition_projection。缺失或多义时拒绝，不允许从 claim 文本或证据 statement 推测补齐。\n\n摘要算法固定为 sha256_canonical_json_v1：仅包含固定六字段；字符串先做 Unicode NFC；对象键排序；UTF-8；ensure_ascii=false；紧凑 separators；不接受浮点数或非 JSON 值。回放器必须从上述实际定义对象重算两端 digest。\n\n六维顺序固定为：
 
 1. causal_subject
 2. causal_process
