@@ -135,7 +135,8 @@
         "causal_relation_assessment",
         "comparison_outcome",
         "coverage",
-        "counterfactual_prediction_assessment"
+        "counterfactual_prediction_assessment",
+        "comparison_event"
       ],
       "properties": {
         "case_id": {
@@ -600,6 +601,68 @@
             },
             "comparison_note": {
               "$ref": "#/$defs/nonEmpty"
+            }
+          }
+        },
+        "comparison_event": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "event_id",
+            "event_type",
+            "owner_identity_id",
+            "comparison_id",
+            "candidate_claim_id",
+            "candidate_claim_revision_id",
+            "candidate_projection_digest",
+            "candidate_projection_snapshot",
+            "compared_mechanism_id",
+            "compared_mechanism_definition_revision_id",
+            "compared_projection_digest",
+            "compared_projection_snapshot",
+            "event_status"
+          ],
+          "properties": {
+            "event_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "event_type": {
+              "const": "identity_comparison_recorded"
+            },
+            "owner_identity_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "comparison_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "candidate_claim_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "candidate_claim_revision_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "candidate_projection_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "candidate_projection_snapshot": {
+              "$ref": "#/$defs/projection"
+            },
+            "compared_mechanism_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "compared_mechanism_definition_revision_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "compared_projection_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "compared_projection_snapshot": {
+              "$ref": "#/$defs/projection"
+            },
+            "event_status": {
+              "const": "synthetic_untrusted_event_fixture"
             }
           }
         }
