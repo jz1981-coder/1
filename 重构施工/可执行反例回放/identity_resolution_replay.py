@@ -442,13 +442,37 @@ def _validate_registration_event_objects(case: dict[str, Any], prefix: str) -> l
 def _validate_l04_concurrency_contract(case: dict[str, Any], prefix: str) -> list[str]:
     errors: list[str] = []
     events = case.get("event_records", [])
-    types = [x.get("event_type") for x in events]
-    if types != case.get("event_sequence"):
-        errors.append(f"{prefix}.event_records: records do not exactly cover event_sequence")
-    for field in ("event_id", "decision_id"):
-        values = [x.get(field) for x in events]
-        if not all(_text(x) for x in values) or len(values) != len(set(values)):
-            errors.append(f"{prefix}.event_records: {field} values must be unique and non-empty")
+    types = [(x.get("request_id"), x.get("event_type")) for x in events]
+    expected_pairs = [
+        ("REQ-L04-A", "admissibility_reviewed(admissible)"),
+        ("REQ-L04-B", "admissibility_reviewed(admissible)"),
+        ("REQ-L04-A", "preflight_semantic_assessment(provisional_create_new_candidate)"),
+        ("REQ-L04-B", "preflight_semantic_assessment(provisional_create_new_candidate)"),
+        ("REQ-L04-A", "acquires_namespace_serialization_right"),
+        ("REQ-L04-A", "reads_latest_catalog_version"),
+        ("REQ-L04-A", "rechecks_semantic_relations_against_latest_catalog"),
+        ("REQ-L04-A", "final_identity_resolution_decided(create_new)"),
+        ("REQ-L04-A", "atomically_commits_canonical_identity_and_unique_mechanism_id"),
+        ("REQ-L04-A", "releases_namespace_serialization_right"),
+        ("REQ-L04-B", "acquires_namespace_serialization_right"),
+        ("REQ-L04-B", "reads_latest_catalog_version_including_A_commit"),
+        ("REQ-L04-B", "rechecks_semantic_relations_against_new_identity"),
+        ("REQ-L04-B", "final_identity_resolution_decided(map_existing)"),
+        ("REQ-L04-B", "records_map_to_winning_canonical_identity"),
+        ("REQ-L04-B", "releases_namespace_serialization_right"),
+    ]
+    if types != expected_pairs:
+        errors.append(f"{prefix}.event_records: normal serialized path order/content mismatch")
+    event_ids = [x.get("event_id") for x in events]
+    if not all(_text(x) for x in event_ids) or len(event_ids) != len(set(event_ids)):
+        errors.append(f"{prefix}.event_records: event_id values must be unique and non-empty")
+    decision_owner = {}
+    for event in events:
+        did = event.get("decision_id")
+        owner = (event.get("request_id"), event.get("claim_revision_id"))
+        if not _text(did) or (did in decision_owner and decision_owner[did] != owner):
+            errors.append(f"{prefix}.event_records: decision_id must remain bound to one request and claim revision")
+        decision_owner[did] = owner
     requests = {x.get("request_id"): x for x in case.get("requests", []) if isinstance(x, dict)}
     if set(requests) != {"REQ-L04-A", "REQ-L04-B"}:
         errors.append(f"{prefix}.requests: A/B request identities are incomplete or duplicated")
@@ -468,8 +492,8 @@ def _validate_l04_concurrency_contract(case: dict[str, Any], prefix: str) -> lis
             elif item.get("claim_ref", {}).get("claim_revision_id") != req.get("claim_revision_id"):
                 errors.append(f"{prefix}.event_records[{i}]: evidence belongs to another claim revision")
     required = {
-        "REQ-L04-A": ("request_A_final_identity_resolution_decided(create_new)", {"L04-A-DIST-01", "L04-A-COV-01"}),
-        "REQ-L04-B": ("request_B_final_identity_resolution_decided(map_existing)", {"L04-B-EQ-01"}),
+        "REQ-L04-A": ("final_identity_resolution_decided(create_new)", {"L04-A-DIST-01", "L04-A-COV-01"}),
+        "REQ-L04-B": ("final_identity_resolution_decided(map_existing)", {"L04-B-EQ-01"}),
     }
     for rid, (event_type, refs) in required.items():
         finals = [x for x in events if x.get("event_type") == event_type]
