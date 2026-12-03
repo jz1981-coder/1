@@ -175,6 +175,43 @@
           "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
         },
         "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
+      },
+      "comparison_event": {
+        "event_id": "S01-EVT1",
+        "event_type": "identity_comparison_recorded",
+        "owner_identity_id": "SYN-RELAY-IDENTITY",
+        "comparison_id": "S01-CMP1",
+        "candidate_claim_id": "S01-CLAIM",
+        "candidate_claim_revision_id": "S01-CR1",
+        "candidate_projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "candidate_projection_snapshot": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "端电压低于保持阈值导致衔铁释放",
+          "operating_preconditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压与衔铁状态"
+          ],
+          "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
+        },
+        "compared_mechanism_id": "SYN-RELAY-IDENTITY",
+        "compared_mechanism_definition_revision_id": "S01-MR1",
+        "compared_projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "compared_projection_snapshot": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "端电压低于保持阈值导致衔铁释放",
+          "operating_preconditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "衔铁释放状态"
+          ],
+          "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
+        },
+        "event_status": "synthetic_untrusted_event_fixture"
       }
     },
     {
@@ -349,6 +386,43 @@
           "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
         },
         "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
+      },
+      "comparison_event": {
+        "event_id": "S02-EVT1",
+        "event_type": "identity_comparison_recorded",
+        "owner_identity_id": "SYN-POWER-SOURCE",
+        "comparison_id": "S02-CMP1",
+        "candidate_claim_id": "S02-CLAIM",
+        "candidate_claim_revision_id": "S02-CR1",
+        "candidate_projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "candidate_projection_snapshot": {
+          "causal_subject": "支路串联接点",
+          "causal_process": "接触电阻增大导致支路压降并使负载欠压",
+          "operating_preconditions": [
+            "支路电流流经该串联接点"
+          ],
+          "result_boundary": "负载欠压",
+          "falsifiable_axis": [
+            "接点两端压降与负载端电压"
+          ],
+          "counterfactual_prediction": "旁路或更换接点后该支路压降应消失"
+        },
+        "compared_mechanism_id": "SYN-POWER-SOURCE",
+        "compared_mechanism_definition_revision_id": "S02-MR1",
+        "compared_projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "compared_projection_snapshot": {
+          "causal_subject": "上游电源输出级",
+          "causal_process": "输出电压瞬时下降导致多个支路欠压",
+          "operating_preconditions": [
+            "多个支路共同由该电源供电"
+          ],
+          "result_boundary": "负载欠压",
+          "falsifiable_axis": [
+            "电源输出端电压"
+          ],
+          "counterfactual_prediction": "若电源输出恢复且负载条件固定则多个支路欠压应同时消失"
+        },
+        "event_status": "synthetic_untrusted_event_fixture"
       }
     },
     {
@@ -523,6 +597,43 @@
           "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
         },
         "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
+      },
+      "comparison_event": {
+        "event_id": "S03-EVT1",
+        "event_type": "identity_comparison_recorded",
+        "owner_identity_id": "SYN-RELAY-COIL",
+        "comparison_id": "S03-CMP1",
+        "candidate_claim_id": "S03-CLAIM",
+        "candidate_claim_revision_id": "S03-CR1",
+        "candidate_projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "candidate_projection_snapshot": {
+          "causal_subject": "继电器线圈端电压",
+          "causal_process": "端电压不足导致线圈磁力下降并释放",
+          "operating_preconditions": [
+            "线圈已处于吸合保持状态"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压记录"
+          ],
+          "counterfactual_prediction": "若端电压恢复则线圈保持力恢复"
+        },
+        "compared_mechanism_id": "SYN-RELAY-COIL",
+        "compared_mechanism_definition_revision_id": "S03-MR1",
+        "compared_projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "compared_projection_snapshot": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "端电压低于保持阈值导致衔铁释放",
+          "operating_preconditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压与衔铁状态"
+          ],
+          "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
+        },
+        "event_status": "synthetic_untrusted_event_fixture"
       }
     },
     {
@@ -697,6 +808,43 @@
           "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
         },
         "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
+      },
+      "comparison_event": {
+        "event_id": "S04-EVT1",
+        "event_type": "identity_comparison_recorded",
+        "owner_identity_id": "SYN-DRIVE-OUTPUT",
+        "comparison_id": "S04-CMP1",
+        "candidate_claim_id": "S04-CLAIM",
+        "candidate_claim_revision_id": "S04-CR1",
+        "candidate_projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "candidate_projection_snapshot": {
+          "causal_subject": "控制逻辑撤销命令",
+          "causal_process": "逻辑撤销使驱动器停止输出",
+          "operating_preconditions": [
+            "控制器已发出运行命令且撤销条件成立"
+          ],
+          "result_boundary": "执行机构停止",
+          "falsifiable_axis": [
+            "控制命令与驱动器输出状态"
+          ],
+          "counterfactual_prediction": "若阻断撤销命令且其余条件固定则驱动器继续输出"
+        },
+        "compared_mechanism_id": "SYN-DRIVE-OUTPUT",
+        "compared_mechanism_definition_revision_id": "S04-MR1",
+        "compared_projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "compared_projection_snapshot": {
+          "causal_subject": "驱动器输出级",
+          "causal_process": "输出级停止供能使执行机构停止",
+          "operating_preconditions": [
+            "驱动器使能链有效且供电正常"
+          ],
+          "result_boundary": "执行机构停止",
+          "falsifiable_axis": [
+            "驱动器输出端状态"
+          ],
+          "counterfactual_prediction": "若恢复驱动器输出供能则执行机构恢复动作"
+        },
+        "event_status": "synthetic_untrusted_event_fixture"
       }
     },
     {
@@ -871,6 +1019,43 @@
           "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
         },
         "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
+      },
+      "comparison_event": {
+        "event_id": "S05-EVT1",
+        "event_type": "identity_comparison_recorded",
+        "owner_identity_id": "SYN-TRANSMISSION",
+        "comparison_id": "S05-CMP1",
+        "candidate_claim_id": "S05-CLAIM",
+        "candidate_claim_revision_id": "S05-CR1",
+        "candidate_projection_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "candidate_projection_snapshot": {
+          "causal_subject": "传动环节间隙",
+          "causal_process": "换向时间隙跨越后发生冲击",
+          "operating_preconditions": [
+            "负载方向发生换向"
+          ],
+          "result_boundary": "传动冲击",
+          "falsifiable_axis": [
+            "冲击时序与位移"
+          ],
+          "counterfactual_prediction": "若消除间隙且其他条件固定则冲击幅度下降"
+        },
+        "compared_mechanism_id": "SYN-TRANSMISSION",
+        "compared_mechanism_definition_revision_id": "S05-MR1",
+        "compared_projection_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "compared_projection_snapshot": {
+          "causal_subject": "传动链",
+          "causal_process": "换向时传动链间隙跨越后发生冲击",
+          "operating_preconditions": [
+            "传动链存在间隙且负载方向发生换向"
+          ],
+          "result_boundary": "传动冲击",
+          "falsifiable_axis": [
+            "冲击时序与位移"
+          ],
+          "counterfactual_prediction": "若消除间隙且其他条件固定则冲击幅度下降"
+        },
+        "event_status": "synthetic_untrusted_event_fixture"
       }
     }
   ]
