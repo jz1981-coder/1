@@ -10,6 +10,7 @@ from identity_resolution_replay import (
     PROJECTION_FIELDS,
     canonical_projection_bytes,
     projection_digest,
+    replay_idempotency_vector,
     validate_fixture_pair,
 )
 
@@ -122,6 +123,32 @@ class EKB10FixtureContractTests(unittest.TestCase):
         case["event_sequence"].remove("registration_reuse_blocked")
         self.assertTrue(any("conflict-blocking order/content mismatch" in e
                             for e in self.errors()))
+
+    def test_l03_executes_server_recomputed_idempotency_vectors(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L03")
+        vectors = case["idempotency_replay_vectors"]
+        same = replay_idempotency_vector(vectors[0])
+        conflict = replay_idempotency_vector(vectors[1])
+        self.assertEqual("reuse_existing_decision", same["action"])
+        self.assertEqual("DEC-L03-001", same["decision_id"])
+        self.assertEqual("SYN-M-L03-001", same["mechanism_id"])
+        self.assertEqual("reject_revision_content_conflict", conflict["action"])
+        self.assertEqual("", conflict["decision_id"])
+        self.assertEqual("", conflict["mechanism_id"])
+
+    def test_l03_caller_digest_cannot_change_server_replay_result(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L03")
+        vector = copy.deepcopy(case["idempotency_replay_vectors"][0])
+        expected = replay_idempotency_vector(vector)
+        vector["caller_content_digest"] = "f" * 64
+        self.assertEqual(expected, replay_idempotency_vector(vector))
+
+    def test_l03_same_revision_different_projection_is_rejected_even_with_matching_caller_digest(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L03")
+        vector = copy.deepcopy(case["idempotency_replay_vectors"][1])
+        vector["caller_content_digest"] = projection_digest(vector["stored_definition_projection"])
+        self.assertEqual("reject_revision_content_conflict",
+                         replay_idempotency_vector(vector)["action"])
 
     def test_canonical_projection_is_stable_and_ignores_extra_fields(self) -> None:
         projection = {
