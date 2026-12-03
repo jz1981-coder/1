@@ -16,9 +16,9 @@
 
 ## 对第四轮阻断项的修订
 
-### B1 / H4｜反向样本实际比较身份与定义版本闭环
+### B1 / H4｜成对样本与反向样本的实际比较身份和定义版本闭环
 
-- N01–N06、N09、N10增加结构化候选定义投影及对照身份定义投影。
+- P01–P09、P11的对照身份补齐完整定义投影和不可变定义版本；所有比较证据端点绑定候选claim revision和精确identity ID。\n- N01–N06、N09、N10增加结构化候选定义投影及对照身份定义投影。
 - 每个对照身份具有稳定`mechanism_id`、不可变`mechanism_definition_revision_id`和完整定义投影：因果主体、因果过程、运行前提、结果边界、可证伪轴、反事实预言。
 - 证据端点改为`claim_revision:<revision_id>`和`identity:<mechanism_id>`，不再使用`comparison:<自由文本>`。
 - 每项比较证据的`claim_ref`、`compared_endpoints`和`mechanism_definition_revision_refs`明确绑定实际比较对象；coverage比较身份清单与证据端点/版本引用一致。
