@@ -4,14 +4,18 @@ import hashlib
 import unittest
 from datetime import datetime, timezone
 
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+try:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from verify_trust_anchor import (
+        CHECKPOINT_SCHEMA, canonical_checkpoint_bytes, verify_checkpoint,
+    )
+    CRYPTO_AVAILABLE = True
+except ImportError:
+    CRYPTO_AVAILABLE = False
 
-from verify_trust_anchor import (
-    CHECKPOINT_SCHEMA, canonical_checkpoint_bytes, verify_checkpoint,
-)
 
-
+@unittest.skipUnless(CRYPTO_AVAILABLE, 'cryptography dependency is installed in the dedicated v0.2 workflow')
 class TrustAnchorTests(unittest.TestCase):
     def setUp(self):
         self.private_key = Ed25519PrivateKey.generate()
@@ -58,7 +62,7 @@ class TrustAnchorTests(unittest.TestCase):
         changed = copy.deepcopy(self.checkpoint)
         changed["event_chain_head"] = "c" * 64
         with self.assertRaisesRegex(ValueError, "signature verification failed"):
-            self.verify(checkpoint=changed)
+            self.verify(checkpoint=changed, expected_event_chain_head="c" * 64)
 
     def test_wrong_trusted_public_key_rejected(self):
         other = Ed25519PrivateKey.generate().public_key().public_bytes(
