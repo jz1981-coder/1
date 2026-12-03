@@ -1096,6 +1096,79 @@ def validate_dimensional_comparison_pilot(
             errors.append(f"{prefix}: distinct_mechanism_candidate conflicts with same_causal_identity")
     return errors
 
+
+def validate_n12_special_cases(adversarial: dict[str, Any]) -> list[str]:
+    """Keep N12's definition identity separate from insufficient case evidence."""
+    errors: list[str] = []
+    cases = {x.get("case_id"): x for x in adversarial.get("adversarial_cases", []) if isinstance(x, dict)}
+    for cid in ("N12A", "N12B"):
+        case = cases.get(cid)
+        if case is None:
+            errors.append(f"{cid}: required special-case fixture missing")
+            continue
+        expected = case.get("expected", {})
+        admissibility = case.get("claim_admissibility", {})
+        case_evidence = case.get("case_evidence_assessment", {})
+        identity = case.get("identity_resolution", {})
+        registration = case.get("formal_registration", {})
+        catalog = case.get("catalog_state", {})
+        evidence = _evidence_objects(case)
+        if admissibility.get("status") != "admissible" or expected.get("claim_admissibility") != "admissible":
+            errors.append(f"{cid}: definition admissibility must remain independent and admissible")
+        if case_evidence.get("status") != "insufficient" or expected.get("case_evidence_assessment") != "insufficient":
+            errors.append(f"{cid}: this fixture must preserve insufficient case evidence")
+        if registration.get("status") != "not_created" or expected.get("formal_registration") != "not_created":
+            errors.append(f"{cid}: insufficient case evidence must not create formal registration")
+        if catalog.get("scope_complete") is not True:
+            errors.append(f"{cid}.catalog_state: declared synthetic scope must be explicit")
+
+        refs = identity.get("evidence_refs", [])
+        if not isinstance(refs, list):
+            errors.append(f"{cid}.identity_resolution.evidence_refs: must be list")
+            refs = []
+        for ref in refs:
+            if ref not in evidence:
+                errors.append(f"{cid}.identity_resolution.evidence_refs: unresolved {ref}")
+
+        if cid == "N12A":
+            target = "SYN-M-MAG-001"
+            if identity.get("status") != "map_existing" or expected.get("identity_resolution") != "map_existing":
+                errors.append("N12A: insufficient case evidence must not block a definition-level map_existing result")
+            if expected.get("identity_target") != target or catalog.get("identity_ref") != target or catalog.get("equivalent_magnetic_trip_identity_present") is not True:
+                errors.append("N12A: map_existing must target the declared existing magnetic-trip identity")
+            eq = evidence.get("N12A-EQ-01")
+            if eq is None or eq.get("evidence_kind") != "causal_equivalence" or "N12A-EQ-01" not in refs:
+                errors.append("N12A: exact positive equivalence evidence for the magnetic identity is required")
+            elif "identity:SYN-M-MAG-001" not in eq.get("compared_endpoints", []):
+                errors.append("N12A: equivalence evidence must target the magnetic identity, not the thermal identity")
+            if any(ref.startswith("N12-DIST-") for ref in refs):
+                errors.append("N12A: magnetic-vs-thermal distinction evidence cannot substitute for directory equivalence evidence")
+        else:
+            target = "SYN-M-THERM-001"
+            if identity.get("status") != "create_new" or expected.get("identity_resolution") != "create_new":
+                errors.append("N12B: positive definition-level distinction may create a synthetic identity despite insufficient case evidence")
+            if expected.get("identity_target") != "new_synthetic_identity":
+                errors.append("N12B: create_new target marker must remain explicit")
+            if catalog.get("equivalent_magnetic_trip_identity_present") is not False or catalog.get("identity_ref") not in (None, "") or catalog.get("absence_is_not_evidence") is not True:
+                errors.append("N12B: catalog absence must be explicit and must not be treated as positive distinction evidence")
+            required = {"N12B-DIST-01", "N12B-DIST-02", "N12B-COV-1"}
+            if not required.issubset(set(refs)):
+                errors.append("N12B: create_new must cite both positive distinction objects and coverage evidence")
+            for ref in ("N12B-DIST-01", "N12B-DIST-02"):
+                ev = evidence.get(ref)
+                if ev is None or ev.get("evidence_kind") != "positive_distinction":
+                    errors.append(f"N12B: {ref} must be positive_distinction evidence")
+                elif f"identity:{target}" not in ev.get("compared_endpoints", []):
+                    errors.append(f"N12B: {ref} must bind the compared thermal identity")
+            cov = evidence.get("N12B-COV-1")
+            if cov is None or cov.get("evidence_kind") != "coverage_basis":
+                errors.append("N12B: explicit coverage_basis evidence is required")
+            if catalog.get("equivalent_magnetic_trip_identity_present") is False and not any(
+                evidence.get(ref, {}).get("evidence_kind") == "positive_distinction" for ref in refs
+            ):
+                errors.append("N12B: catalog absence alone cannot support create_new")
+    return errors
+
 def validate_fixture_pair(paired: dict[str, Any], adversarial: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     for name, fixture in (("paired", paired), ("adversarial", adversarial)):
@@ -1126,6 +1199,7 @@ def validate_fixture_pair(paired: dict[str, Any], adversarial: dict[str, Any]) -
         if isinstance(case, dict):
             errors.extend(validate_lifecycle(case))
     errors.extend(_validate_global_evidence_refs(paired, adversarial))
+    errors.extend(validate_n12_special_cases(adversarial))
     pilot_path = Path(__file__).parent / "fixtures" / "e_kb10_dimensional_comparison_pilot_v0.1.json"
     if pilot_path.exists():
         try:

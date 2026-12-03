@@ -13,6 +13,7 @@ from identity_resolution_replay import (
     replay_idempotency_vector,
     validate_fixture_pair,
     validate_dimensional_comparison_pilot,
+    validate_n12_special_cases,
 )
 
 ROOT = Path(__file__).parent
@@ -437,6 +438,25 @@ class EKB10FixtureContractTests(unittest.TestCase):
             self.assertEqual("blocked_unknown", case["identity_resolution"]["status"])
         n05 = next(x for x in self.adversarial["adversarial_cases"] if x["case_id"] == "N05")
         self.assertEqual("blocked_unknown", n05["identity_resolution"]["status"])
+
+    def test_n12_case_evidence_insufficiency_does_not_block_identity_resolution(self) -> None:
+        case = next(x for x in self.adversarial["adversarial_cases"] if x["case_id"] == "N12A")
+        case["case_evidence_assessment"]["status"] = "insufficient"
+        case["identity_resolution"]["status"] = "map_existing"
+        self.assertFalse(any("must not block" in e for e in validate_n12_special_cases(self.adversarial)))
+
+    def test_n12a_must_map_to_the_exact_magnetic_identity(self) -> None:
+        case = next(x for x in self.adversarial["adversarial_cases"] if x["case_id"] == "N12A")
+        case["expected"]["identity_target"] = "SYN-M-THERM-001"
+        self.assertTrue(any("must target the declared existing magnetic-trip identity" in e
+                            for e in validate_n12_special_cases(self.adversarial)))
+
+    def test_n12b_cannot_create_new_from_catalog_absence_alone(self) -> None:
+        case = next(x for x in self.adversarial["adversarial_cases"] if x["case_id"] == "N12B")
+        case["identity_resolution"]["evidence_refs"] = ["N12B-COV-1"]
+        self.assertTrue(any("both positive distinction objects and coverage evidence" in e
+                            for e in validate_n12_special_cases(self.adversarial)))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
