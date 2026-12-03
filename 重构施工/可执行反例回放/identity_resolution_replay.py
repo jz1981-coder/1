@@ -198,11 +198,14 @@ def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) 
     for ref, item in evidence.items():
         if item.get("provenance") == "fixture_oracle":
             note = str(item.get("provenance_note", ""))
-            affirmative_field_claim = ("是现场证据" in note or "现场采集证据" in note
+            affirmative_field_claim = (note.startswith("现场证据") or "该证据属于现场证据" in note
+                                       or "该证据是现场采集证据" in note
                                        or "production evidence" in note.lower())
             if affirmative_field_claim:
                 errors.append(f"{prefix}.evidence[{ref}].provenance: fixture_oracle mislabeled as field/production evidence")
-        if item.get("evidence_kind") == "observation_axis_mapping":
+        if item.get("evidence_kind") == "observation_axis_mapping" or "observation_axis_mapping" in item:
+            if item.get("evidence_kind") != "observation_axis_mapping":
+                errors.append(f"{prefix}.evidence[{ref}]: observation-axis mapping cannot be relabeled as another evidence kind")
             if item.get("must_not_support_create_new") is not True:
                 errors.append(f"{prefix}.evidence[{ref}]: observation-axis evidence must be explicitly non-distinguishing")
             if identity and ref in identity.get("evidence_refs", []):
