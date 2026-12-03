@@ -439,6 +439,64 @@ def _validate_registration_event_objects(case: dict[str, Any], prefix: str) -> l
     return errors
 
 
+def _validate_l04_concurrency_contract(case: dict[str, Any], prefix: str) -> list[str]:
+    errors: list[str] = []
+    events = case.get("event_records", [])
+    types = [x.get("event_type") for x in events]
+    if types != case.get("event_sequence"):
+        errors.append(f"{prefix}.event_records: records do not exactly cover event_sequence")
+    for field in ("event_id", "decision_id"):
+        values = [x.get(field) for x in events]
+        if not all(_text(x) for x in values) or len(values) != len(set(values)):
+            errors.append(f"{prefix}.event_records: {field} values must be unique and non-empty")
+    requests = {x.get("request_id"): x for x in case.get("requests", []) if isinstance(x, dict)}
+    if set(requests) != {"REQ-L04-A", "REQ-L04-B"}:
+        errors.append(f"{prefix}.requests: A/B request identities are incomplete or duplicated")
+        return errors
+    evidence = {x.get("evidence_ref"): x for x in case.get("evidence_objects", []) if isinstance(x, dict)}
+    for i, event in enumerate(events):
+        req = requests.get(event.get("request_id"))
+        if req is None:
+            errors.append(f"{prefix}.event_records[{i}]: unknown request_id")
+            continue
+        if event.get("claim_revision_id") != req.get("claim_revision_id"):
+            errors.append(f"{prefix}.event_records[{i}]: claim revision does not match request")
+        for ref in event.get("evidence_refs", []):
+            item = evidence.get(ref)
+            if item is None:
+                errors.append(f"{prefix}.event_records[{i}]: unknown evidence {ref}")
+            elif item.get("claim_ref", {}).get("claim_revision_id") != req.get("claim_revision_id"):
+                errors.append(f"{prefix}.event_records[{i}]: evidence belongs to another claim revision")
+    required = {
+        "REQ-L04-A": ("request_A_final_identity_resolution_decided(create_new)", {"L04-A-DIST-01", "L04-A-COV-01"}),
+        "REQ-L04-B": ("request_B_final_identity_resolution_decided(map_existing)", {"L04-B-EQ-01"}),
+    }
+    for rid, (event_type, refs) in required.items():
+        finals = [x for x in events if x.get("event_type") == event_type]
+        commits = [x for x in case.get("commit_results", []) if x.get("request_id") == rid]
+        if len(finals) != 1 or set(finals[0].get("evidence_refs", [])) != refs:
+            errors.append(f"{prefix}.{rid}: final decision lacks its exact positive evidence closure")
+        if len(commits) != 1 or set(commits[0].get("evidence_refs", [])) != refs:
+            errors.append(f"{prefix}.{rid}: commit result does not preserve final evidence references")
+    projections = case.get("claim_definition_projections", {})
+    pa, pb = projections.get("CL-L04-A-R1"), projections.get("CL-L04-B-R1")
+    if not _projection_ok(pa) or not _projection_ok(pb) or canonical_projection_bytes(pa) != canonical_projection_bytes(pb):
+        errors.append(f"{prefix}.claim_definition_projections: A/B must have equivalent complete projections")
+    created = case.get("created_identity_definition", {})
+    if not _projection_ok(created.get("definition_projection")) or not _projection_ok(pa) or canonical_projection_bytes(created.get("definition_projection")) != canonical_projection_bytes(pa):
+        errors.append(f"{prefix}.created_identity_definition: canonical identity must bind A full definition")
+    eq = evidence.get("L04-B-EQ-01", {})
+    if f"identity:{created.get('mechanism_id')}" not in set(eq.get("compared_endpoints", [])):
+        errors.append(f"{prefix}.REQ-L04-B: equivalence evidence does not target the winning canonical identity")
+    eq_revs = {x.get("mechanism_id"): x.get("mechanism_definition_revision_id") for x in eq.get("mechanism_definition_revision_refs", []) if isinstance(x, dict)}
+    if eq_revs.get(created.get("mechanism_id")) != created.get("mechanism_definition_revision_id"):
+        errors.append(f"{prefix}.REQ-L04-B: equivalence evidence does not bind winner definition revision")
+    recovery = case.get("exception_recovery_branch", {})
+    if not _text(case.get("normal_serialized_path")) or not isinstance(recovery, dict) or "唯一键冲突" not in recovery.get("trigger", "") or len(recovery.get("steps", [])) < 3:
+        errors.append(f"{prefix}.exception_recovery_branch: must be explicitly conditional on persistence conflict")
+    return errors
+
+
 def validate_lifecycle(case: dict[str, Any]) -> list[str]:
     cid = case.get("case_id", "<missing-case-id>")
     prefix = f"lifecycle:{cid}"
@@ -543,6 +601,7 @@ def validate_lifecycle(case: dict[str, Any]) -> list[str]:
         commits = case.get("commit_results", [])
         if len(commits) != 2:
             errors.append(f"{prefix}.commit_results: expected exactly two request outcomes")
+        errors.extend(_validate_l04_concurrency_contract(case, prefix))
         for commit in commits:
             request = request_by_id.get(commit.get("request_id"))
             if request is None:
