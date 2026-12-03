@@ -1037,8 +1037,55 @@ def validate_dimensional_comparison_pilot(
             errors.append(f"{prefix}.identity_resolution.comparison_ids: not closed over comparison assessments")
         if coverage.get("comparison_ids") != ids:
             errors.append(f"{prefix}.coverage.comparison_ids: not closed over comparison assessments")
-        if set(coverage.get("compared_identity_refs", [])) != {identity_ref.get("mechanism_id")}:
+        if not isinstance(coverage, dict):
+            errors.append(f"{prefix}.coverage: must be object")
+            coverage = {}
+        compared_refs = coverage.get("compared_identity_refs", [])
+        unresolved_refs = coverage.get("unresolved_identity_refs", [])
+        coverage_status = coverage.get("coverage_status")
+        if not isinstance(compared_refs, list) or set(compared_refs) != {identity_ref.get("mechanism_id")}:
             errors.append(f"{prefix}.coverage.compared_identity_refs: differs from compared identity")
+            compared_refs = compared_refs if isinstance(compared_refs, list) else []
+        if not isinstance(unresolved_refs, list):
+            errors.append(f"{prefix}.coverage.unresolved_identity_refs: must be list")
+            unresolved_refs = []
+        if len(unresolved_refs) != len(set(unresolved_refs)):
+            errors.append(f"{prefix}.coverage.unresolved_identity_refs: duplicate identity refs")
+        if not set(unresolved_refs).issubset(set(compared_refs)):
+            errors.append(f"{prefix}.coverage.unresolved_identity_refs: contains identities outside declared comparison scope")
+        if coverage_status not in {"incomplete_for_identity_decision", "complete_within_declared_synthetic_scope"}:
+            errors.append(f"{prefix}.coverage.coverage_status: unsupported status {coverage_status!r}")
+        if not _text(coverage.get("scope_id")) or not _text(coverage.get("catalog_version")):
+            errors.append(f"{prefix}.coverage: scope_id and catalog_version are required")
+        if not isinstance(coverage.get("declared_scope"), list) or not coverage.get("declared_scope") or not all(_text(x) for x in coverage.get("declared_scope", [])):
+            errors.append(f"{prefix}.coverage.declared_scope: must be a non-empty list of scope descriptions")
+        coverage_refs = coverage.get("coverage_evidence_refs", [])
+        if not isinstance(coverage_refs, list):
+            errors.append(f"{prefix}.coverage.coverage_evidence_refs: must be list")
+            coverage_refs = []
+        if len(coverage_refs) != len(set(coverage_refs)):
+            errors.append(f"{prefix}.coverage.coverage_evidence_refs: duplicate evidence refs")
+        if coverage_status == "complete_within_declared_synthetic_scope" and not coverage_refs:
+            errors.append(f"{prefix}.coverage: complete coverage requires explicit coverage_evidence_refs")
+        for coverage_ref in coverage_refs:
+            ev = evidence_by_ref.get(coverage_ref)
+            if ev is None:
+                errors.append(f"{prefix}.coverage: unresolved coverage evidence ref {coverage_ref}")
+                continue
+            claim_ref = ev.get("claim_ref", {})
+            endpoints = ev.get("compared_endpoints", [])
+            revrefs = _revision_refs(ev)
+            if ev.get("evidence_kind") not in {"comparison_coverage", "coverage_basis"}:
+                errors.append(f"{prefix}.coverage: evidence {coverage_ref} has invalid coverage evidence kind")
+            if (not isinstance(claim_ref, dict)
+                    or claim_ref.get("claim_id") != candidate_ref.get("claim_id")
+                    or claim_ref.get("claim_revision_id") != candidate_ref.get("claim_revision_id")
+                    or f"claim_revision:{candidate_ref.get('claim_revision_id')}" not in endpoints
+                    or f"identity:{identity_ref.get('mechanism_id')}" not in endpoints):
+                errors.append(f"{prefix}.coverage: evidence {coverage_ref} is not bound to both exact endpoints and claim revision")
+            if (revrefs.get(identity_ref.get("mechanism_id")) != identity_ref.get("mechanism_definition_revision_id")
+                    or set(revrefs) != {identity_ref.get("mechanism_id")}):
+                errors.append(f"{prefix}.coverage: evidence {coverage_ref} mechanism revision binding mismatch")
         status = identity.get("status")
         source_identity = source.get("identity_resolution", {})
         if source_identity.get("status") != status:
@@ -1100,14 +1147,8 @@ def validate_dimensional_comparison_pilot(
             }
             if not positive_refs:
                 errors.append(f"{prefix}: create_new requires positive-distinction evidence on a causal dimension")
-            coverage_refs = coverage.get("coverage_evidence_refs", [])
-            if not isinstance(coverage_refs, list) or not coverage_refs:
+            if not coverage_refs:
                 errors.append(f"{prefix}: create_new requires explicit coverage_evidence_refs")
-            else:
-                for ref in coverage_refs:
-                    ev = evidence_by_ref.get(ref)
-                    if ev is None or ev.get("evidence_kind") not in {"comparison_coverage", "coverage_basis"}:
-                        errors.append(f"{prefix}: invalid coverage evidence ref {ref}")
             if identity.get("target_mechanism_id") not in (None, ""):
                 errors.append(f"{prefix}: create_new must not target the compared identity")
             if causal_type not in {"independent", "upstream_downstream", "part_whole", "composable"}:
