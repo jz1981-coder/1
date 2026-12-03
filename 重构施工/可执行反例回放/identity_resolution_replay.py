@@ -529,6 +529,25 @@ def _validate_l04_concurrency_contract(case: dict[str, Any], prefix: str) -> lis
     created = case.get("created_identity_definition", {})
     if not _projection_ok(created.get("definition_projection")) or not _projection_ok(pa) or canonical_projection_bytes(created.get("definition_projection")) != canonical_projection_bytes(pa):
         errors.append(f"{prefix}.created_identity_definition: canonical identity must bind A full definition")
+    a_dist = evidence.get("L04-A-DIST-01", {})
+    a_refs = a_dist.get("mechanism_definition_revision_refs", [])
+    a_mid = a_refs[0].get("mechanism_id") if len(a_refs) == 1 and isinstance(a_refs[0], dict) else None
+    a_rev = a_refs[0].get("mechanism_definition_revision_id") if len(a_refs) == 1 and isinstance(a_refs[0], dict) else None
+    catalog = {x.get("mechanism_id"): x for x in case.get("catalog_identity_definitions", []) if isinstance(x, dict)}
+    catalog_identity = catalog.get(a_mid)
+    if not catalog_identity or catalog_identity.get("mechanism_definition_revision_id") != a_rev:
+        errors.append(f"{prefix}.REQ-L04-A: distinction evidence is not bound to an actual catalog identity revision")
+    elif not _projection_ok(pa) or not _projection_ok(catalog_identity.get("definition_projection")) or canonical_projection_bytes(pa) == canonical_projection_bytes(catalog_identity.get("definition_projection")):
+        errors.append(f"{prefix}.REQ-L04-A: create_new lacks a real definition-level distinction from the catalog identity")
+    if f"identity:{a_mid}" not in set(a_dist.get("compared_endpoints", [])):
+        errors.append(f"{prefix}.REQ-L04-A: distinction endpoint does not name its catalog identity")
+    a_cov = evidence.get("L04-A-COV-01", {})
+    cov_revs = {
+        x.get("mechanism_id"): x.get("mechanism_definition_revision_id")
+        for x in a_cov.get("mechanism_definition_revision_refs", []) if isinstance(x, dict)
+    }
+    if a_cov.get("claim_ref", {}).get("claim_revision_id") != "CL-L04-A-R1" or cov_revs != {a_mid: a_rev}:
+        errors.append(f"{prefix}.REQ-L04-A: coverage evidence is not bound to the same candidate and comparison identity revision")
     eq = evidence.get("L04-B-EQ-01", {})
     if f"identity:{created.get('mechanism_id')}" not in set(eq.get("compared_endpoints", [])):
         errors.append(f"{prefix}.REQ-L04-B: equivalence evidence does not target the winning canonical identity")
