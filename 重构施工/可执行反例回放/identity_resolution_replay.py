@@ -351,9 +351,23 @@ def validate_lifecycle(case: dict[str, Any]) -> list[str]:
             for field in ("decision_id", "claim_revision_id"):
                 if not _text(event.get(field)):
                     errors.append(f"{prefix}.event_records[{i}].{field}: required")
+            event_revisions = {}
             for ref in event.get("evidence_refs", []):
                 if ref not in evidence:
                     errors.append(f"{prefix}.event_records[{i}].evidence_refs: unknown {ref}")
+                    continue
+                item = evidence[ref]
+                claim_ref = item.get("claim_ref", {})
+                if claim_ref.get("claim_revision_id") != event.get("claim_revision_id"):
+                    errors.append(f"{prefix}.event_records[{i}]: evidence {ref} claim revision mismatch")
+                event_revisions.update(_revision_refs(item))
+            declared_revisions = {
+                x.get("mechanism_id"): x.get("mechanism_definition_revision_id")
+                for x in event.get("mechanism_definition_revision_refs", [])
+                if isinstance(x, dict)
+            }
+            if declared_revisions != event_revisions:
+                errors.append(f"{prefix}.event_records[{i}]: mechanism revision refs do not equal cited evidence revisions")
         blocked = [e for e in events if "decided(blocked_unknown)" in e.get("event_type", "")]
         if not blocked:
             errors.append(f"{prefix}.event_records: historical blocked_unknown decision missing")
