@@ -56,9 +56,9 @@ class EKB10FixtureContractTests(unittest.TestCase):
                             for e in errors))
 
     def test_create_new_requires_coverage_evidence_reference(self) -> None:
-        case = next(x for x in self.paired["cases"] if x["case_id"] == "P02")
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P04")
         case["identity_resolution"]["evidence_refs"] = [
-            ref for ref in case["identity_resolution"]["evidence_refs"] if ref != "P02-COVERAGE-01"
+            ref for ref in case["identity_resolution"]["evidence_refs"] if ref != "P04-COVERAGE-01"
         ]
         self.assertTrue(any("lacks explicit coverage evidence" in e for e in self.errors()))
 
@@ -239,9 +239,9 @@ class EKB10FixtureContractTests(unittest.TestCase):
         self.assertTrue(any("same claim_id" in e for e in self.errors()))
 
     def test_p02_case_observation_cannot_be_used_as_identity_evidence(self) -> None:
-        case = next(x for x in self.paired["cases"] if x["case_id"] == "P02")
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P04")
         evidence = next(x for x in case["comparison_identities"][0]["positive_difference"]
-                        if x["evidence_ref"] == "P02-CMP1-positive_difference-1")
+                        if x["evidence_ref"] == "P04-CMP1-positive_difference-1")
         evidence["evidence_role"] = "case_observation"
         errors = self.errors()
         self.assertTrue(any("case observation cannot be used as identity-definition evidence" in e
@@ -354,7 +354,7 @@ class EKB10FixtureContractTests(unittest.TestCase):
             case = next(x for x in self.paired["cases"] if x["case_id"] == case_id)
             self.assertEqual("blocked_unknown", case["identity_resolution"]["status"])
         n05 = next(x for x in self.adversarial["adversarial_cases"] if x["case_id"] == "N05")
-        self.assertEqual("blocked_unknown", n05["identity_resolution"]["status")
+        self.assertEqual("blocked_unknown", n05["identity_resolution"]["status"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
