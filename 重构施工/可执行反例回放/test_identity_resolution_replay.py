@@ -236,6 +236,37 @@ class EKB10FixtureContractTests(unittest.TestCase):
         c["revision_snapshots"][1]["claim_id"] = "CL-L07-OTHER"
         self.assertTrue(any("same claim_id" in e for e in self.errors()))
 
+    def test_p02_case_observation_cannot_be_used_as_identity_evidence(self) -> None:
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P02")
+        evidence = next(x for x in case["comparison_identities"][0]["positive_difference"]
+                        if x["evidence_ref"] == "P02-CMP1-positive_difference-1")
+        evidence["evidence_role"] = "case_observation"
+        errors = self.errors()
+        self.assertTrue(any("case observation cannot be used as identity-definition evidence" in e
+                            for e in errors))
+        self.assertTrue(any("case observation cannot coexist with not_assessed" in e
+                            for e in errors))
+
+    def test_p12_needs_definition_cannot_be_promoted_by_placeholder_strings(self) -> None:
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P12")
+        case["candidate"]["definition_projection"] = copy.deepcopy(
+            case["candidate"]["incomplete_definition_fragments"])
+        self.assertTrue(any("needs_definition cannot carry a complete definition projection" in e
+                            for e in self.errors()))
+
+    def test_l01_evidence_only_supplement_must_preserve_definition_projection(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L01")
+        case["supplement_revision_snapshot"]["definition_projection"]["causal_process"] = "changed process"
+        self.assertTrue(any("evidence-only supplement changed immutable definition projection" in e
+                            for e in self.errors()))
+
+    def test_l02_create_new_must_bind_a_real_definition_difference(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L02")
+        case["comparison_identity_definition"]["definition_projection"] = copy.deepcopy(
+            case["claim_revision_snapshot"]["definition_projection"])
+        self.assertTrue(any("create_new requires a real definition-level distinction" in e
+                            for e in self.errors()))
+
     def test_canonical_projection_is_stable_and_ignores_extra_fields(self) -> None:
         projection = {
             "causal_subject": "泵",
