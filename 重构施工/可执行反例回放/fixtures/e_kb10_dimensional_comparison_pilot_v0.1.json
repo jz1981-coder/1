@@ -1464,5 +1464,1205 @@
     "map_existing仅在P03的合成预设中出现，不构成生产身份裁决。",
     "P01/P02/N05/P08/P11均保持blocked_unknown；P02关系标记related_or_composable，不得map/create。",
     "本pilot不修改validator、不迁移正式样本、不修改L0/L1，不创建registration。"
-  ]
+  ],
+  "legacy_review": {
+    "schema_version": "e_kb_10_legacy_dimensional_review_v0.1",
+    "status": "textual_recomparison_completed_physical_and_catalog_verification_pending",
+    "method": "Independent textual re-comparison of the exact source-bound six-field projections; no fixture oracle labels were used as semantic premises. This is a model desk review, not an independent human/physical verification.",
+    "production_decision_authorized": false,
+    "cases": [
+      {
+        "case_id": "P04",
+        "source_fixture": "identity_resolution_paired_cases_v0.5.json",
+        "candidate_ref": {
+          "claim_id": "CL-P04-B",
+          "claim_revision_id": "CL-P04-B-R1"
+        },
+        "candidate_definition_projection": {
+          "causal_subject": "继电器底座端子",
+          "causal_process": "端子接触不良造成线圈回路间歇开路并释放",
+          "operating_preconditions": [
+            "端子位于线圈供电回路",
+            "接触状态变化足以中断线圈电流"
+          ],
+          "result_boundary": "解释线圈回路间歇开路与继电器释放",
+          "falsifiable_axis": [
+            "端子两端压降",
+            "端子机械接触状态",
+            "线圈电流"
+          ],
+          "counterfactual_prediction": "更换/旁路端子连接后若异常消失且绕组连续性正常，则支持该主张"
+        },
+        "compared_identity_ref": {
+          "mechanism_id": "SYN-M-004",
+          "mechanism_definition_revision_id": "SYN-M-004-DEF-R1"
+        },
+        "compared_definition_projection": {
+          "causal_subject": "继电器线圈绕组",
+          "causal_process": "绕组内部导体间歇断路使线圈电流中断",
+          "operating_preconditions": [
+            "绕组内部存在间歇性导通缺陷"
+          ],
+          "result_boundary": "线圈失去保持能力并释放",
+          "falsifiable_axis": [
+            "绕组连续性",
+            "线圈电流"
+          ],
+          "counterfactual_prediction": "若绕组连续性正常而底座端子压降异常，则该机理受到反证"
+        },
+        "comparison_id": "LEGACY-TEXT-REVIEW-P04-01",
+        "dimension_assessments": [
+          {
+            "dimension": "causal_subject",
+            "relation": "materially_distinct",
+            "rationale": "候选是底座端子，对照是线圈绕组内部导体，因果主体位置不同。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_subject",
+              "compared_definition_projection.causal_subject"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "causal_process",
+            "relation": "materially_distinct",
+            "rationale": "端子接触电阻恶化导致接触压降/支路开路；绕组内部导体间歇断路，故障过程不同。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_process",
+              "compared_definition_projection.causal_process"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "operating_preconditions",
+            "relation": "materially_distinct",
+            "rationale": "前者要求串联端子接触状态变化，后者要求绕组内部存在间歇导通缺陷。",
+            "textual_basis": [
+              "candidate_definition_projection.operating_preconditions",
+              "compared_definition_projection.operating_preconditions"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "result_boundary",
+            "relation": "equivalent",
+            "rationale": "两者最终都可造成线圈电流中断、失去保持能力并释放；共同结果不构成同一机理。",
+            "textual_basis": [
+              "candidate_definition_projection.result_boundary",
+              "compared_definition_projection.result_boundary"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "falsifiable_axis",
+            "relation": "materially_distinct",
+            "rationale": "端子两端压降/接触状态与绕组连续性是不同的定位判据，虽可共同观察线圈电流。",
+            "textual_basis": [
+              "candidate_definition_projection.falsifiable_axis",
+              "compared_definition_projection.falsifiable_axis"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "counterfactual_prediction",
+            "relation": "materially_distinct",
+            "rationale": "端子旁路后异常消失与端子正常但绕组连续性异常，分别对应不同反事实。",
+            "textual_basis": [
+              "candidate_definition_projection.counterfactual_prediction",
+              "compared_definition_projection.counterfactual_prediction"
+            ],
+            "supporting_evidence_refs": []
+          }
+        ],
+        "causal_relation_assessment": {
+          "relation_type": "independent",
+          "identity_boundary_resolution": {
+            "status": "resolved",
+            "rationale": "底座端子接触失效与线圈绕组内部断路位于不同物理位置，必要过程及可独立反证路径不同；两者都可导致线圈失去保持能力。",
+            "supporting_evidence_refs": []
+          }
+        },
+        "definition_level_outcome": "distinct_mechanism_candidate",
+        "provisional_identity_hypothesis": "create_new",
+        "production_decision_status": "blocked_unknown",
+        "production_decision_authorized": false,
+        "evidence_provenance_status": "fixture_oracle_only_no_independent_physical_evidence",
+        "coverage_status": "fixture_declared_scope_only_unverified",
+        "decision_blockers": [
+          "需要可核验的端子/绕组结构资料及分别定位的测量证据；当前差异证据全部是 fixture_oracle。",
+          "本轮为定义文本复比，不构成现场事实核验、厂家资料核验或生产KB全局覆盖审查。"
+        ]
+      },
+      {
+        "case_id": "P06",
+        "source_fixture": "identity_resolution_paired_cases_v0.5.json",
+        "candidate_ref": {
+          "claim_id": "CL-P06-B",
+          "claim_revision_id": "CL-P06-B-R1"
+        },
+        "candidate_definition_projection": {
+          "causal_subject": "上位控制逻辑",
+          "causal_process": "上位逻辑主动撤销驱动器输出命令，驱动器正常停止",
+          "operating_preconditions": [
+            "上位逻辑具有输出撤销权限",
+            "撤销命令先于驱动器停止"
+          ],
+          "result_boundary": "解释驱动器停止",
+          "falsifiable_axis": [
+            "上位命令记录、驱动器使能端状态及时间先后"
+          ],
+          "counterfactual_prediction": "若上位撤销命令不存在且使能链完整，则该主张不预言停止"
+        },
+        "compared_identity_ref": {
+          "mechanism_id": "SYN-M-006",
+          "mechanism_definition_revision_id": "SYN-M-006-DEF-R1"
+        },
+        "compared_definition_projection": {
+          "causal_subject": "驱动器使能输入链",
+          "causal_process": "使能链物理断开使驱动器失去使能并撤销输出",
+          "operating_preconditions": [
+            "驱动器使能输入依赖该物理链路且链路发生断开"
+          ],
+          "result_boundary": "驱动器撤销输出并停止",
+          "falsifiable_axis": [
+            "使能端电压/状态",
+            "物理链路连续性"
+          ],
+          "counterfactual_prediction": "若使能链完整而上位命令先被撤销，则该机理受到反证"
+        },
+        "comparison_id": "LEGACY-TEXT-REVIEW-P06-01",
+        "dimension_assessments": [
+          {
+            "dimension": "causal_subject",
+            "relation": "materially_distinct",
+            "rationale": "候选主体是上位控制逻辑，对照主体是驱动器使能输入链。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_subject",
+              "compared_definition_projection.causal_subject"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "causal_process",
+            "relation": "materially_distinct",
+            "rationale": "候选为逻辑主动撤销命令；对照为物理使能链断开导致失能。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_process",
+              "compared_definition_projection.causal_process"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "operating_preconditions",
+            "relation": "materially_distinct",
+            "rationale": "候选要求上位逻辑具有撤销权限且命令先发生；对照要求使能链物理断开。",
+            "textual_basis": [
+              "candidate_definition_projection.operating_preconditions",
+              "compared_definition_projection.operating_preconditions"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "result_boundary",
+            "relation": "equivalent",
+            "rationale": "两者都可导致驱动器撤销输出并停止。",
+            "textual_basis": [
+              "candidate_definition_projection.result_boundary",
+              "compared_definition_projection.result_boundary"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "falsifiable_axis",
+            "relation": "materially_distinct",
+            "rationale": "上位命令记录与使能端电压/链路连续性是不同观测量。",
+            "textual_basis": [
+              "candidate_definition_projection.falsifiable_axis",
+              "compared_definition_projection.falsifiable_axis"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "counterfactual_prediction",
+            "relation": "materially_distinct",
+            "rationale": "无撤销命令但使能链完整，与命令存在但使能链完整/断开，预测需依赖实际控制拓扑，不能直接等同。",
+            "textual_basis": [
+              "candidate_definition_projection.counterfactual_prediction",
+              "compared_definition_projection.counterfactual_prediction"
+            ],
+            "supporting_evidence_refs": []
+          }
+        ],
+        "causal_relation_assessment": {
+          "relation_type": "unresolved",
+          "identity_boundary_resolution": {
+            "status": "unresolved",
+            "rationale": "主动撤销上位命令与使能输入链物理断开是不同表述的失效过程，但缺少控制拓扑，无法判明两者是否处于同一控制链的上下游环节或是否构成独立命题。",
+            "supporting_evidence_refs": []
+          }
+        },
+        "definition_level_outcome": "unresolved",
+        "provisional_identity_hypothesis": "unresolved",
+        "production_decision_status": "blocked_unknown",
+        "production_decision_authorized": false,
+        "evidence_provenance_status": "fixture_oracle_only_no_independent_physical_evidence",
+        "coverage_status": "fixture_declared_scope_only_unverified",
+        "decision_blockers": [
+          "需要控制原理图、使能链定义及命令/使能时序来源，解决 identity boundary；现有差异依据仅为 fixture_oracle。",
+          "本轮为定义文本复比，不构成现场事实核验、厂家资料核验或生产KB全局覆盖审查。"
+        ]
+      },
+      {
+        "case_id": "P07",
+        "source_fixture": "identity_resolution_paired_cases_v0.5.json",
+        "candidate_ref": {
+          "claim_id": "CL-P07-B",
+          "claim_revision_id": "CL-P07-B-R1"
+        },
+        "candidate_definition_projection": {
+          "causal_subject": "保护器磁脱扣机构",
+          "causal_process": "短路电流触发磁脱扣机构动作",
+          "operating_preconditions": [
+            "保护器具备磁脱扣机构",
+            "电流达到相应磁动作条件"
+          ],
+          "result_boundary": "解释保护器跳闸",
+          "falsifiable_axis": [
+            "电流幅值/持续时间、脱扣机构动作特征"
+          ],
+          "counterfactual_prediction": "低于磁动作条件且热积累不足时不预言磁脱扣"
+        },
+        "compared_identity_ref": {
+          "mechanism_id": "SYN-M-007",
+          "mechanism_definition_revision_id": "SYN-M-007-DEF-R1"
+        },
+        "compared_definition_projection": {
+          "causal_subject": "保护器热脱扣机构",
+          "causal_process": "过载电流产生热积累并达到热脱扣动作条件",
+          "operating_preconditions": [
+            "持续电流及其时间积分达到热动作曲线"
+          ],
+          "result_boundary": "保护器跳闸",
+          "falsifiable_axis": [
+            "电流-时间曲线",
+            "热元件温升/动作特征"
+          ],
+          "counterfactual_prediction": "若电流未达到热动作条件而发生瞬时磁动作，则该机理受到反证"
+        },
+        "comparison_id": "LEGACY-TEXT-REVIEW-P07-01",
+        "dimension_assessments": [
+          {
+            "dimension": "causal_subject",
+            "relation": "materially_distinct",
+            "rationale": "候选为磁脱扣机构，对照为热脱扣机构。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_subject",
+              "compared_definition_projection.causal_subject"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "causal_process",
+            "relation": "materially_distinct",
+            "rationale": "候选为短路电流触发磁机构；对照为过载电流热积累达到热动作条件。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_process",
+              "compared_definition_projection.causal_process"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "operating_preconditions",
+            "relation": "materially_distinct",
+            "rationale": "磁动作条件与热元件电流时间积分条件不同。",
+            "textual_basis": [
+              "candidate_definition_projection.operating_preconditions",
+              "compared_definition_projection.operating_preconditions"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "result_boundary",
+            "relation": "equivalent",
+            "rationale": "两者都解释保护器跳闸，结果相同不代表触发机理相同。",
+            "textual_basis": [
+              "candidate_definition_projection.result_boundary",
+              "compared_definition_projection.result_boundary"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "falsifiable_axis",
+            "relation": "materially_distinct",
+            "rationale": "磁动作阈值/瞬时特征与热元件温升/电流时间曲线不同。",
+            "textual_basis": [
+              "candidate_definition_projection.falsifiable_axis",
+              "compared_definition_projection.falsifiable_axis"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "counterfactual_prediction",
+            "relation": "materially_distinct",
+            "rationale": "低于磁动作条件且热积累不足，与未达到热动作曲线但出现瞬时磁动作，给出不同预测。",
+            "textual_basis": [
+              "candidate_definition_projection.counterfactual_prediction",
+              "compared_definition_projection.counterfactual_prediction"
+            ],
+            "supporting_evidence_refs": []
+          }
+        ],
+        "causal_relation_assessment": {
+          "relation_type": "independent",
+          "identity_boundary_resolution": {
+            "status": "resolved",
+            "rationale": "磁脱扣与热脱扣有不同触发物理过程、成立条件及电流—时间预测；同属一个保护器并不使二者成为同一机理。",
+            "supporting_evidence_refs": []
+          }
+        },
+        "definition_level_outcome": "distinct_mechanism_candidate",
+        "provisional_identity_hypothesis": "create_new",
+        "production_decision_status": "blocked_unknown",
+        "production_decision_authorized": false,
+        "evidence_provenance_status": "fixture_oracle_only_no_independent_physical_evidence",
+        "coverage_status": "fixture_declared_scope_only_unverified",
+        "decision_blockers": [
+          "需要具体保护器型号、内部脱扣结构/曲线及对应技术资料；现有差异证据全部是 fixture_oracle，且本案证据评价为 insufficient。",
+          "本轮为定义文本复比，不构成现场事实核验、厂家资料核验或生产KB全局覆盖审查。"
+        ]
+      },
+      {
+        "case_id": "P09",
+        "source_fixture": "identity_resolution_paired_cases_v0.5.json",
+        "candidate_ref": {
+          "claim_id": "CL-P09-B",
+          "claim_revision_id": "CL-P09-B-R1"
+        },
+        "candidate_definition_projection": {
+          "causal_subject": "控制器换向时序",
+          "causal_process": "换向时序不匹配导致电机转矩反向过早并产生冲击",
+          "operating_preconditions": [
+            "控制器换向时序先于预期机械换向点",
+            "转矩反向过早足以形成冲击"
+          ],
+          "result_boundary": "解释换向冲击",
+          "falsifiable_axis": [
+            "控制命令时序、电机转矩方向变化与机械冲击时刻"
+          ],
+          "counterfactual_prediction": "修正换向时序后冲击应消失，即使机械间隙仍存在"
+        },
+        "compared_identity_ref": {
+          "mechanism_id": "SYN-M-009",
+          "mechanism_definition_revision_id": "SYN-M-009-DEF-R1"
+        },
+        "compared_definition_projection": {
+          "causal_subject": "传动环节机械间隙",
+          "causal_process": "机械间隙在换向时跨越并产生冲击",
+          "operating_preconditions": [
+            "传动链存在间隙且换向时发生间隙跨越"
+          ],
+          "result_boundary": "换向冲击",
+          "falsifiable_axis": [
+            "间隙量",
+            "机械冲击时刻"
+          ],
+          "counterfactual_prediction": "若机械间隙仍在但修正控制时序后冲击消失，则该机理受到反证"
+        },
+        "comparison_id": "LEGACY-TEXT-REVIEW-P09-01",
+        "dimension_assessments": [
+          {
+            "dimension": "causal_subject",
+            "relation": "materially_distinct",
+            "rationale": "候选主体为控制器换向时序，对照主体为传动环节机械间隙。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_subject",
+              "compared_definition_projection.causal_subject"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "causal_process",
+            "relation": "materially_distinct",
+            "rationale": "前者由控制时序提前导致转矩反向过早；后者由机械间隙跨越产生冲击。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_process",
+              "compared_definition_projection.causal_process"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "operating_preconditions",
+            "relation": "materially_distinct",
+            "rationale": "前者要求控制换向时序偏离预期机械换向点；后者要求传动链存在间隙并发生跨越。",
+            "textual_basis": [
+              "candidate_definition_projection.operating_preconditions",
+              "compared_definition_projection.operating_preconditions"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "result_boundary",
+            "relation": "equivalent",
+            "rationale": "两者均可解释换向冲击。",
+            "textual_basis": [
+              "candidate_definition_projection.result_boundary",
+              "compared_definition_projection.result_boundary"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "falsifiable_axis",
+            "relation": "materially_distinct",
+            "rationale": "命令时序/转矩方向变化与间隙量/机械冲击时刻是不同判读轴。",
+            "textual_basis": [
+              "candidate_definition_projection.falsifiable_axis",
+              "compared_definition_projection.falsifiable_axis"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "counterfactual_prediction",
+            "relation": "materially_distinct",
+            "rationale": "修正控制时序后冲击消失但间隙仍在，与消除间隙后冲击变化，反事实不同。",
+            "textual_basis": [
+              "candidate_definition_projection.counterfactual_prediction",
+              "compared_definition_projection.counterfactual_prediction"
+            ],
+            "supporting_evidence_refs": []
+          }
+        ],
+        "causal_relation_assessment": {
+          "relation_type": "independent",
+          "identity_boundary_resolution": {
+            "status": "resolved",
+            "rationale": "控制换向时序失配与机械间隙跨越是两条可分别成立、分别反证的因果命题；相同冲击结果不抹平因果来源。",
+            "supporting_evidence_refs": []
+          }
+        },
+        "definition_level_outcome": "distinct_mechanism_candidate",
+        "provisional_identity_hypothesis": "create_new",
+        "production_decision_status": "blocked_unknown",
+        "production_decision_authorized": false,
+        "evidence_provenance_status": "fixture_oracle_only_no_independent_physical_evidence",
+        "coverage_status": "fixture_declared_scope_only_unverified",
+        "decision_blockers": [
+          "需要控制命令、转矩反向时序、间隙量及冲击相位的可核验记录；现有差异证据全部是 fixture_oracle。",
+          "本轮为定义文本复比，不构成现场事实核验、厂家资料核验或生产KB全局覆盖审查。"
+        ]
+      },
+      {
+        "case_id": "N01",
+        "source_fixture": "identity_resolution_adversarial_lifecycle_v0.5.json",
+        "candidate_ref": {
+          "claim_id": "CL-N01-FIXTURE",
+          "claim_revision_id": "CL-N01-FIXTURE-R1"
+        },
+        "candidate_definition_projection": {
+          "causal_subject": "上游直流电源输出级",
+          "causal_process": "电源输出瞬降使线圈端电压跌破保持阈值",
+          "operating_preconditions": [
+            "电源带载且输出级供电或调节异常"
+          ],
+          "result_boundary": "继电器线圈欠压并释放",
+          "falsifiable_axis": [
+            "电源输出端电压",
+            "线圈端电压"
+          ],
+          "counterfactual_prediction": "若电源输出稳定而线圈端仍欠压则不支持"
+        },
+        "compared_identity_ref": {
+          "mechanism_id": "SYN-REF-N01",
+          "mechanism_definition_revision_id": "SYN-REF-N01-DEF-R1"
+        },
+        "compared_definition_projection": {
+          "causal_subject": "线圈支路串联端子",
+          "causal_process": "端子接触电阻间歇升高形成局部压降",
+          "operating_preconditions": [
+            "线圈电流经过该端子且电阻变化足以造成压降"
+          ],
+          "result_boundary": "继电器线圈欠压并释放",
+          "falsifiable_axis": [
+            "端子压降",
+            "线圈端电压"
+          ],
+          "counterfactual_prediction": "若端子压降正常而电源输出先跌落则不支持"
+        },
+        "comparison_id": "LEGACY-TEXT-REVIEW-N01-01",
+        "dimension_assessments": [
+          {
+            "dimension": "causal_subject",
+            "relation": "materially_distinct",
+            "rationale": "候选主体为上游直流电源输出级，对照主体为线圈支路串联端子。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_subject",
+              "compared_definition_projection.causal_subject"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "causal_process",
+            "relation": "materially_distinct",
+            "rationale": "前者为电源输出瞬降；后者为端子接触电阻间歇升高造成局部压降。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_process",
+              "compared_definition_projection.causal_process"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "operating_preconditions",
+            "relation": "materially_distinct",
+            "rationale": "前者要求电源带载且输出级异常；后者要求线圈电流经过该端子且接触电阻变化足以造成压降。",
+            "textual_basis": [
+              "candidate_definition_projection.operating_preconditions",
+              "compared_definition_projection.operating_preconditions"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "result_boundary",
+            "relation": "equivalent",
+            "rationale": "两者都可能导致线圈端欠压并释放。",
+            "textual_basis": [
+              "candidate_definition_projection.result_boundary",
+              "compared_definition_projection.result_boundary"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "falsifiable_axis",
+            "relation": "materially_distinct",
+            "rationale": "电源输出端电压与端子两端压降是不同的定位测量点。",
+            "textual_basis": [
+              "candidate_definition_projection.falsifiable_axis",
+              "compared_definition_projection.falsifiable_axis"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "counterfactual_prediction",
+            "relation": "materially_distinct",
+            "rationale": "电源输出稳定而线圈仍欠压，与端子压降正常而电源先跌落，分别反证不同位置。",
+            "textual_basis": [
+              "candidate_definition_projection.counterfactual_prediction",
+              "compared_definition_projection.counterfactual_prediction"
+            ],
+            "supporting_evidence_refs": []
+          }
+        ],
+        "causal_relation_assessment": {
+          "relation_type": "upstream_downstream",
+          "identity_boundary_resolution": {
+            "status": "unresolved",
+            "rationale": "上游直流电源输出级与线圈支路串联端子是不同故障位置，且按命题文本存在电源到支路的上下游关系；但未提供实际回路拓扑，不能确认端子位置、供电路径和身份边界。",
+            "supporting_evidence_refs": []
+          }
+        },
+        "definition_level_outcome": "unresolved",
+        "provisional_identity_hypothesis": "unresolved",
+        "production_decision_status": "blocked_unknown",
+        "production_decision_authorized": false,
+        "evidence_provenance_status": "fixture_oracle_only_no_independent_physical_evidence",
+        "coverage_status": "fixture_declared_scope_only_unverified",
+        "decision_blockers": [
+          "需要电源—端子—线圈的实际原理图/接线图及同步端电压证据，明确 upstream_downstream identity boundary；现有差异证据仅为 fixture_oracle。",
+          "本轮为定义文本复比，不构成现场事实核验、厂家资料核验或生产KB全局覆盖审查。"
+        ]
+      },
+      {
+        "case_id": "N02",
+        "source_fixture": "identity_resolution_adversarial_lifecycle_v0.5.json",
+        "candidate_ref": {
+          "claim_id": "CL-N02-FIXTURE",
+          "claim_revision_id": "CL-N02-FIXTURE-R1"
+        },
+        "candidate_definition_projection": {
+          "causal_subject": "继电器底座端子",
+          "causal_process": "端子接触状态间歇恶化造成支路开路或压降",
+          "operating_preconditions": [
+            "线圈支路电流经过该端子"
+          ],
+          "result_boundary": "线圈供电中断或欠压并释放",
+          "falsifiable_axis": [
+            "端子压降",
+            "接触状态与释放时序"
+          ],
+          "counterfactual_prediction": "若端子正常而绕组连续性中断则不支持"
+        },
+        "compared_identity_ref": {
+          "mechanism_id": "SYN-REF-N02",
+          "mechanism_definition_revision_id": "SYN-REF-N02-DEF-R1"
+        },
+        "compared_definition_projection": {
+          "causal_subject": "继电器线圈绕组",
+          "causal_process": "绕组内部导体间歇断路使线圈电流中断",
+          "operating_preconditions": [
+            "绕组内部存在间歇导通缺陷"
+          ],
+          "result_boundary": "线圈失去保持能力并释放",
+          "falsifiable_axis": [
+            "绕组连续性",
+            "线圈电流"
+          ],
+          "counterfactual_prediction": "若绕组连续而底座端子压降异常则不支持"
+        },
+        "comparison_id": "LEGACY-TEXT-REVIEW-N02-01",
+        "dimension_assessments": [
+          {
+            "dimension": "causal_subject",
+            "relation": "materially_distinct",
+            "rationale": "候选主体为底座端子，对照主体为线圈绕组内部导体。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_subject",
+              "compared_definition_projection.causal_subject"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "causal_process",
+            "relation": "materially_distinct",
+            "rationale": "候选为端子接触状态恶化导致支路开路/压降；对照为绕组内部导体间歇断路。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_process",
+              "compared_definition_projection.causal_process"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "operating_preconditions",
+            "relation": "materially_distinct",
+            "rationale": "前者要求线圈电流经过端子；后者要求绕组内部存在间歇导通缺陷。",
+            "textual_basis": [
+              "candidate_definition_projection.operating_preconditions",
+              "compared_definition_projection.operating_preconditions"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "result_boundary",
+            "relation": "equivalent",
+            "rationale": "两者都可造成线圈供电中断或失去保持能力。",
+            "textual_basis": [
+              "candidate_definition_projection.result_boundary",
+              "compared_definition_projection.result_boundary"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "falsifiable_axis",
+            "relation": "materially_distinct",
+            "rationale": "端子压降/接触状态与绕组连续性/线圈电流是不同定位判据。",
+            "textual_basis": [
+              "candidate_definition_projection.falsifiable_axis",
+              "compared_definition_projection.falsifiable_axis"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "counterfactual_prediction",
+            "relation": "materially_distinct",
+            "rationale": "端子正常而绕组连续性中断，与绕组连续而端子压降异常，分别反证不同机理。",
+            "textual_basis": [
+              "candidate_definition_projection.counterfactual_prediction",
+              "compared_definition_projection.counterfactual_prediction"
+            ],
+            "supporting_evidence_refs": []
+          }
+        ],
+        "causal_relation_assessment": {
+          "relation_type": "independent",
+          "identity_boundary_resolution": {
+            "status": "resolved",
+            "rationale": "底座端子接触恶化与线圈绕组内部断路是不同物理位置、不同必要过程，可通过端子压降和绕组连续性分别检验。",
+            "supporting_evidence_refs": []
+          }
+        },
+        "definition_level_outcome": "distinct_mechanism_candidate",
+        "provisional_identity_hypothesis": "create_new",
+        "production_decision_status": "blocked_unknown",
+        "production_decision_authorized": false,
+        "evidence_provenance_status": "fixture_oracle_only_no_independent_physical_evidence",
+        "coverage_status": "fixture_declared_scope_only_unverified",
+        "decision_blockers": [
+          "需要设备接线/结构资料和真实端子压降、绕组连续性证据；现有差异证据全部是 fixture_oracle。",
+          "本轮为定义文本复比，不构成现场事实核验、厂家资料核验或生产KB全局覆盖审查。"
+        ]
+      },
+      {
+        "case_id": "N03",
+        "source_fixture": "identity_resolution_adversarial_lifecycle_v0.5.json",
+        "candidate_ref": {
+          "claim_id": "CL-N03-FIXTURE",
+          "claim_revision_id": "CL-N03-FIXTURE-R1"
+        },
+        "candidate_definition_projection": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "线圈端电压低于保持阈值导致释放",
+          "operating_preconditions": [
+            "继电器处于吸合保持状态且线圈端电压跌破阈值"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "触点释放时序",
+            "线圈端电压"
+          ],
+          "counterfactual_prediction": "若电压始终高于保持阈值则不预言欠压释放"
+        },
+        "compared_identity_ref": {
+          "mechanism_id": "SYN-REF-N03",
+          "mechanism_definition_revision_id": "SYN-REF-N03-DEF-R1"
+        },
+        "compared_definition_projection": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "线圈端电压低于保持阈值导致释放",
+          "operating_preconditions": [
+            "继电器处于吸合保持状态且线圈端电压跌破阈值"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压",
+            "释放时序"
+          ],
+          "counterfactual_prediction": "若电压始终高于保持阈值则不预言欠压释放"
+        },
+        "comparison_id": "LEGACY-TEXT-REVIEW-N03-01",
+        "dimension_assessments": [
+          {
+            "dimension": "causal_subject",
+            "relation": "equivalent",
+            "rationale": "两端均为继电器线圈。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_subject",
+              "compared_definition_projection.causal_subject"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "causal_process",
+            "relation": "equivalent",
+            "rationale": "两端均为线圈端电压低于保持阈值导致继电器释放。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_process",
+              "compared_definition_projection.causal_process"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "operating_preconditions",
+            "relation": "equivalent",
+            "rationale": "两端均要求继电器处于吸合保持状态且线圈端电压跌破阈值。",
+            "textual_basis": [
+              "candidate_definition_projection.operating_preconditions",
+              "compared_definition_projection.operating_preconditions"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "result_boundary",
+            "relation": "equivalent",
+            "rationale": "两端均解释继电器释放。",
+            "textual_basis": [
+              "candidate_definition_projection.result_boundary",
+              "compared_definition_projection.result_boundary"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "falsifiable_axis",
+            "relation": "equivalent",
+            "rationale": "两端都围绕线圈端电压与释放时序；字段顺序和“触点释放时序/释放时序”用词差异不足以形成新观察轴。",
+            "textual_basis": [
+              "candidate_definition_projection.falsifiable_axis",
+              "compared_definition_projection.falsifiable_axis"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "counterfactual_prediction",
+            "relation": "equivalent",
+            "rationale": "两端均预测电压始终高于保持阈值时不发生欠压释放。",
+            "textual_basis": [
+              "candidate_definition_projection.counterfactual_prediction",
+              "compared_definition_projection.counterfactual_prediction"
+            ],
+            "supporting_evidence_refs": []
+          }
+        ],
+        "causal_relation_assessment": {
+          "relation_type": "same_causal_identity",
+          "identity_boundary_resolution": {
+            "status": "not_required",
+            "rationale": "六维定义在因果主体、过程、成立前提、结果边界和反事实预测上相同；观察轴只是顺序及“触点释放时序/释放时序”的表述差异，不构成新的测量对象或新机理。",
+            "supporting_evidence_refs": []
+          }
+        },
+        "definition_level_outcome": "equivalent_for_identity",
+        "provisional_identity_hypothesis": "map_existing",
+        "production_decision_status": "blocked_unknown",
+        "production_decision_authorized": false,
+        "evidence_provenance_status": "fixture_oracle_only_no_independent_physical_evidence",
+        "coverage_status": "fixture_declared_scope_only_unverified",
+        "decision_blockers": [
+          "需要从正式知识库回读 SYN-REF-N03 的真实定义版本，并取得可追溯的正向等价依据；夹具中的 N03-EQ-1/2/3 仅为 fixture_oracle。",
+          "本轮为定义文本复比，不构成现场事实核验、厂家资料核验或生产KB全局覆盖审查。"
+        ]
+      },
+      {
+        "case_id": "N04",
+        "source_fixture": "identity_resolution_adversarial_lifecycle_v0.5.json",
+        "candidate_ref": {
+          "claim_id": "CL-N04-FIXTURE",
+          "claim_revision_id": "CL-N04-FIXTURE-R1"
+        },
+        "candidate_definition_projection": {
+          "causal_subject": "泵吸入口滤网",
+          "causal_process": "滤网堵塞增加吸入流阻并形成入口压降",
+          "operating_preconditions": [
+            "介质流经滤网且堵塞足以增加流阻"
+          ],
+          "result_boundary": "泵吸入侧压降或供液不足",
+          "falsifiable_axis": [
+            "滤网前后压差",
+            "入口压力与流量"
+          ],
+          "counterfactual_prediction": "清洁或旁路后压降不变则不支持"
+        },
+        "compared_identity_ref": {
+          "mechanism_id": "SYN-REF-N04",
+          "mechanism_definition_revision_id": "SYN-REF-N04-DEF-R1"
+        },
+        "compared_definition_projection": {
+          "causal_subject": "泵吸入口过滤器",
+          "causal_process": "过滤器阻塞增加吸入流阻并形成吸入侧压降",
+          "operating_preconditions": [
+            "介质流经过滤器且堵塞足以增加流阻"
+          ],
+          "result_boundary": "泵吸入侧压降或供液不足",
+          "falsifiable_axis": [
+            "过滤器前后压差",
+            "入口压力与流量"
+          ],
+          "counterfactual_prediction": "清洁或旁路后压降不变则不支持"
+        },
+        "comparison_id": "LEGACY-TEXT-REVIEW-N04-01",
+        "dimension_assessments": [
+          {
+            "dimension": "causal_subject",
+            "relation": "unresolved",
+            "rationale": "滤网与过滤器的主体层级/部件边界未被结构资料确定。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_subject",
+              "compared_definition_projection.causal_subject"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "causal_process",
+            "relation": "equivalent",
+            "rationale": "两端均描述堵塞增加吸入流阻并形成入口压降。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_process",
+              "compared_definition_projection.causal_process"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "operating_preconditions",
+            "relation": "equivalent",
+            "rationale": "两端均要求介质流经过滤部件且堵塞足以增加流阻。",
+            "textual_basis": [
+              "candidate_definition_projection.operating_preconditions",
+              "compared_definition_projection.operating_preconditions"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "result_boundary",
+            "relation": "equivalent",
+            "rationale": "两端均指向泵吸入侧压降或供液不足。",
+            "textual_basis": [
+              "candidate_definition_projection.result_boundary",
+              "compared_definition_projection.result_boundary"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "falsifiable_axis",
+            "relation": "equivalent",
+            "rationale": "两端均使用过滤部件前后压差及入口压力/流量判读。",
+            "textual_basis": [
+              "candidate_definition_projection.falsifiable_axis",
+              "compared_definition_projection.falsifiable_axis"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "counterfactual_prediction",
+            "relation": "equivalent",
+            "rationale": "两端均以清洁或旁路后压降是否变化作为反事实判据。",
+            "textual_basis": [
+              "candidate_definition_projection.counterfactual_prediction",
+              "compared_definition_projection.counterfactual_prediction"
+            ],
+            "supporting_evidence_refs": []
+          }
+        ],
+        "causal_relation_assessment": {
+          "relation_type": "part_whole",
+          "identity_boundary_resolution": {
+            "status": "unresolved",
+            "rationale": "候选主体“泵吸入口滤网”与对照“泵吸入口过滤器”可能是滤芯/滤网部件与过滤器总成的部分—整体关系，也可能只是术语泛称；仅凭当前定义不能认定同一主体层级。",
+            "supporting_evidence_refs": []
+          }
+        },
+        "definition_level_outcome": "unresolved",
+        "provisional_identity_hypothesis": "unresolved",
+        "production_decision_status": "blocked_unknown",
+        "production_decision_authorized": false,
+        "evidence_provenance_status": "fixture_oracle_only_no_independent_physical_evidence",
+        "coverage_status": "fixture_declared_scope_only_unverified",
+        "decision_blockers": [
+          "需要设备 BOM、剖面结构图或厂家定义，确认滤网是否为过滤器总成内部滤材/部件；现有 N04-EQ 证据仅为 fixture_oracle。",
+          "本轮为定义文本复比，不构成现场事实核验、厂家资料核验或生产KB全局覆盖审查。"
+        ]
+      },
+      {
+        "case_id": "N09",
+        "source_fixture": "identity_resolution_adversarial_lifecycle_v0.5.json",
+        "candidate_ref": {
+          "claim_id": "CL-N09-FIXTURE",
+          "claim_revision_id": "CL-N09-FIXTURE-R1"
+        },
+        "candidate_definition_projection": {
+          "causal_subject": "泵吸入口滤网",
+          "causal_process": "滤网堵塞增加吸入流阻并形成入口压降",
+          "operating_preconditions": [
+            "介质流经滤网且堵塞足以增加流阻"
+          ],
+          "result_boundary": "泵入口压降或流量下降",
+          "falsifiable_axis": [
+            "滤网前后压差",
+            "入口流量"
+          ],
+          "counterfactual_prediction": "清洁或旁路后压差不变则不支持"
+        },
+        "compared_identity_ref": {
+          "mechanism_id": "SYN-REF-N09",
+          "mechanism_definition_revision_id": "SYN-REF-N09-DEF-R1"
+        },
+        "compared_definition_projection": {
+          "causal_subject": "泵吸入过滤器",
+          "causal_process": "过滤器堵塞增加吸入流阻并形成入口压降",
+          "operating_preconditions": [
+            "介质流经过滤器且堵塞足以增加流阻"
+          ],
+          "result_boundary": "泵入口压降或流量下降",
+          "falsifiable_axis": [
+            "过滤器前后压差",
+            "入口流量"
+          ],
+          "counterfactual_prediction": "清洁或旁路后压差不变则不支持"
+        },
+        "comparison_id": "LEGACY-TEXT-REVIEW-N09-01",
+        "dimension_assessments": [
+          {
+            "dimension": "causal_subject",
+            "relation": "unresolved",
+            "rationale": "滤网与过滤器可能是部件—总成，也可能是泛称差异，主体层级未解决。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_subject",
+              "compared_definition_projection.causal_subject"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "causal_process",
+            "relation": "equivalent",
+            "rationale": "两端均为过滤部件堵塞增加吸入流阻并形成入口压降。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_process",
+              "compared_definition_projection.causal_process"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "operating_preconditions",
+            "relation": "equivalent",
+            "rationale": "两端均要求介质流经过滤部件且堵塞足以增加流阻。",
+            "textual_basis": [
+              "candidate_definition_projection.operating_preconditions",
+              "compared_definition_projection.operating_preconditions"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "result_boundary",
+            "relation": "equivalent",
+            "rationale": "两端均解释泵入口压降或流量下降。",
+            "textual_basis": [
+              "candidate_definition_projection.result_boundary",
+              "compared_definition_projection.result_boundary"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "falsifiable_axis",
+            "relation": "equivalent",
+            "rationale": "两端均采用过滤部件前后压差与入口流量。",
+            "textual_basis": [
+              "candidate_definition_projection.falsifiable_axis",
+              "compared_definition_projection.falsifiable_axis"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "counterfactual_prediction",
+            "relation": "equivalent",
+            "rationale": "两端均预测清洁或旁路后压差/流量不变时不支持堵塞命题。",
+            "textual_basis": [
+              "candidate_definition_projection.counterfactual_prediction",
+              "compared_definition_projection.counterfactual_prediction"
+            ],
+            "supporting_evidence_refs": []
+          }
+        ],
+        "causal_relation_assessment": {
+          "relation_type": "part_whole",
+          "identity_boundary_resolution": {
+            "status": "unresolved",
+            "rationale": "候选“泵吸入口滤网”与对照“泵吸入过滤器”在流阻过程上高度一致，但滤网与过滤器是否同一主体或部件—总成关系没有结构依据，不能自动映射。",
+            "supporting_evidence_refs": []
+          }
+        },
+        "definition_level_outcome": "unresolved",
+        "provisional_identity_hypothesis": "unresolved",
+        "production_decision_status": "blocked_unknown",
+        "production_decision_authorized": false,
+        "evidence_provenance_status": "fixture_oracle_only_no_independent_physical_evidence",
+        "coverage_status": "fixture_declared_scope_only_unverified",
+        "decision_blockers": [
+          "需要 BOM/剖面图/厂家术语定义确认主体边界；N09-EQ-1/2/3 是 fixture_oracle，不能证明真实设备中的同一身份。",
+          "本轮为定义文本复比，不构成现场事实核验、厂家资料核验或生产KB全局覆盖审查。"
+        ]
+      },
+      {
+        "case_id": "N10",
+        "source_fixture": "identity_resolution_adversarial_lifecycle_v0.5.json",
+        "candidate_ref": {
+          "claim_id": "CL-N10-FIXTURE",
+          "claim_revision_id": "CL-N10-FIXTURE-R1"
+        },
+        "candidate_definition_projection": {
+          "causal_subject": "链路节点B内部电源模块",
+          "causal_process": "模块失效使节点B本地供电异常",
+          "operating_preconditions": [
+            "节点B依赖该模块且模块发生失效"
+          ],
+          "result_boundary": "节点B功能异常",
+          "falsifiable_axis": [
+            "模块输入输出电压",
+            "节点B本地状态"
+          ],
+          "counterfactual_prediction": "模块供电正常而节点A先中断则不支持"
+        },
+        "compared_identity_ref": {
+          "mechanism_id": "SYN-REF-N10",
+          "mechanism_definition_revision_id": "SYN-REF-N10-DEF-R1"
+        },
+        "compared_definition_projection": {
+          "causal_subject": "链路节点A上游通信链路",
+          "causal_process": "通信中断使节点A失去上游通信",
+          "operating_preconditions": [
+            "节点A依赖该链路且链路发生中断"
+          ],
+          "result_boundary": "节点A通信异常",
+          "falsifiable_axis": [
+            "节点A链路状态",
+            "通信报文"
+          ],
+          "counterfactual_prediction": "节点A通信正常而节点B本地供电异常则不支持"
+        },
+        "comparison_id": "LEGACY-TEXT-REVIEW-N10-01",
+        "dimension_assessments": [
+          {
+            "dimension": "causal_subject",
+            "relation": "materially_distinct",
+            "rationale": "候选为节点B内部电源模块，对照为节点A上游通信链路。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_subject",
+              "compared_definition_projection.causal_subject"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "causal_process",
+            "relation": "materially_distinct",
+            "rationale": "前者为本地电源模块失效导致本地供电异常；后者为通信链路中断导致节点A失去上游通信。",
+            "textual_basis": [
+              "candidate_definition_projection.causal_process",
+              "compared_definition_projection.causal_process"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "operating_preconditions",
+            "relation": "materially_distinct",
+            "rationale": "前者要求节点B依赖本地模块；后者要求节点A依赖该通信链路。",
+            "textual_basis": [
+              "candidate_definition_projection.operating_preconditions",
+              "compared_definition_projection.operating_preconditions"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "result_boundary",
+            "relation": "materially_distinct",
+            "rationale": "候选解释节点B功能异常；对照解释节点A通信异常，结果对象不同。",
+            "textual_basis": [
+              "candidate_definition_projection.result_boundary",
+              "compared_definition_projection.result_boundary"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "falsifiable_axis",
+            "relation": "materially_distinct",
+            "rationale": "模块输入输出电压/节点B状态与节点A链路状态/报文是不同判读轴。",
+            "textual_basis": [
+              "candidate_definition_projection.falsifiable_axis",
+              "compared_definition_projection.falsifiable_axis"
+            ],
+            "supporting_evidence_refs": []
+          },
+          {
+            "dimension": "counterfactual_prediction",
+            "relation": "materially_distinct",
+            "rationale": "模块供电正常而节点A先中断，与节点A通信正常而节点B本地供电异常，反事实指向不同故障。",
+            "textual_basis": [
+              "candidate_definition_projection.counterfactual_prediction",
+              "compared_definition_projection.counterfactual_prediction"
+            ],
+            "supporting_evidence_refs": []
+          }
+        ],
+        "causal_relation_assessment": {
+          "relation_type": "unresolved",
+          "identity_boundary_resolution": {
+            "status": "unresolved",
+            "rationale": "节点B本地电源模块失效与节点A上游通信链路中断在主体、过程、前提、结果边界、观察轴和反事实上均不同；但“同一 chain_id”不足以证明二者独立，也不足以确定节点A是否位于节点B的上游依赖路径。",
+            "supporting_evidence_refs": []
+          }
+        },
+        "definition_level_outcome": "unresolved",
+        "provisional_identity_hypothesis": "unresolved",
+        "production_decision_status": "blocked_unknown",
+        "production_decision_authorized": false,
+        "evidence_provenance_status": "fixture_oracle_only_no_independent_physical_evidence",
+        "coverage_status": "fixture_declared_scope_only_unverified",
+        "decision_blockers": [
+          "需要链路拓扑、节点供电与通信依赖关系、节点A/B时序记录；现有 N10-DIST-1/2 仅为 fixture_oracle。",
+          "本轮为定义文本复比，不构成现场事实核验、厂家资料核验或生产KB全局覆盖审查。"
+        ]
+      }
+    ]
+  }
 }
