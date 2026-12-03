@@ -282,7 +282,7 @@
             {
               "evidence_ref": "P02-CMP1-positive_difference-1",
               "evidence_kind": "positive_distinction",
-              "statement": "上游电源输出先跌落而接点压降不异常，与支路接点电阻升高的预测不同",
+              "statement": "候选定义要求线圈支路串联接点接触电阻间歇升高；对照定义要求上游电源输出瞬降，必要因果过程不同。此处只比较定义投影，不陈述本案观测结果。",
               "compared_endpoints": [
                 "claim_revision:CL-P02-B-R1",
                 "identity:SYN-M-002"
@@ -299,7 +299,8 @@
                   "mechanism_id": "SYN-M-002",
                   "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
                 }
-              ]
+              ],
+              "evidence_role": "identity_definition_comparison"
             }
           ],
           "falsifiable_axis": [],
@@ -2218,16 +2219,19 @@
       "candidate": {
         "claim_id": "CL-P12-A",
         "claim_revision_id": "CL-P12-A-R1",
-        "causal_subject": "待解析的复合/边界不清过程",
-        "causal_process": "与已比较身份在部分路径和结果上相似，关键因果边界未明",
-        "operating_preconditions": [
-          "关键前提尚未核验"
-        ],
-        "result_boundary": "边界未定",
-        "falsifiable_axis": [
-          "待补充区分判据"
-        ],
-        "counterfactual_prediction": "尚无法提出稳定的区分性预测",
+        "definition_projection": null,
+        "incomplete_definition_fragments": {
+          "causal_subject": "待解析的复合/边界不清过程",
+          "causal_process": "与已比较身份在部分路径和结果上相似，关键因果边界未明",
+          "operating_preconditions": [
+            "关键前提尚未核验"
+          ],
+          "result_boundary": "边界未定",
+          "falsifiable_axis": [
+            "待补充区分判据"
+          ],
+          "counterfactual_prediction": "尚无法提出稳定的区分性预测"
+        },
         "source_observation_refs": [
           "OBS-P12-AMBIGUOUS"
         ]
