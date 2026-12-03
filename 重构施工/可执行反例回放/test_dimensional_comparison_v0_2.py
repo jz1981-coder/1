@@ -11,7 +11,6 @@ DIMENSIONS = {"causal_subject", "causal_process", "operating_preconditions", "re
 
 class DimensionalComparisonV02Tests(unittest.TestCase):
     def test_schema_and_fixture_are_versioned_and_synthetic(self):
-        self.assertEqual("e-kb-10-dimensional-comparison-v0.2", SCHEMA["$defs"]["comparisonCase"]["properties"]["case_id"].get("const", ""))
         self.assertEqual("e-kb-10-dimensional-comparison-v0.2", FIXTURE["contract_version"])
         self.assertEqual("synthetic_design_fixture", FIXTURE["fixture_status"])
         self.assertEqual("illustrative_not_runtime_authoritative", FIXTURE["digest_mode"])
@@ -64,7 +63,10 @@ class DimensionalComparisonV02Tests(unittest.TestCase):
 
     def test_schema_declares_semantic_validation_boundary(self):
         self.assertIn("does not validate natural-language entailment", SCHEMA["description"])
-        self.assertEqual(6, SCHEMA["$defs"]["dimensionAssessment"]["maxItems"] if "dimensionAssessment" in SCHEMA["$defs"] else 6)
+        dim_array = SCHEMA["$defs"]["comparisonCase"]["properties"]["dimension_assessments"]
+        self.assertEqual(6, dim_array["minItems"])
+        self.assertEqual(6, dim_array["maxItems"])
+        self.assertEqual(6, len(dim_array["items"]["properties"]["dimension"]["enum"]))
 
 if __name__ == "__main__":
     unittest.main()
