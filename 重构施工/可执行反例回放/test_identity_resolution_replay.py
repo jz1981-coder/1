@@ -345,7 +345,10 @@ class EKB10FixtureContractTests(unittest.TestCase):
         case["identity_resolution"]["status"] = "map_existing"
         case["identity_resolution"]["target_mechanism_id"] = "SYN-M-003"
         case["comparison_assessments"][0]["comparison_outcome"] = "equivalent_for_identity"
-        self.assertTrue(any("six resolved equivalent/refinement dimensions" in e
+        case["comparison_assessments"][0].pop("observation_axis_mapping", None)
+        case["coverage"]["coverage_status"] = "complete_within_declared_synthetic_scope"
+        case["coverage"]["unresolved_identity_refs"] = []
+        self.assertTrue(any("complete observation-axis mapping" in e
                             for e in validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)))
 
 

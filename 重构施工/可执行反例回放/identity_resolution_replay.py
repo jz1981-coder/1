@@ -954,6 +954,28 @@ def validate_dimensional_comparison_pilot(
             if not isinstance(refs, list):
                 errors.append(f"{prefix}.{dim}.supporting_evidence_refs: must be list")
                 refs = []
+            if relation in {"equivalent", "refinement", "materially_distinct", "observational_only"} and not refs:
+                errors.append(f"{prefix}.{dim}: resolved relation requires supporting evidence")
+            if relation == "observational_only":
+                mapping = comp.get("observation_axis_mapping", {})
+                if dim != "falsifiable_axis":
+                    errors.append(f"{prefix}.{dim}: observational_only is only valid for falsifiable_axis")
+                if (not isinstance(mapping, dict) or not mapping.get("candidate_axis")
+                        or not mapping.get("reference_axis")
+                        or mapping.get("semantic_role") != "measurement_or_observation_axis_only"
+                        or mapping.get("must_not_support_create_new") is not True):
+                    errors.append(f"{prefix}.{dim}: observational_only requires a complete observation-axis mapping")
+            if relation == "refinement":
+                kind = assessment.get("refinement_type")
+                if kind not in {"explicit_entailment", "scope_narrowing", "necessary_condition_added", "condition_conflict"}:
+                    errors.append(f"{prefix}.{dim}: refinement requires a valid refinement_type")
+                if kind == "explicit_entailment":
+                    path = assessment.get("entailment_path", [])
+                    entailment_refs = assessment.get("entailment_evidence_refs", [])
+                    if not isinstance(path, list) or len(path) < 2 or not isinstance(entailment_refs, list) or not entailment_refs:
+                        errors.append(f"{prefix}.{dim}: explicit_entailment requires a locatable path and evidence refs")
+                    elif not set(entailment_refs).issubset(set(refs)):
+                        errors.append(f"{prefix}.{dim}: entailment evidence refs must be included in supporting evidence refs")
             for ref in refs:
                 ev = evidence_by_ref.get(ref)
                 if ev is None:
@@ -983,12 +1005,35 @@ def validate_dimensional_comparison_pilot(
         if source_identity.get("status") != status:
             errors.append(f"{prefix}.identity_resolution.status: differs from the source fixture state")
         relations = {x.get("dimension"): x.get("relation") for x in assessments if isinstance(x, dict)}
+        causal = comp.get("causal_relation_assessment", {})
+        causal_type = causal.get("relation_type")
+        allowed_causal_types = {"same_causal_identity", "independent", "upstream_downstream", "part_whole", "composable", "coexisting", "mutually_exclusive_under_stated_conditions", "unresolved"}
+        if causal_type not in allowed_causal_types:
+            errors.append(f"{prefix}.causal_relation_assessment: unsupported relation_type {causal_type!r}")
+        outcome = comp.get("comparison_outcome")
+        if outcome not in {"equivalent_for_identity", "distinct_mechanism_candidate", "related_or_composable", "unresolved"}:
+            errors.append(f"{prefix}.comparison_outcome: unsupported outcome {outcome!r}")
+        boundary = causal.get("identity_boundary_resolution", {})
+        if causal_type in {"upstream_downstream", "part_whole", "composable"}:
+            if (not isinstance(boundary, dict) or boundary.get("status") != "resolved"
+                    or not _text(boundary.get("rationale"))
+                    or not boundary.get("supporting_evidence_refs")):
+                errors.append(f"{prefix}: related/composable causal relation requires a resolved identity boundary")
         if status == "map_existing":
-            if comp.get("comparison_outcome") != "equivalent_for_identity":
+            if outcome != "equivalent_for_identity":
                 errors.append(f"{prefix}: map_existing requires equivalent_for_identity outcome")
-            if any(relations.get(d) not in {"equivalent", "refinement"} for d in PROJECTION_FIELDS):
-                errors.append(f"{prefix}: map_existing requires six resolved equivalent/refinement dimensions")
-            if comp.get("causal_relation_assessment", {}).get("relation_type") != "same_causal_identity":
+            for dim in PROJECTION_FIELDS:
+                rel = relations.get(dim)
+                allowed = {"equivalent", "refinement"}
+                if dim == "falsifiable_axis":
+                    allowed.add("observational_only")
+                if rel not in allowed:
+                    errors.append(f"{prefix}: map_existing requires resolved causal dimensions; invalid {dim}={rel!r}")
+                if rel == "refinement":
+                    assessment = next((x for x in assessments if isinstance(x, dict) and x.get("dimension") == dim), {})
+                    if assessment.get("refinement_type") in {"necessary_condition_added", "condition_conflict"}:
+                        errors.append(f"{prefix}: necessary-condition addition/conflict blocks map_existing")
+            if causal_type != "same_causal_identity":
                 errors.append(f"{prefix}: map_existing requires same_causal_identity")
             if identity.get("target_mechanism_id") != identity_ref.get("mechanism_id"):
                 errors.append(f"{prefix}: map_existing target must be the compared identity")
@@ -996,21 +1041,30 @@ def validate_dimensional_comparison_pilot(
                 errors.append(f"{prefix}: map_existing requires closed declared-scope coverage")
         elif status == "create_new":
             core = {"causal_process", "operating_preconditions", "counterfactual_prediction"}
-            if comp.get("comparison_outcome") != "materially_distinct_for_identity":
-                errors.append(f"{prefix}: create_new requires materially_distinct_for_identity outcome")
-            if not any(relations.get(d) == "materially_distinct" for d in core):
-                errors.append(f"{prefix}: create_new requires a material causal-dimension distinction")
+            if outcome != "distinct_mechanism_candidate":
+                errors.append(f"{prefix}: create_new requires distinct_mechanism_candidate outcome")
+            distinct_core = [x for x in assessments if isinstance(x, dict) and x.get("dimension") in core and x.get("relation") == "materially_distinct" and x.get("supporting_evidence_refs")]
+            if not distinct_core:
+                errors.append(f"{prefix}: create_new requires positive evidence on a materially distinct causal dimension")
             if identity.get("target_mechanism_id") not in (None, ""):
                 errors.append(f"{prefix}: create_new must not target the compared identity")
-            if comp.get("causal_relation_assessment", {}).get("relation_type") != "independent_causal_identity":
-                errors.append(f"{prefix}: create_new requires independent_causal_identity")
+            if causal_type not in {"independent", "upstream_downstream", "part_whole", "composable"}:
+                errors.append(f"{prefix}: create_new requires independent causal identity or resolved identity-boundary relation")
+            if causal_type in {"upstream_downstream", "part_whole", "composable"} and boundary.get("status") != "resolved":
+                errors.append(f"{prefix}: create_new cannot resolve an unclosed related/composable identity boundary")
+            if coverage.get("coverage_status") != "complete_within_declared_synthetic_scope" or coverage.get("unresolved_identity_refs"):
+                errors.append(f"{prefix}: create_new requires closed declared-scope coverage")
         elif status == "blocked_unknown":
             if identity.get("target_mechanism_id") not in (None, ""):
                 errors.append(f"{prefix}: blocked_unknown cannot carry a target mechanism ID")
-            if comp.get("comparison_outcome") != "unresolved":
-                errors.append(f"{prefix}: blocked_unknown requires unresolved comparison outcome")
+            if outcome not in {"unresolved", "related_or_composable"}:
+                errors.append(f"{prefix}: blocked_unknown requires unresolved/related_or_composable outcome")
         else:
             errors.append(f"{prefix}.identity_resolution.status: unsupported decision state {status!r}")
+        if outcome == "equivalent_for_identity" and causal_type != "same_causal_identity":
+            errors.append(f"{prefix}: equivalent_for_identity conflicts with causal relation")
+        if outcome == "distinct_mechanism_candidate" and causal_type == "same_causal_identity":
+            errors.append(f"{prefix}: distinct_mechanism_candidate conflicts with same_causal_identity")
     return errors
 
 def validate_fixture_pair(paired: dict[str, Any], adversarial: dict[str, Any]) -> list[str]:
