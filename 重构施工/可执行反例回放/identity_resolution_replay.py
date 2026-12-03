@@ -598,8 +598,45 @@ def validate_lifecycle(case: dict[str, Any]) -> list[str]:
         for snap in snaps:
             if not _projection_ok(snap.get("definition_projection")):
                 errors.append(f"{prefix}.revision_snapshots: incomplete definition projection")
+        if len(snaps) == 2:
+            if not _text(snaps[0].get("claim_id")) or snaps[0].get("claim_id") != snaps[1].get("claim_id"):
+                errors.append(f"{prefix}.revision_snapshots: R1/R2 must belong to the same claim_id")
+            if snaps[0].get("claim_revision_id") == snaps[1].get("claim_revision_id"):
+                errors.append(f"{prefix}.revision_snapshots: changed definition must use a new claim_revision_id")
+        expected_l07 = ["claim_revision_created(R2)", "prior_resolution_marked_not_inherited_for_R2",
+                        "identity_resolution_started(R2)", "new_relation_comparison_recorded", "new_resolution_decided"]
+        if case.get("event_sequence") != expected_l07:
+            errors.append(f"{prefix}.event_sequence: R2 re-evaluation order/content mismatch")
+        prior = case.get("prior_identity_resolution", {})
+        current = case.get("revision_two_identity_resolution", {})
+        if prior.get("claim_revision_id") != "CL-L07-R1" or prior.get("status") not in {"map_existing", "create_new", "blocked_unknown"}:
+            errors.append(f"{prefix}.prior_identity_resolution: historical R1 decision must be explicit")
+        if current.get("claim_revision_id") != "CL-L07-R2" or current.get("status") != "under_review":
+            errors.append(f"{prefix}.revision_two_identity_resolution: R2 must start a fresh review")
+        if current.get("inherited_from_revision_id") not in (None, "") or current.get("mechanism_id") not in (None, ""):
+            errors.append(f"{prefix}.revision_two_identity_resolution: R1 identity mapping must not be inherited")
     if not isinstance(case.get("event_sequence"), list) or not case.get("event_sequence"):
         errors.append(f"{prefix}.event_sequence: required non-empty sequence")
+    return errors
+
+
+def _validate_global_evidence_refs(paired: dict[str, Any], adversarial: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    owners: dict[str, list[str]] = {}
+    for source, cases in (("paired", paired.get("cases", [])),
+                          ("adversarial", adversarial.get("adversarial_cases", [])),
+                          ("lifecycle", adversarial.get("lifecycle_cases", []))):
+        for case in cases:
+            if not isinstance(case, dict):
+                continue
+            root = case if source != "lifecycle" else case.get("evidence_objects", [])
+            for obj in _walk(root):
+                ref = obj.get("evidence_ref")
+                if _text(ref):
+                    owners.setdefault(ref, []).append(f"{source}:{case.get('case_id')}")
+    for ref, locations in owners.items():
+        if len(locations) > 1:
+            errors.append(f"global.evidence_ref[{ref}]: reused across cases {locations}")
     return errors
 
 
@@ -632,6 +669,10 @@ def validate_fixture_pair(paired: dict[str, Any], adversarial: dict[str, Any]) -
     for case in lifecycle:
         if isinstance(case, dict):
             errors.extend(validate_lifecycle(case))
+    errors.extend(_validate_global_evidence_refs(paired, adversarial))
+    all_case_ids = [x.get("case_id") for x in (pcases + adv + lifecycle) if isinstance(x, dict)]
+    if len(all_case_ids) != len(set(all_case_ids)):
+        errors.append("global.case_id: case IDs must be unique across all fixture collections")
     return errors
 
 
