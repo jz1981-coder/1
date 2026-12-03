@@ -368,6 +368,50 @@ class EKB10FixtureContractTests(unittest.TestCase):
         case["coverage"]["unresolved_identity_refs"] = []
         self.assertEqual([], validate_dimensional_comparison_pilot(mutated, paired, self.adversarial))
 
+    def _make_p02_distinct_pilot(self):
+        mutated = copy.deepcopy(PILOT)
+        paired = copy.deepcopy(self.paired)
+        source = next(x for x in paired["cases"] if x["case_id"] == "P02")
+        source["identity_resolution"]["status"] = "create_new"
+        source["expected"]["identity_resolution"] = "create_new"
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        case["identity_resolution"]["status"] = "create_new"
+        case["identity_resolution"]["target_mechanism_id"] = None
+        comp = case["comparison_assessments"][0]
+        comp["comparison_outcome"] = "distinct_mechanism_candidate"
+        comp["causal_relation_assessment"]["relation_type"] = "independent"
+        case["coverage"]["coverage_status"] = "complete_within_declared_synthetic_scope"
+        case["coverage"]["unresolved_identity_refs"] = []
+        comp["evidence_register"][1]["evidence_kind"] = "positive_distinction"
+        coverage_ref = "P02-COVERAGE-PILOT-01"
+        comp["evidence_register"].append({
+            "evidence_ref": coverage_ref,
+            "evidence_kind": "comparison_coverage",
+            "statement": "声明范围内的比较覆盖完成",
+            "claim_ref": {"claim_id": "CL-P02-B", "claim_revision_id": "CL-P02-B-R1"},
+            "compared_endpoints": ["claim_revision:CL-P02-B-R1", "identity:SYN-M-002"],
+            "mechanism_definition_revision_refs": [{
+                "mechanism_id": "SYN-M-002",
+                "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+            }],
+            "provenance": "fixture_oracle"
+        })
+        case["coverage"]["coverage_evidence_refs"] = [coverage_ref]
+        return mutated, paired
+
+    def test_create_new_requires_positive_causal_difference_and_coverage(self) -> None:
+        mutated, paired = self._make_p02_distinct_pilot()
+        self.assertEqual([], validate_dimensional_comparison_pilot(mutated, paired, self.adversarial))
+
+    def test_create_new_is_blocked_when_composable_identity_boundary_is_unresolved(self) -> None:
+        mutated, paired = self._make_p02_distinct_pilot()
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        causal = case["comparison_assessments"][0]["causal_relation_assessment"]
+        causal["relation_type"] = "composable"
+        causal["identity_boundary_resolution"]["status"] = "unresolved"
+        self.assertTrue(any("requires a resolved identity boundary" in e
+                            for e in validate_dimensional_comparison_pilot(mutated, paired, self.adversarial)))
+
     def test_explicit_entailment_refinement_requires_locatable_path(self) -> None:
         mutated = copy.deepcopy(PILOT)
         paired = copy.deepcopy(self.paired)
