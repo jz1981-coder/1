@@ -170,6 +170,27 @@ class V02MutationTests(unittest.TestCase):
         def mutate(d): d["event_chain_head"]="f"*64
         self.assertTrue(any("event_chain_head" in e for e in self.mutated(mutate)))
 
+    def test_full_fixture_rewrite_can_recompute_unanchored_chain_known_limit(self):
+        """A local hash chain detects partial edits, not a full rewrite by its author."""
+        from validate_v0_2 import sha256_hex
+        d = copy.deepcopy(self.original)
+        previous = "0" * 64
+        for index, case in enumerate(d["cases"], start=1):
+            case["candidate"]["definition_projection"]["causal_process"] += " fully rewritten"
+            case["candidate"]["projection_digest"] = sha256_hex(case["candidate"]["definition_projection"])
+            event = case["comparison_event"]
+            event["candidate_projection_digest"] = case["candidate"]["projection_digest"]
+            event["candidate_projection_snapshot"] = copy.deepcopy(case["candidate"]["definition_projection"])
+            event["sequence"] = index
+            event["previous_event_hash"] = previous
+            event.pop("event_hash", None)
+            event["event_hash"] = sha256_hex(event)
+            previous = event["event_hash"]
+        d["event_chain_head"] = previous
+        # This is intentionally an acceptance test documenting the absence of an
+        # external trust anchor; a self-contained chain cannot prove its own history.
+        self.assertEqual([], validate_fixture(d))
+
     def test_canonicalization_rejects_floats(self):
         from validate_v0_2 import canonical_json_bytes
         with self.assertRaises(ValueError): canonical_json_bytes({"float":1.25})
