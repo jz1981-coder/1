@@ -320,6 +320,15 @@ class EKB10FixtureContractTests(unittest.TestCase):
         errors = self.dimensional_errors()
         self.assertEqual([], errors, "\n".join(errors))
 
+    def test_same_causal_identity_cannot_remain_unresolved(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P03")
+        comp = case["comparison_assessments"][0]
+        comp["causal_relation_assessment"]["relation_type"] = "same_causal_identity"
+        comp["comparison_outcome"] = "unresolved"
+        self.assertTrue(any("same_causal_identity requires equivalent_for_identity outcome" in e
+                            for e in validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)))
+
     def test_p01_replaced_comparison_definition_is_rejected_by_revision_binding(self) -> None:
         case = next(x for x in self.paired["cases"] if x["case_id"] == "P01")
         case["comparison_identities"][0]["definition_projection"].update({
