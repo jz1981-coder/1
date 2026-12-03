@@ -73,6 +73,13 @@ class EKB10FixtureContractTests(unittest.TestCase):
         case["event_sequence"].pop(index)
         self.assertTrue(any("historical blocked_unknown decision missing" in e for e in self.errors()))
 
+    def test_l01_event_evidence_revision_binding_is_exact(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L01")
+        event = next(x for x in case["event_records"] if x["event_id"] == "L01-EV-11")
+        event["mechanism_definition_revision_refs"] = []
+        self.assertTrue(any("mechanism revision refs do not equal cited evidence revisions" in e
+                            for e in self.errors()))
+
     def test_l04_requests_must_have_independent_revisions(self) -> None:
         case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
         case["requests"][1]["claim_revision_id"] = case["requests"][0]["claim_revision_id"]
