@@ -154,8 +154,11 @@ def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) 
         if not _text(claim.get("claim_id")) or not _text(claim.get("claim_revision_id")):
             errors.append(f"{prefix}.candidate_claim_projection: missing claim/revision ID")
         projection = claim.get("definition_projection")
+        if not adversarial and projection is None and _projection_ok(claim):
+            projection = claim
         observation_only = claim.get("claim_type") == "observation_only"
-        if not observation_only and not _projection_ok(projection):
+        not_applicable = bool(identity and identity.get("status") == "not_applicable")
+        if not observation_only and not not_applicable and not _projection_ok(projection):
             errors.append(f"{prefix}.candidate_claim_projection.definition_projection: incomplete six-field projection")
     elif (identity and identity.get("status") in {"map_existing", "create_new"}
           and cid not in {"N12A", "N12B"}):
@@ -184,7 +187,9 @@ def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) 
             listed = []
         if set(listed) != comparison_ids:
             errors.append(f"{prefix}.coverage.compared_identity_refs: differs from actual comparison identities")
-        if coverage.get("zero_hit") is True and listed:
+        if (coverage.get("zero_hit") is True or case.get("zero_hit") is True
+                or (isinstance(case.get("search_result"), dict)
+                    and case["search_result"].get("zero_hit") is True)) and listed:
             errors.append(f"{prefix}.coverage.zero_hit: zero-hit cannot have compared identities")
 
     evidence = _evidence_objects(case)
