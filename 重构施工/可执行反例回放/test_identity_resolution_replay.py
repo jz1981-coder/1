@@ -315,7 +315,8 @@ class EKB10FixtureContractTests(unittest.TestCase):
         return validate_dimensional_comparison_pilot(PILOT, self.paired, self.adversarial)
 
     def test_dimensional_pilot_binds_all_six_cases_to_source_revisions(self) -> None:
-        self.assertEqual([], self.dimensional_errors())
+        errors = self.dimensional_errors()
+        self.assertEqual([], errors, "\\n".join(errors))
 
     def test_p01_replaced_comparison_definition_is_rejected_by_revision_binding(self) -> None:
         case = next(x for x in self.paired["cases"] if x["case_id"] == "P01")
