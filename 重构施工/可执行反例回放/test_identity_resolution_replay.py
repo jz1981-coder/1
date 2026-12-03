@@ -31,7 +31,7 @@ class EKB10FixtureContractTests(unittest.TestCase):
 
     def test_missing_candidate_projection_is_rejected(self) -> None:
         case = next(x for x in self.paired["cases"] if x["case_id"] == "P01")
-        case["candidate"]["definition_projection"] = None
+        case["candidate"]["causal_subject"] = None
         self.assertTrue(any("incomplete six-field projection" in e for e in self.errors()))
 
     def test_zero_hit_cannot_claim_compared_identity(self) -> None:
@@ -48,10 +48,9 @@ class EKB10FixtureContractTests(unittest.TestCase):
         case = next(x for x in self.paired["cases"] if x["case_id"] == "P03")
         mapping = case["comparison_identities"][0]["observation_axis_mapping_evidence"][0]
         mapping["evidence_kind"] = "positive_distinction"
-        self.assertTrue(any("create_new lacks positive_distinction evidence" in e
-                            for e in self.errors()) is False)
-        # P03 is map_existing; the mutated object is not in the decision evidence_refs.
-        self.assertEqual("map_existing", case["identity_resolution"]["status"])
+        errors = self.errors()
+        self.assertTrue(any("observation-axis evidence must be explicitly non-distinguishing" in e
+                            for e in errors))
 
     def test_create_new_requires_coverage_evidence_reference(self) -> None:
         case = next(x for x in self.paired["cases"] if x["case_id"] == "P02")
