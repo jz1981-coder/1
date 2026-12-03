@@ -124,6 +124,32 @@ class EKB10FixtureContractTests(unittest.TestCase):
         self.assertTrue(any("conflict-blocking order/content mismatch" in e
                             for e in self.errors()))
 
+    def test_l05_reuse_event_must_reference_exact_active_registration(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L05")
+        case["event_records"][-1]["result_registration_id"] = "REG-L05-OTHER"
+        self.assertTrue(any("reused registration must be the exact found active ID" in e
+                            for e in self.errors()))
+
+    def test_l05_conflict_branch_must_preserve_all_registration_ids(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L05")
+        case["conflict_branch"]["event_records"][2]["registration_refs"] = ["REG-L05-C1"]
+        self.assertTrue(any("must preserve all conflicting registration IDs" in e
+                            for e in self.errors()))
+
+    def test_l06_new_registration_must_not_reuse_terminal_id(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L06")
+        case["created_registration"]["registration_id"] = "REG-L06-OLD"
+        self.assertTrue(any("new registration must have a distinct ID" in e
+                            for e in self.errors()))
+
+    def test_l08_snapshot_conflict_must_be_real_and_referenced(self) -> None:
+        case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L08")
+        case["registration_snapshots"][1]["status"] = "active"
+        case["event_records"][2]["registration_refs"] = ["REG-L08-A"]
+        self.assertTrue(any("actual registration-state conflict" in e
+                            or "must retain all registration IDs" in e
+                            for e in self.errors()))
+
     def test_l03_executes_server_recomputed_idempotency_vectors(self) -> None:
         case = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L03")
         vectors = case["idempotency_replay_vectors"]
