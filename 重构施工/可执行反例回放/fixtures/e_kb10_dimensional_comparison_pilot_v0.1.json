@@ -291,8 +291,8 @@
             }
           ],
           "causal_relation_assessment": {
-            "relation_type": "upstream_downstream",
-            "direction": "candidate_is_downstream_of_reference",
+            "relation_type": "unresolved",
+            "direction": null,
             "shared_result_boundary": "线圈欠压及继电器释放",
             "supporting_evidence_refs": [
               "P02-SYN-DIM-1",
@@ -305,12 +305,13 @@
             "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review",
             "identity_boundary_resolution": {
               "status": "unresolved",
-              "rationale": "上下游关系已提出，但两端是否具有各自独立的必要因果命题、成立条件与反事实边界尚未证明。",
+              "rationale": "供电链路中可能存在上游—下游或可组合关系；现有样本没有足够结构/因果依据确认关系类型，也没有证明两端身份边界独立。",
               "supporting_evidence_refs": [],
               "reviewer_or_method": "synthetic_fixture_oracle_not_independent_review"
-            }
+            },
+            "proposed_relation_hypothesis": "upstream_downstream_or_composable"
           },
-          "comparison_outcome": "related_or_composable",
+          "comparison_outcome": "unresolved",
           "evidence_register": [
             {
               "evidence_ref": "P02-SYN-DIM-1",
@@ -470,7 +471,7 @@
         "comparison_ids": [
           "CMP-P02-01"
         ],
-        "reason": "定义过程存在差异，但同一供电链路中的上下游/可组合身份边界未解决。"
+        "reason": "候选与对照定义存在差异，但上下游/可组合关系仅是待查假设，身份边界尚未解决；不得据此 map_existing 或 create_new。"
       },
       "formal_registration": {
         "status": "not_created",
@@ -1157,7 +1158,7 @@
             {
               "dimension": "falsifiable_axis",
               "relation": "unresolved",
-              "rationale": "观察轴的具体表述不同，需进一步确认映射。",
+              "rationale": "观察轴的具体表述不同；尚无可靠 mapping 说明两端如何对应同一潜在过程。",
               "supporting_evidence_refs": [],
               "reviewed_candidate_revision_id": "CL-P08-B-R2",
               "reviewed_mechanism_definition_revision_id": "SYN-M-008-DEF-R1",
