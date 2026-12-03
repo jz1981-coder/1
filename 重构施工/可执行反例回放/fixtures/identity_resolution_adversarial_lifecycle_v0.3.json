@@ -1118,7 +1118,7 @@
         "两者因果等价证据充分",
         "两条流程同时请求创建新身份"
       ],
-      "expected_final": "at_most_one_persisted_canonical_id_per_identity_creation_request; conflict_requires_semantic_reassessment",
+      "expected_final": "concurrent_equivalent_claims_rechecked_against_latest_catalog; one canonical identity reused; semantically_distinct claims may create separate identities",
       "event_sequence": [
         "claim_A_admissibility_reviewed(admissible)",
         "claim_B_admissibility_reviewed(admissible)",
@@ -1154,7 +1154,8 @@
           "分别完成claim_admissibility审查",
           "分别对候选与目录身份进行语义比较",
           "形成map_existing/create_new/blocked_unknown语义决策",
-          "仅对完成create_new语义裁决的请求申请持久化ID"
+          "所有create_new候选必须在同一命名空间的串行化提交区内重新读取最新目录版本并重做语义比较",
+          "仅在最新目录中仍无等价身份且正向差异/覆盖条件仍成立时，提交canonical identity"
         ],
         "uniqueness_is_not_equivalence": true,
         "concurrency_rule": "唯一键冲突只说明持久化键竞争，不证明两个claim语义等价；冲突方必须读取胜出记录后重新执行语义比较",
@@ -1165,20 +1166,25 @@
         ]
       },
       "persistence_uniqueness_phase": {
-        "protected_key": "canonical mechanism_id或持久化分配键",
+        "protected_key": "canonical mechanism_id持久化ID唯一；该约束仅防止ID重复，不承担机理语义去重",
         "uniqueness_scope": "同一身份目录与命名空间内mechanism_id唯一",
-        "linearization_point": "canonical identity记录及唯一ID在原子事务中成功提交的时点",
-        "atomicity_requirement": "身份记录与唯一ID分配同一原子提交",
+        "serialization_scope": "同一身份目录版本/命名空间的create_new提交使用串行化事务或等价的命名空间级互斥锁；不以自由文本语义摘要直接充当等价判定",
+        "linearization_point": "持有命名空间级串行化权后，重新读取最新目录、完成语义复核，并原子提交canonical identity记录的事务提交点",
+        "atomicity_requirement": "命名空间级串行化、最新目录版本检查、语义复核结果绑定、canonical identity记录及唯一ID分配必须构成可审计的原子提交协议；实现可用serializable transaction、advisory lock或等价机制",
         "conflict_handling": [
-          "读取胜出canonical identity",
-          "重新执行语义比较",
-          "等价则map_existing",
-          "语义不同且证据与覆盖充分则重新申请新ID",
-          "语义仍不明则blocked_unknown"
+          "并发请求进入同一命名空间串行化区",
+          "后获得提交权的请求必须重新读取前一请求提交后的最新目录",
+          "对新出现的canonical identity重新执行语义比较",
+          "语义等价则map_existing到胜出身份",
+          "语义不同且正向差异证据与覆盖仍充分则提交新的canonical ID",
+          "语义仍不明则blocked_unknown",
+          "ID唯一键冲突仅触发持久化冲突恢复，不自动推导语义等价"
         ],
         "must_not": [
+          "把数据库唯一ID约束当作机理语义去重",
           "把数据库唯一键冲突直接当作机理等价证据",
-          "把规范化描述字符串直接作为语义身份唯一判据"
+          "把规范化描述字符串直接作为语义身份唯一判据",
+          "两个并发请求均基于同一旧目录快照直接创建两个canonical identity而不进行提交前复核"
         ]
       }
     },
