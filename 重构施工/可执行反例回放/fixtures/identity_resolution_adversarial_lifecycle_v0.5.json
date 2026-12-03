@@ -2204,24 +2204,48 @@
       "event_records": [
         {
           "event_id": "L01-EV-01",
-          "event_type": "admissibility_reviewed",
-          "decision_id": "L01-DEC-ADMIT",
+          "event_type": "claim_created",
+          "decision_id": "L01-EVT-DEC-01",
           "claim_revision_id": "CL-L01-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
         },
         {
           "event_id": "L01-EV-02",
-          "event_type": "case_evidence_assessed",
-          "decision_id": "L01-DEC-CASE",
+          "event_type": "claim_revision_created",
+          "decision_id": "L01-EVT-DEC-02",
           "claim_revision_id": "CL-L01-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
         },
         {
           "event_id": "L01-EV-03",
-          "event_type": "identity_resolution_decided(blocked_unknown)",
-          "decision_id": "L01-DEC-BLOCKED",
+          "event_type": "admissibility_reviewed(admissible)",
+          "decision_id": "L01-EVT-DEC-03",
+          "claim_revision_id": "CL-L01-R1",
+          "evidence_refs": [],
+          "mechanism_definition_revision_refs": []
+        },
+        {
+          "event_id": "L01-EV-04",
+          "event_type": "case_evidence_assessed(insufficient)",
+          "decision_id": "L01-EVT-DEC-04",
+          "claim_revision_id": "CL-L01-R1",
+          "evidence_refs": [],
+          "mechanism_definition_revision_refs": []
+        },
+        {
+          "event_id": "L01-EV-05",
+          "event_type": "identity_resolution_started",
+          "decision_id": "L01-EVT-DEC-05",
+          "claim_revision_id": "CL-L01-R1",
+          "evidence_refs": [],
+          "mechanism_definition_revision_refs": []
+        },
+        {
+          "event_id": "L01-EV-06",
+          "event_type": "identity_relation_recorded(undetermined)",
+          "decision_id": "L01-EVT-DEC-06",
           "claim_revision_id": "CL-L01-R1",
           "evidence_refs": [
             "L01-UNRESOLVED-RELATION"
@@ -2229,9 +2253,19 @@
           "mechanism_definition_revision_refs": []
         },
         {
-          "event_id": "L01-EV-04",
+          "event_id": "L01-EV-07",
+          "event_type": "identity_resolution_decided(blocked_unknown)",
+          "decision_id": "L01-DEC-IDENTITY-RESOLUTION-DECIDED-BLOCKED-UNKNOWN-",
+          "claim_revision_id": "CL-L01-R1",
+          "evidence_refs": [
+            "L01-UNRESOLVED-RELATION"
+          ],
+          "mechanism_definition_revision_refs": []
+        },
+        {
+          "event_id": "L01-EV-08",
           "event_type": "supplemental_evidence_recorded",
-          "decision_id": "L01-DEC-SUPPLEMENT",
+          "decision_id": "L01-EVT-DEC-08",
           "claim_revision_id": "CL-L01-R1",
           "evidence_refs": [
             "L01-SUPPLEMENT-EVIDENCE"
@@ -2239,9 +2273,34 @@
           "mechanism_definition_revision_refs": []
         },
         {
-          "event_id": "L01-EV-05",
+          "event_id": "L01-EV-09",
+          "event_type": "identity_resolution_reopened",
+          "decision_id": "L01-EVT-DEC-09",
+          "claim_revision_id": "CL-L01-R1",
+          "evidence_refs": [
+            "L01-SUPPLEMENT-EVIDENCE"
+          ],
+          "mechanism_definition_revision_refs": []
+        },
+        {
+          "event_id": "L01-EV-10",
+          "event_type": "identity_relation_recorded(affirmed_equivalence)",
+          "decision_id": "L01-EVT-DEC-10",
+          "claim_revision_id": "CL-L01-R1",
+          "evidence_refs": [
+            "L01-POSITIVE-EQUIVALENCE"
+          ],
+          "mechanism_definition_revision_refs": [
+            {
+              "mechanism_id": "SYN-L01-M-001",
+              "mechanism_definition_revision_id": "SYN-L01-M-001-DEF-R1"
+            }
+          ]
+        },
+        {
+          "event_id": "L01-EV-11",
           "event_type": "identity_resolution_decided(map_existing)",
-          "decision_id": "L01-DEC-FINAL",
+          "decision_id": "L01-DEC-IDENTITY-RESOLUTION-DECIDED-MAP-EXISTING-",
           "claim_revision_id": "CL-L01-R1",
           "evidence_refs": [
             "L01-POSITIVE-EQUIVALENCE"
@@ -2254,7 +2313,7 @@
           ]
         }
       ],
-      "event_binding_rule": "每个状态事件带decision_id、evidence_refs、claim_revision_id和适用的对照定义版本引用；历史blocked_unknown不可覆盖。",
+      "event_binding_rule": "event_records逐项覆盖event_sequence；每个事件绑定decision_id与claim_revision_id；涉及关系、证据评价、身份裁决或身份创建的事件引用相应证据对象及实际比较定义版本。历史blocked_unknown决策保持不可变。",
       "evidence_objects": [
         {
           "evidence_ref": "L01-UNRESOLVED-RELATION",
@@ -2430,24 +2489,48 @@
       "event_records": [
         {
           "event_id": "L02-EV-01",
-          "event_type": "admissibility_reviewed",
-          "decision_id": "L02-DEC-ADMIT",
+          "event_type": "claim_created",
+          "decision_id": "L02-EVT-DEC-01",
           "claim_revision_id": "CL-L02-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
         },
         {
           "event_id": "L02-EV-02",
-          "event_type": "case_evidence_assessed",
-          "decision_id": "L02-DEC-CASE",
+          "event_type": "claim_revision_created",
+          "decision_id": "L02-EVT-DEC-02",
           "claim_revision_id": "CL-L02-R1",
           "evidence_refs": [],
           "mechanism_definition_revision_refs": []
         },
         {
           "event_id": "L02-EV-03",
+          "event_type": "admissibility_reviewed(admissible)",
+          "decision_id": "L02-EVT-DEC-03",
+          "claim_revision_id": "CL-L02-R1",
+          "evidence_refs": [],
+          "mechanism_definition_revision_refs": []
+        },
+        {
+          "event_id": "L02-EV-04",
+          "event_type": "case_evidence_assessed(insufficient)",
+          "decision_id": "L02-EVT-DEC-04",
+          "claim_revision_id": "CL-L02-R1",
+          "evidence_refs": [],
+          "mechanism_definition_revision_refs": []
+        },
+        {
+          "event_id": "L02-EV-05",
+          "event_type": "identity_resolution_started",
+          "decision_id": "L02-EVT-DEC-05",
+          "claim_revision_id": "CL-L02-R1",
+          "evidence_refs": [],
+          "mechanism_definition_revision_refs": []
+        },
+        {
+          "event_id": "L02-EV-06",
           "event_type": "identity_resolution_decided(blocked_unknown)",
-          "decision_id": "L02-DEC-BLOCKED",
+          "decision_id": "L02-DEC-IDENTITY-RESOLUTION-DECIDED-BLOCKED-UNKNOWN-",
           "claim_revision_id": "CL-L02-R1",
           "evidence_refs": [
             "L02-UNRESOLVED-RELATION"
@@ -2455,9 +2538,9 @@
           "mechanism_definition_revision_refs": []
         },
         {
-          "event_id": "L02-EV-04",
+          "event_id": "L02-EV-07",
           "event_type": "supplemental_evidence_recorded",
-          "decision_id": "L02-DEC-SUPPLEMENT",
+          "decision_id": "L02-EVT-DEC-07",
           "claim_revision_id": "CL-L02-R1",
           "evidence_refs": [
             "L02-SUPPLEMENT-EVIDENCE"
@@ -2465,9 +2548,49 @@
           "mechanism_definition_revision_refs": []
         },
         {
-          "event_id": "L02-EV-05",
+          "event_id": "L02-EV-08",
+          "event_type": "comparison_coverage_completed",
+          "decision_id": "L02-EVT-DEC-08",
+          "claim_revision_id": "CL-L02-R1",
+          "evidence_refs": [
+            "L02-COVERAGE"
+          ],
+          "mechanism_definition_revision_refs": [
+            {
+              "mechanism_id": "SYN-L02-REF-001",
+              "mechanism_definition_revision_id": "SYN-L02-REF-001-DEF-R1"
+            }
+          ]
+        },
+        {
+          "event_id": "L02-EV-09",
+          "event_type": "identity_resolution_reopened",
+          "decision_id": "L02-EVT-DEC-09",
+          "claim_revision_id": "CL-L02-R1",
+          "evidence_refs": [
+            "L02-SUPPLEMENT-EVIDENCE"
+          ],
+          "mechanism_definition_revision_refs": []
+        },
+        {
+          "event_id": "L02-EV-10",
+          "event_type": "positive_distinction_recorded",
+          "decision_id": "L02-EVT-DEC-10",
+          "claim_revision_id": "CL-L02-R1",
+          "evidence_refs": [
+            "L02-POSITIVE-DISTINCTION"
+          ],
+          "mechanism_definition_revision_refs": [
+            {
+              "mechanism_id": "SYN-L02-REF-001",
+              "mechanism_definition_revision_id": "SYN-L02-REF-001-DEF-R1"
+            }
+          ]
+        },
+        {
+          "event_id": "L02-EV-11",
           "event_type": "identity_resolution_decided(create_new)",
-          "decision_id": "L02-DEC-FINAL",
+          "decision_id": "L02-DEC-IDENTITY-RESOLUTION-DECIDED-CREATE-NEW-",
           "claim_revision_id": "CL-L02-R1",
           "evidence_refs": [
             "L02-POSITIVE-DISTINCTION",
@@ -2475,13 +2598,33 @@
           ],
           "mechanism_definition_revision_refs": [
             {
-              "mechanism_id": "SYN-L02-M-001",
-              "mechanism_definition_revision_id": "SYN-L02-M-001-DEF-R1"
+              "mechanism_id": "SYN-L02-REF-001",
+              "mechanism_definition_revision_id": "SYN-L02-REF-001-DEF-R1"
             }
           ]
+        },
+        {
+          "event_id": "L02-EV-12",
+          "event_type": "mechanism_identity_created",
+          "decision_id": "L02-EVT-DEC-12",
+          "claim_revision_id": "CL-L02-R1",
+          "evidence_refs": [
+            "L02-POSITIVE-DISTINCTION",
+            "L02-COVERAGE"
+          ],
+          "mechanism_definition_revision_refs": [
+            {
+              "mechanism_id": "SYN-L02-REF-001",
+              "mechanism_definition_revision_id": "SYN-L02-REF-001-DEF-R1"
+            }
+          ],
+          "result_identity_ref": {
+            "mechanism_id": "SYN-L02-M-001",
+            "mechanism_definition_revision_id": "SYN-L02-M-001-DEF-R1"
+          }
         }
       ],
-      "event_binding_rule": "每个状态事件带decision_id、evidence_refs、claim_revision_id和适用的对照定义版本引用；历史blocked_unknown不可覆盖。",
+      "event_binding_rule": "event_records逐项覆盖event_sequence；每个事件绑定decision_id与claim_revision_id；涉及关系、证据评价、身份裁决或身份创建的事件引用相应证据对象及实际比较定义版本。历史blocked_unknown决策保持不可变。",
       "evidence_objects": [
         {
           "evidence_ref": "L02-UNRESOLVED-RELATION",
@@ -2601,7 +2744,19 @@
           "覆盖原claim revision",
           "复用旧身份决策",
           "静默生成第二份同revision内容"
-        ]
+        ],
+        "same_revision_different_projection": {
+          "causal_subject": "幂等测试机理主体",
+          "causal_process": "被篡改的不同必要因果过程",
+          "operating_preconditions": [
+            "固定成立前提"
+          ],
+          "result_boundary": "固定结果边界",
+          "falsifiable_axis": [
+            "固定可证伪判读轴"
+          ],
+          "counterfactual_prediction": "固定反事实预言"
+        }
       },
       "idempotency_key": [
         "claim_id",
@@ -2623,6 +2778,18 @@
             "expected": "服务端识别投影不一致并拒绝冲突"
           }
         ]
+      },
+      "definition_projection": {
+        "causal_subject": "幂等测试机理主体",
+        "causal_process": "固定的必要因果过程",
+        "operating_preconditions": [
+          "固定成立前提"
+        ],
+        "result_boundary": "固定结果边界",
+        "falsifiable_axis": [
+          "固定可证伪判读轴"
+        ],
+        "counterfactual_prediction": "固定反事实预言"
       }
     },
     {
@@ -2738,28 +2905,30 @@
       ],
       "claim_definition_projections": {
         "CL-L04-A-R1": {
-          "causal_subject": "并发候选机理A",
-          "causal_process": "A所述必要因果过程",
+          "causal_subject": "同一执行器线圈支路",
+          "causal_process": "线圈端电压跌破保持阈值导致继电器释放",
           "operating_preconditions": [
-            "A的成立前提"
+            "继电器处于吸合保持状态",
+            "线圈端电压低于保持阈值"
           ],
-          "result_boundary": "A解释的结果边界",
+          "result_boundary": "继电器释放",
           "falsifiable_axis": [
-            "A的可证伪判读轴"
+            "线圈端电压波形与释放时刻"
           ],
-          "counterfactual_prediction": "若A成立条件不满足则不预言该结果"
+          "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言由欠压导致释放"
         },
         "CL-L04-B-R1": {
-          "causal_subject": "并发候选机理B",
-          "causal_process": "B与A相同的必要因果过程",
+          "causal_subject": "同一执行器线圈支路",
+          "causal_process": "线圈端电压跌破保持阈值导致继电器释放",
           "operating_preconditions": [
-            "与A相同的成立前提"
+            "继电器处于吸合保持状态",
+            "线圈端电压低于保持阈值"
           ],
-          "result_boundary": "与A相同的结果边界",
+          "result_boundary": "继电器释放",
           "falsifiable_axis": [
-            "与A对应的可证伪判读轴"
+            "线圈端电压波形与释放时刻"
           ],
-          "counterfactual_prediction": "若共同成立条件不满足则不预言该结果"
+          "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言由欠压导致释放"
         }
       },
       "evidence_objects": [
@@ -2897,7 +3066,7 @@
           "event_id": "L04-EV08",
           "request_id": "REQ-L04-A",
           "event_type": "canonical_identity_committed",
-          "decision_id": "L04-EVENT-DECISION-L04-EV08",
+          "decision_id": "L04-A-FINAL",
           "claim_revision_id": "CL-L04-A-R1",
           "evidence_refs": [
             "L04-A-DIST-01",
@@ -2952,7 +3121,7 @@
           "event_id": "L04-EV12",
           "request_id": "REQ-L04-B",
           "event_type": "map_to_winning_canonical_identity_recorded",
-          "decision_id": "L04-EVENT-DECISION-L04-EV12",
+          "decision_id": "L04-B-FINAL",
           "claim_revision_id": "CL-L04-B-R1",
           "evidence_refs": [
             "L04-B-EQ-01"
@@ -3004,6 +3173,42 @@
           "evidence_refs": [
             "L04-B-EQ-01"
           ]
+        }
+      ],
+      "created_identity_definition": {
+        "mechanism_id": "SYN-M-L04-A",
+        "mechanism_definition_revision_id": "SYN-M-L04-A-DEF-R1",
+        "definition_projection": {
+          "causal_subject": "同一执行器线圈支路",
+          "causal_process": "线圈端电压跌破保持阈值导致继电器释放",
+          "operating_preconditions": [
+            "继电器处于吸合保持状态",
+            "线圈端电压低于保持阈值"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压波形与释放时刻"
+          ],
+          "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则不预言由欠压导致释放"
+        }
+      },
+      "catalog_identity_definitions": [
+        {
+          "mechanism_id": "SYN-L04-CATALOG-OTHER",
+          "mechanism_definition_revision_id": "SYN-L04-CATALOG-OTHER-DEF-R1",
+          "definition_projection": {
+            "causal_subject": "其他继电器线圈支路",
+            "causal_process": "上游电源输出瞬降导致线圈端欠压",
+            "operating_preconditions": [
+              "电源带载",
+              "输出端电压跌破线圈保持阈值"
+            ],
+            "result_boundary": "继电器释放",
+            "falsifiable_axis": [
+              "电源输出端电压先于线圈端电压下降"
+            ],
+            "counterfactual_prediction": "若电源输出稳定则该机理不预言由电源瞬降导致释放"
+          }
         }
       ]
     },
