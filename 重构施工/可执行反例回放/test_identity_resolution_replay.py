@@ -421,8 +421,9 @@ class EKB10FixtureContractTests(unittest.TestCase):
         causal = case["comparison_assessments"][0]["causal_relation_assessment"]
         causal["relation_type"] = "composable"
         causal["identity_boundary_resolution"]["status"] = "unresolved"
-        self.assertTrue(any("requires a resolved identity boundary" in e
-                            for e in validate_dimensional_comparison_pilot(mutated, paired, self.adversarial)))
+        errors = validate_dimensional_comparison_pilot(mutated, paired, self.adversarial)
+        self.assertTrue(any("unresolved identity boundary requires related_or_composable or unresolved outcome" in e
+                            for e in errors))
 
     def test_unresolved_composable_boundary_can_remain_blocked(self) -> None:
         mutated = copy.deepcopy(PILOT)
