@@ -592,45 +592,6 @@
     {
       "case_id": "P05",
       "title": "两个观察层、机理关系未知",
-      "comparison_identities": [
-        {
-          "mechanism_id": "SYN-M-005",
-          "claim_summary": "采集状态记录间歇停摆",
-          "relation_status": "unknown",
-          "note": "两个观察层之间的直接因果关系与共同底层过程尚未证明"
-        }
-      ],
-      "coverage": {
-        "scope_id": "SYN-SCOPE-P05",
-        "catalog_version": "SYN-CATALOG-1",
-        "declared_scope": [
-          "本夹具的两个观察事实"
-        ],
-        "compared_identity_refs": [
-          "SYN-M-005"
-        ],
-        "excluded_identity_refs": [],
-        "search_paths": [
-          "观察层对应关系审查"
-        ],
-        "coverage_status": "partial",
-        "zero_hit": false,
-        "excluded_identity_refs_with_reasons": [],
-        "coverage_basis": [
-          {
-            "basis": "观察层对应关系审查",
-            "provenance": "fixture_oracle"
-          }
-        ],
-        "unresolved_identity_refs": [
-          "direct_causal_link(OBS-P05-STATUS-STALL,OBS-P05-SEQUENCE-GAP)",
-          "same_underlying_process(OBS-P05-STATUS-STALL,OBS-P05-SEQUENCE-GAP)"
-        ],
-        "decision_limitations": [
-          "覆盖结论仅限本夹具声明的合成目录范围",
-          "不得外推为生产KB完整性或全局身份目录查重完成"
-        ]
-      },
       "positive_distinction_evidence": [],
       "unresolved_relations": [
         {
@@ -673,7 +634,8 @@
           "observation": "原始事件序号出现缺口",
           "observation_layer": "原始事件序号层"
         }
-      ]
+      ],
+      "observation_relation_only": true
     },
     {
       "case_id": "P06",
