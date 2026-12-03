@@ -450,7 +450,7 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                 errors.append(f"action {aid}: ledger raw observations differ from execution report")
 
     if not errors:
-        from test_contract_replay import validate_trace
+        from semantic_contract import validate_trace
         errors.extend(validate_trace({"events": semantic}))
         errors.extend(_validate_migrations(rows))
     return errors
