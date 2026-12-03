@@ -190,7 +190,7 @@ class EKB10FixtureContractTests(unittest.TestCase):
     def test_l04_event_records_must_match_sequence(self) -> None:
         c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
         c["event_records"][11], c["event_records"][12] = c["event_records"][12], c["event_records"][11]
-        self.assertTrue(any("records do not exactly cover event_sequence" in e for e in self.errors()))
+        self.assertTrue(any("normal serialized path order/content mismatch" in e for e in self.errors()))
 
     def test_l04_a_final_decision_requires_distinction_and_coverage(self) -> None:
         c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L04")
