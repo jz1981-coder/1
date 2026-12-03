@@ -302,36 +302,7 @@
               ]
             }
           ],
-          "falsifiable_axis": [
-            {
-              "evidence_ref": "P02-CMP1-falsifiable_axis-1",
-              "evidence_kind": "observation_axis_mapping",
-              "statement": "电源输出端电压与接点压降的时间先后",
-              "compared_endpoints": [
-                "claim_revision:CL-P02-B-R1",
-                "identity:SYN-M-002"
-              ],
-              "criterion": "比较因果主体、必要过程、成立前提、边界与反事实判据",
-              "provenance": "fixture_oracle",
-              "provenance_note": "合成夹具预设语义，不是现场证据或生产KB证据",
-              "claim_ref": {
-                "claim_id": "CL-P02-B",
-                "claim_revision_id": "CL-P02-B-R1"
-              },
-              "mechanism_definition_revision_refs": [
-                {
-                  "mechanism_id": "SYN-M-002",
-                  "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
-                }
-              ],
-              "observation_axis_mapping": {
-                "candidate_axis": "电源输出端电压与接点压降的时间先后",
-                "reference_axis": "上游电源输出与支路接点压降测量",
-                "semantic_role": "measurement_or_observation_axis_only"
-              },
-              "must_not_support_create_new": true
-            }
-          ],
+          "falsifiable_axis": [],
           "mechanism_definition_revision_id": "SYN-M-002-DEF-R1",
           "definition_projection": {
             "causal_subject": "直流控制电源输出级",
@@ -2011,7 +1982,7 @@
           "evidence_kind": "unresolved_relation",
           "statement": "身份关系仍未解决；该记录只证明阻塞理由存在，不证明语义等价或差异",
           "compared_endpoints": [
-            "candidate:P10"
+            "claim_revision:CL-P10-A-R1"
           ],
           "unresolved_relation_refs": [
             "equivalence_to_unsearched_identity_domain"
