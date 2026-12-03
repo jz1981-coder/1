@@ -46,6 +46,11 @@ class WorkflowSecurityTests(unittest.TestCase):
                 self.assertNotRegex(text, r"secrets\.[A-Za-z_][A-Za-z0-9_]*")
                 self.assertNotIn("id-token: write", text)
 
+    def test_runtime_validator_does_not_import_test_module_as_runtime_dependency(self):
+        source = (Path(__file__).parent / "runtime_trace.py").read_text(encoding="utf-8")
+        self.assertNotIn("from test_contract_replay import", source)
+        self.assertIn("from semantic_contract import validate_trace", source)
+
 
 if __name__ == "__main__":
     unittest.main()
