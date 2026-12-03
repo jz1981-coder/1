@@ -9,7 +9,9 @@
     "contract_version",
     "fixture_status",
     "digest_mode",
-    "cases"
+    "cases",
+    "event_chain_version",
+    "event_chain_head"
   ],
   "properties": {
     "contract_version": {
@@ -19,7 +21,7 @@
       "const": "synthetic_design_fixture"
     },
     "digest_mode": {
-      "const": "illustrative_not_runtime_authoritative"
+      "const": "sha256_canonical_json_v1"
     },
     "cases": {
       "type": "array",
@@ -27,6 +29,13 @@
       "items": {
         "$ref": "#/$defs/comparisonCase"
       }
+    },
+    "event_chain_version": {
+      "const": "sha256_event_chain_v1"
+    },
+    "event_chain_head": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   },
   "$defs": {
@@ -620,7 +629,10 @@
             "compared_mechanism_definition_revision_id",
             "compared_projection_digest",
             "compared_projection_snapshot",
-            "event_status"
+            "event_status",
+            "sequence",
+            "previous_event_hash",
+            "event_hash"
           ],
           "properties": {
             "event_id": {
@@ -663,6 +675,18 @@
             },
             "event_status": {
               "const": "synthetic_untrusted_event_fixture"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "previous_event_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "event_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
             }
           }
         }
