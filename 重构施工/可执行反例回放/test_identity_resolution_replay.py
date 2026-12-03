@@ -458,6 +458,13 @@ class EKB10FixtureContractTests(unittest.TestCase):
                             for e in validate_n12_special_cases(self.adversarial)))
 
 
+    def test_legacy_map_create_oracles_are_explicitly_quarantined(self) -> None:
+        case = next(x for x in self.paired["cases"] if x["case_id"] == "P04")
+        case.pop("production_decision_authorized", None)
+        errors = validate_fixture_pair(self.paired, self.adversarial)
+        self.assertTrue(any("legacy map/create oracle must be explicitly quarantined" in e for e in errors))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

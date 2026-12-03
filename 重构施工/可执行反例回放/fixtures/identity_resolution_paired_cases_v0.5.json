@@ -27,7 +27,8 @@
     "Observation-axis mapping is not positive mechanism distinction and cannot support create_new.",
     "Every compared identity in paired cases carries a complete immutable definition projection; evidence endpoints bind the exact candidate revision and compared identity ID.",
     "create_new decisions cite a coverage evidence object in addition to positive distinction evidence.",
-    "Measurement-axis differences are not positive mechanism distinction evidence."
+    "Measurement-axis differences are not positive mechanism distinction evidence.",
+    "Cases outside the six-case dimensional pilot remain legacy synthetic test oracles; their map/create states are not production decisions or acceptance of the new six-dimension contract."
   ],
   "common_claim_fields": [
     "claim_id",
@@ -1024,7 +1025,9 @@
         "status": "not_created",
         "reason": "身份解析不自动创建本案registration；须另经本案证据与L0登记门槛",
         "evidence_refs": []
-      }
+      },
+      "dimensional_review_status": "legacy_oracle_not_in_six_case_pilot",
+      "production_decision_authorized": false
     },
     {
       "case_id": "P05",
@@ -1314,7 +1317,9 @@
         "status": "not_created",
         "reason": "身份解析不自动创建本案registration；须另经本案证据与L0登记门槛",
         "evidence_refs": []
-      }
+      },
+      "dimensional_review_status": "legacy_oracle_not_in_six_case_pilot",
+      "production_decision_authorized": false
     },
     {
       "case_id": "P07",
@@ -1568,7 +1573,9 @@
         "status": "not_created",
         "reason": "身份解析不自动创建本案registration；须另经本案证据与L0登记门槛",
         "evidence_refs": []
-      }
+      },
+      "dimensional_review_status": "legacy_oracle_not_in_six_case_pilot",
+      "production_decision_authorized": false
     },
     {
       "case_id": "P08",
@@ -1997,7 +2004,9 @@
         "status": "not_created",
         "reason": "身份解析不自动创建本案registration；须另经本案证据与L0登记门槛",
         "evidence_refs": []
-      }
+      },
+      "dimensional_review_status": "legacy_oracle_not_in_six_case_pilot",
+      "production_decision_authorized": false
     },
     {
       "case_id": "P10",

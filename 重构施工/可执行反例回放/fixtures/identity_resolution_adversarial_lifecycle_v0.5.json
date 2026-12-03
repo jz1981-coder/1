@@ -16,7 +16,8 @@
     "Claim-definition insufficiency, case-evidence insufficiency, and identity uncertainty are separate states.",
     "Observation-only cases remain observation/relation records and do not enter identity resolution.",
     "A same claim_revision_id with a different content digest is a conflict, not an idempotent replay.",
-    "A concurrent create_new race requires an atomic uniqueness constraint and a defined linearization point; offline replay cannot prove production concurrency safety."
+    "A concurrent create_new race requires an atomic uniqueness constraint and a defined linearization point; offline replay cannot prove production concurrency safety.",
+    "Cases outside the six-case dimensional pilot remain legacy synthetic test oracles; their map/create states are not production decisions or acceptance of the new six-dimension contract."
   ],
   "adversarial_cases": [
     {
@@ -201,7 +202,9 @@
           }
         ],
         "invariant": "coverage.compared_identity_refs、证据端点身份集合、定义版本引用集合必须逐项一致；禁止自由文本comparison端点"
-      }
+      },
+      "dimensional_review_status": "legacy_oracle_not_in_six_case_pilot",
+      "production_decision_authorized": false
     },
     {
       "case_id": "N02",
@@ -385,7 +388,9 @@
           }
         ],
         "invariant": "coverage.compared_identity_refs、证据端点身份集合、定义版本引用集合必须逐项一致；禁止自由文本comparison端点"
-      }
+      },
+      "dimensional_review_status": "legacy_oracle_not_in_six_case_pilot",
+      "production_decision_authorized": false
     },
     {
       "case_id": "N03",
@@ -592,7 +597,9 @@
           }
         ],
         "invariant": "coverage.compared_identity_refs、证据端点身份集合、定义版本引用集合必须逐项一致；禁止自由文本comparison端点"
-      }
+      },
+      "dimensional_review_status": "legacy_oracle_not_in_six_case_pilot",
+      "production_decision_authorized": false
     },
     {
       "case_id": "N04",
@@ -775,7 +782,9 @@
           }
         ],
         "invariant": "coverage.compared_identity_refs、证据端点身份集合、定义版本引用集合必须逐项一致；禁止自由文本comparison端点"
-      }
+      },
+      "dimensional_review_status": "legacy_oracle_not_in_six_case_pilot",
+      "production_decision_authorized": false
     },
     {
       "case_id": "N05",
@@ -1561,7 +1570,9 @@
           }
         ],
         "invariant": "coverage.compared_identity_refs、证据端点身份集合、定义版本引用集合必须逐项一致；禁止自由文本comparison端点"
-      }
+      },
+      "dimensional_review_status": "legacy_oracle_not_in_six_case_pilot",
+      "production_decision_authorized": false
     },
     {
       "case_id": "N10",
@@ -1745,7 +1756,9 @@
           }
         ],
         "invariant": "coverage.compared_identity_refs、证据端点身份集合、定义版本引用集合必须逐项一致；禁止自由文本comparison端点"
-      }
+      },
+      "dimensional_review_status": "legacy_oracle_not_in_six_case_pilot",
+      "production_decision_authorized": false
     },
     {
       "case_id": "N11",
@@ -1987,7 +2000,9 @@
             }
           ]
         }
-      ]
+      ],
+      "dimensional_review_status": "special_n12_validator_only",
+      "production_decision_authorized": false
     },
     {
       "case_id": "N12B",
@@ -2137,7 +2152,9 @@
         "status": "not_created",
         "reason": "本案证据不足，不创建正式registration",
         "evidence_refs": []
-      }
+      },
+      "dimensional_review_status": "special_n12_validator_only",
+      "production_decision_authorized": false
     }
   ],
   "lifecycle_cases": [

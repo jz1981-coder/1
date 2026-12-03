@@ -1200,6 +1200,15 @@ def validate_fixture_pair(paired: dict[str, Any], adversarial: dict[str, Any]) -
             errors.extend(validate_lifecycle(case))
     errors.extend(_validate_global_evidence_refs(paired, adversarial))
     errors.extend(validate_n12_special_cases(adversarial))
+    pilot_ids = {"P01", "P02", "P03", "P08", "P11", "N05"}
+    for source_name, collection in (("paired", pcases), ("adversarial", adv)):
+        for legacy_case in collection:
+            if not isinstance(legacy_case, dict) or legacy_case.get("case_id") in pilot_ids | {"N12A", "N12B"}:
+                continue
+            identity_state = _state(legacy_case, "identity_resolution")
+            if identity_state and identity_state.get("status") in {"map_existing", "create_new"}:
+                if legacy_case.get("dimensional_review_status") != "legacy_oracle_not_in_six_case_pilot" or legacy_case.get("production_decision_authorized") is not False:
+                    errors.append(f"{source_name}:{legacy_case.get('case_id')}: legacy map/create oracle must be explicitly quarantined from production decisions")
     pilot_path = Path(__file__).parent / "fixtures" / "e_kb10_dimensional_comparison_pilot_v0.1.json"
     if pilot_path.exists():
         try:
