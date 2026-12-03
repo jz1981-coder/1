@@ -1092,6 +1092,8 @@ def validate_dimensional_comparison_pilot(
             errors.append(f"{prefix}.identity_resolution.status: unsupported decision state {status!r}")
         if outcome == "equivalent_for_identity" and causal_type != "same_causal_identity":
             errors.append(f"{prefix}: equivalent_for_identity conflicts with causal relation")
+        if causal_type == "same_causal_identity" and outcome != "equivalent_for_identity":
+            errors.append(f"{prefix}: same_causal_identity requires equivalent_for_identity outcome")
         if outcome == "distinct_mechanism_candidate" and causal_type == "same_causal_identity":
             errors.append(f"{prefix}: distinct_mechanism_candidate conflicts with same_causal_identity")
     return errors
