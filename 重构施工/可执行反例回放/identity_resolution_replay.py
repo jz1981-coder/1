@@ -134,10 +134,74 @@ def _claim_ref_ok(evidence: dict[str, Any], claim: dict[str, Any]) -> bool:
             and ref.get("claim_revision_id") == claim.get("claim_revision_id"))
 
 
+CLAIM_ADMISSIBILITY_STATES = {
+    "draft", "submitted", "under_review", "needs_definition", "admissible",
+    "rejected_definition", "withdrawn", "superseded", "not_applicable",
+}
+CASE_EVIDENCE_STATES = {
+    "not_assessed", "insufficient", "supported", "contradicted", "mixed",
+    "not_applicable",
+}
+IDENTITY_RESOLUTION_STATES = {
+    "not_started", "under_review", "blocked_unknown", "map_existing",
+    "create_new", "closed_no_identity", "not_applicable",
+}
+FORMAL_REGISTRATION_STATES = {
+    "not_created", "created", "reused_existing", "blocked", "not_applicable",
+}
+STATE_ENUMS = {
+    "claim_admissibility": CLAIM_ADMISSIBILITY_STATES,
+    "case_evidence_assessment": CASE_EVIDENCE_STATES,
+    "identity_resolution": IDENTITY_RESOLUTION_STATES,
+    "formal_registration": FORMAL_REGISTRATION_STATES,
+}
+
+
+def _expected_status(case: dict[str, Any], field: str) -> str | None:
+    expected = case.get("expected")
+    if not isinstance(expected, dict):
+        return None
+    value = expected.get(field)
+    return value if isinstance(value, str) else None
+
+
+def _validate_four_layer_state(case: dict[str, Any], prefix: str) -> list[str]:
+    errors: list[str] = []
+    expected = case.get("expected")
+    if not isinstance(expected, dict):
+        return [f"{prefix}.expected: required object for four-layer comparison"]
+    for field, allowed in STATE_ENUMS.items():
+        state = _state(case, field)
+        if state is None:
+            continue
+        status = state.get("status")
+        if status not in allowed:
+            errors.append(f"{prefix}.{field}.status: invalid enum {status!r}")
+            continue
+        if expected.get(field) != status:
+            errors.append(
+                f"{prefix}.{field}.status: {status!r} differs from expected {expected.get(field)!r}"
+            )
+    identity = _state(case, "identity_resolution")
+    admissibility = _state(case, "claim_admissibility")
+    if identity and admissibility:
+        a, i = admissibility.get("status"), identity.get("status")
+        if a in {"needs_definition", "rejected_definition", "withdrawn", "superseded", "not_applicable"} and i not in {"not_applicable", "not_started"}:
+            errors.append(f"{prefix}: inadmissible/not-applicable claim cannot enter identity resolution")
+        if i in {"map_existing", "create_new"} and a != "admissible":
+            errors.append(f"{prefix}: map_existing/create_new requires admissible claim")
+    registration = _state(case, "formal_registration")
+    if registration and identity:
+        if identity.get("status") in {"map_existing", "create_new"} and registration.get("status") not in {"not_created", "not_applicable"}:
+            errors.append(f"{prefix}.formal_registration: identity resolution must not silently perform formal registration")
+    return errors
+
+
 def validate_case(case: dict[str, Any], source: str, adversarial: bool = False) -> list[str]:
     errors: list[str] = []
     cid = case.get("case_id", "<missing-case-id>")
     prefix = f"{source}:{cid}"
+    errors.extend(_validate_four_layer_state(case, prefix))
     for field in STATE_FIELDS:
         state = _state(case, field)
         if state is None:
@@ -321,6 +385,36 @@ def validate_lifecycle(case: dict[str, Any]) -> list[str]:
             errors.append(f"{prefix}.normal_serialized_path: missing")
         if case.get("exception_recovery_branch") is None:
             errors.append(f"{prefix}.exception_recovery_branch: missing")
+    elif cid in {"L05", "L06", "L08"}:
+        sequence = case.get("event_sequence", [])
+        if cid == "L05":
+            required = ["identity_resolution_decided(map_existing)", "case_registration_lookup",
+                        "active_registration_found", "registration_reuse_recorded"]
+            if sequence != required:
+                errors.append(f"{prefix}.event_sequence: active-registration reuse order/content mismatch")
+            conflict = case.get("multi_active_registration_conflict", {})
+            if not isinstance(conflict, dict) or not _text(conflict.get("input")):
+                errors.append(f"{prefix}.multi_active_registration_conflict: missing explicit conflict branch")
+            elif conflict.get("expected") != "block_registration_reuse_and_emit_state_conflict":
+                errors.append(f"{prefix}.multi_active_registration_conflict: conflict branch must fail closed")
+            must_not = conflict.get("must_not", [])
+            if not {"任意挑选一个活动registration", "创建第三个活动registration", "静默合并registration历史"}.issubset(set(must_not)):
+                errors.append(f"{prefix}.multi_active_registration_conflict.must_not: incomplete prohibited outcomes")
+        elif cid == "L06":
+            required = ["identity_resolution_decided(map_existing)", "case_registration_lookup",
+                        "terminal_registration_found", "new_registration_created_for_same_mechanism"]
+            if sequence != required:
+                errors.append(f"{prefix}.event_sequence: terminal-registration renewal order/content mismatch")
+            if case.get("initial_state") != "same_case_terminal_registration_exists":
+                errors.append(f"{prefix}.initial_state: L06 must start from terminal registration")
+        elif cid == "L08":
+            required = ["identity_resolution_decided(map_existing)", "case_registration_lookup",
+                        "registration_state_conflict_detected", "registration_reuse_blocked",
+                        "state_conflict_reported"]
+            if sequence != required:
+                errors.append(f"{prefix}.event_sequence: conflict-blocking order/content mismatch")
+            if "registration_reuse_blocked" not in sequence or "state_conflict_reported" not in sequence:
+                errors.append(f"{prefix}: conflicting registration state must block reuse and report conflict")
     elif cid == "L07":
         snaps = case.get("revision_snapshots", [])
         if len(snaps) != 2:
