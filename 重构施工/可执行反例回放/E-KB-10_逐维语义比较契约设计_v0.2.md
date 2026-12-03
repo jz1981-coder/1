@@ -79,7 +79,8 @@ counterfactual_prediction 必须结构化：
 related_or_composable 不是“相同”，而是表示可能存在上游—下游、整体—部分、组成环节、可并存或可组合关系；它不能自动 map，也不能自动 create，必须先澄清候选是否为复合主张及身份粒度。
 
 causal_relation_assessment 至少包含：
-- relation_type：independent / upstream_downstream / part_whole / composable / coexisting / mutually_exclusive_under_stated_conditions / unresolved
+- relation_type：same_causal_identity / independent / upstream_downstream / part_whole / composable / coexisting / mutually_exclusive_under_stated_conditions / unresolved
+- `same_causal_identity` 仅用于比较结论为 `equivalent_for_identity` 的两端；不得与 `distinct_mechanism_candidate` 或 `related_or_composable` 并用。它表达身份比较结论，不替代六维逐项证据。
 - direction（适用时）
 - shared_result_boundary
 - combination_description
