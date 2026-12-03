@@ -588,7 +588,6 @@ def validate_lifecycle(case: dict[str, Any]) -> list[str]:
                 errors.append(f"{prefix}.event_sequence: conflict-blocking order/content mismatch")
             if "registration_reuse_blocked" not in sequence or "state_conflict_reported" not in sequence:
                 errors.append(f"{prefix}: conflicting registration state must block reuse and report conflict")
-    elif cid in {"L05", "L06", "L08"}:
         errors.extend(_validate_registration_event_objects(case, prefix))
     elif cid == "L07":
         snaps = case.get("revision_snapshots", [])
