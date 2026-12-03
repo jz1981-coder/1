@@ -226,6 +226,11 @@ class EKB10FixtureContractTests(unittest.TestCase):
         c["revision_two_identity_resolution"]["inherited_from_revision_id"] = "CL-L07-R1"
         self.assertTrue(any("R1 identity mapping must not be inherited" in e for e in self.errors()))
 
+    def test_l07_r2_fresh_review_requires_bound_append_only_events(self) -> None:
+        c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L07")
+        c["event_records"].pop()
+        self.assertTrue(any("records must match the R2 fresh-review sequence" in e for e in self.errors()))
+
     def test_l07_revision_snapshots_must_share_claim_id(self) -> None:
         c = next(x for x in self.adversarial["lifecycle_cases"] if x["case_id"] == "L07")
         c["revision_snapshots"][1]["claim_id"] = "CL-L07-OTHER"
