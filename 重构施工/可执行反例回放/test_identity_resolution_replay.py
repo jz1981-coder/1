@@ -447,6 +447,27 @@ class EKB10FixtureContractTests(unittest.TestCase):
         self.assertTrue(any("coverage: evidence P02-WRONG-COVERAGE-REV is not bound" in e for e in errors),
                         "\\n".join(errors))
 
+    def test_coverage_ref_arrays_reject_non_string_values_without_crashing(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        case["coverage"]["compared_identity_refs"] = [{"forged": "identity"}]
+        case["coverage"]["unresolved_identity_refs"] = [{"forged": "identity"}]
+        case["coverage"]["coverage_evidence_refs"] = [{"forged": "evidence"}]
+        errors = validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)
+        self.assertTrue(any("compared_identity_refs: must be a list of non-empty identity refs" in e for e in errors))
+        self.assertTrue(any("unresolved_identity_refs: every ref must be a non-empty string" in e for e in errors))
+        self.assertTrue(any("coverage_evidence_refs: every ref must be a non-empty string" in e for e in errors))
+
+    def test_dimension_supporting_refs_reject_duplicate_and_non_string_values(self) -> None:
+        mutated = copy.deepcopy(PILOT)
+        case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
+        assessment = case["comparison_assessments"][0]["dimension_assessments"][0]
+        ref = assessment["supporting_evidence_refs"][0]
+        assessment["supporting_evidence_refs"] = [ref, ref, {"forged": "ref"}]
+        errors = validate_dimensional_comparison_pilot(mutated, self.paired, self.adversarial)
+        self.assertTrue(any("supporting_evidence_refs: every ref must be a non-empty string" in e for e in errors))
+        self.assertTrue(any("supporting_evidence_refs: duplicate evidence refs" in e for e in errors))
+
     def test_complete_coverage_requires_explicit_evidence_refs(self) -> None:
         mutated = copy.deepcopy(PILOT)
         case = next(x for x in mutated["cases"] if x["case_id"] == "P02")
