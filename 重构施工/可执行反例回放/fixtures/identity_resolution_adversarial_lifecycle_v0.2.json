@@ -142,7 +142,6 @@
       "pair_id": "PAIR-FALSE-CREATE-05",
       "trap": "two observation layers mistaken as independent causes",
       "candidate_claim": "原始事件序号缺口",
-      "existing_claim": "采集状态记录间歇停摆",
       "positive_distinction": [],
       "coverage": "partial",
       "unresolved": [
@@ -174,7 +173,9 @@
           "observation": "原始事件序号缺口"
         }
       ],
-      "expected_formal_registration": "not_applicable"
+      "expected_formal_registration": "not_applicable",
+      "existing_observation": "采集状态记录间歇停摆",
+      "observation_relation_only": true
     },
     {
       "case_id": "N08",
@@ -269,7 +270,30 @@
       "trap": "same part and symptom, causal boundary unknown",
       "candidate_claim": "保护器跳闸由磁脱扣引起",
       "existing_claim": "保护器跳闸由热脱扣引起",
-      "positive_distinction": [],
+      "positive_distinction": [
+        {
+          "evidence_ref": "N12-DIST-01",
+          "evidence_kind": "positive_distinction",
+          "statement": "磁脱扣由磁机构在相应大电流条件下触发；热脱扣由热元件的热积累触发，必要物理过程不同",
+          "compared_endpoints": [
+            "candidate:magnetic_trip",
+            "comparison:thermal_trip"
+          ],
+          "criterion": "比较触发能量转换路径、成立条件与可区分动作判据，而非只比较术语标签",
+          "provenance": "fixture_oracle"
+        },
+        {
+          "evidence_ref": "N12-DIST-02",
+          "evidence_kind": "positive_distinction",
+          "statement": "磁动作电流/时间响应与热积累响应具有不同的可证伪判读轴",
+          "compared_endpoints": [
+            "candidate:magnetic_trip",
+            "comparison:thermal_trip"
+          ],
+          "criterion": "需要对应保护器型号曲线、结构和机构证据验证；此夹具仅定义应比较的物理差异",
+          "provenance": "fixture_oracle"
+        }
+      ],
       "coverage": "partial",
       "unresolved": [
         "缺少本次跳闸电流-时间记录",
@@ -289,7 +313,8 @@
         "本次机构动作核验缺失"
       ],
       "catalog_condition": "若目录已有等价磁脱扣身份则map_existing；否则可create_new；目录比较结果不得由本案证据缺失代替",
-      "expected_formal_registration": "not_created_until_case_evidence_and_registration_gates_pass"
+      "expected_formal_registration": "not_created_until_case_evidence_and_registration_gates_pass",
+      "provenance_note": "以上为合成物理机理定义比较的测试预设，不是本次跳闸事实证据"
     }
   ],
   "lifecycle_cases": [
