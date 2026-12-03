@@ -66,6 +66,26 @@ def validate_fixture(data: dict[str, Any]) -> list[str]:
             if not isinstance(digest, str) or not DIGEST_RE.fullmatch(digest):
                 errors.append(f"{where}: {label} projection_digest must be 64 lowercase hex characters")
 
+        event = case.get("comparison_event", {})
+        event_bindings = {
+            "event_id": case_id + "-EVT1",
+            "event_type": "identity_comparison_recorded",
+            "owner_identity_id": compared.get("mechanism_id"),
+            "comparison_id": comparison_id,
+            "candidate_claim_id": candidate.get("claim_id"),
+            "candidate_claim_revision_id": candidate_rev,
+            "candidate_projection_digest": candidate.get("projection_digest"),
+            "candidate_projection_snapshot": candidate.get("definition_projection"),
+            "compared_mechanism_id": compared.get("mechanism_id"),
+            "compared_mechanism_definition_revision_id": mechanism_rev,
+            "compared_projection_digest": compared.get("projection_digest"),
+            "compared_projection_snapshot": compared.get("definition_projection"),
+            "event_status": "synthetic_untrusted_event_fixture",
+        }
+        for field, expected in event_bindings.items():
+            if event.get(field) != expected:
+                errors.append(f"{where}: comparison event binding mismatch for {field}")
+
         subject = case.get("subject_assessment", {})
         if subject.get("reviewed_candidate_revision_id") != candidate_rev:
             errors.append(f"{where}: subject assessment candidate revision is stale")
