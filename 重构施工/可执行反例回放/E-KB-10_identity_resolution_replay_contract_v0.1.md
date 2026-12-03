@@ -6,7 +6,7 @@
 
 - 语义来源：`fixtures/identity_resolution_paired_cases_v0.5.json`、`fixtures/identity_resolution_adversarial_lifecycle_v0.5.json`。
 - 语义审计：`审计报告/E-KB-10_身份解析夹具_v0.5_第五轮独立语义复审报告.md`。
-- 本文状态：**契约设计稿，待独立契约审查；尚未实现，尚未运行测试。**
+- 当前状态：身份解析回放器已实现并接入 `validate_fixture_pair`；六样本逐维 pilot、P01/P02 exploit 回归、N12 特殊分支校验已通过 CI。v0.5 的 33 个样本集合已执行结构回放；10 个未纳入 pilot 的旧 map/create 结论已明确标记为合成旧 oracle、禁止作为生产决策。生产 L0/L1 接线仍未完成。
 - 本文不是生产身份解析协议，不授权修改 L0/L1，不定义生产数据库表结构，也不裁决任何真实物理机理。
 
 第五轮语义复审通过只说明夹具语义达到接入门槛。它不等于本契约已通过审查，更不等于回放器或生产引擎已实现。
