@@ -405,7 +405,99 @@
                 }
               }
             ]
-          }
+          },
+          "allOf": [
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "dimension": {
+                    "const": "causal_subject"
+                  }
+                },
+                "required": [
+                  "dimension"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "dimension": {
+                    "const": "causal_process"
+                  }
+                },
+                "required": [
+                  "dimension"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "dimension": {
+                    "const": "operating_preconditions"
+                  }
+                },
+                "required": [
+                  "dimension"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "dimension": {
+                    "const": "result_boundary"
+                  }
+                },
+                "required": [
+                  "dimension"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "dimension": {
+                    "const": "falsifiable_axis"
+                  }
+                },
+                "required": [
+                  "dimension"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "dimension": {
+                    "const": "counterfactual_prediction"
+                  }
+                },
+                "required": [
+                  "dimension"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 1
+            }
+          ]
         },
         "causal_relation_assessment": {
           "type": "object",
@@ -697,6 +789,42 @@
                 }
               }
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "dimension_assessments": {
+                "contains": {
+                  "properties": {
+                    "refinement_type": {
+                      "enum": [
+                        "necessary_condition_added",
+                        "condition_conflict"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "refinement_type"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "dimension_assessments"
+            ]
+          },
+          "then": {
+            "properties": {
+              "comparison_outcome": {
+                "not": {
+                  "const": "equivalent_for_identity"
+                }
+              }
+            },
+            "required": [
+              "comparison_outcome"
+            ]
           }
         }
       ]
