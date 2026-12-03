@@ -3210,7 +3210,7 @@
           "event_id": "L04-EV-09",
           "request_id": "REQ-L04-A",
           "event_type": "atomically_commits_canonical_identity_and_unique_mechanism_id",
-          "decision_id": "L04-EVENT-DECISION-09",
+          "decision_id": "L04-A-FINAL",
           "claim_revision_id": "CL-L04-A-R1",
           "evidence_refs": [
             "L04-A-DIST-01",
@@ -3290,7 +3290,7 @@
           "event_id": "L04-EV-15",
           "request_id": "REQ-L04-B",
           "event_type": "records_map_to_winning_canonical_identity",
-          "decision_id": "L04-EVENT-DECISION-15",
+          "decision_id": "L04-B-FINAL",
           "claim_revision_id": "CL-L04-B-R1",
           "evidence_refs": [
             "L04-B-EQ-01"
