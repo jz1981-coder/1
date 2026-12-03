@@ -464,6 +464,11 @@ class EKB10FixtureContractTests(unittest.TestCase):
         errors = validate_fixture_pair(self.paired, self.adversarial)
         self.assertTrue(any("legacy map/create oracle must be explicitly quarantined" in e for e in errors))
 
+    def test_n12_cases_are_marked_synthetic_and_not_production_authorized(self) -> None:
+        case = next(x for x in self.adversarial["adversarial_cases"] if x["case_id"] == "N12B")
+        case["production_decision_authorized"] = True
+        self.assertTrue(any("quarantined from production decisions" in e for e in validate_n12_special_cases(self.adversarial)))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

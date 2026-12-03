@@ -1107,6 +1107,8 @@ def validate_n12_special_cases(adversarial: dict[str, Any]) -> list[str]:
             errors.append(f"{cid}: required special-case fixture missing")
             continue
         expected = case.get("expected", {})
+        if case.get("dimensional_review_status") != "special_n12_validator_only" or case.get("production_decision_authorized") is not False:
+            errors.append(f"{cid}: special N12 fixture must remain quarantined from production decisions")
         admissibility = case.get("claim_admissibility", {})
         case_evidence = case.get("case_evidence_assessment", {})
         identity = case.get("identity_resolution", {})
