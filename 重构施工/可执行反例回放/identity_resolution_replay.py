@@ -898,9 +898,9 @@ def validate_dimensional_comparison_pilot(
         candidate_digest = projection_digest(candidate_projection)
         compared_digest = projection_digest(compared_projection)
         if candidate_ref.get("projection_digest") != f"sha256:{candidate_digest}":
-            errors.append(f"{prefix}.candidate_ref.projection_digest: caller digest differs from server recomputation")
+            errors.append(f"{prefix}.candidate_ref.projection_digest: caller digest differs from server recomputation (stored={candidate_ref.get('projection_digest')}, recomputed=sha256:{candidate_digest})")
         if identity_ref.get("projection_digest") != f"sha256:{compared_digest}":
-            errors.append(f"{prefix}.compared_identity_ref.projection_digest: caller digest differs from server recomputation")
+            errors.append(f"{prefix}.compared_identity_ref.projection_digest: caller digest differs from server recomputation (stored={identity_ref.get('projection_digest')}, recomputed=sha256:{compared_digest})")
         for kind, revision, digest in (
             ("claim", candidate_ref.get("claim_revision_id"), candidate_digest),
             ("mechanism", identity_ref.get("mechanism_definition_revision_id"), compared_digest),
