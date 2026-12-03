@@ -20,7 +20,8 @@
       "source_fixture": "identity_resolution_paired_cases_v0.5.json",
       "candidate_ref": {
         "claim_id": "CL-P01-B",
-        "claim_revision_id": "CL-P01-B-R1"
+        "claim_revision_id": "CL-P01-B-R1",
+        "projection_digest": "sha256:8d5c1213f76500c3f4e4465b0a3631ff6c91e492b12ee99da67d78ae2c8ee486"
       },
       "candidate_definition_projection": {
         "causal_subject": "继电器线圈",
@@ -37,7 +38,8 @@
       },
       "compared_identity_ref": {
         "mechanism_id": "SYN-M-001",
-        "mechanism_definition_revision_id": "SYN-M-001-DEF-R1"
+        "mechanism_definition_revision_id": "SYN-M-001-DEF-R1",
+        "projection_digest": "sha256:c0f27b0e08a7642b8f20f6c5339c56700e8e8e40e286514037bfc0b3b182d6d1"
       },
       "compared_definition_projection": {
         "causal_subject": "继电器线圈端电压",
@@ -174,7 +176,8 @@
       "source_fixture": "identity_resolution_paired_cases_v0.5.json",
       "candidate_ref": {
         "claim_id": "CL-P02-B",
-        "claim_revision_id": "CL-P02-B-R1"
+        "claim_revision_id": "CL-P02-B-R1",
+        "projection_digest": "sha256:4d4db68a834dd24f00e978db902e68ab8d1c8989d5987e6e2ab214c882d960d5"
       },
       "candidate_definition_projection": {
         "causal_subject": "继电器线圈支路串联接点",
@@ -193,7 +196,8 @@
       },
       "compared_identity_ref": {
         "mechanism_id": "SYN-M-002",
-        "mechanism_definition_revision_id": "SYN-M-002-DEF-R1"
+        "mechanism_definition_revision_id": "SYN-M-002-DEF-R1",
+        "projection_digest": "sha256:08a1e167b64f04884bf18ee193e030e1bc83ec5d77da892037e758bf3569eb21"
       },
       "compared_definition_projection": {
         "causal_subject": "直流控制电源输出级",
@@ -483,7 +487,8 @@
       "source_fixture": "identity_resolution_paired_cases_v0.5.json",
       "candidate_ref": {
         "claim_id": "CL-P03-B",
-        "claim_revision_id": "CL-P03-B-R1"
+        "claim_revision_id": "CL-P03-B-R1",
+        "projection_digest": "sha256:d55001eb261332d069e0f3c8f0ca060135c8f9ec8b4e323ce6c57913e8cdd8d0"
       },
       "candidate_definition_projection": {
         "causal_subject": "继电器线圈",
@@ -500,7 +505,8 @@
       },
       "compared_identity_ref": {
         "mechanism_id": "SYN-M-003",
-        "mechanism_definition_revision_id": "SYN-M-003-DEF-R1"
+        "mechanism_definition_revision_id": "SYN-M-003-DEF-R1",
+        "projection_digest": "sha256:59156b1b199a0c1156b91af9f361946913b14bad7efde75808cf244f656d8626"
       },
       "compared_definition_projection": {
         "causal_subject": "继电器线圈",
@@ -792,7 +798,8 @@
       "source_fixture": "identity_resolution_adversarial_lifecycle_v0.5.json",
       "candidate_ref": {
         "claim_id": "CL-N05-FIXTURE",
-        "claim_revision_id": "CL-N05-FIXTURE-R1"
+        "claim_revision_id": "CL-N05-FIXTURE-R1",
+        "projection_digest": "sha256:0ad91e92184dfec33c46bb5439aa208bbfeda2c46b8101414939bf0db25b2daf"
       },
       "candidate_definition_projection": {
         "causal_subject": "传动机构间隙",
@@ -809,7 +816,8 @@
       },
       "compared_identity_ref": {
         "mechanism_id": "SYN-REF-N05",
-        "mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1"
+        "mechanism_definition_revision_id": "SYN-REF-N05-DEF-R1",
+        "projection_digest": "sha256:f3ed8708e42a492eeac49d49353f4f8c41f9a6ddc6ceff15bd1c08352b57c954"
       },
       "compared_definition_projection": {
         "causal_subject": "传动机构间隙",
@@ -1068,7 +1076,8 @@
       "source_fixture": "identity_resolution_paired_cases_v0.5.json",
       "candidate_ref": {
         "claim_id": "CL-P08-B",
-        "claim_revision_id": "CL-P08-B-R2"
+        "claim_revision_id": "CL-P08-B-R2",
+        "projection_digest": "sha256:de2643eb3f6c2ded7b9cdcb764bd24fdedbd68d8ebbe7d597eb0901ec6a52d53"
       },
       "candidate_definition_projection": {
         "causal_subject": "传动环节间隙",
@@ -1085,7 +1094,8 @@
       },
       "compared_identity_ref": {
         "mechanism_id": "SYN-M-008",
-        "mechanism_definition_revision_id": "SYN-M-008-DEF-R1"
+        "mechanism_definition_revision_id": "SYN-M-008-DEF-R1",
+        "projection_digest": "sha256:56442c766db3abdd4a14e39b374dde25ef2d8591dd9413ec5acf874219d32ae9"
       },
       "compared_definition_projection": {
         "causal_subject": "传动环节间隙",
@@ -1296,7 +1306,8 @@
       "source_fixture": "identity_resolution_paired_cases_v0.5.json",
       "candidate_ref": {
         "claim_id": "CL-P11-B",
-        "claim_revision_id": "CL-P11-B-R1"
+        "claim_revision_id": "CL-P11-B-R1",
+        "projection_digest": "sha256:8c5974b9531b87dae31d9691b277bade3e3908f17656eddab4140c3813ecd79e"
       },
       "candidate_definition_projection": {
         "causal_subject": "泵吸入口过滤器",
@@ -1313,7 +1324,8 @@
       },
       "compared_identity_ref": {
         "mechanism_id": "SYN-M-011",
-        "mechanism_definition_revision_id": "SYN-M-011-DEF-R1"
+        "mechanism_definition_revision_id": "SYN-M-011-DEF-R1",
+        "projection_digest": "sha256:8a1dce1ba3bf27d5cbaeaf9d24dd0a90101f875b43aec64f7f2c7f7278357021"
       },
       "compared_definition_projection": {
         "causal_subject": "泵吸入口滤网",
