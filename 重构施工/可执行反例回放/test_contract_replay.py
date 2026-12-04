@@ -160,6 +160,7 @@ def valid_mechanism_split_trace() -> dict[str, Any]:
         {"type": "registration_created", "mechanism_id": "M-P", "registration_id": "G-P",
          "revision_id": "R-P", "state": "pending"},
         {"type": "mechanism_split", "parent_mechanism_id": "M-P", "parent_registration_id": "G-P",
+         "parent_old_revision_id": "R-P", "parent_new_revision_id": "R-P-SPLIT",
          "parent_child_mapping_recorded": True, "parent_marked_split_or_superseded": True,
          "parent_history_preserved": True,
          "automatic_evidence_copy": False,
@@ -330,6 +331,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         events = valid_runtime_trace()
         events.append(runtime_event("E-7", 7, "mechanism_split", "engine",
                                     {"parent_mechanism_id": "M-9", "parent_registration_id": "G-9",
+                                     "parent_old_revision_id": "R-9", "parent_new_revision_id": "R-12",
                                      "parent_child_mapping_recorded": True,
                                      "parent_marked_split_or_superseded": True,
                                      "parent_history_preserved": True, "automatic_evidence_copy": False,
@@ -347,6 +349,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         events = valid_runtime_trace()
         events.append(runtime_event("E-7", 7, "mechanism_split", "engine",
                                     {"parent_mechanism_id": "M-9", "parent_registration_id": "G-9",
+                                     "parent_old_revision_id": "R-9", "parent_new_revision_id": "R-12",
                                      "parent_child_mapping_recorded": True,
                                      "parent_marked_split_or_superseded": True,
                                      "parent_history_preserved": True, "automatic_evidence_copy": False,
