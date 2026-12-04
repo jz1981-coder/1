@@ -43,9 +43,11 @@ def _nonempty_list(value: Any) -> bool:
 
 
 def _verification_status(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
     if value in {"R×1", "⏳PENDING"}:
         return True
-    if isinstance(value, str) and value.startswith("R×"):
+    if value.startswith("R×"):
         count = value[2:]
         return count.isdigit() and int(count) >= 2
     return False
@@ -74,7 +76,8 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
             else:
                 knowledge[rid] = (payload, index)
 
-            if payload.get("source_type") not in KNOWLEDGE_SOURCE_TYPES:
+            source_type = payload.get("source_type")
+            if not isinstance(source_type, str) or source_type not in KNOWLEDGE_SOURCE_TYPES:
                 errors.append(f"{where}: invalid knowledge source_type")
             for field in ("source_file", "declared_version", "asset_section", "asset_locator",
                           "trigger_type", "retrieval_reason", "source_provenance",
@@ -88,7 +91,7 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
                     errors.append(f"{where}: {field} must be an explicit list")
 
             status = payload.get("retrieval_status")
-            if status not in RETRIEVAL_STATUSES:
+            if not isinstance(status, str) or status not in RETRIEVAL_STATUSES:
                 errors.append(f"{where}: invalid retrieval_status")
             elif status == "retrieved":
                 if not _nonempty_list(payload.get("read_scope")):
@@ -107,11 +110,14 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
                 if payload.get("engine_disposition") == "absorbed_as_mechanism_knowledge":
                     errors.append(f"{where}: non-retrieved knowledge cannot be absorbed")
 
-            if payload.get("applicability") not in APPLICABILITY:
+            applicability = payload.get("applicability")
+            if not isinstance(applicability, str) or applicability not in APPLICABILITY:
                 errors.append(f"{where}: invalid applicability")
-            if payload.get("engine_disposition") not in DISPOSITIONS:
+            disposition = payload.get("engine_disposition")
+            if not isinstance(disposition, str) or disposition not in DISPOSITIONS:
                 errors.append(f"{where}: invalid engine_disposition")
-            if payload.get("verification_timepoint") not in TIMEPOINTS:
+            timepoint = payload.get("verification_timepoint")
+            if not isinstance(timepoint, str) or timepoint not in TIMEPOINTS:
                 errors.append(f"{where}: verification_timepoint must be T1/T2/T3/T4")
             vstatus = payload.get("verification_status")
             if not _verification_status(vstatus):
@@ -164,6 +170,9 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
                 if set(item) != {"status", "evidence_refs", "limitation"}:
                     errors.append(f"{where}: lifecycle.{stage} must contain status/evidence_refs/limitation")
                 stage_status = item.get("status")
+                if not isinstance(stage_status, str):
+                    errors.append(f"{where}: invalid lifecycle.{stage}.status")
+                    continue
                 stage_values[stage] = stage_status
                 if stage_status not in HOOK_STATUS[stage]:
                     errors.append(f"{where}: invalid lifecycle.{stage}.status")
