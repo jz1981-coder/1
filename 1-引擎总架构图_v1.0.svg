@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="2700" viewBox="0 0 1900 2700" role="img" aria-labelledby="t d">
+<title id="t">工业设备故障排除引擎·四模块总架构图 v1.0</title>
+<desc id="d">单张总图合并四模块职责、状态0至8运行主流程、S6三出口、双闸、条件触发检索、护栏和账本边界。现行判据以L0正文为准。</desc>
+<defs>
+ <marker id="arr" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0 L12 6 L0 12z" fill="#334155"/></marker>
+ <marker id="blue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0 L12 6 L0 12z" fill="#2563eb"/></marker>
+ <marker id="green" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0 0 L12 6 L0 12z" fill="#15803d"/></marker>
+ <style>
+ .title{font:700 36px Arial,'Microsoft YaHei',sans-serif;fill:#0f172a}
+ .subtitle{font:18px Arial,'Microsoft YaHei',sans-serif;fill:#475569}
+ .h{font:700 24px Arial,'Microsoft YaHei',sans-serif;fill:#0f172a}
+ .b{font:18px Arial,'Microsoft YaHei',sans-serif;fill:#1e293b}
+ .s{font:16px Arial,'Microsoft YaHei',sans-serif;fill:#334155}
+ .xs{font:14px Arial,'Microsoft YaHei',sans-serif;fill:#475569}
+ .warn{font:700 17px Arial,'Microsoft YaHei',sans-serif;fill:#9a3412}
+ .mod{stroke-width:3}
+ .engine{fill:#eff6ff;stroke:#2563eb}
+ .knife{fill:#f0fdf4;stroke:#16a34a}
+ .ledger{fill:#fff7ed;stroke:#ea580c}
+ .l1{fill:#f5f3ff;stroke:#7c3aed}
+ .state{fill:#f8fafc;stroke:#64748b;stroke-width:2.5}
+ .stateHi{fill:#eff6ff;stroke:#2563eb;stroke-width:3}
+ .gate{fill:#fff7ed;stroke:#ea580c;stroke-width:2.5}
+ .exit1{fill:#ecfdf5;stroke:#16a34a;stroke-width:2.5}
+ .exit2{fill:#eff6ff;stroke:#2563eb;stroke-width:2.5}
+ .exit3{fill:#fff1f2;stroke:#e11d48;stroke-width:2.5}
+ .panel{fill:#f8fafc;stroke:#cbd5e1;stroke-width:2}
+ .flow{fill:none;stroke:#334155;stroke-width:3;marker-end:url(#arr)}
+ .flowB{fill:none;stroke:#2563eb;stroke-width:3;marker-end:url(#blue)}
+ .flowG{fill:none;stroke:#15803d;stroke-width:3;marker-end:url(#green)}
+ </style>
+</defs>
+<rect width="1900" height="2500" fill="#fff"/>
+<text x="70" y="65" class="title">工业设备故障排除引擎｜四模块总架构图 v1.0</text>
+<text x="70" y="103" class="subtitle">单图合并：模块职责与权限边界 × 状态运行主流程 × 关键护栏与结算分支</text>
+<rect x="70" y="125" width="1760" height="55" rx="10" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+<text x="95" y="160" class="warn">施工分支架构图；不代表生产切换。所有判据与状态转移以当前 L0 正文为准，图仅作结构导航，不覆盖条文。</text>
+
+<!-- Four modules -->
+<text x="70" y="225" class="h">一、四模块职责与权限边界</text>
+<rect x="70" y="250" width="850" height="260" rx="18" class="mod engine"/>
+<text x="105" y="295" class="h">引擎｜唯一正式诊断状态所有者</text>
+<text x="105" y="338" class="b">• 建立／复核方向与元件级机理空间，维护正式候选及机理状态</text>
+<text x="105" y="376" class="b">• 逐机理按判读轴、存活／死刑条件与实际覆盖独立结算</text>
+<text x="105" y="414" class="b">• 管理稳定 mechanism_id、拆分／合并／纠错及身份映射</text>
+<text x="105" y="452" class="b">• 核验知识输入；拥有引擎内部诊断状态与诊断账</text>
+<text x="105" y="485" class="s">不把刀账本的历史标签继承为候选资格或排序</text>
+
+<rect x="960" y="250" width="400" height="260" rx="18" class="mod knife"/>
+<text x="995" y="295" class="h">刀｜动作规划与选择</text>
+<text x="995" y="338" class="b">• 接收完整诊断状态包</text>
+<text x="995" y="376" class="b">• 自主设计、比较、选择动作</text>
+<text x="995" y="414" class="b">• 按 G0–G7 审查与预注册</text>
+<text x="995" y="452" class="b">• 回报计划、执行事实与偏差</text>
+<text x="995" y="485" class="s">不维护正式候选，不裁决机理生死</text>
+
+<rect x="1400" y="250" width="430" height="260" rx="18" class="mod ledger"/>
+<text x="1435" y="295" class="h">刀账本｜执行事实账</text>
+<text x="1435" y="338" class="b">• 动作／目标身份快照</text>
+<text x="1435" y="376" class="b">• 执行时间、条件、偏差</text>
+<text x="1435" y="414" class="b">• 原始读数、观察、失败原因</text>
+<text x="1435" y="452" class="b">• 工作量与执行限制</text>
+<text x="1435" y="485" class="warn">只追加事实；不排序、不派刀、不判生死</text>
+
+<rect x="70" y="535" width="850" height="180" rx="18" class="mod l1"/>
+<text x="105" y="580" class="h">L1｜专业知识库</text>
+<text x="105" y="622" class="b">设备结构／拓扑、失效模式、机理知识、专业判据、测量方法、案例与事实采集提示</text>
+<text x="105" y="665" class="s">只提供可核验知识；不维护本案候选，不决定方向、排序、机理生死或下一刀</text>
+<path d="M920 405 H945" class="flowB"/>
+<text x="925" y="390" class="xs">状态包</text>
+<path d="M1360 405 H1385" class="flow"/>
+<text x="1362" y="390" class="xs">执行事实</text>
+<path d="M495 535 V520 H495 V512" class="flowB"/>
+<text x="510" y="530" class="xs">知识引用经引擎核验</text>
+
+<!-- Main flow -->
+<text x="70" y="775" class="h">二、运行状态主流程（原状态 1 开局令并入状态 0；本图主干展示读数回填后的循环轮）</text>
+<rect x="70" y="800" width="1180" height="135" rx="16" class="stateHi"/>
+<text x="105" y="845" class="h">状态 0｜装载＋装载自检</text>
+<text x="105" y="885" class="b">核对 L0／L1／说明书／刀法配套与版本锚；事实层、条文层分置；核对装载连续性与必要护栏。</text>
+<text x="105" y="915" class="s">原状态 1 开局令已并入状态 0；装载自检不是把历史图示或历史挂注升级为现行规则。</text>
+<path d="M660 935 V970" class="flow"/>
+
+<rect x="70" y="975" width="1180" height="110" rx="16" class="state"/>
+<text x="105" y="1018" class="h">状态 2｜轮次判定（L0 §15.1A）</text>
+<text x="105" y="1057" class="b">识别首次建案轮／循环轮，按对应轮次规则进入建案或循环处理。</text>
+<path d="M660 1085 V1120" class="flow"/>
+
+<rect x="70" y="1125" width="1180" height="175" rx="16" class="stateHi"/>
+<text x="105" y="1170" class="h">状态 3｜建案轮（L0 §0.2 九步）＋§12.1 诊断决策卡</text>
+<text x="105" y="1212" class="b">基于现场事实与经核验的知识建立／重推诊断状态、方向与机理空间；完成结构覆盖、候选生成和逐项判读。</text>
+<text x="105" y="1252" class="b">外部检索仅在 §0.9.10 信息缺口触发；检索命中不自动成为候选、席位、分数或排除证据。</text>
+<text x="105" y="1282" class="s">状态 3→4：引擎交付完整统一诊断状态包。</text>
+<path d="M660 1300 V1335" class="flowB"/>
+
+<rect x="70" y="1340" width="1180" height="180" rx="16" class="knife"/>
+<text x="105" y="1385" class="h">状态 4｜刀：本轮动作规划上下文</text>
+<text x="105" y="1427" class="b">状态包含：候选／机理及稳定身份与状态、必要父子／拆分合并映射、原始事实与历史观测、</text>
+<text x="105" y="1467" class="b">存活／死刑依据、判读轴与覆盖、状态变化及原因、关键未知量、相关执行历史与原始结果。</text>
+<text x="105" y="1500" class="s">刀依据状态包自主设计、比较、选择动作；按 G0–G7 安全／权限／有效性／判别价值／工作量审查并预注册。</text>
+<path d="M660 1520 V1555" class="flow"/>
+
+<rect x="70" y="1560" width="1180" height="125" rx="16" class="state"/>
+<text x="105" y="1605" class="h">状态 5｜现场执行</text>
+<text x="105" y="1647" class="b">按计划执行；记录实际动作、测点／窗口／仪表、原始读数与观察、执行偏差及失败／无效原因。</text>
+<path d="M660 1685 V1720" class="flow"/>
+
+<rect x="70" y="1725" width="1180" height="145" rx="16" class="stateHi"/>
+<text x="105" y="1770" class="h">状态 6｜循环轮读数回填 E 列・结算四账（含杀数）</text>
+<text x="105" y="1812" class="b">现场原始事实回填；按各机理自身判读轴与实际覆盖独立结算，更新证据、状态及变化原因。</text>
+<text x="105" y="1847" class="s">引擎诊断账由引擎维护；刀账本只保存动作执行事实。两者不可混为一账。</text>
+<path d="M1250 1790 H1280 V850 H1300" class="flowB"/>
+<text x="1285" y="1430" transform="rotate(-90 1285 1430)" class="xs">状态 6 结算后进入 S6 三出口判定</text>
+
+<rect x="70" y="1910" width="1180" height="115" rx="16" class="state"/>
+<text x="105" y="1955" class="h">状态 7｜循环续跑路径（仅 S6② 集合收敛出口）</text>
+<text x="105" y="1995" class="b">仅承接 S6②「候选集＋下一刀」集合收敛出口；按循环轮规则续跑，读数注入后执行 §15.9。</text>
+<!-- 状态 7 仅由 S6② 的循环续跑出口进入，不是所有分支的必经步骤 -->
+<path d="M70 1965 H35 V1030 H70" class="flowB"/>
+<text x="18" y="1510" transform="rotate(-90 18 1510)" class="xs">循环轮续跑后返回轮次判定</text>
+
+<rect x="70" y="2065" width="1180" height="135" rx="16" class="gate"/>
+<text x="105" y="2110" class="h">循环轮收口双闸｜S6① 链收敛后仍须取严核验（L0 §15.6）</text>
+<text x="105" y="2152" class="b">按双闸原文核验；未满足时不得伪装成已交付。状态转移、并存取严及循环规则以 L0 正文为准。</text>
+<text x="105" y="2180" class="s">图示不重写双闸条件，也不替代 L0 的具体判据。</text>
+<!-- 仅 S6① 链收敛且双闸通过后，才进入状态 8 -->
+<path d="M660 2200 V2235" class="flowG"/>
+
+<rect x="70" y="2240" width="1180" height="100" rx="16" class="exit1"/>
+<text x="105" y="2283" class="h">状态 8｜交付</text>
+<text x="105" y="2320" class="b">仅循环轮按 §15.6 执行本闸；双闸通过后方可收口，未通过不得标记完成。</text>
+
+<!-- Right rail: decision exits, search, invariants -->
+<rect x="1300" y="800" width="530" height="465" rx="16" class="panel"/>
+<text x="1335" y="845" class="h">S6 三出口｜L0 §0.8</text>
+<rect x="1330" y="875" width="470" height="100" rx="12" class="exit1"/>
+<text x="1355" y="915" class="h">① 链收敛</text>
+<text x="1355" y="950" class="s">进入收口闸路径</text>
+<rect x="1330" y="990" width="470" height="115" rx="12" class="exit2"/>
+<text x="1355" y="1030" class="h">② 集合收敛</text>
+<text x="1355" y="1065" class="s">按 L0 条件回到循环续跑</text>
+<text x="1355" y="1090" class="xs">具体阈值与 |C| 口径只读 L0 正文</text>
+<rect x="1330" y="1120" width="470" height="115" rx="12" class="exit3"/>
+<text x="1355" y="1160" class="h">③ 未收敛</text>
+<text x="1355" y="1195" class="s">按 L0 规定转 L2／保留未知</text>
+<text x="1355" y="1220" class="xs">不把未收敛伪报为交付</text>
+<text x="1355" y="1250" class="xs">①→双闸；②→状态 7 循环续跑；③→L2</text>
+<path d="M1800 925 H1845 V2125 H1250" class="flowG"/>
+<path d="M1800 1045 H1860 V1965 H1250" class="flowB"/>
+<rect x="1330" y="1245" width="470" height="35" rx="8" fill="#fff1f2" stroke="#e11d48"/>
+<text x="1355" y="1270" class="xs">③ 未收敛：转 L2／保留未知，不经过状态 8</text>
+
+<path d="M1800 925 H1845 V2125 H1250" class="flowG"/>
+<path d="M1800 1045 H1870 V1965 H1250" class="flowB"/>
+<rect x="1300" y="1290" width="530" height="360" rx="16" class="panel"/>
+<text x="1335" y="1335" class="h">条件触发的外部检索｜§0.9.10</text>
+<text x="1335" y="1380" class="b">① 出现信息缺口才触发；不是每轮强制步骤</text>
+<text x="1335" y="1420" class="b">② 未触发：登记「本轮未触发」及具体理由</text>
+<text x="1335" y="1460" class="b">③ 触发：记录查询范围、查询词、来源与时间</text>
+<text x="1335" y="1500" class="b">④ 区分零命中、待核、可用与检索不可用</text>
+<text x="1335" y="1540" class="b">⑤ 引擎核验后决定是否吸收／建新机理身份</text>
+<text x="1335" y="1595" class="warn">命中不自动入候选、不自动计分、不自动排除</text>
+
+<rect x="1300" y="1675" width="530" height="900" rx="16" class="panel"/>
+<text x="1335" y="1720" class="h">G8｜独立机理表通道（引擎侧）</text>
+<text x="1335" y="1760" class="b">• 机理表＝独立搜索空间，一行一机理，保留稳定身份</text>
+<text x="1335" y="1798" class="b">• 不占主候选区 |C|，不计 Σ，不参与 S6／候选排名</text>
+<text x="1335" y="1836" class="b">• 主候选／候补每行须有可回放凭证：</text>
+<text x="1355" y="1870" class="s">α 结构坐标（方向卡／位置类＋子类／五链段位）</text>
+<text x="1355" y="1904" class="s">β 检索六区＋查询词／取回时刻／来源分级</text>
+<text x="1355" y="1938" class="s">γ 现场事实编号＋轮次（只回填合法在池行）</text>
+<text x="1335" y="1976" class="warn">凭证不齐不得入池；检索命中不自动生成机理或候选</text>
+<text x="1335" y="2014" class="s">核验后可先登记独立机理表；正式候选须由引擎</text>
+<text x="1335" y="2048" class="s">结合本案事实重新判断并另行准入，不继承旧行号／分数。</text>
+<text x="1335" y="2100" class="h">贯穿全程的护栏</text>
+<text x="1335" y="2140" class="b">• 事实、推断、知识来源分层，不混作现场读数</text>
+<text x="1335" y="2178" class="b">• 正式候选与机理状态只由引擎维护</text>
+<text x="1335" y="2216" class="b">• 刀只规划动作；刀账本只追加执行事实</text>
+<text x="1335" y="2254" class="b">• L1 的 Top3／先查／候补等历史字样不派权</text>
+<text x="1335" y="2292" class="b">• 无效测量不作为有效证据；计划不等于事实</text>
+<text x="1335" y="2330" class="b">• G0 安全与权限硬门槛不得被收益／成本覆盖</text>
+<text x="1335" y="2368" class="b">• 关键未知、覆盖范围与变化依据必须可追溯</text>
+<text x="1335" y="2406" class="b">• 方向级排除不连坐机理；链级只上溯死因，节点逐条自判</text>
+<text x="1335" y="2446" class="warn">冲突优先级：L0 正文判据 ＞ 本图导航表达</text>
+<text x="1335" y="2486" class="s">L1提供知识，不替代 L0；刀法定义动作选择，不接管引擎状态。</text>
+<text x="1335" y="2520" class="s">状态包保留身份连续性与必要拆分／合并映射</text>
+<text x="1335" y="2554" class="s">引擎诊断账＝候选、证据、覆盖、结算、机理状态</text>
+<text x="1335" y="2588" class="s">刀账本＝动作、执行、条件、读数、偏差、失败原因</text>
+
+<rect x="70" y="2600" width="1760" height="75" rx="12" fill="#0f172a"/>
+<text x="100" y="2645" style="font:700 20px Arial,'Microsoft YaHei',sans-serif;fill:#fff">总不变量：引擎拥有诊断状态｜刀选择动作｜刀账本记录执行事实｜L1提供知识｜外部检索条件触发｜任何图示不得覆盖 L0 正文。</text>
+</svg>
