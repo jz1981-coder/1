@@ -244,6 +244,60 @@ class KnowledgeReceiptContractTests(unittest.TestCase):
         events.append(runtime_event("R-8", 8, "knowledge_receipt_recorded", "engine", payload2))
         self.assertTrue(any("duplicate knowledge receipt_id" in e for e in validate_runtime_events(events)))
 
+    def test_non_retrieved_knowledge_cannot_claim_read_content(self) -> None:
+        events = valid_runtime_trace()
+        payload = knowledge_payload(
+            retrieval_status="not_found",
+            read_scope=[],
+            asset_excerpt_digest=None,
+            knowledge_claims=["伪造的知识内容"],
+            engine_disposition="pending",
+        )
+        events.append(runtime_event("R-7", 7, "knowledge_receipt_recorded", "engine", payload))
+        self.assertTrue(any("cannot claim read knowledge" in e for e in validate_runtime_events(events)))
+
+    def test_target_runtime_unobservable_is_recorded_without_faking_execution(self) -> None:
+        events = valid_runtime_trace()
+        payload = hook_payload()
+        payload["runtime_environment"] = "Yuanbao web conversation; no target runtime telemetry available"
+        payload["observed_input_ref"] = None
+        payload["matched_pattern"] = None
+        payload["matched_location"] = None
+        payload["output_ref"] = None
+        payload["verification_method"] = None
+        payload["verification_rationale"] = None
+        payload["lifecycle"] = {
+            "declared": {"status": "confirmed", "evidence_refs": ["SRC-L0-1"], "limitation": None},
+            "loaded": {"status": "unverified", "evidence_refs": [], "limitation": "No target-side load receipt is available"},
+            "fired": {"status": "unverified", "evidence_refs": [], "limitation": "No target-side trigger log is available"},
+            "returned": {"status": "unverified", "evidence_refs": [], "limitation": "No target-side output receipt is available"},
+            "verified": {"status": "unverified", "evidence_refs": [], "limitation": "No returned output exists to compare"},
+        }
+        events.append(runtime_event("R-7", 7, "hook_receipt_recorded", "engine", payload))
+        self.assertEqual([], validate_runtime_events(events))
+
+    def test_not_triggered_requires_evidence_of_observed_non_match(self) -> None:
+        events = valid_runtime_trace()
+        payload = hook_payload()
+        payload["lifecycle"]["fired"] = {
+            "status": "not_triggered", "evidence_refs": [],
+            "limitation": "No matching trigger in this input",
+        }
+        payload["lifecycle"]["returned"] = {
+            "status": "not_applicable", "evidence_refs": [], "limitation": None,
+        }
+        payload["lifecycle"]["verified"] = {
+            "status": "not_applicable", "evidence_refs": [], "limitation": None,
+        }
+        payload["observed_input_ref"] = None
+        payload["matched_pattern"] = None
+        payload["matched_location"] = None
+        payload["output_ref"] = None
+        payload["verification_method"] = None
+        payload["verification_rationale"] = "No output exists to verify"
+        events.append(runtime_event("R-7", 7, "hook_receipt_recorded", "engine", payload))
+        self.assertTrue(any("no-match observation" in e for e in validate_runtime_events(events)))
+
     def test_hook_receipt_event_cannot_be_emitted_by_knife_or_l1(self) -> None:
         events = receipt_events()
         events[6]["actor_module"] = "knife"
