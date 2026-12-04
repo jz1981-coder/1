@@ -237,3 +237,16 @@ jointly_required 另需：
 - 当前分支的改动已是 main 上的生产规则。
 
 **裁决状态：D1–D7 的设计选择已在本规格内全部确定。实施完成状态以代码、测试和 CI 的实际结果为准；生产发布仍由 PR 合并/部署流程决定。**
+
+
+## 10. 最终实施验收记录（2026-12-04）
+
+当前分支代码/测试验收基线：`547fd79676e458fe1686b5a8adaebf5e1c579e6f`。最终文档同步后分支 HEAD：`676e64644aa19a9c33c0496d4c1bc44dd9856118`。
+
+GitHub Actions 对最终分支 HEAD 的结果：
+- Contract replay：success；run `47244231526`；197 tests，12 skipped（按现有 workflow 对独立依赖测试的安排）。
+- E-KB-10 v0.2 mutation tests：success；run `47244231442`；197 tests，0 skipped。
+
+本轮曾有较早提交因一条候选视图历史测试的诊断文本断言不匹配而失败；该断言已修正，最终 HEAD 对应的上述两条 workflow 均为 success。
+
+验收范围仅包括仓库内契约回放和 mutation tests。测试不能证明候选假设的物理因果真实性、手机端词表/钩子实际加载触发、生产诊断引擎部署，或独立盲测通过。PR 仍保持 Draft，尚未合并，因此本规格仍是分支施工规则。
