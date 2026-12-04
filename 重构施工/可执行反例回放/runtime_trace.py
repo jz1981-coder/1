@@ -44,7 +44,8 @@ REQUIRED = {
                            "migration_level", "registration_basis"},
     "counterexample_checked": {"migration_id", "counterexamples_considered", "result", "rationale"},
     "migration_decision": {"migration_id", "outcome", "formal_registration", "evidence_refs"},
-    "mechanism_split": {"parent_mechanism_id", "parent_registration_id", "parent_child_mapping_recorded",
+    "mechanism_split": {"parent_mechanism_id", "parent_registration_id", "parent_old_revision_id",
+                        "parent_new_revision_id", "parent_child_mapping_recorded",
                         "parent_marked_split_or_superseded", "parent_history_preserved",
                         "automatic_evidence_copy", "children"},
     "mechanism_merge": {"canonical_mechanism_id", "alias_mechanism_ids", "source_registration_ids",
@@ -296,6 +297,45 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                     seen_revisions.add(new_rev)
             elif snap.get("revision_id") != known["current_revision"]:
                 errors.append(f"{prefix}: identity snapshot revision is not current at event time")
+        if kind == "mechanism_split":
+            parent_rid = p.get("parent_registration_id")
+            parent_mid = p.get("parent_mechanism_id")
+            parent = registrations.get(parent_rid)
+            old_rev, new_rev = p.get("parent_old_revision_id"), p.get("parent_new_revision_id")
+            if parent is None:
+                errors.append(f"{prefix}: split references unknown parent registration")
+            else:
+                if parent["identity"].get("mechanism_id") != parent_mid:
+                    errors.append(f"{prefix}: split parent mechanism_id mismatch")
+                if old_rev != parent["current_revision"]:
+                    errors.append(f"{prefix}: split parent_old_revision_id is not current")
+                if not _has_text(new_rev) or new_rev in seen_revisions or new_rev == old_rev:
+                    errors.append(f"{prefix}: split parent_new_revision_id must be globally new")
+                else:
+                    seen_revisions.add(new_rev)
+                    parent["current_revision"] = new_rev
+                parent["current_state"] = "superseded"
+            children = p.get("children")
+            if isinstance(children, list):
+                for child in children:
+                    if not isinstance(child, dict):
+                        continue
+                    rid, mid, rev = child.get("registration_id"), child.get("mechanism_id"), child.get("revision_id")
+                    if not _has_text(rid) or not _has_text(mid) or not _has_text(rev):
+                        continue
+                    if rid in registrations:
+                        errors.append(f"{prefix}: split child registration_id reused")
+                        continue
+                    if rev in seen_revisions:
+                        errors.append(f"{prefix}: split child revision_id reused")
+                        continue
+                    registrations[rid] = {
+                        "identity": {"mechanism_id": mid, "registration_id": rid, "revision_id": rev},
+                        "created_at": occurred,
+                        "current_revision": rev,
+                        "current_state": child.get("state"),
+                    }
+                    seen_revisions.add(rev)
         if kind == "mechanism_merge":
             canonical = p.get("canonical_mechanism_id")
             aliases = p.get("alias_mechanism_ids")
