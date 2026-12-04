@@ -301,6 +301,7 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
                     "mechanism_id": mid,
                     "revision_id": payload.get("revision_id"),
                     "state": payload.get("state"),
+                    "created_order": index,
                 }
         elif kind == "registration_transition":
             rid = payload.get("registration_id")
@@ -328,6 +329,7 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
                             "mechanism_id": child_mid,
                             "revision_id": child_rev,
                             "state": child.get("state"),
+                            "created_order": index,
                         }
 
         elif kind == "mechanism_merge":
@@ -346,6 +348,10 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
             if not isinstance(source_ids, list) or not source_ids:
                 errors.append(f"{where}: source_registration_ids must be non-empty")
                 source_ids = []
+            elif any(not _has_text(rid) for rid in source_ids):
+                errors.append(f"{where}: source_registration_ids entries must be text IDs")
+            elif len(set(source_ids)) != len(source_ids):
+                errors.append(f"{where}: source_registration_ids must not contain duplicates")
             source_mids = set()
             for rid in source_ids:
                 if not _has_text(rid):
@@ -360,6 +366,7 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
                 errors.append(f"{where}: each alias identity must be represented by source registrations")
             if strategy not in {"reuse_unique_active_canonical", "new_pending_canonical"}:
                 errors.append(f"{where}: invalid canonical_registration_strategy")
+            canonical_registration = None
             if not _has_text(canonical_rid) or canonical_rid not in registrations:
                 errors.append(f"{where}: canonical_registration_id must reference an existing registration")
             else:
@@ -382,14 +389,31 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
             elif strategy == "new_pending_canonical":
                 if len(active) != 1 or active[0][0] != canonical_rid:
                     errors.append(f"{where}: new canonical registration must be the sole active canonical instance")
-                elif canonical_registration["state"] not in PENDING_STATES:
+                elif canonical_registration is None or canonical_registration["state"] not in PENDING_STATES:
                     errors.append(f"{where}: new canonical registration must start pending")
                 if canonical_rid in source_ids:
                     errors.append(f"{where}: new canonical registration must be distinct from historical source registrations")
-                if reason not in {"first_registration", "prior_canonical_instance_terminal"}:
-                    errors.append(f"{where}: invalid new canonical registration reason")
+                if canonical_registration is not None:
+                    source_orders = [
+                        registrations[rid]["created_order"] for rid in source_ids
+                        if rid in registrations
+                    ]
+                    if source_orders and canonical_registration["created_order"] <= max(source_orders):
+                        errors.append(f"{where}: new canonical registration must be created after source registrations")
+                    prior_canonical_history = [
+                        rid for rid, item in registrations.items()
+                        if item["mechanism_id"] == canonical and rid != canonical_rid
+                    ]
+                    expected_reason = (
+                        "prior_canonical_instance_terminal" if prior_canonical_history else "first_registration"
+                    )
+                    if reason != expected_reason:
+                        errors.append(f"{where}: canonical registration reason does not match registration history")
             if canonical in aliases:
                 errors.append(f"{where}: canonical identity is already an alias; mapping must be flattened")
+            inherited_aliases = {alias for alias, target in aliases.items() if target == canonical}
+            if not inherited_aliases.issubset(set(alias_ids)):
+                errors.append(f"{where}: merge must flatten all prior aliases directly to the final canonical")
             for alias in alias_ids:
                 prior = aliases.get(alias)
                 if prior is not None and prior != canonical:
@@ -398,6 +422,8 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
                     # A repeated declaration is harmless only if it is already flattened.
                     pass
                 aliases[alias] = canonical
+            for inherited_alias in inherited_aliases:
+                aliases[inherited_alias] = canonical
             for alias in alias_ids:
                 if aliases.get(canonical) == alias:
                     errors.append(f"{where}: canonical/alias mapping cycle detected")
