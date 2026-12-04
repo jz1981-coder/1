@@ -58,6 +58,8 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
             parent_rid = event.get("parent_registration_id")
             parent = registrations.get(parent_rid)
             children = event.get("children")
+            parent_old_rev = event.get("parent_old_revision_id")
+            parent_new_rev = event.get("parent_new_revision_id")
             if parent is None or parent.get("mechanism_id") != parent_mid:
                 errors.append(f"{prefix}: split references unknown/mismatched parent registration")
             if not isinstance(children, list) or len(children) < 2:
@@ -94,6 +96,14 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
             if event.get("parent_history_preserved") is not True:
                 errors.append(f"{prefix}: split did not preserve parent history")
             if parent is not None:
+                if parent_old_rev != parent["revision_id"]:
+                    errors.append(f"{prefix}: parent_old_revision_id is not current")
+                if (not parent_new_rev or parent_new_rev == parent_old_rev
+                        or parent_new_rev in revisions):
+                    errors.append(f"{prefix}: parent_new_revision_id must be globally new")
+                else:
+                    revisions.add(parent_new_rev)
+                    parent["revision_id"] = parent_new_rev
                 # Superseded is terminal for active-view membership but is not death.
                 parent["state"] = "superseded"
 
