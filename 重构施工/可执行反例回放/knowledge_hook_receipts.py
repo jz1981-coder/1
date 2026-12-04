@@ -102,6 +102,8 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
                     errors.append(f"{where}: non-retrieved knowledge cannot claim a read_scope")
                 if payload.get("asset_excerpt_digest") not in (None, ""):
                     errors.append(f"{where}: non-retrieved knowledge cannot claim an excerpt digest")
+                if payload.get("knowledge_claims") not in ([], None):
+                    errors.append(f"{where}: non-retrieved knowledge cannot claim read knowledge")
                 if payload.get("engine_disposition") == "absorbed_as_mechanism_knowledge":
                     errors.append(f"{where}: non-retrieved knowledge cannot be absorbed")
 
@@ -171,8 +173,11 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
                     errors.append(f"{where}: confirmed lifecycle.{stage} requires evidence_refs")
                 if stage_status in {"unverified", "unavailable"} and not _text(item.get("limitation")):
                     errors.append(f"{where}: lifecycle.{stage} {stage_status} requires a limitation")
-                if stage_status == "not_triggered" and not _text(item.get("limitation")):
-                    errors.append(f"{where}: lifecycle.fired not_triggered requires a reason")
+                if stage_status == "not_triggered":
+                    if not _text(item.get("limitation")):
+                        errors.append(f"{where}: lifecycle.fired not_triggered requires a reason")
+                    if not _nonempty_list(item.get("evidence_refs")):
+                        errors.append(f"{where}: lifecycle.fired not_triggered requires evidence of the no-match observation")
 
             declared = stage_values.get("declared")
             loaded = stage_values.get("loaded")
@@ -199,6 +204,8 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
                     errors.append(f"{where}: returned cannot be confirmed without confirmed fired status")
                 if not _text(payload.get("output_ref")):
                     errors.append(f"{where}: confirmed returned status requires output_ref")
+            elif payload.get("output_ref") not in (None, ""):
+                errors.append(f"{where}: output_ref cannot be asserted when returned is not confirmed")
             if verified in {"verified", "not_verified"}:
                 if returned != "confirmed":
                     errors.append(f"{where}: verification requires confirmed returned output")
