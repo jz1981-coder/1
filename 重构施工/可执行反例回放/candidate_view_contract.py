@@ -256,12 +256,15 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
             if _has_text(rid) and _has_text(mid):
                 registrations[rid] = {
                     "mechanism_id": mid,
+                    "revision_id": payload.get("revision_id"),
                     "state": payload.get("state"),
                 }
         elif kind == "registration_transition":
             rid = payload.get("registration_id")
             if rid in registrations:
                 registrations[rid]["state"] = payload.get("to_state")
+                if _has_text(payload.get("revision_id")):
+                    registrations[rid]["revision_id"] = payload.get("revision_id")
         elif kind == "mechanism_split":
             rid = payload.get("parent_registration_id")
             if rid in registrations:
@@ -274,17 +277,20 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
             canonical_rid = payload.get("canonical_registration_id")
             strategy = payload.get("canonical_registration_strategy")
             reason = payload.get("canonical_registration_reason")
-            if not _has_text(canonical) or not isinstance(alias_ids, list) or not alias_ids:
-                errors.append(f"{where}: canonical identity and alias_mechanism_ids required")
-                continue
-            if (canonical in alias_ids or len(set(alias_ids)) != len(alias_ids)
+            if (not _has_text(canonical) or not isinstance(alias_ids, list) or not alias_ids
                     or any(not _has_text(x) for x in alias_ids)):
+                errors.append(f"{where}: canonical identity and non-empty text alias_mechanism_ids required")
+                continue
+            if canonical in alias_ids or len(set(alias_ids)) != len(alias_ids):
                 errors.append(f"{where}: canonical/alias identities must be distinct and unique")
             if not isinstance(source_ids, list) or not source_ids:
                 errors.append(f"{where}: source_registration_ids must be non-empty")
                 source_ids = []
             source_mids = set()
             for rid in source_ids:
+                if not _has_text(rid):
+                    errors.append(f"{where}: source_registration_ids entries must be text IDs")
+                    continue
                 source = registrations.get(rid)
                 if source is None:
                     errors.append(f"{where}: merge references unknown source registration {rid!r}")
@@ -397,13 +403,33 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
                 snapshot_projection = build_semantic_view_projection(next_payload)
                 if not _projection_equal(snapshot_projection, normalized):
                     errors.append(f"{where}: candidate snapshot content differs from reevaluated semantic projection")
-                for row in next_payload.get("rows", []) if isinstance(next_payload.get("rows"), list) else []:
-                    if isinstance(row, dict):
-                        view_id = row.get("view_row_id")
-                        if _has_text(view_id):
-                            if view_id in seen_view_row_ids:
-                                errors.append(f"{where}: view_row_id must be new in every snapshot")
-                            seen_view_row_ids.add(view_id)
+                for row_index, row in enumerate(next_payload.get("rows", []) if isinstance(next_payload.get("rows"), list) else [], 1):
+                    if not isinstance(row, dict):
+                        continue
+                    row_prefix = f"{where}.snapshot.rows[{row_index}]"
+                    members = row.get("member_registrations", [])
+                    if isinstance(members, list):
+                        for member_index, member in enumerate(members, 1):
+                            if not _identity(member):
+                                continue
+                            known = registrations.get(member["registration_id"])
+                            member_prefix = f"{row_prefix}.member_registrations[{member_index}]"
+                            if known is None:
+                                errors.append(f"{member_prefix}: unknown registration in lifecycle ledger")
+                                continue
+                            if known["mechanism_id"] != member["mechanism_id"]:
+                                errors.append(f"{member_prefix}: mechanism identity differs from lifecycle ledger")
+                            if known["revision_id"] != member["revision_id"]:
+                                errors.append(f"{member_prefix}: revision differs from lifecycle ledger")
+                            if known["state"] != member.get("registration_state"):
+                                errors.append(f"{member_prefix}: state differs from lifecycle ledger")
+                            if row.get("row_status") == "active" and known["state"] in TERMINAL_STATES:
+                                errors.append(f"{member_prefix}: terminal or superseded registration cannot remain active")
+                    view_id = row.get("view_row_id")
+                    if _has_text(view_id):
+                        if view_id in seen_view_row_ids:
+                            errors.append(f"{where}: view_row_id must be new in every snapshot")
+                        seen_view_row_ids.add(view_id)
                 latest_snapshot_id = next_payload.get("snapshot_id")
                 latest_projection = snapshot_projection
             else:
