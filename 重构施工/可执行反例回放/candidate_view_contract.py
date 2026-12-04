@@ -228,6 +228,49 @@ def validate_candidate_payload(payload: dict[str, Any], *, where: str = "candida
     return errors
 
 
+def _validate_joint_death_rebuild(previous_rows: Any, current_rows: Any,
+                                  registrations: dict[str, dict[str, Any]],
+                                  where: str) -> list[str]:
+    """A dead necessary member invalidates the old AND claim as a current row."""
+    errors: list[str] = []
+    if not isinstance(previous_rows, list) or not isinstance(current_rows, list):
+        return errors
+    for previous in previous_rows:
+        if not isinstance(previous, dict) or previous.get("composition_type") != "jointly_required":
+            continue
+        old_members = previous.get("member_registrations")
+        if not isinstance(old_members, list):
+            continue
+        terminal_members = []
+        surviving_registration_ids = set()
+        for member in old_members:
+            if not isinstance(member, dict):
+                continue
+            rid = member.get("registration_id")
+            current = registrations.get(rid)
+            if current and current.get("state") in TERMINAL_STATES:
+                terminal_members.append(rid)
+            elif _has_text(rid):
+                surviving_registration_ids.add(rid)
+        if not terminal_members:
+            continue
+        old_claim = " ".join(str(previous.get("explanation_claim", "")).split()).casefold()
+        for row in current_rows:
+            if not isinstance(row, dict):
+                continue
+            new_claim = " ".join(str(row.get("explanation_claim", "")).split()).casefold()
+            new_members = row.get("member_registrations")
+            new_ids = {
+                member.get("registration_id") for member in new_members
+                if isinstance(member, dict) and _has_text(member.get("registration_id"))
+            } if isinstance(new_members, list) else set()
+            if old_claim and new_claim == old_claim and new_ids and new_ids.issubset(surviving_registration_ids):
+                errors.append(
+                    f"{where}: jointly_required explanation_claim cannot survive unchanged after a necessary member becomes terminal"
+                )
+    return errors
+
+
 def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str]:
     """Validate D1/D4/D5/D6/D7 over the ordered runtime event stream."""
     rows = list(events)
@@ -269,6 +312,23 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
             rid = payload.get("parent_registration_id")
             if rid in registrations:
                 registrations[rid]["state"] = "superseded"
+                new_revision = payload.get("parent_new_revision_id")
+                if _has_text(new_revision):
+                    registrations[rid]["revision_id"] = new_revision
+            children = payload.get("children")
+            if isinstance(children, list):
+                for child in children:
+                    if not isinstance(child, dict):
+                        continue
+                    child_rid, child_mid, child_rev = (
+                        child.get("registration_id"), child.get("mechanism_id"), child.get("revision_id")
+                    )
+                    if _has_text(child_rid) and _has_text(child_mid) and _has_text(child_rev):
+                        registrations[child_rid] = {
+                            "mechanism_id": child_mid,
+                            "revision_id": child_rev,
+                            "state": child.get("state"),
+                        }
 
         elif kind == "mechanism_merge":
             canonical = payload.get("canonical_mechanism_id")
@@ -403,6 +463,10 @@ def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str
                 snapshot_projection = build_semantic_view_projection(next_payload)
                 if not _projection_equal(snapshot_projection, normalized):
                     errors.append(f"{where}: candidate snapshot content differs from reevaluated semantic projection")
+                if latest_projection is not None:
+                    errors.extend(_validate_joint_death_rebuild(
+                        latest_projection.get("rows"), next_payload.get("rows"), registrations, where
+                    ))
                 for row_index, row in enumerate(next_payload.get("rows", []) if isinstance(next_payload.get("rows"), list) else [], 1):
                     if not isinstance(row, dict):
                         continue
