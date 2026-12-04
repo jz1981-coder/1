@@ -9,6 +9,7 @@ import unittest
 from typing import Any
 
 from runtime_trace import validate_runtime_events
+from candidate_view_contract import build_semantic_view_projection
 from semantic_contract import validate_trace
 
 def valid_direction_trace() -> dict[str, Any]:
@@ -179,6 +180,8 @@ def valid_mechanism_merge_trace() -> dict[str, Any]:
          "revision_id": "R-D", "state": "pending"},
         {"type": "mechanism_merge", "canonical_mechanism_id": "M-C",
          "alias_mechanism_ids": ["M-D"], "source_registration_ids": ["G-C", "G-D"],
+         "canonical_registration_id": "G-C", "canonical_registration_strategy": "reuse_unique_active_canonical",
+         "canonical_registration_reason": "unique_active_canonical",
          "physical_causal_equivalence": True, "premise_equivalence": True,
          "axis_equivalence": True, "evidence_applicability_rechecked": True,
          "history_preserved": True},
@@ -372,64 +375,102 @@ class RuntimeEnvelopeTests(unittest.TestCase):
                            "source_registration_ids": ["G-C", "G-D"],
                            "physical_causal_equivalence": True, "premise_equivalence": True,
                            "axis_equivalence": True, "evidence_applicability_rechecked": True,
-                           "history_preserved": True}),
+                           "history_preserved": True,
+                           "canonical_registration_id": "G-C",
+                           "canonical_registration_strategy": "reuse_unique_active_canonical",
+                           "canonical_registration_reason": "unique_active_canonical"}),
         ]
         self.assertEqual([], validate_runtime_events(events))
 
     @staticmethod
     def candidate_view_payload(snapshot_id: str = "CV-1",
                                previous_snapshot_id: str | None = None,
-                               members: list[dict[str, str]] | None = None) -> dict[str, Any]:
+                               members: list[dict[str, Any]] | None = None,
+                               label: str = "single mechanism explains the pressure decay") -> dict[str, Any]:
         return {
             "snapshot_id": snapshot_id,
             "previous_snapshot_id": previous_snapshot_id,
+            "re_evaluation_id": "RE-1" if previous_snapshot_id is None else "RE-2",
             "rebuild_reason": "initial_build" if previous_snapshot_id is None else "mechanism_state_change",
             "source_state_ref": "STATE-1",
+            "candidate_count": 1,
+            "sigma": 0.42,
             "rows": [{
                 "view_row_id": f"{snapshot_id}-ROW-1",
                 "row_no": 1,
                 "row_status": "active",
+                "explanation_claim": label,
+                "composition_type": "single_mechanism",
                 "member_registrations": members or [{
                     "mechanism_id": "M-9", "registration_id": "G-9",
                     "revision_id": "R-9", "registration_state": "pending",
                 }],
+                "confidence_value": 0.42,
+                "score_owner": "candidate_hypothesis",
+                "score_basis_refs": ["BASIS-9"],
+                "score_inherited": False,
                 "canonical_mechanism_id": "M-9",
                 "alias_mechanism_ids": [],
-                "display_payload": {"label": "example aggregate row"},
+                "display_payload": {"label": label},
             }],
         }
 
+    @staticmethod
+    def state_re_evaluated(event_id: str, sequence: int, reeval_id: str,
+                           cycle_id: str, base_snapshot_id: str | None,
+                           payload: dict[str, Any], result: str) -> dict[str, Any]:
+        return runtime_event(
+            event_id, sequence, "state_re_evaluated", "engine",
+            {
+                "re_evaluation_id": reeval_id,
+                "cycle_id": cycle_id,
+                "diagnostic_state_ref": f"STATE-{cycle_id}",
+                "base_snapshot_id": base_snapshot_id,
+                "evaluation_reason": "cycle_re_evaluation",
+                "semantic_view_projection": build_semantic_view_projection(payload),
+                "evaluation_result": result,
+            },
+        )
+
     def test_candidate_view_initial_snapshot_and_rebuild_are_traceable(self) -> None:
         events = valid_runtime_trace()
-        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine",
-                                    self.candidate_view_payload()))
-        events.append(runtime_event("E-8", 8, "candidate_view_rebuilt", "engine",
-                                    self.candidate_view_payload("CV-2", "CV-1")))
+        first = self.candidate_view_payload()
+        events.append(self.state_re_evaluated("E-7", 7, "RE-1", "CYCLE-1", None, first, "changed"))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", first))
+        second = self.candidate_view_payload("CV-2", "CV-1", label="updated explanation")
+        events.append(self.state_re_evaluated("E-9", 9, "RE-2", "CYCLE-2", "CV-1", second, "changed"))
+        events.append(runtime_event("E-10", 10, "candidate_view_rebuilt", "engine", second))
         self.assertEqual([], validate_runtime_events(events))
 
     def test_candidate_view_rebuild_requires_preceding_snapshot(self) -> None:
         events = valid_runtime_trace()
-        events.append(runtime_event("E-7", 7, "candidate_view_rebuilt", "engine",
-                                    self.candidate_view_payload("CV-2", "CV-MISSING")))
+        payload = self.candidate_view_payload("CV-2", "CV-MISSING")
+        events.append(runtime_event("E-7", 7, "candidate_view_rebuilt", "engine", payload))
         self.assertTrue(any("preceding snapshot" in e for e in validate_runtime_events(events)))
 
     def test_candidate_view_history_must_be_linear_and_have_one_root(self) -> None:
         events = valid_runtime_trace()
-        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine",
-                                    self.candidate_view_payload()))
-        events.append(runtime_event("E-8", 8, "candidate_view_rebuilt", "engine",
-                                    self.candidate_view_payload("CV-2", "CV-1")))
-        events.append(runtime_event("E-9", 9, "candidate_view_rebuilt", "engine",
-                                    self.candidate_view_payload("CV-3", "CV-1")))
-        self.assertTrue(any("extend the latest snapshot" in e
+        first = self.candidate_view_payload()
+        events.append(self.state_re_evaluated("E-7", 7, "RE-1", "CYCLE-1", None, first, "changed"))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", first))
+        second = self.candidate_view_payload("CV-2", "CV-1", label="second explanation")
+        events.append(self.state_re_evaluated("E-9", 9, "RE-2", "CYCLE-2", "CV-1", second, "changed"))
+        events.append(runtime_event("E-10", 10, "candidate_view_rebuilt", "engine", second))
+        third = self.candidate_view_payload("CV-3", "CV-1", label="third explanation")
+        events.append(self.state_re_evaluated("E-11", 11, "RE-3", "CYCLE-3", "CV-1", third, "changed"))
+        events.append(runtime_event("E-12", 12, "candidate_view_rebuilt", "engine", third))
+        self.assertTrue(any("extend the latest snapshot" in e or "base_snapshot_id" in e
                             for e in validate_runtime_events(events)))
 
         events = valid_runtime_trace()
-        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine",
-                                    self.candidate_view_payload()))
-        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine",
-                                    self.candidate_view_payload("CV-OTHER")))
-        self.assertTrue(any("may only occur once" in e for e in validate_runtime_events(events)))
+        first = self.candidate_view_payload()
+        events.append(self.state_re_evaluated("E-7", 7, "RE-1", "CYCLE-1", None, first, "changed"))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", first))
+        other = self.candidate_view_payload("CV-OTHER", None, label="second root")
+        events.append(self.state_re_evaluated("E-9", 9, "RE-2", "CYCLE-2", "CV-1", other, "changed"))
+        events.append(runtime_event("E-10", 10, "candidate_view_snapshot_created", "engine", other))
+        self.assertTrue(any("snapshot event type" in e or "previous_snapshot_id" in e
+                            for e in validate_runtime_events(events)))
 
     def test_terminal_registration_cannot_be_in_active_candidate_row(self) -> None:
         events = valid_runtime_trace()
@@ -440,7 +481,8 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         payload = self.candidate_view_payload()
         payload["rows"][0]["member_registrations"][0]["revision_id"] = "R-10"
         payload["rows"][0]["member_registrations"][0]["registration_state"] = "dead"
-        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", payload))
+        events.append(self.state_re_evaluated("E-8", 8, "RE-1", "CYCLE-1", None, payload, "changed"))
+        events.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", payload))
         self.assertTrue(any("terminal registration cannot be an active view member" in e
                             for e in validate_runtime_events(events)))
 
@@ -448,12 +490,14 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         events = valid_runtime_trace()
         payload = self.candidate_view_payload()
         payload["rows"][0]["member_registrations"][0]["revision_id"] = "R-OLD"
-        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine", payload))
+        events.append(self.state_re_evaluated("E-7", 7, "RE-1", "CYCLE-1", None, payload, "changed"))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", payload))
         self.assertTrue(any("revision_id is not current" in e for e in validate_runtime_events(events)))
         events = valid_runtime_trace()
         payload = self.candidate_view_payload()
         payload["rows"][0]["member_registrations"][0]["registration_state"] = "dead"
-        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine", payload))
+        events.append(self.state_re_evaluated("E-7", 7, "RE-1", "CYCLE-1", None, payload, "changed"))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", payload))
         self.assertTrue(any("registration_state mismatches" in e for e in validate_runtime_events(events)))
 
     def test_candidate_view_cannot_duplicate_registration_across_rows(self) -> None:
@@ -462,8 +506,13 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         second = dict(payload["rows"][0])
         second["view_row_id"] = "CV-1-ROW-2"
         second["row_no"] = 2
+        second["explanation_claim"] = "another displayed explanation"
+        second["display_payload"] = {"label": "another displayed explanation"}
         payload["rows"].append(second)
-        events.append(runtime_event("E-7", 7, "candidate_view_snapshot_created", "engine", payload))
+        payload["candidate_count"] = 2
+        payload["sigma"] = 0.84
+        events.append(self.state_re_evaluated("E-7", 7, "RE-1", "CYCLE-1", None, payload, "changed"))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", payload))
         self.assertTrue(any("registration_id duplicated within snapshot" in e
                             for e in validate_runtime_events(events)))
 
@@ -476,18 +525,183 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         events.append(runtime_event("E-8", 8, "mechanism_merge", "engine",
                                     {"canonical_mechanism_id": "M-9", "alias_mechanism_ids": ["M-10"],
                                      "source_registration_ids": ["G-9", "G-10"],
+                                     "canonical_registration_id": "G-9",
+                                     "canonical_registration_strategy": "reuse_unique_active_canonical",
+                                     "canonical_registration_reason": "unique_active_canonical",
                                      "physical_causal_equivalence": True, "premise_equivalence": True,
                                      "axis_equivalence": True, "evidence_applicability_rechecked": True,
                                      "history_preserved": True}))
-        payload = self.candidate_view_payload()
+        payload = self.candidate_view_payload(members=[
+            {"mechanism_id": "M-9", "registration_id": "G-9",
+             "revision_id": "R-9", "registration_state": "pending"},
+            {"mechanism_id": "M-10", "registration_id": "G-10",
+             "revision_id": "R-10", "registration_state": "pending"},
+        ])
         payload["rows"][0]["alias_mechanism_ids"] = ["M-10"]
-        payload["rows"][0]["member_registrations"].append({
-            "mechanism_id": "M-10", "registration_id": "G-10",
-            "revision_id": "R-10", "registration_state": "pending",
-        })
+        events.append(self.state_re_evaluated("E-9", 9, "RE-1", "CYCLE-1", None, payload, "changed"))
+        events.append(runtime_event("E-10", 10, "candidate_view_snapshot_created", "engine", payload))
+        self.assertTrue(any("alias mechanism_id cannot be an active view member"
+                            in e for e in validate_runtime_events(events)))
+
+    def test_jointly_required_candidate_requires_and_and_independent_members(self) -> None:
+        events = valid_runtime_trace()
+        identity = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10"}
+        events.append(runtime_event("E-7", 7, "registration_created", "engine",
+                                    {"mechanism_id": "M-10", "registration_id": "G-10",
+                                     "revision_id": "R-10", "state": "pending"}, identity))
+        payload = self.candidate_view_payload(members=[
+            {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9",
+             "registration_state": "pending", "causal_role": "upstream pressure source",
+             "necessity_basis_ref": "NEC-9", "falsification_axis_ref": "AXIS-9"},
+            {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
+             "registration_state": "pending", "causal_role": "downstream retention path",
+             "necessity_basis_ref": "NEC-10", "falsification_axis_ref": "AXIS-10"},
+        ])
+        row = payload["rows"][0]
+        row["composition_type"] = "jointly_required"
+        row["joint_explanation"] = {
+            "joint_relation": "AND",
+            "full_symptom_coverage": True,
+            "every_member_necessary": True,
+            "independently_falsifiable": True,
+            "alternatives_separated": True,
+            "not_multisite_same_mechanism": True,
+            "causal_links": [{
+                "from_mechanism_id": "M-9", "to_mechanism_id": "M-10",
+                "causal_basis_ref": "CAUSE-LINK-1",
+            }],
+        }
+        events.append(self.state_re_evaluated("E-8", 8, "RE-1", "CYCLE-1", None, payload, "changed"))
         events.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", payload))
-        self.assertTrue(any("alias mechanism_id cannot be an active view member" in e
+        self.assertEqual([], validate_runtime_events(events))
+
+        invalid = self.candidate_view_payload(members=[
+            {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9",
+             "registration_state": "pending", "causal_role": "branch A observation",
+             "necessity_basis_ref": "NEC-9", "falsification_axis_ref": "AXIS-9"},
+            {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
+             "registration_state": "pending", "causal_role": "branch B observation",
+             "necessity_basis_ref": "NEC-10", "falsification_axis_ref": "AXIS-10"},
+        ])
+        invalid["rows"][0]["composition_type"] = "jointly_required"
+        invalid["rows"][0]["joint_explanation"] = dict(row["joint_explanation"])
+        invalid["rows"][0]["joint_explanation"]["not_multisite_same_mechanism"] = False
+        errors = validate_runtime_events(valid_runtime_trace() + [
+            runtime_event("E-7", 7, "registration_created", "engine",
+                          {"mechanism_id": "M-10", "registration_id": "G-10",
+                           "revision_id": "R-10", "state": "pending"}, identity),
+            self.state_re_evaluated("E-8", 8, "RE-1", "CYCLE-1", None, invalid, "changed"),
+            runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", invalid),
+        ])
+        self.assertTrue(any("not_multisite_same_mechanism" in e for e in errors))
+
+    def test_or_alternative_cannot_be_encoded_as_jointly_required(self) -> None:
+        events = valid_runtime_trace()
+        identity = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10"}
+        events.append(runtime_event("E-7", 7, "registration_created", "engine",
+                                    {"mechanism_id": "M-10", "registration_id": "G-10",
+                                     "revision_id": "R-10", "state": "pending"}, identity))
+        payload = self.candidate_view_payload(members=[
+            {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9",
+             "registration_state": "pending", "causal_role": "alternative A",
+             "necessity_basis_ref": "NEC-9", "falsification_axis_ref": "AXIS-9"},
+            {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
+             "registration_state": "pending", "causal_role": "alternative B",
+             "necessity_basis_ref": "NEC-10", "falsification_axis_ref": "AXIS-10"},
+        ])
+        payload["rows"][0]["composition_type"] = "jointly_required"
+        payload["rows"][0]["joint_explanation"] = {
+            "joint_relation": "OR", "full_symptom_coverage": True,
+            "every_member_necessary": False, "independently_falsifiable": True,
+            "alternatives_separated": False, "not_multisite_same_mechanism": True,
+            "causal_links": [{"from_mechanism_id": "M-9", "to_mechanism_id": "M-10",
+                              "causal_basis_ref": "CAUSE-LINK-1"}],
+        }
+        events.append(self.state_re_evaluated("E-8", 8, "RE-1", "CYCLE-1", None, payload, "changed"))
+        events.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", payload))
+        errors = validate_runtime_events(events)
+        self.assertTrue(any("must be AND" in e for e in errors))
+
+    def test_d4_new_canonical_registration_is_pending_and_separate_from_alias(self) -> None:
+        events = valid_runtime_trace()
+        alias_identity = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10"}
+        dead_identity = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-10"}
+        new_canonical_identity = {"mechanism_id": "M-9", "registration_id": "G-11", "revision_id": "R-11"}
+        events.extend([
+            runtime_event("E-7", 7, "registration_transition", "engine",
+                          {"registration_id": "G-9", "to_state": "dead",
+                           "cause": "own_axis_evidence", "revision_id": "R-10"}, dead_identity),
+            runtime_event("E-8", 8, "registration_created", "engine",
+                          {"mechanism_id": "M-10", "registration_id": "G-10",
+                           "revision_id": "R-10", "state": "pending"}, alias_identity),
+            runtime_event("E-9", 9, "registration_created", "engine",
+                          {"mechanism_id": "M-9", "registration_id": "G-11",
+                           "revision_id": "R-11", "state": "pending"}, new_canonical_identity),
+            runtime_event("E-10", 10, "mechanism_merge", "engine",
+                          {"canonical_mechanism_id": "M-9", "alias_mechanism_ids": ["M-10"],
+                           "source_registration_ids": ["G-9", "G-10"],
+                           "canonical_registration_id": "G-11",
+                           "canonical_registration_strategy": "new_pending_canonical",
+                           "canonical_registration_reason": "prior_canonical_instance_terminal",
+                           "physical_causal_equivalence": True, "premise_equivalence": True,
+                           "axis_equivalence": True, "evidence_applicability_rechecked": True,
+                           "history_preserved": True}),
+        ])
+        self.assertEqual([], validate_runtime_events(events))
+
+    def test_d4_multiple_active_canonical_registrations_block_merge(self) -> None:
+        events = valid_runtime_trace()
+        identity = {"mechanism_id": "M-9", "registration_id": "G-11", "revision_id": "R-11"}
+        alias_identity = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10"}
+        events.extend([
+            runtime_event("E-7", 7, "registration_created", "engine",
+                          {"mechanism_id": "M-9", "registration_id": "G-11",
+                           "revision_id": "R-11", "state": "pending"}, identity),
+            runtime_event("E-8", 8, "registration_created", "engine",
+                          {"mechanism_id": "M-10", "registration_id": "G-10",
+                           "revision_id": "R-10", "state": "pending"}, alias_identity),
+            runtime_event("E-9", 9, "mechanism_merge", "engine",
+                          {"canonical_mechanism_id": "M-9", "alias_mechanism_ids": ["M-10"],
+                           "source_registration_ids": ["G-9", "G-10"],
+                           "canonical_registration_id": "G-9",
+                           "canonical_registration_strategy": "reuse_unique_active_canonical",
+                           "canonical_registration_reason": "unique_active_canonical",
+                           "physical_causal_equivalence": True, "premise_equivalence": True,
+                           "axis_equivalence": True, "evidence_applicability_rechecked": True,
+                           "history_preserved": True}),
+        ])
+        self.assertTrue(any("multiple active canonical registrations" in e
                             for e in validate_runtime_events(events)))
+
+    def test_candidate_sigma_is_sum_of_row_scores_once(self) -> None:
+        events = valid_runtime_trace()
+        payload = self.candidate_view_payload()
+        payload["sigma"] = 0.84
+        events.append(self.state_re_evaluated("E-7", 7, "RE-1", "CYCLE-1", None, payload, "changed"))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", payload))
+        self.assertTrue(any("sigma does not equal" in e for e in validate_runtime_events(events)))
+
+    def test_d7_id_only_change_does_not_create_snapshot(self) -> None:
+        events = valid_runtime_trace()
+        first = self.candidate_view_payload()
+        events.append(self.state_re_evaluated("E-7", 7, "RE-1", "CYCLE-1", None, first, "changed"))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", first))
+        second = self.candidate_view_payload("unused-new-id", "CV-1")
+        second["rows"][0]["view_row_id"] = "brand-new-row-id"
+        events.append(self.state_re_evaluated("E-9", 9, "RE-2", "CYCLE-2", "CV-1",
+                                              second, "unchanged"))
+        self.assertEqual([], validate_runtime_events(events))
+
+    def test_d7_changed_projection_requires_snapshot(self) -> None:
+        events = valid_runtime_trace()
+        first = self.candidate_view_payload()
+        events.append(self.state_re_evaluated("E-7", 7, "RE-1", "CYCLE-1", None, first, "changed"))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", first))
+        changed = self.candidate_view_payload("CV-2", "CV-1", label="changed visible hypothesis")
+        events.append(self.state_re_evaluated("E-9", 9, "RE-2", "CYCLE-2", "CV-1",
+                                              changed, "changed"))
+        errors = validate_runtime_events(events)
+        self.assertTrue(any("must be followed immediately" in e for e in errors))
 
     def test_l1_has_explicit_recall_event_permission(self) -> None:
         events = valid_runtime_trace()
