@@ -17,7 +17,7 @@ ENGINE_EVENTS = {
     "direction_excluded", "temp_exclusion", "recall", "kb_query_started",
     "migration_assessed", "counterexample_checked", "migration_decision",
     "mechanism_split", "mechanism_merge", "candidate_view_snapshot_created",
-    "candidate_view_rebuilt",
+    "candidate_view_rebuilt", "state_re_evaluated",
 }
 KNIFE_EVENTS = {"knife_plan", "knife_execution_report"}
 LEDGER_EVENTS = {"ledger_append"}
@@ -49,11 +49,15 @@ REQUIRED = {
                         "automatic_evidence_copy", "children"},
     "mechanism_merge": {"canonical_mechanism_id", "alias_mechanism_ids", "source_registration_ids",
                         "physical_causal_equivalence", "premise_equivalence", "axis_equivalence",
-                        "evidence_applicability_rechecked", "history_preserved"},
+                        "evidence_applicability_rechecked", "history_preserved",
+                        "canonical_registration_id", "canonical_registration_strategy",
+                        "canonical_registration_reason"},
     "candidate_view_snapshot_created": {"snapshot_id", "previous_snapshot_id", "rebuild_reason",
-                                         "source_state_ref", "rows"},
+                                         "source_state_ref", "re_evaluation_id", "candidate_count", "sigma", "rows"},
     "candidate_view_rebuilt": {"snapshot_id", "previous_snapshot_id", "rebuild_reason",
-                               "source_state_ref", "rows"},
+                               "source_state_ref", "re_evaluation_id", "candidate_count", "sigma", "rows"},
+    "state_re_evaluated": {"re_evaluation_id", "cycle_id", "diagnostic_state_ref", "base_snapshot_id",
+                           "evaluation_reason", "semantic_view_projection", "evaluation_result"},
     "source_snapshot_captured": {"source_id", "content_hash", "capture_method"},
 }
 
@@ -67,7 +71,7 @@ OWNER = {
 IDENTITY_EVENTS = {"registration_created", "registration_transition", "mechanism_transition",
                    "temp_exclusion", "recall"}
 CANDIDATE_VIEW_EVENTS = {"candidate_view_snapshot_created", "candidate_view_rebuilt"}
-TERMINAL = {"dead", "死亡", "终态死亡"}
+TERMINAL = {"dead", "死亡", "终态死亡", "superseded", "已拆分", "被替代"}
 PENDING = {"pending", "待验"}
 MIGRATION_LEVELS = {"full", "degraded", "rejected"}
 MIGRATION_OUTCOMES = {"accepted_full", "accepted_degraded", "rejected"}
@@ -451,8 +455,10 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
 
     if not errors:
         from semantic_contract import validate_trace
+        from candidate_view_contract import validate_candidate_view_events
         errors.extend(validate_trace({"events": semantic}))
         errors.extend(_validate_migrations(rows))
+        errors.extend(validate_candidate_view_events(rows))
     return errors
 
 
