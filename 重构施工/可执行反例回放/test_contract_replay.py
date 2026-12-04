@@ -624,7 +624,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
 
     def test_d4_new_canonical_registration_is_pending_and_separate_from_alias(self) -> None:
         events = valid_runtime_trace()
-        alias_identity = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10"}
+        alias_identity = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-12"}
         dead_identity = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-10"}
         new_canonical_identity = {"mechanism_id": "M-9", "registration_id": "G-11", "revision_id": "R-11"}
         events.extend([
@@ -633,7 +633,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
                            "cause": "own_axis_evidence", "revision_id": "R-10"}, dead_identity),
             runtime_event("E-8", 8, "registration_created", "engine",
                           {"mechanism_id": "M-10", "registration_id": "G-10",
-                           "revision_id": "R-10", "state": "pending"}, alias_identity),
+                           "revision_id": "R-12", "state": "pending"}, alias_identity),
             runtime_event("E-9", 9, "registration_created", "engine",
                           {"mechanism_id": "M-9", "registration_id": "G-11",
                            "revision_id": "R-11", "state": "pending"}, new_canonical_identity),
