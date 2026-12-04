@@ -4072,3 +4072,80 @@ Z3 · 历史原件·已退役：L0:1348 §0.9.9 ②b (D) 驳回权·机理复核
 【附录 Z4 结束】⑦′／AB／刀效台账三段为引擎侧条文副本；⑧′ 出刀读法已整体移交刀件，删净本段不复活任何出刀读法。
 
 【末行导航桩句】本件＝排故引擎_L0 判定机制层（件头对齐锚 v2.44_L0 ↔ v2.44_L1 不变；本桩句为 L0 完整性尾部锚，只作装载四问④核验对象；本件现行内容批次以内联标记段为准（grep v2.45AN／AO／AP／AQ／AR 均应命中），桩句不自述现行批次、不随批次升版改写——写死版本必腐烂，此句去版本化系终局修法〔v2.45AT〕。恢复原版本自述即回 v2.45AQ+AR 态。）。主干导航：§0 开局（装载自检四问；结构腿＝§0.9.9；信息缺口触发联网检索＝§0.9.10；判据腿＝§0.9 判据 T1–T4）→ §0.2 九步（建案轮）→ §0.8 S1–S6（S6 三分支）→ §0.10 证据分级 → §7 排除规则 → §12.1 诊断决策卡 → §12.3 24 条自检（＋24-附六条挂注）→ §15.6 双闸 → §15.9 七步（循环轮）→ 附录 Z（引擎侧条文副本）→ 本桩句（尾部锚）。〔【v2.45AF 接管】本桩句尾部锚补登记：现行补丁＝v2.45AF·固有分岔强制铺开＋结算层对账收口；§0.9.10 ⑩ 补遗 AF、§15.2 链级账本对账收口、§15.4 双层账改死因标注、P-3 竞争行取消自动升权、§15.9 第 5 步机理表续传、刀件版本指向 v1.2 同批生效；主版本号／件头对齐锚与生效件切换仍为发令方保留项，本批不升。〕
+
+
+〔四模块重构·E-KB-10 D1–D7 正式裁决补遗·2026-12-04·本分支施工规则〕
+
+**效力声明**：本补遗在 `refactor/four-module-architecture` 分支施工副本中，落实《E-KB-10_D1-D7_正式裁决与实施规格_v1.1.md》。它是本轮用户授权的重构裁决，不得冒充原 v2.45AF 已有规则；不得仅凭本分支存在就宣称 main、手机端生产引擎或现场生效件已更新。合并/部署仍须按正式发布流程。本文不改 §0.2 九步顺序、§0.8 S6 三分支、§15.9 七步、|C|≤5、绝对置信分累积 0.90、单项 1.0 上限、【未检验】≤0.5、0.10 硬底及双闸。
+
+**D1｜候选展示行语义与聚合资格**
+
+1. 主候选区每一行代表一个本案完整解释假设（candidate hypothesis），不是 mechanism_id 别名，也不是把若干机理名称压成一行。机理表仍一行一机理，每个成员的 mechanism_id、registration_id、revision_id、成立前提、独立判读轴、存活句、死刑句、疤痕句与状态分别保留。
+2. composition_type 只允许：
+   - `single_mechanism`：恰有一个当前有效机理成员；
+   - `jointly_required`：至少两个不同 mechanism_id，所有成员对同一完整解释命题均为必要条件（AND）。必须逐成员写因果角色、独立判读轴、必要性依据、可证伪条件；共同解释命题须覆盖题面全部症状/现象束，因果连接与适用条件可复核。
+3. `jointly_required` 不得容纳 OR/替代解释；若 A 或 B 任一单独成立即可解释全部症状，A 与 B 必须分别建候选行。共同必要成员仍各自独立判读和结算；一个成员的证据不得自动结算另一个成员。
+4. 仅有共同症状、报警码、同设备/方向/部件/位置、同一 chain_id、名称近义或 KB 词面相似，不足以聚合。同一机理的不同测点、不同支路观察位置或不同影响轨迹，不因观测位置不同而拆造多个 mechanism_id。
+5. L0 v2.45AA 明确要求保持独立的四类机理对，继续不得压成不可区分的展示命题：保护元件阈值漂移/整定失配与器件超温自保；主触点熔焊与同段并联支路短路；同一部位不同物理量机理；控制器记录/显示层错误与一次侧物理量真实异常。
+6. P1 公共 DC 母线按 A/B 两支路观测位置拆成 M-A/M-B 的构造不构成正向聚合样本：共同母线因果主张只有一个，两个观测终点不能自行制造两个独立机理身份；该例保留为“多观测位置不得伪造机理拆分”的负面方法学样本。
+7. 引擎必须记录共同解释命题、组合类型、逐成员必要性、独立判读轴与因果连接依据。无法证明时分开建行；不得为满足五行容量强制聚合。五行容量不足时记录 `candidate_capacity_conflict`，按本案信息不足/完整性阻断如实报告，不得删除独立机理、把机理表计入 |C| 或新增 S6 出口。
+
+**D2｜拆分后重建**
+
+1. 每个可独立证伪子命题创建新 mechanism_id、registration_id、revision_id；父 registration 保留历史，标记 `superseded`（已拆分/被替代），该状态不是 death，不构成机理死亡证据。
+2. 父项原始证据、分数、席位、状态和历史快照不覆盖、不复制给子项。证据只能在逐条核对物理量、触发窗、作业状态、测点与覆盖范围后，由引擎建立子项适用性映射。
+3. 子项进入当前机理空间后，按本轮有效事实独立评估并重新生成候选解释假设。原展示行不原地变形；只有重新满足 D1 的 jointly_required 全部条件，子项才可再次形成同一 AND 行。
+4. 新建候选解释行依本案形态钩子、机理相似度与先验强度重新分配 c₀；不得复制或比例拆分父行历史分数。
+
+**D3｜死亡后重建**
+
+1. 死亡对象仍为 registration_id；不得把一个成员的死亡连坐其他 mechanism_id 或 registration_id。
+2. single_mechanism 行的唯一成员死亡，该解释行退出当前候选视图。
+3. jointly_required 行任一必要成员死亡，该完整 AND 解释命题即不再成立，整行退出当前候选视图；幸存成员保持自身状态，不连坐死亡。幸存成员须重新生成可解释题面全部症状的完整假设，满足 D1 后方可形成新的候选行。
+4. 全员死亡不生成空的当前候选行；历史由机理登记/状态事件及旧候选快照保留。
+5. 同一 mechanism_id 重新登记仍须创建新 registration_id 与新 revision，从 pending/待核开始；不复活旧 registration，不继承旧状态、分数、席位或证据效力。新实例须重新参加候选生成。
+
+**D4｜canonical 当前 registration**
+
+1. merge_event 仍须满足本件既有合并前提：同一物理因果命题、成立前提与判读轴等价；若仍有不同可独立证伪的因果命题，不得合并。canonical_mechanism_id 必须是规范身份，alias 身份及历史不得覆盖。
+2. merge 前由引擎统计本案中 mechanism_id 等于 canonical_mechanism_id 的当前非终态 registration 数量：
+   - 恰好 1 个：复用该实例为 canonical_registration_id，strategy=`reuse_unique_active_canonical`；
+   - 0 个：先新建 canonical mechanism_id 对应的 registration_id/revision_id，状态 pending，reason 记 `first_registration` 或 `prior_canonical_instance_terminal`；再由 merge_event 引用，strategy=`new_pending_canonical`。不得复制旧 canonical 或 alias 的分数、状态、席位；
+   - 大于 1 个：merge 阻断，不按最新、最高分、多数票或任意一项挑选，不得静默修复重复 active registration。
+3. alias registration 永远不得作为 canonical_registration_id，不得改写 alias 的 mechanism_id 来拼接三键。alias 历史动作、读数、revision 和状态保留原身份；证据只有逐条核对对 canonical 当前判读轴的适用性后才可作为输入，不自动迁移状态或分数。
+4. 当前快照只允许 canonical 的一个有效代表；alias 不作为 active member。canonical 与第三机理是否同一候选行另须满足 D1，不由 merge_event 自动授权。alias 映射须无循环、无多 canonical 分叉；新合并必须指向最终 canonical。
+
+**D5｜展示行身份**
+
+1. view_row_id 仅在单个 snapshot_id 内有效，不是机制身份，不是永久 candidate_id/view_group_id。
+2. 每次新建候选视图快照，为当时全部展示行分配新 view_row_id；不得跨快照复用。
+3. 不建立 row_lineage 持久化对象。展示历史由 snapshot_id、previous_snapshot_id、旧快照完整内容及机理身份事件追溯；展示行谱系不得迁移机理成员、证据、分数、状态或动作目标。
+
+**D6｜候选行分数与 Σ**
+
+1. 候选行置信分归属于该行表达的完整解释假设（candidate_hypothesis），不是 view_row_id 的永久属性，也不是成员机理分数之和。c₀ 仍按 §0.2 第⑦步既有逐行口径生成；当前值按既有有效证据回填规则更新。
+2. 机理成员自己的证据/状态仍按各自判读轴独立结算。成员级支持或读数只有同时直接覆盖候选行完整解释假设的可证伪预言时，才可按既有回填规则影响该候选行；仅支持一个成员机理的读数不得自动升高整个 jointly_required 行。
+3. 拆分、死亡、重新登记、身份合并导致完整解释命题或成员集合改变时，旧候选行退出/留档，新候选假设重新分配/评估分数；不得继承、复制、求和、平均、取最大/最小或按成员数比例分配旧分数。
+4. 每个主候选行只有一个独立 confidence_value，统计域为当前主候选区候选行；Σ 等于全部主候选行 confidence_value 的逐项和，每行只计一次。不再对行内成员机理分数另行累加。机理表继续不计入 |C|、Σ、S6 或排名；频次先验仍为独立保留席位，不并入置信分。
+5. 每行分数须为本案独立计算且有计算依据；单项不得超过 1.0，【未检验】仍遵守 ≤0.5。分数缺失、越界、重复候选假设或成员关系不符合 D1，均属本轮候选生成/结算不合格，不得落门。Σ 仍按 §0.2 ⑨ v2.45AJ 逐项列加数并登记唯一值。
+6. 不得将置信分解释为概率，不得使用概率并集/乘积，不得恢复 W 公式、chain_id 系数或退役链权重。
+
+**D7｜重推与快照重建**
+
+1. 每轮完整诊断状态重推，追加 `state_re_evaluated` 事件。该事件记录 re_evaluation_id、cycle_id、diagnostic_state_ref、base_snapshot_id、evaluation_reason、semantic_view_projection 与 evaluation_result（changed/unchanged）。
+2. semantic_view_projection 去除 snapshot_id、previous_snapshot_id、view_row_id、event_id、sequence、时间戳、source_state_ref、re_evaluation_id 等纯追溯/身份元数据；保留 row_no/排序、解释命题、composition_type、成员三键/revision/state、逐成员角色/必要性依据、组合因果依据、canonical/alias 映射、confidence_value/score_basis_refs、display_payload 全部可见字段。
+3. 与最新快照语义投影一致：evaluation_result=unchanged，不创建新候选视图快照；不一致：evaluation_result=changed，必须创建一个 candidate_view_rebuilt，previous_snapshot_id 指向最新快照，投影与本次重推一致。
+4. 首次重推必须创建唯一根快照。每个重推只能对应一个 changed/unchanged 结果；changed 不得漏重建，unchanged 不得造空快照。每个新快照全量重新分配 view_row_id。
+5. 本条不改 §15.9 原七步事件顺序；state_re_evaluated 是每轮重推事实的独立事件记录，不替代或增加 §15.9 七步中的既有事件。
+
+**事件契约（本补遗新增字段）**
+
+- `mechanism_merge`：必含 canonical_registration_id、canonical_registration_strategy、canonical_registration_reason；strategy 仅 `reuse_unique_active_canonical` / `new_pending_canonical`。
+- `state_re_evaluated`：必含 re_evaluation_id、cycle_id、diagnostic_state_ref、base_snapshot_id、evaluation_reason、semantic_view_projection、evaluation_result。
+- `candidate_view_snapshot_created` / `candidate_view_rebuilt`：除原字段外必含 re_evaluation_id、candidate_count、sigma。
+- 候选行：必含 view_row_id、row_no、row_status、explanation_claim、composition_type、member_registrations、confidence_value、score_owner、score_basis_refs、score_inherited。score_owner 固定 `candidate_hypothesis`；score_inherited 必须为 false。
+- single_mechanism 恰有一个成员；jointly_required 至少两个成员且须附完整 joint_explanation（AND、完整症状覆盖、每个成员必要、独立可证伪、替代原因分开、非同机理多测点、因果连接依据）及逐成员 causal_role、necessity_basis_ref、falsification_axis_ref。
+
+**权限与验证边界**：上述结构/事件字段由独立反例回放器验证；回放器只能证明记录符合已批准的契约，不证明因果事实、机理定义或现场判读真实。真实物理适用性仍由引擎结合现场事实/仪器/测点/时机与本件判据独立核验。刀和刀账本不得执行候选、机理、分数、Σ 或状态写入；L1 只提供知识和事实采集支持。
+
+**恢复/部署声明**：本段属于当前分支新增施工规则；不改写前文历史版本，不宣称已发布。删除本段不改变 v2.45AF 历史正文；生产启用以 PR 正式合并与部署确认另行记录。
