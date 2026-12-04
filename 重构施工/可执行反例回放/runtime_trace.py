@@ -18,6 +18,7 @@ ENGINE_EVENTS = {
     "migration_assessed", "counterexample_checked", "migration_decision",
     "mechanism_split", "mechanism_merge", "candidate_view_snapshot_created",
     "candidate_view_rebuilt", "state_re_evaluated",
+    "knowledge_receipt_recorded", "hook_receipt_recorded",
 }
 KNIFE_EVENTS = {"knife_plan", "knife_execution_report"}
 LEDGER_EVENTS = {"ledger_append"}
@@ -60,6 +61,22 @@ REQUIRED = {
     "state_re_evaluated": {"re_evaluation_id", "cycle_id", "diagnostic_state_ref", "base_snapshot_id",
                            "evaluation_reason", "semantic_view_projection", "evaluation_result"},
     "source_snapshot_captured": {"source_id", "content_hash", "capture_method"},
+    "knowledge_receipt_recorded": {
+        "receipt_id", "source_type", "source_file", "declared_version", "asset_section",
+        "asset_locator", "trigger_type", "triggering_fact_refs", "retrieval_status",
+        "retrieval_reason", "read_scope", "asset_excerpt_digest", "source_provenance",
+        "applicability", "applicability_reason", "knowledge_claims", "supporting_conditions",
+        "contradicting_conditions", "blind_to", "safety_or_measurement_constraints",
+        "verification_status", "verification_timepoint", "verification_note",
+        "sidecar_adjudication_ref", "engine_disposition", "disposition_reason",
+        "candidate_or_mechanism_change_ref", "hook_receipt_id",
+    },
+    "hook_receipt_recorded": {
+        "hook_receipt_id", "hook_id", "hook_version", "source_file", "asset_locator",
+        "trigger_type", "triggering_fact_refs", "observed_input_ref", "matched_pattern",
+        "matched_location", "runtime_environment", "output_ref", "lifecycle",
+        "verification_method", "verification_rationale", "source_provenance",
+    },
 }
 
 OWNER = {
@@ -496,9 +513,11 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
     if not errors:
         from semantic_contract import validate_trace
         from candidate_view_contract import validate_candidate_view_events
+        from knowledge_hook_receipts import validate_knowledge_hook_receipts
         errors.extend(validate_trace({"events": semantic}))
         errors.extend(_validate_migrations(rows))
         errors.extend(validate_candidate_view_events(rows))
+        errors.extend(validate_knowledge_hook_receipts(rows))
     return errors
 
 
