@@ -127,6 +127,6 @@ D1–D7 已形成并实施以下规则：
 6. D6：分数归属完整候选解释假设；Σ 只按主候选行分数逐项相加一次。
 7. D7：每轮重推单独留痕；只在语义投影变化时创建快照。
 
-回放器新增 `candidate_view_contract.py` 并接入 runtime trace，覆盖 D1/D2/D3/D4/D5/D6/D7 结构契约。当前 Actions 已有 SHA `547fd79676e458fe1686b5a8adaebf5e1c579e6f` 的 Contract replay success 和 E-KB-10 v0.2 mutation tests success；仍以最终分支 HEAD 对应的最新 workflow 记录为准。
+回放器新增 `candidate_view_contract.py` 并接入 runtime trace，覆盖 D1/D2/D3/D4/D5/D6/D7 结构契约。最终分支 HEAD `676e64644aa19a9c33c0496d4c1bc44dd9856118` 的两条 workflow 均已通过：Contract replay（run `47244231526`，197 tests，12 skipped）与 E-KB-10 v0.2 mutation tests（run `47244231442`，197 tests，0 skipped）。
 
 **历史定位**：本 v0.2 报告保留当时审计状态，不重写历史结论；本节给出被后续正式裁决取代后的现状。它不证明物理因果判断正确、手机端生产部署完成或独立盲测通过。
