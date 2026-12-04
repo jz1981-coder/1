@@ -462,7 +462,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         third = self.candidate_view_payload("CV-3", "CV-1", label="third explanation")
         events.append(self.state_re_evaluated("E-11", 11, "RE-3", "CYCLE-3", "CV-1", third, "changed"))
         events.append(runtime_event("E-12", 12, "candidate_view_rebuilt", "engine", third))
-        self.assertTrue(any("extend the latest snapshot" in e or "base_snapshot_id" in e
+        self.assertTrue(any("extend latest snapshot" in e or "base_snapshot_id" in e
                             for e in validate_runtime_events(events)))
 
         events = valid_runtime_trace()
