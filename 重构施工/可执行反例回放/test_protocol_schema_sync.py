@@ -63,11 +63,20 @@ class RuntimeProtocolSyncTests(unittest.TestCase):
                 self.assertIn(f"`{event_type}`", self.protocol)
         self.assertIn("`target_identity_snapshot`", self.protocol)
 
-    def test_knowledge_and_hook_receipt_schema_gap_is_explicit(self) -> None:
-        self.assertIn("`knowledge_receipts`", self.protocol)
-        self.assertIn("`hook_receipts`", self.protocol)
-        self.assertIn("当前 schema 的显式缺口", self.protocol)
-        self.assertIn("不得把它们伪装成", self.protocol)
+    def test_knowledge_and_hook_receipt_events_are_in_schema(self) -> None:
+        self.assertIn("knowledge_receipt_recorded", REQUIRED)
+        self.assertIn("hook_receipt_recorded", REQUIRED)
+        self.assertEqual("engine", OWNER["knowledge_receipt_recorded"])
+        self.assertEqual("engine", OWNER["hook_receipt_recorded"])
+        self.assertIn("retrieval_status", REQUIRED["knowledge_receipt_recorded"])
+        self.assertIn("lifecycle", REQUIRED["hook_receipt_recorded"])
+        self.assertIn("declared", self.protocol)
+        self.assertIn("loaded", self.protocol)
+        self.assertIn("fired", self.protocol)
+        self.assertIn("returned", self.protocol)
+        self.assertIn("verified", self.protocol)
+        self.assertIn("当前仍不能由 schema 代替的运行证据", self.protocol)
+        self.assertNotIn("当前 schema 的显式缺口", self.protocol)
 
 
 if __name__ == "__main__":
