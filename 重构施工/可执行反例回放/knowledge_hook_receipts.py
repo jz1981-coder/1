@@ -43,9 +43,12 @@ def _nonempty_list(value: Any) -> bool:
 
 
 def _verification_status(value: Any) -> bool:
-    return value in {"R×1", "⏳PENDING"} or (
-        isinstance(value, str) and re.fullmatch(r"R×[2-9][0-9]*", value) is not None
-    )
+    if value in {"R×1", "⏳PENDING"}:
+        return True
+    if isinstance(value, str) and value.startswith("R×"):
+        count = value[2:]
+        return count.isdigit() and int(count) >= 2
+    return False
 
 
 def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[str]:
