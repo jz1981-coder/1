@@ -298,6 +298,28 @@ class KnowledgeReceiptContractTests(unittest.TestCase):
         events.append(runtime_event("R-7", 7, "hook_receipt_recorded", "engine", payload))
         self.assertTrue(any("no-match observation" in e for e in validate_runtime_events(events)))
 
+    def test_malformed_knowledge_field_types_are_rejected_without_crashing(self) -> None:
+        events = valid_runtime_trace()
+        payload = knowledge_payload(
+            source_type=[],
+            retrieval_status=[],
+            applicability={},
+            engine_disposition=[],
+            verification_status={},
+            verification_timepoint=[],
+            hook_receipt_id={"not": "an id"},
+        )
+        events.append(runtime_event("R-7", 7, "knowledge_receipt_recorded", "engine", payload))
+        self.assertTrue(validate_runtime_events(events))
+
+    def test_malformed_hook_lifecycle_types_are_rejected_without_crashing(self) -> None:
+        events = valid_runtime_trace()
+        payload = hook_payload()
+        payload["lifecycle"]["declared"]["status"] = []
+        payload["lifecycle"]["returned"] = ["not", "an object"]
+        events.append(runtime_event("R-7", 7, "hook_receipt_recorded", "engine", payload))
+        self.assertTrue(validate_runtime_events(events))
+
     def test_hook_receipt_event_cannot_be_emitted_by_knife_or_l1(self) -> None:
         events = receipt_events()
         events[6]["actor_module"] = "knife"
