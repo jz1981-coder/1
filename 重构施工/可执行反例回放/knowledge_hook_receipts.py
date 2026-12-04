@@ -239,7 +239,9 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
     # Cross-record references are checked only after the complete trace is read.
     for rid, (payload, index) in knowledge.items():
         hook_id = payload.get("hook_receipt_id")
-        if hook_id in (None, ""):
+        if hook_id is None or hook_id == "":
+            continue
+        if not _text(hook_id):
             continue
         linked = hooks.get(hook_id)
         where = f"runtime_event[{index}]"
@@ -248,14 +250,16 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
             continue
         hook_payload, hook_index = linked
         lifecycle = hook_payload.get("lifecycle", {})
-        returned = lifecycle.get("returned", {}) if isinstance(lifecycle, dict) else {}
-        verified = lifecycle.get("verified", {}) if isinstance(lifecycle, dict) else {}
+        returned_item = lifecycle.get("returned", {}) if isinstance(lifecycle, dict) else {}
+        verified_item = lifecycle.get("verified", {}) if isinstance(lifecycle, dict) else {}
+        returned_status = returned_item.get("status") if isinstance(returned_item, dict) else None
+        verified_status = verified_item.get("status") if isinstance(verified_item, dict) else None
         if hook_index >= index:
             errors.append(f"{where}: knowledge receipt must follow its linked hook receipt")
-        if payload.get("retrieval_status") == "retrieved" and returned.get("status") != "confirmed":
+        if payload.get("retrieval_status") == "retrieved" and returned_status != "confirmed":
             errors.append(f"{where}: hook-linked knowledge cannot be retrieved without returned hook output")
         if (payload.get("engine_disposition") == "absorbed_as_mechanism_knowledge"
-                and verified.get("status") != "verified"):
+                and verified_status != "verified"):
             errors.append(f"{where}: absorption of hook-linked knowledge requires verified hook output")
 
     return errors
