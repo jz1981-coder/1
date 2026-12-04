@@ -35,7 +35,7 @@
 
 | actor_module | 允许事件 |
 |---|---|
-| engine | registration_created / registration_transition / mechanism_transition / direction_excluded / temp_exclusion / recall / kb_query_started / migration_assessed / counterexample_checked / migration_decision / mechanism_split / mechanism_merge / candidate_view_snapshot_created / candidate_view_rebuilt |
+| engine | registration_created / registration_transition / mechanism_transition / direction_excluded / temp_exclusion / recall / kb_query_started / migration_assessed / counterexample_checked / migration_decision / mechanism_split / mechanism_merge / candidate_view_snapshot_created / candidate_view_rebuilt / state_re_evaluated / knowledge_receipt_recorded / hook_receipt_recorded |
 | knife | knife_plan / knife_execution_report |
 | knife_ledger | ledger_append |
 | l1 | kb_recall_completed |
@@ -81,6 +81,17 @@ L1 的召回事件只记录知识资源返回，不得登记、排序或结算�
 
 完整迁移必须具备结构对应、适用条件、条件差异、因果依据、反例通过和正式登记依据。降级只能作为提示，不得进入正式机理登记。拒绝迁移必须留下明确结果。每个 migration_id 必须有反例核验和最终决策；不允许缺失证据时默认通过。
 
+## 知识读取与手机端钩子回执
+
+当前增加两个由 engine 归档的领域事件：
+
+- `knowledge_receipt_recorded`：记录实际读取的 L1/内部 KB/库内结构资产、读取范围与摘要、适用性、知识主张、盲区、安全/测量限制、L0 §0.8 引用验证四值及 T1–T4 时点、引擎处置和是否改变机理/候选。只有 `retrieval_status=retrieved` 才允许提供非空 read_scope、内容摘要和 knowledge_claims；未触发、未找到、不可用和读取失败均须明确留因，不得伪装成已读取。外部网页仍归 external_research。
+- `hook_receipt_recorded`：把目标端可观察的钩子声明、装载、触发、返回、独立验证五阶段作为一个不可变回执归档。每阶段各自带状态、证据引用和限制；上游未核/不可观察时，后续阶段不得声称成功。没有 target runtime 证据时，loaded/fired/returned/verified 必须标为 unverified 或 unavailable 并写明限制。
+
+状态含义严格分开：`declared` 只证明文件有定义；`loaded` 需要目标端装载证据；`fired` 需要实际匹配输入；`returned` 需要可回指的输出；`verified` 需要独立比对证据。fired=`not_triggered` 是已观察但本次未命中，不是触发成功；其 returned/verified 必须 not_applicable。通过钩子返回的知识回执必须引用 hook_receipt_id；若引擎要吸收该内容为机理知识，还必须要求钩子输出已独立验证。
+
+两类事件的 actor 均为 engine，因为它们是引擎归档的领域回执；`source_provenance` / `evidence_refs` 必须保留真正的目标端证据来源。回放器只检查回执结构与跨记录引用，不会替元宝读取隐藏运行状态，也不会证明手机端真实发生了加载或触发。
+
 ## D1–D7 候选视图事件
 
 当前 `candidate_view_contract.py` 与 `runtime_trace.py` 已把 D1–D7 接入回放链。每轮重推用 `state_re_evaluated` 记录语义投影；若投影变化，必须紧接着追加 `candidate_view_snapshot_created` 或 `candidate_view_rebuilt`，若未变化则不得生成新快照。候选行 payload 校验解释结构、成员登记身份、成员状态、候选分数归属、`candidate_count` 与 `sigma`；拆分、死亡和合并事件会与候选视图生命周期联查。
@@ -109,7 +120,7 @@ L1 的召回事件只记录知识资源返回，不得登记、排序或结算�
 仍未覆盖、不得宣称已解决：
 
 - D1–D7 候选视图契约已在当前分支完成规则裁决并接入 `candidate_view_contract.py`：覆盖完整解释行/AND 必要成员、OR 分行、拆分父子登记、共同必要成员死亡后的视图重建、canonical/alias、快照行 ID、候选分数与 Σ、每轮重推及语义投影变化触发重建。对应回放测试只证明事件数据符合已编码规则，不证明这些机理在现场物理上成立；
-- `knowledge_receipts` 与 `hook_receipts` 已定义为状态包领域记录，但当前 JSONL 事件 schema 尚未提供独立的知识读取/手机端钩子回执事件；不得把回执伪装成其他事件类型，真实手机端 declared/loaded/fired/returned/verified 仍需目标端证据；
+- 真实手机端 loaded/fired/returned/verified 是否发生，仍须目标端原始证据；当前事件契约只能验证提交的回执是否自洽，不能验证回执来源本身未被伪造；
 - 生产环境是否完整导出所有事件，是否存在漏记/篡改；
 - KB 检索器真实召回率、排序质量、索引版本一致性；
 - 归一映射是否正确，结构同构判断是否符合真实设备；
