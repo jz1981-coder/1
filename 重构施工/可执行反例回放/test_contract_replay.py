@@ -706,6 +706,173 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         errors = validate_runtime_events(events)
         self.assertTrue(any("must be followed immediately" in e for e in errors))
 
+    def joint_candidate_payload(self, members: list[dict[str, Any]],
+                                 snapshot_id: str = "CV-1",
+                                 previous_snapshot_id: str | None = None,
+                                 label: str = "M-9 and M-10 are jointly necessary") -> dict[str, Any]:
+        payload = self.candidate_view_payload(
+            snapshot_id, previous_snapshot_id, members, label
+        )
+        row = payload["rows"][0]
+        row["composition_type"] = "jointly_required"
+        row["canonical_mechanism_id"] = members[0]["mechanism_id"]
+        row["joint_explanation"] = {
+            "joint_relation": "AND",
+            "full_symptom_coverage": True,
+            "every_member_necessary": True,
+            "independently_falsifiable": True,
+            "alternatives_separated": True,
+            "not_multisite_same_mechanism": True,
+            "causal_links": [{
+                "from_mechanism_id": members[0]["mechanism_id"],
+                "to_mechanism_id": members[1]["mechanism_id"],
+                "causal_basis_ref": "CAUSE-LINK-1",
+            }],
+        }
+        return payload
+
+    def test_d2_split_children_are_registered_and_parent_is_superseded(self) -> None:
+        events = valid_runtime_trace()
+        split = {
+            "parent_mechanism_id": "M-9", "parent_registration_id": "G-9",
+            "parent_old_revision_id": "R-9", "parent_new_revision_id": "R-12",
+            "parent_child_mapping_recorded": True, "parent_marked_split_or_superseded": True,
+            "parent_history_preserved": True, "automatic_evidence_copy": False,
+            "children": [
+                {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
+                 "state": "pending", "inherited_score": False, "automatic_evidence_copy": False},
+                {"mechanism_id": "M-11", "registration_id": "G-11", "revision_id": "R-11",
+                 "state": "pending", "inherited_score": False, "automatic_evidence_copy": False},
+            ],
+        }
+        events.append(runtime_event("E-7", 7, "mechanism_split", "engine", split))
+        child_view = self.candidate_view_payload(
+            members=[{"mechanism_id": "M-10", "registration_id": "G-10",
+                      "revision_id": "R-10", "registration_state": "pending"}],
+            label="split child M-10 independently explains the case",
+        )
+        child_view["rows"][0]["canonical_mechanism_id"] = "M-10"
+        events.append(self.state_re_evaluated("E-8", 8, "RE-1", "CYCLE-1", None,
+                                              child_view, "changed"))
+        events.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", child_view))
+        self.assertEqual([], validate_runtime_events(events))
+
+        invalid = valid_runtime_trace()
+        invalid.append(runtime_event("E-7", 7, "mechanism_split", "engine", split))
+        parent_view = self.candidate_view_payload(
+            members=[{"mechanism_id": "M-9", "registration_id": "G-9",
+                      "revision_id": "R-12", "registration_state": "superseded"}],
+            label="old parent remains active",
+        )
+        parent_view["rows"][0]["canonical_mechanism_id"] = "M-9"
+        invalid.append(self.state_re_evaluated("E-8", 8, "RE-1", "CYCLE-1", None,
+                                               parent_view, "changed"))
+        invalid.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", parent_view))
+        self.assertTrue(any("terminal registration cannot be an active view member"
+                            in e for e in validate_runtime_events(invalid)))
+
+    def test_d3_dead_joint_member_exits_row_without_killing_survivor(self) -> None:
+        events = valid_runtime_trace()
+        survivor = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
+                    "registration_state": "pending", "causal_role": "downstream retention",
+                    "necessity_basis_ref": "NEC-10", "falsification_axis_ref": "AXIS-10"}
+        events.append(runtime_event("E-7", 7, "registration_created", "engine",
+                                    {"mechanism_id": "M-10", "registration_id": "G-10",
+                                     "revision_id": "R-10", "state": "pending"},
+                                    {"mechanism_id": "M-10", "registration_id": "G-10",
+                                     "revision_id": "R-10"}))
+        joint = self.joint_candidate_payload([
+            {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9",
+             "registration_state": "pending", "causal_role": "upstream pressure source",
+             "necessity_basis_ref": "NEC-9", "falsification_axis_ref": "AXIS-9"},
+            survivor,
+        ])
+        events.append(self.state_re_evaluated("E-8", 8, "RE-1", "CYCLE-1", None, joint, "changed"))
+        events.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", joint))
+        dead_identity = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-12"}
+        events.append(runtime_event("E-10", 10, "registration_transition", "engine",
+                                    {"registration_id": "G-9", "to_state": "dead",
+                                     "cause": "own_axis_evidence", "revision_id": "R-12"},
+                                    dead_identity))
+        rebuilt = self.candidate_view_payload(
+            "CV-2", "CV-1",
+            members=[{"mechanism_id": "M-10", "registration_id": "G-10",
+                      "revision_id": "R-10", "registration_state": "pending"}],
+            label="M-10 alone independently explains the complete symptom set",
+        )
+        rebuilt["rows"][0]["canonical_mechanism_id"] = "M-10"
+        rebuilt["rows"][0]["score_basis_refs"] = ["BASIS-10"]
+        events.append(self.state_re_evaluated("E-11", 11, "RE-2", "CYCLE-2", "CV-1",
+                                              rebuilt, "changed"))
+        events.append(runtime_event("E-12", 12, "candidate_view_rebuilt", "engine", rebuilt))
+        self.assertEqual([], validate_runtime_events(events))
+
+    def test_d3_survivor_cannot_keep_old_joint_explanation_after_member_death(self) -> None:
+        events = valid_runtime_trace()
+        survivor = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
+                    "registration_state": "pending", "causal_role": "downstream retention",
+                    "necessity_basis_ref": "NEC-10", "falsification_axis_ref": "AXIS-10"}
+        events.append(runtime_event("E-7", 7, "registration_created", "engine",
+                                    {"mechanism_id": "M-10", "registration_id": "G-10",
+                                     "revision_id": "R-10", "state": "pending"},
+                                    {"mechanism_id": "M-10", "registration_id": "G-10",
+                                     "revision_id": "R-10"}))
+        joint = self.joint_candidate_payload([
+            {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9",
+             "registration_state": "pending", "causal_role": "upstream pressure source",
+             "necessity_basis_ref": "NEC-9", "falsification_axis_ref": "AXIS-9"},
+            survivor,
+        ])
+        events.append(self.state_re_evaluated("E-8", 8, "RE-1", "CYCLE-1", None, joint, "changed"))
+        events.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", joint))
+        dead_identity = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-12"}
+        events.append(runtime_event("E-10", 10, "registration_transition", "engine",
+                                    {"registration_id": "G-9", "to_state": "dead",
+                                     "cause": "own_axis_evidence", "revision_id": "R-12"},
+                                    dead_identity))
+        invalid = self.candidate_view_payload(
+            "CV-2", "CV-1",
+            members=[{"mechanism_id": "M-10", "registration_id": "G-10",
+                      "revision_id": "R-10", "registration_state": "pending"}],
+            label="M-9 and M-10 are jointly necessary",
+        )
+        invalid["rows"][0]["canonical_mechanism_id"] = "M-10"
+        events.append(self.state_re_evaluated("E-11", 11, "RE-2", "CYCLE-2", "CV-1",
+                                              invalid, "changed"))
+        events.append(runtime_event("E-12", 12, "candidate_view_rebuilt", "engine", invalid))
+        self.assertTrue(any("cannot survive unchanged after a necessary member becomes terminal"
+                            in e for e in validate_runtime_events(events)))
+
+    def test_d5_view_row_id_cannot_be_reused_across_snapshots(self) -> None:
+        events = valid_runtime_trace()
+        first = self.candidate_view_payload()
+        events.append(self.state_re_evaluated("E-7", 7, "RE-1", "CYCLE-1", None, first, "changed"))
+        events.append(runtime_event("E-8", 8, "candidate_view_snapshot_created", "engine", first))
+        second = self.candidate_view_payload("CV-2", "CV-1", label="changed visible claim")
+        second["rows"][0]["view_row_id"] = "CV-1-ROW-1"
+        events.append(self.state_re_evaluated("E-9", 9, "RE-2", "CYCLE-2", "CV-1", second, "changed"))
+        events.append(runtime_event("E-10", 10, "candidate_view_rebuilt", "engine", second))
+        self.assertTrue(any("view_row_id must be new in every snapshot"
+                            in e for e in validate_runtime_events(events)))
+
+    def test_d4_cannot_borrow_alias_registration_as_canonical(self) -> None:
+        events = valid_runtime_trace()
+        identity = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10"}
+        events.append(runtime_event("E-7", 7, "registration_created", "engine",
+                                    {"mechanism_id": "M-10", "registration_id": "G-10",
+                                     "revision_id": "R-10", "state": "pending"}, identity))
+        events.append(runtime_event("E-8", 8, "mechanism_merge", "engine",
+                                    {"canonical_mechanism_id": "M-9", "alias_mechanism_ids": ["M-10"],
+                                     "source_registration_ids": ["G-9", "G-10"],
+                                     "canonical_registration_id": "G-10",
+                                     "canonical_registration_strategy": "reuse_unique_active_canonical",
+                                     "canonical_registration_reason": "unique_active_canonical",
+                                     "physical_causal_equivalence": True, "premise_equivalence": True,
+                                     "axis_equivalence": True, "evidence_applicability_rechecked": True,
+                                     "history_preserved": True}))
+        self.assertTrue(any("canonical_registration_id mechanism_id mismatch" in e
+                            for e in validate_runtime_events(events)))
+
     def test_l1_has_explicit_recall_event_permission(self) -> None:
         events = valid_runtime_trace()
         events.append(runtime_event("E-7", 7, "kb_recall_completed", "l1",
