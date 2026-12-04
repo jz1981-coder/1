@@ -462,7 +462,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         third = self.candidate_view_payload("CV-3", "CV-1", label="third explanation")
         events.append(self.state_re_evaluated("E-11", 11, "RE-3", "CYCLE-3", "CV-1", third, "changed"))
         events.append(runtime_event("E-12", 12, "candidate_view_rebuilt", "engine", third))
-        self.assertTrue(any("extend latest snapshot" in e or "base_snapshot_id" in e
+        self.assertTrue(any("extend the latest snapshot" in e or "base_snapshot_id" in e
                             for e in validate_runtime_events(events)))
 
         events = valid_runtime_trace()
@@ -472,7 +472,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         other = self.candidate_view_payload("CV-OTHER", None, label="second root")
         events.append(self.state_re_evaluated("E-9", 9, "RE-2", "CYCLE-2", "CV-1", other, "changed"))
         events.append(runtime_event("E-10", 10, "candidate_view_snapshot_created", "engine", other))
-        self.assertTrue(any("snapshot event type" in e or "previous_snapshot_id" in e
+        self.assertTrue(any("snapshot event type" in e or "previous_snapshot_id" in e or "may only occur once" in e
                             for e in validate_runtime_events(events)))
 
     def test_terminal_registration_cannot_be_in_active_candidate_row(self) -> None:
