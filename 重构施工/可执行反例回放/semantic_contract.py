@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-TERMINAL_STATES = {"dead", "死亡", "终态死亡"}
+TERMINAL_STATES = {"dead", "死亡", "终态死亡", "superseded", "已拆分", "被替代"}
 PENDING_STATES = {"pending", "待验"}
 RECALL_REASONS = {"symptom_residual", "counter_predicate", "contradictory_confirmatory_reading"}
 
@@ -93,6 +93,9 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                 errors.append(f"{prefix}: parent was not marked split/superseded")
             if event.get("parent_history_preserved") is not True:
                 errors.append(f"{prefix}: split did not preserve parent history")
+            if parent is not None:
+                # Superseded is terminal for active-view membership but is not death.
+                parent["state"] = "superseded"
 
         elif kind == "mechanism_merge":
             canonical = event.get("canonical_mechanism_id")
@@ -104,18 +107,55 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                 if canonical in aliases or len(set(aliases)) != len(aliases):
                     errors.append(f"{prefix}: canonical/alias identities are duplicated or ambiguous")
             source_mids = []
-            if not isinstance(source_rids, list) or len(source_rids) < 2:
-                errors.append(f"{prefix}: merge requires at least two source registrations")
+            if not isinstance(source_rids, list) or len(source_rids) < 1:
+                errors.append(f"{prefix}: merge requires at least one source registration")
+                source_rids = []
             else:
                 for rid in source_rids:
                     if rid not in registrations:
                         errors.append(f"{prefix}: merge references unknown source registration {rid}")
                     else:
                         source_mids.append(registrations[rid]["mechanism_id"])
-                if canonical not in source_mids:
-                    errors.append(f"{prefix}: canonical identity is not one of the merge sources")
-                if set(source_mids) != ({canonical} | set(aliases or [])):
-                    errors.append(f"{prefix}: canonical/alias set does not match source mechanism identities")
+                strategy = event.get("canonical_registration_strategy")
+                source_mid_set = set(source_mids)
+                alias_set = set(aliases or [])
+                if source_mid_set - {canonical} != alias_set:
+                    errors.append(f"{prefix}: source registrations do not match canonical/alias identities")
+                if canonical not in source_mid_set and strategy != "new_pending_canonical":
+                    errors.append(f"{prefix}: canonical identity is not represented by a source registration")
+            canonical_rid = event.get("canonical_registration_id")
+            strategy = event.get("canonical_registration_strategy")
+            reason = event.get("canonical_registration_reason")
+            if not canonical_rid or canonical_rid not in registrations:
+                errors.append(f"{prefix}: canonical_registration_id must reference an existing registration")
+            else:
+                canonical_item = registrations[canonical_rid]
+                if canonical_item["mechanism_id"] != canonical:
+                    errors.append(f"{prefix}: canonical registration mechanism_id mismatch")
+            active_canonical = [
+                (rid, item) for rid, item in registrations.items()
+                if item["mechanism_id"] == canonical and item["state"] not in TERMINAL_STATES
+            ]
+            if len(active_canonical) > 1:
+                errors.append(f"{prefix}: multiple active canonical registrations; merge must fail closed")
+            if strategy == "reuse_unique_active_canonical":
+                if len(active_canonical) != 1 or active_canonical[0][0] != canonical_rid:
+                    errors.append(f"{prefix}: reuse requires the unique active canonical registration")
+                if canonical_rid not in source_rids:
+                    errors.append(f"{prefix}: reused canonical registration must be a source registration")
+                if reason != "unique_active_canonical":
+                    errors.append(f"{prefix}: invalid canonical reuse reason")
+            elif strategy == "new_pending_canonical":
+                if len(active_canonical) != 1 or active_canonical[0][0] != canonical_rid:
+                    errors.append(f"{prefix}: new canonical registration must be the sole active canonical instance")
+                elif canonical_item["state"] not in PENDING_STATES:
+                    errors.append(f"{prefix}: new canonical registration must start pending")
+                if canonical_rid in source_rids:
+                    errors.append(f"{prefix}: new canonical registration must be separate from source history")
+                if reason not in {"first_registration", "prior_canonical_instance_terminal"}:
+                    errors.append(f"{prefix}: invalid new canonical registration reason")
+            else:
+                errors.append(f"{prefix}: canonical registration strategy missing or invalid")
             if event.get("physical_causal_equivalence") is not True:
                 errors.append(f"{prefix}: merge lacks physical causal equivalence")
             if event.get("premise_equivalence") is not True:
