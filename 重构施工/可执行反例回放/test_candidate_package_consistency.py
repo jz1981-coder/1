@@ -28,6 +28,7 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         cls.l0 = read("02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt")
         cls.l1 = read("03_L1_v2.44_AF同步注.txt")
         cls.manual = read("04_引擎使用说明书_v32_AF同步.txt")
+        cls.knife = read("05_刀法_七阶段方法论.md")
         cls.interface = read("06_引擎状态包与事件接口_v0.1.md")
         cls.protocol = read("07_元宝普通对话运行协议_v0.4.md")
         cls.core = read("09_统一对话排故引擎执行核心_v0.6.md")
@@ -96,6 +97,16 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         for path in required:
             with self.subTest(path=path):
                 self.assertTrue((ROOT / path).is_file(), path)
+
+    def test_legacy_python_and_history_paths_are_not_misrepresented(self) -> None:
+        self.assertIn("历史 Python 原型资产边界", self.readme)
+        self.assertIn("不是可运行的完整 Python 引擎", self.readme)
+        self.assertIn("不得据此宣称当前候选分支存在完整可执行 Python 引擎", self.l0)
+        self.assertIn("本轮未运行或复验该生成器", self.l1)
+        self.assertIn("5-刀法_七阶段方法论.md", self.knife)
+        self.assertIn("5-刀法_七阶段方法论.md", self.protocol)
+        self.assertNotIn("重构施工/刀法历史溯源附录_旧方法全文_v1.0.md", self.knife)
+        self.assertNotIn("重构施工/刀法历史溯源附录_旧方法全文_v1.0.md", self.protocol)
 
     def test_blind_prompts_and_scoring_key_are_separated(self) -> None:
         self.assertIn("仅含题面，不含评分答案", self.blind_prompts)
