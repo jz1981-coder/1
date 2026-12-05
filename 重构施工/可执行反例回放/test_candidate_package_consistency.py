@@ -80,6 +80,9 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
             "重构施工/可执行反例回放/runtime_trace.py",
             "重构施工/可执行反例回放/identity_resolution_replay.py",
             "重构施工/可执行反例回放/candidate_view_contract.py",
+            "重构施工/可执行反例回放/schemas/e_kb_10_dimensional_comparison_v0.2.schema.json",
+            "重构施工/可执行反例回放/test_dimensional_comparison_v0_2.py",
+            "重构施工/可执行反例回放/test_workflow_security.py",
             "重构施工/可执行反例回放/fixtures/identity_resolution_paired_cases_v0.5.json",
             "重构施工/可执行反例回放/fixtures/identity_resolution_adversarial_lifecycle_v0.5.json",
         )
