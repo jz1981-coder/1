@@ -98,6 +98,9 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         self.assertIn("非全量逐条语料索引", self.mapping)
         self.assertIn("未发现完整展示安全空载—带载成对对照", self.mapping)
         self.assertIn("未发现直接展示反向复现原故障", self.mapping)
+        self.assertIn("Q11「程序/配置克隆与系统迁移」属于", self.mapping)
+        self.assertIn("Q#52", self.mapping)
+        self.assertIn("D#7713501377699529189", self.mapping)
 
     def test_d1_d7_source_blob_lineage_is_explicit(self) -> None:
         self.assertIn("835173790db0417cd397e6aad94d65824ef89238", self.readme)
