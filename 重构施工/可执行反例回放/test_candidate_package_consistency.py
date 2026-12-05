@@ -105,7 +105,7 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         self.assertIn("本轮未运行或复验该生成器", self.l1)
         self.assertIn("5-刀法_七阶段方法论.md", self.knife)
         self.assertIn("5-刀法_七阶段方法论.md", self.protocol)
-        self.assertNotIn("重构施工/刀法历史溯源附录_旧方法全文_v1.0.md", self.knife)
+        self.assertIn("当前 GitHub 候选分支中不存在", self.knife)
         self.assertNotIn("重构施工/刀法历史溯源附录_旧方法全文_v1.0.md", self.protocol)
 
     def test_blind_prompts_and_scoring_key_are_separated(self) -> None:
