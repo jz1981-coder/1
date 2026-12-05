@@ -90,6 +90,12 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue((ROOT / path).is_file(), path)
 
+    def test_d1_d7_source_blob_lineage_is_explicit(self) -> None:
+        self.assertIn("835173790db0417cd397e6aad94d65824ef89238", self.readme)
+        self.assertIn("17c847b0e4240c9605b1ff6b73db70fff29651ad", self.readme)
+        self.assertIn("严格前缀", self.readme)
+        self.assertIn("77 行 D1–D7", self.readme)
+
     def test_candidate_and_supporting_files_are_not_mislabeled_as_production(self) -> None:
         self.assertIn("非现行", self.l0[:1200])
         self.assertIn("非生产发布件", self.readme)
