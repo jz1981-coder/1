@@ -1,0 +1,1079 @@
+{
+  "contract_version": "e-kb-10-dimensional-comparison-v0.2",
+  "fixture_status": "synthetic_design_fixture",
+  "digest_mode": "sha256_canonical_json_v1",
+  "cases": [
+    {
+      "case_id": "S01",
+      "scenario_class": "genuine_equivalence",
+      "synthetic_notice": "Synthetic design fixture only; not production KB truth or field-mechanism validation.",
+      "comparison_id": "S01-CMP1",
+      "candidate": {
+        "claim_id": "S01-CLAIM",
+        "claim_revision_id": "S01-CR1",
+        "projection_digest": "0b48d80142677026b32e4a137ad63fc7b4834a0acf819ee265fcdeab85b4d7fe",
+        "definition_projection": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "端电压低于保持阈值导致衔铁释放",
+          "operating_preconditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压与衔铁状态"
+          ],
+          "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
+        }
+      },
+      "compared_mechanism": {
+        "mechanism_id": "SYN-RELAY-IDENTITY",
+        "definition_revision_id": "S01-MR1",
+        "projection_digest": "7abf87149d3d5f52d638cfd1dd727232ad63381f528153652d162fe19d944ce0",
+        "definition_projection": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "端电压低于保持阈值导致衔铁释放",
+          "operating_preconditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "衔铁释放状态"
+          ],
+          "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
+        }
+      },
+      "subject_assessment": {
+        "candidate_subject_text": "继电器线圈",
+        "compared_subject_text": "继电器线圈",
+        "candidate_subject_role": "physical_component",
+        "compared_subject_role": "physical_component",
+        "subject_relation": "same_entity",
+        "rationale": "Both synthetic projections explicitly name the same physical relay coil; the observation axis differs only in measurement expression.",
+        "supporting_evidence_refs": [
+          "S01-E1"
+        ],
+        "reviewer_or_method": "synthetic-reviewer-v0.2",
+        "reviewed_candidate_revision_id": "S01-CR1",
+        "reviewed_mechanism_definition_revision_id": "S01-MR1"
+      },
+      "dimension_assessments": [
+        {
+          "dimension": "causal_subject",
+          "relation": "equivalent",
+          "rationale": "Synthetic review records the equivalent relation for causal_subject; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S01-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S01-CR1",
+          "reviewed_mechanism_definition_revision_id": "S01-MR1"
+        },
+        {
+          "dimension": "causal_process",
+          "relation": "equivalent",
+          "rationale": "Synthetic review records the equivalent relation for causal_process; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S01-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S01-CR1",
+          "reviewed_mechanism_definition_revision_id": "S01-MR1"
+        },
+        {
+          "dimension": "operating_preconditions",
+          "relation": "equivalent",
+          "rationale": "Synthetic review records the equivalent relation for operating_preconditions; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S01-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S01-CR1",
+          "reviewed_mechanism_definition_revision_id": "S01-MR1"
+        },
+        {
+          "dimension": "result_boundary",
+          "relation": "equivalent",
+          "rationale": "Synthetic review records the equivalent relation for result_boundary; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S01-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S01-CR1",
+          "reviewed_mechanism_definition_revision_id": "S01-MR1"
+        },
+        {
+          "dimension": "falsifiable_axis",
+          "relation": "observational_only",
+          "rationale": "Synthetic review records the observational_only relation for falsifiable_axis; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S01-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S01-CR1",
+          "reviewed_mechanism_definition_revision_id": "S01-MR1"
+        },
+        {
+          "dimension": "counterfactual_prediction",
+          "relation": "equivalent",
+          "rationale": "Synthetic review records the equivalent relation for counterfactual_prediction; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S01-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S01-CR1",
+          "reviewed_mechanism_definition_revision_id": "S01-MR1"
+        }
+      ],
+      "causal_relation_assessment": {
+        "relation_type": "same_causal_identity",
+        "direction": null,
+        "shared_result_boundary": "Synthetic shared or compared result boundary.",
+        "combination_description": "The two synthetic descriptions represent the same causal mechanism identity, with an observation-axis wording difference only.",
+        "why_not_same_identity": "Identity relation is not inferred from text resemblance alone.",
+        "why_not_automatically_separate_identity": "Separate identity is not inferred from wording or observation-axis differences alone.",
+        "supporting_evidence_refs": [
+          "S01-E1"
+        ],
+        "reviewer_or_method": "synthetic-reviewer-v0.2"
+      },
+      "comparison_outcome": "equivalent_for_identity",
+      "coverage": {
+        "coverage_id": "S01-COV1",
+        "comparison_ids": [
+          "S01-CMP1"
+        ],
+        "compared_mechanism_ids": [
+          "SYN-RELAY-IDENTITY"
+        ],
+        "scope_note": "One explicitly named synthetic comparison only; not a claim of complete production KB coverage."
+      },
+      "counterfactual_prediction_assessment": {
+        "candidate_prediction": {
+          "intervention_target": "继电器线圈",
+          "intervention": "针对继电器线圈实施可识别干预：若恢复线圈端电压至保持阈值以上则不再释放",
+          "held_conditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "predicted_change": "若恢复线圈端电压至保持阈值以上则不再释放",
+          "causal_link_targeted": "端电压低于保持阈值导致衔铁释放",
+          "supporting_evidence_refs": [
+            "S01-E1"
+          ],
+          "reviewer_or_method": "synthetic-candidate-counterfactual-v0.2"
+        },
+        "compared_mechanism_prediction": {
+          "intervention_target": "继电器线圈",
+          "intervention": "针对继电器线圈实施可识别干预：若恢复线圈端电压至保持阈值以上则不再释放",
+          "held_conditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "predicted_change": "若恢复线圈端电压至保持阈值以上则不再释放",
+          "causal_link_targeted": "端电压低于保持阈值导致衔铁释放",
+          "supporting_evidence_refs": [
+            "S01-E1"
+          ],
+          "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
+        },
+        "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
+      },
+      "comparison_event": {
+        "event_id": "S01-EVT1",
+        "event_type": "identity_comparison_recorded",
+        "owner_identity_id": "SYN-RELAY-IDENTITY",
+        "comparison_id": "S01-CMP1",
+        "candidate_claim_id": "S01-CLAIM",
+        "candidate_claim_revision_id": "S01-CR1",
+        "candidate_projection_digest": "0b48d80142677026b32e4a137ad63fc7b4834a0acf819ee265fcdeab85b4d7fe",
+        "candidate_projection_snapshot": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "端电压低于保持阈值导致衔铁释放",
+          "operating_preconditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压与衔铁状态"
+          ],
+          "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
+        },
+        "compared_mechanism_id": "SYN-RELAY-IDENTITY",
+        "compared_mechanism_definition_revision_id": "S01-MR1",
+        "compared_projection_digest": "7abf87149d3d5f52d638cfd1dd727232ad63381f528153652d162fe19d944ce0",
+        "compared_projection_snapshot": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "端电压低于保持阈值导致衔铁释放",
+          "operating_preconditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "衔铁释放状态"
+          ],
+          "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
+        },
+        "event_status": "synthetic_untrusted_event_fixture",
+        "sequence": 1,
+        "previous_event_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "event_hash": "02c5f4bb0da410ccbba19caa5f63f812156f2dc6d7d338b3607b35264076a99e"
+      }
+    },
+    {
+      "case_id": "S02",
+      "scenario_class": "necessary_causal_process_difference",
+      "synthetic_notice": "Synthetic design fixture only; not production KB truth or field-mechanism validation.",
+      "comparison_id": "S02-CMP1",
+      "candidate": {
+        "claim_id": "S02-CLAIM",
+        "claim_revision_id": "S02-CR1",
+        "projection_digest": "7f994d4e3dbffec2fcaff016e784192fd36b87a64ba3b51f7c23dd8da0f85337",
+        "definition_projection": {
+          "causal_subject": "支路串联接点",
+          "causal_process": "接触电阻增大导致支路压降并使负载欠压",
+          "operating_preconditions": [
+            "支路电流流经该串联接点"
+          ],
+          "result_boundary": "负载欠压",
+          "falsifiable_axis": [
+            "接点两端压降与负载端电压"
+          ],
+          "counterfactual_prediction": "旁路或更换接点后该支路压降应消失"
+        }
+      },
+      "compared_mechanism": {
+        "mechanism_id": "SYN-POWER-SOURCE",
+        "definition_revision_id": "S02-MR1",
+        "projection_digest": "d615725fab9c5818e7d34a9dec41e548154bca313df542900632d1e6a19a2ea7",
+        "definition_projection": {
+          "causal_subject": "上游电源输出级",
+          "causal_process": "输出电压瞬时下降导致多个支路欠压",
+          "operating_preconditions": [
+            "多个支路共同由该电源供电"
+          ],
+          "result_boundary": "负载欠压",
+          "falsifiable_axis": [
+            "电源输出端电压"
+          ],
+          "counterfactual_prediction": "若电源输出恢复且负载条件固定则多个支路欠压应同时消失"
+        }
+      },
+      "subject_assessment": {
+        "candidate_subject_text": "支路串联接点",
+        "compared_subject_text": "上游电源输出级",
+        "candidate_subject_role": "interface_or_connection",
+        "compared_subject_role": "physical_component",
+        "subject_relation": "distinct_entity",
+        "rationale": "Synthetic role/relation declaration for contract-shape testing only.",
+        "supporting_evidence_refs": [
+          "S02-E1"
+        ],
+        "reviewer_or_method": "synthetic-reviewer-v0.2",
+        "reviewed_candidate_revision_id": "S02-CR1",
+        "reviewed_mechanism_definition_revision_id": "S02-MR1"
+      },
+      "dimension_assessments": [
+        {
+          "dimension": "causal_subject",
+          "relation": "materially_distinct",
+          "rationale": "Synthetic review records the materially_distinct relation for causal_subject; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S02-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S02-CR1",
+          "reviewed_mechanism_definition_revision_id": "S02-MR1"
+        },
+        {
+          "dimension": "causal_process",
+          "relation": "materially_distinct",
+          "rationale": "Synthetic review records the materially_distinct relation for causal_process; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S02-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S02-CR1",
+          "reviewed_mechanism_definition_revision_id": "S02-MR1"
+        },
+        {
+          "dimension": "operating_preconditions",
+          "relation": "materially_distinct",
+          "rationale": "Synthetic review records the materially_distinct relation for operating_preconditions; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S02-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S02-CR1",
+          "reviewed_mechanism_definition_revision_id": "S02-MR1"
+        },
+        {
+          "dimension": "result_boundary",
+          "relation": "equivalent",
+          "rationale": "Synthetic review records the equivalent relation for result_boundary; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S02-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S02-CR1",
+          "reviewed_mechanism_definition_revision_id": "S02-MR1"
+        },
+        {
+          "dimension": "falsifiable_axis",
+          "relation": "observational_only",
+          "rationale": "Synthetic review records the observational_only relation for falsifiable_axis; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S02-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S02-CR1",
+          "reviewed_mechanism_definition_revision_id": "S02-MR1"
+        },
+        {
+          "dimension": "counterfactual_prediction",
+          "relation": "materially_distinct",
+          "rationale": "Synthetic review records the materially_distinct relation for counterfactual_prediction; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S02-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S02-CR1",
+          "reviewed_mechanism_definition_revision_id": "S02-MR1"
+        }
+      ],
+      "causal_relation_assessment": {
+        "relation_type": "coexisting",
+        "direction": null,
+        "shared_result_boundary": "Synthetic shared or compared result boundary.",
+        "combination_description": "The two synthetic causes can coexist while remaining distinct causal mechanisms; coexistence does not establish independence or field truth.",
+        "why_not_same_identity": "The necessary causal locations and processes differ in the synthetic definitions.",
+        "why_not_automatically_separate_identity": "The synthetic fixture asserts distinct causal links but does not claim field truth.",
+        "supporting_evidence_refs": [
+          "S02-E1"
+        ],
+        "reviewer_or_method": "synthetic-reviewer-v0.2"
+      },
+      "comparison_outcome": "distinct_mechanism_candidate",
+      "coverage": {
+        "coverage_id": "S02-COV1",
+        "comparison_ids": [
+          "S02-CMP1"
+        ],
+        "compared_mechanism_ids": [
+          "SYN-POWER-SOURCE"
+        ],
+        "scope_note": "One explicitly named synthetic comparison only; not a claim of complete production KB coverage."
+      },
+      "counterfactual_prediction_assessment": {
+        "candidate_prediction": {
+          "intervention_target": "支路串联接点",
+          "intervention": "针对支路串联接点实施可识别干预：旁路或更换接点后该支路压降应消失",
+          "held_conditions": [
+            "支路电流流经该串联接点"
+          ],
+          "predicted_change": "旁路或更换接点后该支路压降应消失",
+          "causal_link_targeted": "接触电阻增大导致支路压降并使负载欠压",
+          "supporting_evidence_refs": [
+            "S02-E1"
+          ],
+          "reviewer_or_method": "synthetic-candidate-counterfactual-v0.2"
+        },
+        "compared_mechanism_prediction": {
+          "intervention_target": "上游电源输出级",
+          "intervention": "针对上游电源输出级实施可识别干预：若电源输出恢复且负载条件固定则多个支路欠压应同时消失",
+          "held_conditions": [
+            "多个支路共同由该电源供电"
+          ],
+          "predicted_change": "若电源输出恢复且负载条件固定则多个支路欠压应同时消失",
+          "causal_link_targeted": "输出电压瞬时下降导致多个支路欠压",
+          "supporting_evidence_refs": [
+            "S02-E1"
+          ],
+          "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
+        },
+        "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
+      },
+      "comparison_event": {
+        "event_id": "S02-EVT1",
+        "event_type": "identity_comparison_recorded",
+        "owner_identity_id": "SYN-POWER-SOURCE",
+        "comparison_id": "S02-CMP1",
+        "candidate_claim_id": "S02-CLAIM",
+        "candidate_claim_revision_id": "S02-CR1",
+        "candidate_projection_digest": "7f994d4e3dbffec2fcaff016e784192fd36b87a64ba3b51f7c23dd8da0f85337",
+        "candidate_projection_snapshot": {
+          "causal_subject": "支路串联接点",
+          "causal_process": "接触电阻增大导致支路压降并使负载欠压",
+          "operating_preconditions": [
+            "支路电流流经该串联接点"
+          ],
+          "result_boundary": "负载欠压",
+          "falsifiable_axis": [
+            "接点两端压降与负载端电压"
+          ],
+          "counterfactual_prediction": "旁路或更换接点后该支路压降应消失"
+        },
+        "compared_mechanism_id": "SYN-POWER-SOURCE",
+        "compared_mechanism_definition_revision_id": "S02-MR1",
+        "compared_projection_digest": "d615725fab9c5818e7d34a9dec41e548154bca313df542900632d1e6a19a2ea7",
+        "compared_projection_snapshot": {
+          "causal_subject": "上游电源输出级",
+          "causal_process": "输出电压瞬时下降导致多个支路欠压",
+          "operating_preconditions": [
+            "多个支路共同由该电源供电"
+          ],
+          "result_boundary": "负载欠压",
+          "falsifiable_axis": [
+            "电源输出端电压"
+          ],
+          "counterfactual_prediction": "若电源输出恢复且负载条件固定则多个支路欠压应同时消失"
+        },
+        "event_status": "synthetic_untrusted_event_fixture",
+        "sequence": 2,
+        "previous_event_hash": "02c5f4bb0da410ccbba19caa5f63f812156f2dc6d7d338b3607b35264076a99e",
+        "event_hash": "237ab35d99f37422e93215f40725bff89bf413ed4fa13881cc6c43ba39df7904"
+      }
+    },
+    {
+      "case_id": "S03",
+      "scenario_class": "different_subject_role_same_chain_unresolved",
+      "synthetic_notice": "Synthetic design fixture only; not production KB truth or field-mechanism validation.",
+      "comparison_id": "S03-CMP1",
+      "candidate": {
+        "claim_id": "S03-CLAIM",
+        "claim_revision_id": "S03-CR1",
+        "projection_digest": "9e562bacc5a61833647d6f47320715b4e37b078705be96aac3d746a4c2cc5dd3",
+        "definition_projection": {
+          "causal_subject": "继电器线圈端电压",
+          "causal_process": "端电压不足导致线圈磁力下降并释放",
+          "operating_preconditions": [
+            "线圈已处于吸合保持状态"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压记录"
+          ],
+          "counterfactual_prediction": "若端电压恢复则线圈保持力恢复"
+        }
+      },
+      "compared_mechanism": {
+        "mechanism_id": "SYN-RELAY-COIL",
+        "definition_revision_id": "S03-MR1",
+        "projection_digest": "0b48d80142677026b32e4a137ad63fc7b4834a0acf819ee265fcdeab85b4d7fe",
+        "definition_projection": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "端电压低于保持阈值导致衔铁释放",
+          "operating_preconditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压与衔铁状态"
+          ],
+          "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
+        }
+      },
+      "subject_assessment": {
+        "candidate_subject_text": "继电器线圈端电压",
+        "compared_subject_text": "继电器线圈",
+        "candidate_subject_role": "state_variable",
+        "compared_subject_role": "physical_component",
+        "subject_relation": "state_of",
+        "rationale": "A state variable and a physical component are different semantic roles. The fixture deliberately withholds a conclusion that these subject levels define one identity.",
+        "supporting_evidence_refs": [
+          "S03-E1"
+        ],
+        "reviewer_or_method": "synthetic-reviewer-v0.2",
+        "reviewed_candidate_revision_id": "S03-CR1",
+        "reviewed_mechanism_definition_revision_id": "S03-MR1"
+      },
+      "dimension_assessments": [
+        {
+          "dimension": "causal_subject",
+          "relation": "unresolved",
+          "rationale": "Synthetic review records the unresolved relation for causal_subject; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S03-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S03-CR1",
+          "reviewed_mechanism_definition_revision_id": "S03-MR1"
+        },
+        {
+          "dimension": "causal_process",
+          "relation": "equivalent",
+          "rationale": "Synthetic review records the equivalent relation for causal_process; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S03-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S03-CR1",
+          "reviewed_mechanism_definition_revision_id": "S03-MR1"
+        },
+        {
+          "dimension": "operating_preconditions",
+          "relation": "unresolved",
+          "rationale": "Synthetic review records the unresolved relation for operating_preconditions; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S03-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S03-CR1",
+          "reviewed_mechanism_definition_revision_id": "S03-MR1"
+        },
+        {
+          "dimension": "result_boundary",
+          "relation": "equivalent",
+          "rationale": "Synthetic review records the equivalent relation for result_boundary; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S03-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S03-CR1",
+          "reviewed_mechanism_definition_revision_id": "S03-MR1"
+        },
+        {
+          "dimension": "falsifiable_axis",
+          "relation": "observational_only",
+          "rationale": "Synthetic review records the observational_only relation for falsifiable_axis; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S03-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S03-CR1",
+          "reviewed_mechanism_definition_revision_id": "S03-MR1"
+        },
+        {
+          "dimension": "counterfactual_prediction",
+          "relation": "equivalent",
+          "rationale": "Synthetic review records the equivalent relation for counterfactual_prediction; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S03-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S03-CR1",
+          "reviewed_mechanism_definition_revision_id": "S03-MR1"
+        }
+      ],
+      "causal_relation_assessment": {
+        "relation_type": "unresolved",
+        "direction": null,
+        "shared_result_boundary": "Synthetic shared or compared result boundary.",
+        "combination_description": "No combination asserted in this synthetic sample.",
+        "why_not_same_identity": "Identity relation is not inferred from text resemblance alone.",
+        "why_not_automatically_separate_identity": "Separate identity is not inferred from wording or observation-axis differences alone.",
+        "supporting_evidence_refs": [
+          "S03-E1"
+        ],
+        "reviewer_or_method": "synthetic-reviewer-v0.2"
+      },
+      "comparison_outcome": "unresolved",
+      "coverage": {
+        "coverage_id": "S03-COV1",
+        "comparison_ids": [
+          "S03-CMP1"
+        ],
+        "compared_mechanism_ids": [
+          "SYN-RELAY-COIL"
+        ],
+        "scope_note": "One explicitly named synthetic comparison only; not a claim of complete production KB coverage."
+      },
+      "counterfactual_prediction_assessment": {
+        "candidate_prediction": {
+          "intervention_target": "继电器线圈端电压",
+          "intervention": "针对继电器线圈端电压实施可识别干预：若端电压恢复则线圈保持力恢复",
+          "held_conditions": [
+            "线圈已处于吸合保持状态"
+          ],
+          "predicted_change": "若端电压恢复则线圈保持力恢复",
+          "causal_link_targeted": "端电压不足导致线圈磁力下降并释放",
+          "supporting_evidence_refs": [
+            "S03-E1"
+          ],
+          "reviewer_or_method": "synthetic-candidate-counterfactual-v0.2"
+        },
+        "compared_mechanism_prediction": {
+          "intervention_target": "继电器线圈",
+          "intervention": "针对继电器线圈实施可识别干预：若恢复线圈端电压至保持阈值以上则不再释放",
+          "held_conditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "predicted_change": "若恢复线圈端电压至保持阈值以上则不再释放",
+          "causal_link_targeted": "端电压低于保持阈值导致衔铁释放",
+          "supporting_evidence_refs": [
+            "S03-E1"
+          ],
+          "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
+        },
+        "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
+      },
+      "comparison_event": {
+        "event_id": "S03-EVT1",
+        "event_type": "identity_comparison_recorded",
+        "owner_identity_id": "SYN-RELAY-COIL",
+        "comparison_id": "S03-CMP1",
+        "candidate_claim_id": "S03-CLAIM",
+        "candidate_claim_revision_id": "S03-CR1",
+        "candidate_projection_digest": "9e562bacc5a61833647d6f47320715b4e37b078705be96aac3d746a4c2cc5dd3",
+        "candidate_projection_snapshot": {
+          "causal_subject": "继电器线圈端电压",
+          "causal_process": "端电压不足导致线圈磁力下降并释放",
+          "operating_preconditions": [
+            "线圈已处于吸合保持状态"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压记录"
+          ],
+          "counterfactual_prediction": "若端电压恢复则线圈保持力恢复"
+        },
+        "compared_mechanism_id": "SYN-RELAY-COIL",
+        "compared_mechanism_definition_revision_id": "S03-MR1",
+        "compared_projection_digest": "0b48d80142677026b32e4a137ad63fc7b4834a0acf819ee265fcdeab85b4d7fe",
+        "compared_projection_snapshot": {
+          "causal_subject": "继电器线圈",
+          "causal_process": "端电压低于保持阈值导致衔铁释放",
+          "operating_preconditions": [
+            "线圈处于吸合保持状态且供电持续"
+          ],
+          "result_boundary": "继电器释放",
+          "falsifiable_axis": [
+            "线圈端电压与衔铁状态"
+          ],
+          "counterfactual_prediction": "若恢复线圈端电压至保持阈值以上则不再释放"
+        },
+        "event_status": "synthetic_untrusted_event_fixture",
+        "sequence": 3,
+        "previous_event_hash": "237ab35d99f37422e93215f40725bff89bf413ed4fa13881cc6c43ba39df7904",
+        "event_hash": "d6f63d5432d7663aa63d5201c73101c60483d70af80e16fcce773444f41b28fc"
+      }
+    },
+    {
+      "case_id": "S04",
+      "scenario_class": "upstream_downstream_or_composable",
+      "synthetic_notice": "Synthetic design fixture only; not production KB truth or field-mechanism validation.",
+      "comparison_id": "S04-CMP1",
+      "candidate": {
+        "claim_id": "S04-CLAIM",
+        "claim_revision_id": "S04-CR1",
+        "projection_digest": "42621f631ff5eb3547d729596354f7696087c4478fa1b779ff8cc6ae7411fff1",
+        "definition_projection": {
+          "causal_subject": "控制逻辑撤销命令",
+          "causal_process": "逻辑撤销使驱动器停止输出",
+          "operating_preconditions": [
+            "控制器已发出运行命令且撤销条件成立"
+          ],
+          "result_boundary": "执行机构停止",
+          "falsifiable_axis": [
+            "控制命令与驱动器输出状态"
+          ],
+          "counterfactual_prediction": "若阻断撤销命令且其余条件固定则驱动器继续输出"
+        }
+      },
+      "compared_mechanism": {
+        "mechanism_id": "SYN-DRIVE-OUTPUT",
+        "definition_revision_id": "S04-MR1",
+        "projection_digest": "e6b5ca6b59119cb3b3d004b285335b49f903ced566b900651460e38c364bfc4c",
+        "definition_projection": {
+          "causal_subject": "驱动器输出级",
+          "causal_process": "输出级停止供能使执行机构停止",
+          "operating_preconditions": [
+            "驱动器使能链有效且供电正常"
+          ],
+          "result_boundary": "执行机构停止",
+          "falsifiable_axis": [
+            "驱动器输出端状态"
+          ],
+          "counterfactual_prediction": "若恢复驱动器输出供能则执行机构恢复动作"
+        }
+      },
+      "subject_assessment": {
+        "candidate_subject_text": "控制逻辑撤销命令",
+        "compared_subject_text": "驱动器输出级",
+        "candidate_subject_role": "control_agent",
+        "compared_subject_role": "physical_component",
+        "subject_relation": "functionally_related",
+        "rationale": "Synthetic role/relation declaration for contract-shape testing only.",
+        "supporting_evidence_refs": [
+          "S04-E1"
+        ],
+        "reviewer_or_method": "synthetic-reviewer-v0.2",
+        "reviewed_candidate_revision_id": "S04-CR1",
+        "reviewed_mechanism_definition_revision_id": "S04-MR1"
+      },
+      "dimension_assessments": [
+        {
+          "dimension": "causal_subject",
+          "relation": "materially_distinct",
+          "rationale": "Synthetic review records the materially_distinct relation for causal_subject; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S04-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S04-CR1",
+          "reviewed_mechanism_definition_revision_id": "S04-MR1"
+        },
+        {
+          "dimension": "causal_process",
+          "relation": "materially_distinct",
+          "rationale": "Synthetic review records the materially_distinct relation for causal_process; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S04-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S04-CR1",
+          "reviewed_mechanism_definition_revision_id": "S04-MR1"
+        },
+        {
+          "dimension": "operating_preconditions",
+          "relation": "unresolved",
+          "rationale": "Synthetic review records the unresolved relation for operating_preconditions; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S04-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S04-CR1",
+          "reviewed_mechanism_definition_revision_id": "S04-MR1"
+        },
+        {
+          "dimension": "result_boundary",
+          "relation": "equivalent",
+          "rationale": "Synthetic review records the equivalent relation for result_boundary; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S04-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S04-CR1",
+          "reviewed_mechanism_definition_revision_id": "S04-MR1"
+        },
+        {
+          "dimension": "falsifiable_axis",
+          "relation": "observational_only",
+          "rationale": "Synthetic review records the observational_only relation for falsifiable_axis; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S04-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S04-CR1",
+          "reviewed_mechanism_definition_revision_id": "S04-MR1"
+        },
+        {
+          "dimension": "counterfactual_prediction",
+          "relation": "materially_distinct",
+          "rationale": "Synthetic review records the materially_distinct relation for counterfactual_prediction; this is an illustrative reviewer assertion, not an automated semantic finding.",
+          "supporting_evidence_refs": [
+            "S04-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S04-CR1",
+          "reviewed_mechanism_definition_revision_id": "S04-MR1"
+        }
+      ],
+      "causal_relation_assessment": {
+        "relation_type": "upstream_downstream",
+        "direction": "control command -> driver output stage",
+        "shared_result_boundary": "Synthetic shared or compared result boundary.",
+        "combination_description": "The two synthetic claims may describe upstream command and downstream physical execution in one chain; do not merge or create a separate identity automatically.",
+        "why_not_same_identity": "Identity relation is not inferred from text resemblance alone.",
+        "why_not_automatically_separate_identity": "Separate identity is not inferred from wording or observation-axis differences alone.",
+        "supporting_evidence_refs": [
+          "S04-E1"
+        ],
+        "reviewer_or_method": "synthetic-reviewer-v0.2"
+      },
+      "comparison_outcome": "related_or_composable",
+      "coverage": {
+        "coverage_id": "S04-COV1",
+        "comparison_ids": [
+          "S04-CMP1"
+        ],
+        "compared_mechanism_ids": [
+          "SYN-DRIVE-OUTPUT"
+        ],
+        "scope_note": "One explicitly named synthetic comparison only; not a claim of complete production KB coverage."
+      },
+      "counterfactual_prediction_assessment": {
+        "candidate_prediction": {
+          "intervention_target": "控制逻辑撤销命令",
+          "intervention": "针对控制逻辑撤销命令实施可识别干预：若阻断撤销命令且其余条件固定则驱动器继续输出",
+          "held_conditions": [
+            "控制器已发出运行命令且撤销条件成立"
+          ],
+          "predicted_change": "若阻断撤销命令且其余条件固定则驱动器继续输出",
+          "causal_link_targeted": "逻辑撤销使驱动器停止输出",
+          "supporting_evidence_refs": [
+            "S04-E1"
+          ],
+          "reviewer_or_method": "synthetic-candidate-counterfactual-v0.2"
+        },
+        "compared_mechanism_prediction": {
+          "intervention_target": "驱动器输出级",
+          "intervention": "针对驱动器输出级实施可识别干预：若恢复驱动器输出供能则执行机构恢复动作",
+          "held_conditions": [
+            "驱动器使能链有效且供电正常"
+          ],
+          "predicted_change": "若恢复驱动器输出供能则执行机构恢复动作",
+          "causal_link_targeted": "输出级停止供能使执行机构停止",
+          "supporting_evidence_refs": [
+            "S04-E1"
+          ],
+          "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
+        },
+        "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
+      },
+      "comparison_event": {
+        "event_id": "S04-EVT1",
+        "event_type": "identity_comparison_recorded",
+        "owner_identity_id": "SYN-DRIVE-OUTPUT",
+        "comparison_id": "S04-CMP1",
+        "candidate_claim_id": "S04-CLAIM",
+        "candidate_claim_revision_id": "S04-CR1",
+        "candidate_projection_digest": "42621f631ff5eb3547d729596354f7696087c4478fa1b779ff8cc6ae7411fff1",
+        "candidate_projection_snapshot": {
+          "causal_subject": "控制逻辑撤销命令",
+          "causal_process": "逻辑撤销使驱动器停止输出",
+          "operating_preconditions": [
+            "控制器已发出运行命令且撤销条件成立"
+          ],
+          "result_boundary": "执行机构停止",
+          "falsifiable_axis": [
+            "控制命令与驱动器输出状态"
+          ],
+          "counterfactual_prediction": "若阻断撤销命令且其余条件固定则驱动器继续输出"
+        },
+        "compared_mechanism_id": "SYN-DRIVE-OUTPUT",
+        "compared_mechanism_definition_revision_id": "S04-MR1",
+        "compared_projection_digest": "e6b5ca6b59119cb3b3d004b285335b49f903ced566b900651460e38c364bfc4c",
+        "compared_projection_snapshot": {
+          "causal_subject": "驱动器输出级",
+          "causal_process": "输出级停止供能使执行机构停止",
+          "operating_preconditions": [
+            "驱动器使能链有效且供电正常"
+          ],
+          "result_boundary": "执行机构停止",
+          "falsifiable_axis": [
+            "驱动器输出端状态"
+          ],
+          "counterfactual_prediction": "若恢复驱动器输出供能则执行机构恢复动作"
+        },
+        "event_status": "synthetic_untrusted_event_fixture",
+        "sequence": 4,
+        "previous_event_hash": "d6f63d5432d7663aa63d5201c73101c60483d70af80e16fcce773444f41b28fc",
+        "event_hash": "325e438c612dc3f5e83a744ed8c88a42054bca602d967546df0eca0798ea9c22"
+      }
+    },
+    {
+      "case_id": "S05",
+      "scenario_class": "insufficient_definition_evidence",
+      "synthetic_notice": "Synthetic design fixture only; not production KB truth or field-mechanism validation.",
+      "comparison_id": "S05-CMP1",
+      "candidate": {
+        "claim_id": "S05-CLAIM",
+        "claim_revision_id": "S05-CR1",
+        "projection_digest": "243ce350ce1512d8c4b2c3f6c4a0b4630bd4d117e88d02c2c8b836dbc8295f21",
+        "definition_projection": {
+          "causal_subject": "传动环节间隙",
+          "causal_process": "换向时间隙跨越后发生冲击",
+          "operating_preconditions": [
+            "负载方向发生换向"
+          ],
+          "result_boundary": "传动冲击",
+          "falsifiable_axis": [
+            "冲击时序与位移"
+          ],
+          "counterfactual_prediction": "若消除间隙且其他条件固定则冲击幅度下降"
+        }
+      },
+      "compared_mechanism": {
+        "mechanism_id": "SYN-TRANSMISSION",
+        "definition_revision_id": "S05-MR1",
+        "projection_digest": "da34b9440366d9bb203dd285175f1b1e543314b46d09787c9061006bb7013a46",
+        "definition_projection": {
+          "causal_subject": "传动链",
+          "causal_process": "换向时传动链间隙跨越后发生冲击",
+          "operating_preconditions": [
+            "传动链存在间隙且负载方向发生换向"
+          ],
+          "result_boundary": "传动冲击",
+          "falsifiable_axis": [
+            "冲击时序与位移"
+          ],
+          "counterfactual_prediction": "若消除间隙且其他条件固定则冲击幅度下降"
+        }
+      },
+      "subject_assessment": {
+        "candidate_subject_text": "传动环节间隙",
+        "compared_subject_text": "传动链",
+        "candidate_subject_role": "physical_process",
+        "compared_subject_role": "assembly_or_system",
+        "subject_relation": "unresolved",
+        "rationale": "The candidate wording does not, by itself, provide an explicit definition-entailment path proving that a transmission chain with a gap exists.",
+        "supporting_evidence_refs": [
+          "S05-E1"
+        ],
+        "reviewer_or_method": "synthetic-reviewer-v0.2",
+        "reviewed_candidate_revision_id": "S05-CR1",
+        "reviewed_mechanism_definition_revision_id": "S05-MR1"
+      },
+      "dimension_assessments": [
+        {
+          "dimension": "causal_subject",
+          "relation": "unresolved",
+          "rationale": "Subject relation unresolved because the entity/level link is not established.",
+          "supporting_evidence_refs": [
+            "S05-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S05-CR1",
+          "reviewed_mechanism_definition_revision_id": "S05-MR1"
+        },
+        {
+          "dimension": "causal_process",
+          "relation": "equivalent",
+          "rationale": "The described impact process is textually aligned in this synthetic sample.",
+          "supporting_evidence_refs": [
+            "S05-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S05-CR1",
+          "reviewed_mechanism_definition_revision_id": "S05-MR1"
+        },
+        {
+          "dimension": "operating_preconditions",
+          "relation": "unresolved",
+          "rationale": "The necessary precondition 'transmission chain contains a gap' lacks an explicit entailment path.",
+          "supporting_evidence_refs": [
+            "S05-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S05-CR1",
+          "reviewed_mechanism_definition_revision_id": "S05-MR1"
+        },
+        {
+          "dimension": "result_boundary",
+          "relation": "equivalent",
+          "rationale": "The stated result boundary is aligned.",
+          "supporting_evidence_refs": [
+            "S05-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S05-CR1",
+          "reviewed_mechanism_definition_revision_id": "S05-MR1"
+        },
+        {
+          "dimension": "falsifiable_axis",
+          "relation": "equivalent",
+          "rationale": "The stated observation axis is aligned.",
+          "supporting_evidence_refs": [
+            "S05-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S05-CR1",
+          "reviewed_mechanism_definition_revision_id": "S05-MR1"
+        },
+        {
+          "dimension": "counterfactual_prediction",
+          "relation": "equivalent",
+          "rationale": "The counterfactual wording is aligned.",
+          "supporting_evidence_refs": [
+            "S05-E1"
+          ],
+          "reviewer_or_method": "synthetic-reviewer-v0.2",
+          "reviewed_candidate_revision_id": "S05-CR1",
+          "reviewed_mechanism_definition_revision_id": "S05-MR1"
+        }
+      ],
+      "causal_relation_assessment": {
+        "relation_type": "unresolved",
+        "direction": null,
+        "shared_result_boundary": "Synthetic shared or compared result boundary.",
+        "combination_description": "No combination asserted in this synthetic sample.",
+        "why_not_same_identity": "Identity relation is not inferred from text resemblance alone.",
+        "why_not_automatically_separate_identity": "Separate identity is not inferred from wording or observation-axis differences alone.",
+        "supporting_evidence_refs": [
+          "S05-E1"
+        ],
+        "reviewer_or_method": "synthetic-reviewer-v0.2"
+      },
+      "comparison_outcome": "unresolved",
+      "coverage": {
+        "coverage_id": "S05-COV1",
+        "comparison_ids": [
+          "S05-CMP1"
+        ],
+        "compared_mechanism_ids": [
+          "SYN-TRANSMISSION"
+        ],
+        "scope_note": "One explicitly named synthetic comparison only; not a claim of complete production KB coverage."
+      },
+      "counterfactual_prediction_assessment": {
+        "candidate_prediction": {
+          "intervention_target": "传动环节间隙",
+          "intervention": "针对传动环节间隙实施可识别干预：若消除间隙且其他条件固定则冲击幅度下降",
+          "held_conditions": [
+            "负载方向发生换向"
+          ],
+          "predicted_change": "若消除间隙且其他条件固定则冲击幅度下降",
+          "causal_link_targeted": "换向时间隙跨越后发生冲击",
+          "supporting_evidence_refs": [
+            "S05-E1"
+          ],
+          "reviewer_or_method": "synthetic-candidate-counterfactual-v0.2"
+        },
+        "compared_mechanism_prediction": {
+          "intervention_target": "传动链",
+          "intervention": "针对传动链实施可识别干预：若消除间隙且其他条件固定则冲击幅度下降",
+          "held_conditions": [
+            "传动链存在间隙且负载方向发生换向"
+          ],
+          "predicted_change": "若消除间隙且其他条件固定则冲击幅度下降",
+          "causal_link_targeted": "换向时传动链间隙跨越后发生冲击",
+          "supporting_evidence_refs": [
+            "S05-E1"
+          ],
+          "reviewer_or_method": "synthetic-compared-counterfactual-v0.2"
+        },
+        "comparison_note": "These are separate structured definition-level predictions. They are not field observations or proof of physical law."
+      },
+      "comparison_event": {
+        "event_id": "S05-EVT1",
+        "event_type": "identity_comparison_recorded",
+        "owner_identity_id": "SYN-TRANSMISSION",
+        "comparison_id": "S05-CMP1",
+        "candidate_claim_id": "S05-CLAIM",
+        "candidate_claim_revision_id": "S05-CR1",
+        "candidate_projection_digest": "243ce350ce1512d8c4b2c3f6c4a0b4630bd4d117e88d02c2c8b836dbc8295f21",
+        "candidate_projection_snapshot": {
+          "causal_subject": "传动环节间隙",
+          "causal_process": "换向时间隙跨越后发生冲击",
+          "operating_preconditions": [
+            "负载方向发生换向"
+          ],
+          "result_boundary": "传动冲击",
+          "falsifiable_axis": [
+            "冲击时序与位移"
+          ],
+          "counterfactual_prediction": "若消除间隙且其他条件固定则冲击幅度下降"
+        },
+        "compared_mechanism_id": "SYN-TRANSMISSION",
+        "compared_mechanism_definition_revision_id": "S05-MR1",
+        "compared_projection_digest": "da34b9440366d9bb203dd285175f1b1e543314b46d09787c9061006bb7013a46",
+        "compared_projection_snapshot": {
+          "causal_subject": "传动链",
+          "causal_process": "换向时传动链间隙跨越后发生冲击",
+          "operating_preconditions": [
+            "传动链存在间隙且负载方向发生换向"
+          ],
+          "result_boundary": "传动冲击",
+          "falsifiable_axis": [
+            "冲击时序与位移"
+          ],
+          "counterfactual_prediction": "若消除间隙且其他条件固定则冲击幅度下降"
+        },
+        "event_status": "synthetic_untrusted_event_fixture",
+        "sequence": 5,
+        "previous_event_hash": "325e438c612dc3f5e83a744ed8c88a42054bca602d967546df0eca0798ea9c22",
+        "event_hash": "05e7420f703848346db34437adc9e65a064d30d98fe1e0823facb99bb8741600"
+      }
+    }
+  ],
+  "event_chain_version": "sha256_event_chain_v1",
+  "event_chain_head": "05e7420f703848346db34437adc9e65a064d30d98fe1e0823facb99bb8741600"
+}
