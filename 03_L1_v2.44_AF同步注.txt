@@ -725,6 +725,7 @@ C404（报警 414→编码器表象，词表判对）｜C406（报警 414→编�
 励磁/磁极/线棒/电晕/换向火花→驱动（大型电机电磁域；R-PENDING待第二例，B-4/B-5回放失败=准入依据；无乘子——§14.2实例形状纪律；词触发仅生成候选）【v1.80】
 
 > **维护说明**〔**v2.31 分层声明**〕：**正文基线**由 `engines/semantic/eval/export_kb.py` 从引擎数据层单向生成；**手工维护区**＝v1.80 起增量注、附录七/八/九、各版修正链与〔vX 修〕留痕——二者并存，非"禁止手工编辑"。
+> **历史生成器状态注记（2026-12-05）**：`engines/semantic/eval/export_kb.py` 及其引擎数据层当前未在本仓库 `main`、`refactor/four-module-architecture`、`l0-v07-full-candidate-build-01` 分支或 Library 中定位到完整实体。本说明只记录历史生成链；当前分支交付的是已保存的 L1 静态文本实体，本轮未运行或复验该生成器，不得声称当前分支可从数据层重建 L1。
 > 请勿手工编辑正文——引擎（rules_kb / direction_desc / causal_kb / parts_kb / orchestrator）更新后，
 > 重跑该脚本即可同步，保证与引擎行为一致。
 
