@@ -101,7 +101,7 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         self.assertIn("仅含题面，不含评分答案", self.blind_prompts)
         self.assertNotIn("直接失败情形", self.blind_prompts)
         self.assertIn("直接失败情形", self.blind_rubric)
-        self.assertIn("每题至少 3 次独立运行", self.blind_prompts)
+        self.assertIn("每个 T 题至少运行 3 次", self.blind_prompts)
         self.assertIn("未执行，不得宣称通过", read("重构施工/刀法盲测记录模板_T01-T15_3runs_v0.1.md"))
 
     def test_knife_mapping_table_covers_19_templates_and_states_gaps(self) -> None:
