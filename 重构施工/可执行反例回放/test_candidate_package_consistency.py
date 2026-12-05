@@ -93,7 +93,7 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
                 self.assertTrue((ROOT / path).is_file(), path)
 
     def test_knife_mapping_table_covers_19_templates_and_states_gaps(self) -> None:
-        rows = re.findall(r"^\\| 6\\.\\d+ [^|]+\\|", self.mapping, flags=re.MULTILINE)
+        rows = re.findall(r"^\| 6\.\d+ [^|]+\|", self.mapping, flags=re.MULTILINE)
         self.assertEqual(19, len(rows))
         self.assertIn("非全量逐条语料索引", self.mapping)
         self.assertIn("未发现完整展示安全空载—带载成对对照", self.mapping)
