@@ -31,6 +31,7 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         cls.interface = read("06_引擎状态包与事件接口_v0.1.md")
         cls.protocol = read("07_元宝普通对话运行协议_v0.4.md")
         cls.core = read("09_统一对话排故引擎执行核心_v0.6.md")
+        cls.mapping = read("重构施工/刀法三库经验映射表_C_v0.1.md")
 
     def test_manifest_lists_exactly_the_candidate_upload_set(self) -> None:
         section = self.readme.split("## 本轮测试上传文件（7 份）", 1)[1].split("**不要上传本 README。**", 1)[0]
@@ -76,6 +77,7 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
     def test_supporting_audit_and_replay_assets_are_present(self) -> None:
         required = (
             "重构施工/四模块职责与接口基线_v0.1.md",
+            "重构施工/刀法三库经验映射表_C_v0.1.md",
             "重构施工/审计报告/E-KB-10_D1-D7_正式裁决与实施规格_v1.1.md",
             "重构施工/可执行反例回放/runtime_trace.py",
             "重构施工/可执行反例回放/identity_resolution_replay.py",
@@ -89,6 +91,13 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         for path in required:
             with self.subTest(path=path):
                 self.assertTrue((ROOT / path).is_file(), path)
+
+    def test_knife_mapping_table_covers_19_templates_and_states_gaps(self) -> None:
+        rows = re.findall(r"^\\| 6\\.\\d+ [^|]+\\|", self.mapping, flags=re.MULTILINE)
+        self.assertEqual(19, len(rows))
+        self.assertIn("非全量逐条语料索引", self.mapping)
+        self.assertIn("未发现完整展示安全空载—带载成对对照", self.mapping)
+        self.assertIn("未发现直接展示反向复现原故障", self.mapping)
 
     def test_d1_d7_source_blob_lineage_is_explicit(self) -> None:
         self.assertIn("835173790db0417cd397e6aad94d65824ef89238", self.readme)
