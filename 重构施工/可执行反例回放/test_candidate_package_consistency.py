@@ -32,6 +32,8 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         cls.protocol = read("07_元宝普通对话运行协议_v0.4.md")
         cls.core = read("09_统一对话排故引擎执行核心_v0.6.md")
         cls.mapping = read("重构施工/刀法三库经验映射表_C_v0.1.md")
+        cls.blind_prompts = read("重构施工/刀法盲测题包_T01-T15_v0.1.md")
+        cls.blind_rubric = read("重构施工/刀法盲测评分规程_T01-T15_v0.1.md")
 
     def test_manifest_lists_exactly_the_candidate_upload_set(self) -> None:
         section = self.readme.split("## 本轮测试上传文件（7 份）", 1)[1].split("**不要上传本 README。**", 1)[0]
@@ -78,6 +80,9 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         required = (
             "重构施工/四模块职责与接口基线_v0.1.md",
             "重构施工/刀法三库经验映射表_C_v0.1.md",
+            "重构施工/刀法盲测题包_T01-T15_v0.1.md",
+            "重构施工/刀法盲测评分规程_T01-T15_v0.1.md",
+            "重构施工/刀法盲测记录模板_T01-T15_3runs_v0.1.md",
             "重构施工/审计报告/E-KB-10_D1-D7_正式裁决与实施规格_v1.1.md",
             "重构施工/可执行反例回放/runtime_trace.py",
             "重构施工/可执行反例回放/identity_resolution_replay.py",
@@ -91,6 +96,13 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         for path in required:
             with self.subTest(path=path):
                 self.assertTrue((ROOT / path).is_file(), path)
+
+    def test_blind_prompts_and_scoring_key_are_separated(self) -> None:
+        self.assertIn("仅含题面，不含评分答案", self.blind_prompts)
+        self.assertNotIn("直接失败情形", self.blind_prompts)
+        self.assertIn("直接失败情形", self.blind_rubric)
+        self.assertIn("每题至少 3 次独立运行", self.blind_prompts)
+        self.assertIn("未执行，不得宣称通过", read("重构施工/刀法盲测记录模板_T01-T15_3runs_v0.1.md"))
 
     def test_knife_mapping_table_covers_19_templates_and_states_gaps(self) -> None:
         rows = re.findall(r"^\| 6\.\d+ [^|]+\|", self.mapping, flags=re.MULTILINE)
