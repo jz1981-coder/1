@@ -1,0 +1,100 @@
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+UPLOAD_FILES = {
+    "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
+    "03_L1_v2.44_AF同步注.txt",
+    "04_引擎使用说明书_v32_AF同步.txt",
+    "05_刀法_七阶段方法论.md",
+    "06_引擎状态包与事件接口_v0.1.md",
+    "07_元宝普通对话运行协议_v0.4.md",
+    "09_统一对话排故引擎执行核心_v0.6.md",
+}
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class CandidatePackageConsistencyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.readme = read("README_上传说明.md")
+        cls.l0 = read("02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt")
+        cls.l1 = read("03_L1_v2.44_AF同步注.txt")
+        cls.manual = read("04_引擎使用说明书_v32_AF同步.txt")
+        cls.interface = read("06_引擎状态包与事件接口_v0.1.md")
+        cls.protocol = read("07_元宝普通对话运行协议_v0.4.md")
+        cls.core = read("09_统一对话排故引擎执行核心_v0.6.md")
+
+    def test_manifest_lists_exactly_the_candidate_upload_set(self) -> None:
+        section = self.readme.split("## 本轮测试上传文件（7 份）", 1)[1].split("**不要上传本 README。**", 1)[0]
+        listed = set(re.findall(r"^\d+\. `([^`]+)`", section, flags=re.MULTILINE))
+        self.assertEqual(UPLOAD_FILES, listed)
+
+    def test_all_seven_upload_files_exist(self) -> None:
+        for path in UPLOAD_FILES:
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).is_file(), path)
+
+    def test_base_l0_is_not_mistaken_for_the_candidate_upload(self) -> None:
+        section = self.readme.split("## 本轮测试上传文件（7 份）", 1)[1].split("**不要上传本 README。**", 1)[0]
+        self.assertNotIn("02_L0_v2.45AF_固有分岔与结算对账.txt", section)
+        self.assertIn("02_L0_v2.45AF_固有分岔与结算对账.txt", self.readme.split("## 基线与候选的区分", 1)[1])
+
+    def test_l0_interface_references_resolve_to_packaged_filename(self) -> None:
+        self.assertGreaterEqual(self.l0.count("《06_引擎状态包与事件接口_v0.1.md》"), 2)
+        self.assertNotIn("重构施工/引擎状态包与事件接口_v0.1.md", self.l0)
+        self.assertTrue((ROOT / "06_引擎状态包与事件接口_v0.1.md").is_file())
+
+    def test_manual_paths_match_the_current_candidate_branch(self) -> None:
+        self.assertIn("l0-v07-full-candidate-build-01", self.manual)
+        self.assertIn("《06_引擎状态包与事件接口_v0.1.md》", self.manual)
+        self.assertIn("《README_上传说明.md》", self.manual)
+        self.assertNotIn("重构施工/引擎状态包与事件接口_v0.1.md", self.manual)
+        self.assertNotIn("元宝装载件/README_上传说明.md", self.manual)
+
+    def test_l0_contains_both_formula_and_candidate_view_contracts(self) -> None:
+        self.assertIn("D1–D5统一结算规则", self.l0)
+        for heading in (
+            "D1｜候选展示行语义与聚合资格",
+            "D2｜拆分后重建",
+            "D3｜死亡后重建",
+            "D4｜canonical 当前 registration",
+            "D5｜展示行身份",
+            "D6｜候选行分数与 Σ",
+            "D7｜重推与快照重建",
+        ):
+            with self.subTest(heading=heading):
+                self.assertIn(heading, self.l0)
+
+    def test_supporting_audit_and_replay_assets_are_present(self) -> None:
+        required = (
+            "重构施工/四模块职责与接口基线_v0.1.md",
+            "重构施工/审计报告/E-KB-10_D1-D7_正式裁决与实施规格_v1.1.md",
+            "重构施工/可执行反例回放/runtime_trace.py",
+            "重构施工/可执行反例回放/identity_resolution_replay.py",
+            "重构施工/可执行反例回放/candidate_view_contract.py",
+            "重构施工/可执行反例回放/fixtures/identity_resolution_paired_cases_v0.5.json",
+            "重构施工/可执行反例回放/fixtures/identity_resolution_adversarial_lifecycle_v0.5.json",
+        )
+        for path in required:
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).is_file(), path)
+
+    def test_candidate_and_supporting_files_are_not_mislabeled_as_production(self) -> None:
+        self.assertIn("非现行", self.l0[:1200])
+        self.assertIn("非生产发布件", self.readme)
+        self.assertIn("施工稿", self.readme)
+        self.assertNotIn("cf581401ef6ddee6aeeebb750f92fd2d9f4d8076", self.l1)
+        self.assertIn("同一对话", self.protocol)
+        self.assertIn("同一对话", self.core)
+
+
+if __name__ == "__main__":
+    unittest.main()
