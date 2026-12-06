@@ -1,6 +1,8 @@
 import pathlib
 import unittest
 
+from runtime_trace import ENGINE_EVENTS, REQUIRED
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FILES = {
     "l0": ROOT / "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
@@ -117,6 +119,8 @@ class EngineExecutionContractTests(unittest.TestCase):
             "cycle_audit_completed",
         ]:
             self.assertIn(token, self.state)
+            self.assertIn(token, ENGINE_EVENTS)
+            self.assertIn(token, REQUIRED)
         self.assertIn("fired=not_triggered", self.core)
         self.assertIn("STOP-0", self.core)
         self.assertIn("三类互斥处置", self.core)
