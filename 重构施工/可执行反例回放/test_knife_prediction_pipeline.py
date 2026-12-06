@@ -29,6 +29,7 @@ def definition(identity, axis="control_voltage"):
 def handoff():
     return {
         "case_id": "CASE-1", "state_packet_ref": "STATE-1",
+        "symptom_facts": [{"fact_id": "S-1", "description": "machine stalls", "source_ref": "SYMPTOM-1", "materiality": "critical"}],
         "candidate_snapshot": {
             "snapshot_id": "CV-1", "case_id": "CASE-1",
             "rows": [
