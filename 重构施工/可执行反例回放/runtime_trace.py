@@ -352,6 +352,8 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
             ledger = ledger_events.get(ledger_event_id)
             action_id = payload.get("action_id")
             receipt_id = payload.get("action_plan_receipt_id")
+            if not _has_text(receipt_id):
+                errors.append(f"{where}: action_plan_receipt_id is required")
             plan = plan_events.get(action_id)
             report = report_events.get(action_id)
             if ledger is None:
@@ -380,6 +382,14 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
                     errors.append(f"{where}: Knife plan contains Engine-owned candidate state fields {sorted(present)}")
             if ledger is not None:
                 ledger_payload = ledger.get("payload", {})
+                forbidden_ledger_state_fields = {
+                    "candidate_state", "candidate_status", "candidate_update",
+                    "mechanism_state", "mechanism_disposition", "death_decision",
+                    "kill_decision", "formal_state_change", "registration_transition",
+                }
+                present = forbidden_ledger_state_fields.intersection(ledger_payload)
+                if present:
+                    errors.append(f"{where}: Knife ledger contains Engine-owned candidate state fields {sorted(present)}")
                 observations = ledger_payload.get("raw_observations", [])
                 found_ref = any(
                     (isinstance(item, dict) and item.get("reading_ref") == reading_ref)
