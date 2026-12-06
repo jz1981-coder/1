@@ -77,7 +77,9 @@ def aggregate_cross_round_evidence(
         ledger = by_id.get(p.get("ledger_event_id"))
         review = by_id.get(p.get("o_matrix_review_event_id"))
         if (ledger is None or ledger.get("event_type") != "ledger_append"
-                or review is None or review.get("event_type") != "reading_effectiveness_reviewed"):
+                or p.get("ledger_event_id") != injection.get("ledger_event_id")
+                or review is None or review.get("event_type") != "reading_effectiveness_reviewed"
+                or review.get("payload", {}).get("cycle_id") != p.get("cycle_id"):
             pending_refs.append(reading_ref)
             continue
         lp = ledger.get("payload", {})
@@ -135,11 +137,11 @@ def aggregate_cross_round_evidence(
         for item in items:
             if (item["reading_ref"] in unique
                     or item["action_id"] in used_actions
-                    or item["independence_group"] in used_groups):
+                    or item["independence_group"] in used_groups\n                    or item["source_independence_ref"] in used_source_refs):
                 continue
             unique[item["reading_ref"]] = item
             used_actions.add(item["action_id"])
-            used_groups.add(item["independence_group"])
+            used_groups.add(item["independence_group"])\n            used_source_refs.add(item["source_independence_ref"])
         count = len(unique)
         met = count >= minimum
         all_axes_met = all_axes_met and met
