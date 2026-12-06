@@ -1,0 +1,266 @@
+"""Host-side SQLite reference store for formal mechanism registration.
+
+This is a persistence adapter prototype, not a production identity service.
+The only accepted input is a resolution artifact returned by a host-owned
+resolver callback. Model-supplied IDs, receipts, or registry rows are ignored.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import json
+import sqlite3
+import uuid
+from pathlib import Path
+from typing import Any, Callable
+
+PROJECTION_FIELDS = (
+    "causal_subject", "causal_process", "operating_preconditions",
+    "result_boundary", "falsifiable_axis", "counterfactual_prediction",
+)
+
+
+class RegistrationError(ValueError):
+    pass
+
+
+class IdempotencyConflict(RegistrationError):
+    pass
+
+
+class RegistryConflict(RegistrationError):
+    pass
+
+
+@dataclass(frozen=True)
+class RegistrationReceipt:
+    receipt_id: str
+    idempotency_key: str
+    request_digest: str
+    action: str
+    mechanism_id: str
+    claim_id: str
+    claim_revision_id: str
+    resolution_artifact_ref: str
+    created_at: str
+
+
+def canonical_projection(projection: dict[str, Any]) -> tuple[bytes, str]:
+    if not isinstance(projection, dict):
+        raise RegistrationError("definition projection must be an object")
+    if set(projection) != set(PROJECTION_FIELDS):
+        raise RegistrationError("definition projection must contain exactly six fields")
+    for key in ("causal_subject", "causal_process", "result_boundary",
+                "counterfactual_prediction"):
+        if not isinstance(projection.get(key), str) or not projection[key].strip():
+            raise RegistrationError(f"{key} must be non-empty text")
+    for key in ("operating_preconditions", "falsifiable_axis"):
+        value = projection.get(key)
+        if (not isinstance(value, list) or not value
+                or any(not isinstance(x, str) or not x.strip() for x in value)):
+            raise RegistrationError(f"{key} must be a non-empty list of text")
+    raw = json.dumps(projection, ensure_ascii=False, sort_keys=True,
+                     separators=(",", ":")).encode("utf-8")
+    return raw, hashlib.sha256(raw).hexdigest()
+
+
+class SQLiteRegistrationStore:
+    """Atomic append-only registration ledger.
+
+    resolve_host_artifact(ref) must be supplied by trusted host code. It must
+    return a host-verified identity_resolution artifact and its bound claim
+    definition. Never implement it by reading model-authored JSON directly.
+    """
+
+    def __init__(self, database_path: str | Path,
+                 resolve_host_artifact: Callable[[str], dict[str, Any]]) -> None:
+        if not callable(resolve_host_artifact):
+            raise TypeError("trusted host artifact resolver is required")
+        self.path = str(database_path)
+        self.resolve_host_artifact = resolve_host_artifact
+        with self._connect() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS mechanism_identity (
+                    mechanism_id TEXT PRIMARY KEY,
+                    definition_digest TEXT NOT NULL UNIQUE,
+                    definition_projection_json TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status = 'active'),
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS registration_receipt (
+                    receipt_id TEXT PRIMARY KEY,
+                    idempotency_key TEXT NOT NULL UNIQUE,
+                    request_digest TEXT NOT NULL,
+                    action TEXT NOT NULL CHECK(action IN ('created','reused_existing')),
+                    mechanism_id TEXT NOT NULL REFERENCES mechanism_identity(mechanism_id),
+                    claim_id TEXT NOT NULL,
+                    claim_revision_id TEXT NOT NULL,
+                    resolution_artifact_ref TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_registration_receipt_mechanism
+                    ON registration_receipt(mechanism_id);
+                CREATE TRIGGER IF NOT EXISTS registration_receipt_no_update
+                    BEFORE UPDATE ON registration_receipt
+                    BEGIN SELECT RAISE(ABORT, 'registration receipts are append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS registration_receipt_no_delete
+                    BEFORE DELETE ON registration_receipt
+                    BEGIN SELECT RAISE(ABORT, 'registration receipts are append-only'); END;
+            """)
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.path, timeout=15, isolation_level=None)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 15000")
+        return db
+
+    def register(self, *, resolution_artifact_ref: str,
+                 idempotency_key: str) -> RegistrationReceipt:
+        if not isinstance(resolution_artifact_ref, str) or not resolution_artifact_ref.strip():
+            raise RegistrationError("host resolution artifact ref is required")
+        if not isinstance(idempotency_key, str) or not idempotency_key.strip():
+            raise RegistrationError("idempotency key is required")
+
+        # Resolve only through trusted host adapter. Caller cannot supply a decision,
+        # mechanism ID, projection, or receipt body.
+        resolved = self.resolve_host_artifact(resolution_artifact_ref)
+        if not isinstance(resolved, dict) or resolved.get("host_verified") is not True:
+            raise RegistrationError("resolution artifact is not host-verified")
+        decision = resolved.get("decision")
+        claim = resolved.get("claim")
+        if not isinstance(decision, dict) or not isinstance(claim, dict):
+            raise RegistrationError("verified decision and claim are required")
+        status = decision.get("status")
+        if status not in ("map_existing", "create_new"):
+            raise RegistrationError("only map_existing/create_new decisions can be registered")
+        claim_id, revision = claim.get("claim_id"), claim.get("claim_revision_id")
+        if not all(isinstance(x, str) and x.strip() for x in (claim_id, revision)):
+            raise RegistrationError("exact claim and revision IDs are required")
+        projection = claim.get("definition_projection")
+        projection_bytes, projection_digest = canonical_projection(projection)
+        if decision.get("claim_id") != claim_id or decision.get("claim_revision_id") != revision:
+            raise RegistrationError("decision does not bind exact claim revision")
+        if resolved.get("resolution_artifact_ref") != resolution_artifact_ref:
+            raise RegistrationError("host resolver artifact ref mismatch")
+
+        target = decision.get("target_mechanism_id")
+        if status == "map_existing":
+            if not isinstance(target, str) or not target.strip():
+                raise RegistrationError("map_existing requires an existing target mechanism ID")
+        elif target not in (None, ""):
+            raise RegistrationError("create_new must not carry a pre-minted mechanism ID")
+
+        request_material = {
+            "resolution_artifact_ref": resolution_artifact_ref,
+            "claim_id": claim_id, "claim_revision_id": revision,
+            "status": status, "target_mechanism_id": target,
+            "definition_digest": projection_digest,
+        }
+        request_digest = hashlib.sha256(json.dumps(
+            request_material, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")).hexdigest()
+
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            prior = db.execute(
+                "SELECT * FROM registration_receipt WHERE idempotency_key = ?",
+                (idempotency_key,),
+            ).fetchone()
+            if prior:
+                if prior["request_digest"] != request_digest:
+                    raise IdempotencyConflict("idempotency key reused for a different request")
+                db.execute("COMMIT")
+                return self._receipt(prior)
+
+            if status == "map_existing":
+                row = db.execute(
+                    "SELECT mechanism_id, definition_digest FROM mechanism_identity WHERE mechanism_id = ?",
+                    (target,),
+                ).fetchone()
+                if row is None:
+                    raise RegistryConflict("target mechanism ID is not registered and active")
+                if row["definition_digest"] != projection_digest:
+                    raise RegistryConflict("mapped definition differs from registered identity")
+                mechanism_id = target
+                action = "reused_existing"
+            else:
+                # Unique digest is the final race-safe duplicate guard.
+                row = db.execute(
+                    "SELECT mechanism_id FROM mechanism_identity WHERE definition_digest = ?",
+                    (projection_digest,),
+                ).fetchone()
+                if row:
+                    mechanism_id = row["mechanism_id"]
+                    action = "reused_existing"
+                else:
+                    mechanism_id = "MECH-" + uuid.uuid4().hex.upper()
+                    now = datetime.now(timezone.utc).isoformat()
+                    db.execute(
+                        "INSERT INTO mechanism_identity VALUES (?, ?, ?, 'active', ?)",
+                        (mechanism_id, projection_digest,
+                         projection_bytes.decode("utf-8"), now),
+                    )
+                    action = "created"
+
+            now = datetime.now(timezone.utc).isoformat()
+            receipt_id = "REG-" + uuid.uuid4().hex.upper()
+            db.execute(
+                """INSERT INTO registration_receipt
+                   (receipt_id,idempotency_key,request_digest,action,mechanism_id,
+                    claim_id,claim_revision_id,resolution_artifact_ref,created_at)
+                   VALUES (?,?,?,?,?,?,?,?,?)""",
+                (receipt_id, idempotency_key, request_digest, action, mechanism_id,
+                 claim_id, revision, resolution_artifact_ref, now),
+            )
+            row = db.execute(
+                "SELECT * FROM registration_receipt WHERE receipt_id = ?",
+                (receipt_id,),
+            ).fetchone()
+            db.execute("COMMIT")
+            return self._receipt(row)
+        except Exception:
+            if db.in_transaction:
+                db.execute("ROLLBACK")
+            raise
+        finally:
+            db.close()
+
+    @staticmethod
+    def _receipt(row: sqlite3.Row) -> RegistrationReceipt:
+        return RegistrationReceipt(
+            receipt_id=row["receipt_id"],
+            idempotency_key=row["idempotency_key"],
+            request_digest=row["request_digest"],
+            action=row["action"],
+            mechanism_id=row["mechanism_id"],
+            claim_id=row["claim_id"],
+            claim_revision_id=row["claim_revision_id"],
+            resolution_artifact_ref=row["resolution_artifact_ref"],
+            created_at=row["created_at"],
+        )
+
+    def get_identity(self, mechanism_id: str) -> dict[str, Any] | None:
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT * FROM mechanism_identity WHERE mechanism_id = ?",
+                (mechanism_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "mechanism_id": row["mechanism_id"],
+            "definition_digest": row["definition_digest"],
+            "definition_projection": json.loads(row["definition_projection_json"]),
+            "status": row["status"],
+            "created_at": row["created_at"],
+        }
+
+    def list_receipts(self) -> list[RegistrationReceipt]:
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT * FROM registration_receipt ORDER BY rowid"
+            ).fetchall()
+        return [self._receipt(row) for row in rows]
