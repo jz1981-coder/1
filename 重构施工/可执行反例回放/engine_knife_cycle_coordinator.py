@@ -1,4 +1,7 @@
-"""Host-side coordinator scaffold for one Engine <-> Knife diagnostic cycle.
+"""Host-side coordinator for Knife plans and one Engine <-> Knife diagnostic cycle.
+
+New Knife plans should enter through submit_knife_prediction_plan, which
+validates Knife-owned prediction derivation and discrimination before recording.
 
 This module only coordinates receipts and immutable event references. It does
 not infer mechanisms, judge evidence, promote candidates, or decide root cause.
@@ -385,7 +388,7 @@ class EngineKnifeCycleCoordinator:
         *,
         candidate_view_snapshot_ref: str,
     ) -> dict[str, Any]:
-        """Compare only registered candidate predictions; read-only Engine output."""
+        """Legacy read-only projection; not an authority for new Knife planning."""
         evidence = self.project_candidate_evidence_matrix(
             candidate_view_snapshot_ref=candidate_view_snapshot_ref
         )
