@@ -14,10 +14,11 @@
 
 1. 可信 formal_registration_store 实例；
 2. 对每个正式判读轴返回真实来源引用的可信 resolve_axis_source；
-3. Engine 冻结状态包与候选快照；
-4. Knife 模型/Agent 执行器，负责真正的物理因果推导并提交结构化 predictions；
-5. 经资格、隔离、仪器和现场规程约束的动作执行系统；
-6. Engine-owned 证据裁定器。
+3. 按机理身份返回可信知识引用白名单的 resolve_knowledge_refs；
+4. Engine 冻结状态包与候选快照；
+5. Knife 模型/Agent 执行器，负责真正的物理因果推导并提交结构化 predictions；
+6. 经资格、隔离、仪器和现场规程约束的动作执行系统；
+7. Engine-owned 证据裁定器。
 
 本包只能验证结构、身份、引用和权限边界。它不能证明模型推导物理正确、来源真实、现场安全或设备根因已确定。缺少信息时 fail-closed。
 
