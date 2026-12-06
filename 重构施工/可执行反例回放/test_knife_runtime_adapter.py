@@ -20,7 +20,6 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
             "target_identity_snapshot": {k: IDENTITY_A[k] for k in ("mechanism_id", "registration_id", "revision_id")}, "knife_prediction_ids": ["P-A", "P-B"],
             "discrimination_mode": "distinguish_candidates", "discrimination_axis_keys": ["control_voltage"],
             "unknown_to_distinguish": "control voltage behavior during fault",
-            "discrimination_mode": "single_candidate_validation", "discrimination_axis_keys": [],
             "stage": "G4", "atomic_operation": "passive capture",
             "observation_target": "control supply", "physical_quantity": "voltage",
             "measurement_point_or_node": "documented test point",
