@@ -22,6 +22,7 @@ from execution_completeness import (
     REQUIRED_BUILD_STEPS,
     validate_candidate_finalization,
 )
+from durable_stage_receipt_store import SQLiteStageReceiptStore, StageReceiptStoreError
 
 Verifier = Callable[[str, bytes, bytes, dict[str, Any]], dict[str, Any]]
 
@@ -47,7 +48,8 @@ class RuntimeExecutionGateway:
     def __init__(self, *, run_id: str, signing_key: bytes,
                  verifier: Verifier | None = None, registration_store: Any | None = None,
                  identity_event_ledger: SQLiteIdentityEventLedger | None = None,
-                 runtime_event_store: SQLiteRuntimeEventStore | None = None) -> None:
+                 runtime_event_store: SQLiteRuntimeEventStore | None = None,
+                 execution_receipt_store: SQLiteStageReceiptStore | None = None) -> None:
         if not isinstance(run_id, str) or not run_id.strip():
             raise ValueError("run_id must be non-empty")
         if not isinstance(signing_key, bytes) or len(signing_key) < 32:
@@ -73,6 +75,12 @@ class RuntimeExecutionGateway:
         if self._runtime_event_store is not None:
             from lifecycle_materializer import IdentityLifecycleMaterializer
             self._lifecycle_materializer = IdentityLifecycleMaterializer(self._runtime_event_store.path)
+        self._execution_receipt_store = execution_receipt_store
+        if self._execution_receipt_store is None:
+            stage_db_path = (getattr(self._runtime_event_store, "path", None)
+                             or getattr(registration_store, "path", None))
+            if stage_db_path:
+                self._execution_receipt_store = SQLiteStageReceiptStore(stage_db_path)
         self._host_registration_receipts: dict[str, dict[str, Any]] = {}
         # Rehydrate durable registration receipts; E8 stage outputs remain run-scoped
         # and must still be revalidated in this run before registration can proceed.
@@ -98,7 +106,80 @@ class RuntimeExecutionGateway:
         self._contract_validated_stage_outputs: dict[str, dict[str, Any]] = {}
         self._contract_validated_stage_output_refs: dict[str, str] = {}
         self._sequence = 0
+        self._restore_stage_receipts()
         self._recover_registration_events()
+
+    def _invalidate_stage_and_downstream(self, stage_id: str) -> None:
+        start = REQUIRED_BUILD_STEPS.index(stage_id)
+        for dependent in REQUIRED_BUILD_STEPS[start:]:
+            self._contract_validated_stage_outputs.pop(dependent, None)
+            self._contract_validated_stage_output_refs.pop(dependent, None)
+
+    def _stage_verifier_context(self, stage_id: str,
+                                caller_context: dict[str, Any] | None = None) -> dict[str, Any]:
+        context = dict(caller_context or {})
+        if stage_id in {
+            "five_step_model_rebuild", "direction_scan_pass_2",
+            "mechanism_evidence_assessment", "claim_admissibility",
+            "identity_resolution", "formal_registration",
+            "candidate_route_accounting", "candidate_pool_generation",
+            "candidate_pool_state_update",
+        }:
+            context["prior_contract_outputs"] = dict(self._contract_validated_stage_outputs)
+            context["host_contract_output_refs"] = dict(self._contract_validated_stage_output_refs)
+            context["host_registration_receipts"] = dict(self._host_registration_receipts)
+        return context
+
+    def _restore_stage_receipts(self) -> None:
+        """Revalidate and restore this run's append-only stage history after restart."""
+        if self._execution_receipt_store is None:
+            return
+        for saved in self._execution_receipt_store.list_run(self.run_id):
+            body = dict(saved.body)
+            stage_id = body.get("stage_id")
+            if stage_id not in REQUIRED_BUILD_STEPS:
+                raise StageReceiptStoreError("persisted receipt contains an unknown Engine stage")
+            receipt = Receipt(body=body, signature=saved.signature)
+            if not self.verify_receipt(receipt):
+                raise StageReceiptStoreError("persisted stage receipt HMAC verification failed")
+            if (body.get("input_sha256") != _sha256(saved.input_bytes)
+                    or body.get("output_sha256") != _sha256(saved.output_bytes)):
+                raise StageReceiptStoreError("persisted stage byte digest mismatch")
+            self._invalidate_stage_and_downstream(stage_id)
+            if self._verifier is None:
+                if body.get("contract_status") == "verified":
+                    raise StageReceiptStoreError(
+                        "trusted verifier is required to rehydrate a verified stage"
+                    )
+            else:
+                verification = self._verifier(
+                    stage_id, saved.input_bytes, saved.output_bytes,
+                    self._stage_verifier_context(stage_id),
+                )
+                if not isinstance(verification, dict):
+                    raise StageReceiptStoreError("trusted verifier returned a malformed replay result")
+                contract_verified = verification.get("contract_verified") is True
+                semantic_verified = contract_verified and verification.get("semantic_verified") is True
+                contract_status = "verified" if contract_verified else "unverified"
+                semantic_status = "verified" if semantic_verified else (
+                    "not_assessed" if contract_verified else "unverified"
+                )
+                if (contract_status != body.get("contract_status")
+                        or semantic_status != body.get("semantic_status")
+                        or _canonical(verification) != _canonical(body.get("verification"))):
+                    raise StageReceiptStoreError(
+                        "persisted stage no longer passes the current pinned verifier; start a new run"
+                    )
+                if contract_verified:
+                    try:
+                        parsed = json.loads(saved.output_bytes.decode("utf-8"))
+                    except (UnicodeDecodeError, json.JSONDecodeError):
+                        parsed = None
+                    if isinstance(parsed, dict):
+                        self._contract_validated_stage_outputs[stage_id] = parsed
+                        self._contract_validated_stage_output_refs[stage_id] = body["output_ref"]
+            self._receipts.append(receipt)
+            self._sequence = body["sequence"]
 
     def _recover_registration_events(self) -> None:
         """Repair the registration-commit/event-append crash window from host receipts."""
@@ -164,48 +245,30 @@ class RuntimeExecutionGateway:
             raise TypeError("input_bytes and output_bytes must be exact captured bytes")
         if not input_ref or not output_ref:
             raise ValueError("host artifact references are required")
-        self._sequence += 1
+        next_sequence = self._sequence + 1
+        self._invalidate_stage_and_downstream(stage_id)
         verification: dict[str, Any] = {
             "contract_verified": False, "semantic_verified": False,
             "semantic_assessment": "not_assessed", "reason": "no_trusted_verifier"
         }
         if self._verifier is not None:
-            context = dict(verifier_context or {})
-            if stage_id in {
-                "five_step_model_rebuild", "direction_scan_pass_2",
-                "mechanism_evidence_assessment", "claim_admissibility",
-                "identity_resolution", "formal_registration",
-                "candidate_route_accounting", "candidate_pool_generation",
-                "candidate_pool_state_update",
-            }:
-                # Host-captured, contract-validated outputs override all caller-supplied
-                # prior context. Downstream contracts can only depend on this run's bytes.
-                # Prior-stage context is host-owned only. Do not merge caller-supplied
-                # prior outputs or refs: absence in this run must override any forgery.
-                context["prior_contract_outputs"] = dict(self._contract_validated_stage_outputs)
-                context["host_contract_output_refs"] = dict(self._contract_validated_stage_output_refs)
-                context["host_registration_receipts"] = dict(self._host_registration_receipts)
+            context = self._stage_verifier_context(stage_id, verifier_context)
             candidate = self._verifier(stage_id, input_bytes, output_bytes, context)
             if not isinstance(candidate, dict):
                 raise TypeError("trusted verifier must return an object")
             verification = candidate
         contract_verified = verification.get("contract_verified") is True
         semantic_verified = contract_verified and verification.get("semantic_verified") is True
+        parsed_output = None
         if contract_verified:
-            # Preserve a parsed object only when the trusted verifier accepted it.
-            # Non-JSON fixture responses may still have receipts, but can never
-            # become downstream prior-stage facts.
             try:
                 parsed_output = json.loads(output_bytes.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
                 parsed_output = None
-            if isinstance(parsed_output, dict):
-                self._contract_validated_stage_outputs[stage_id] = parsed_output
-                self._contract_validated_stage_output_refs[stage_id] = output_ref
         body = {
-            "receipt_id": f"{self.run_id}:stage:{self._sequence}",
+            "receipt_id": f"{self.run_id}:stage:{next_sequence}",
             "run_id": self.run_id,
-            "sequence": self._sequence,
+            "sequence": next_sequence,
             "captured_at": datetime.now(timezone.utc).isoformat(),
             "stage_id": stage_id,
             "input_ref": input_ref,
@@ -221,7 +284,16 @@ class RuntimeExecutionGateway:
         }
         signature = hmac.new(self._key, _canonical(body), hashlib.sha256).hexdigest()
         receipt = Receipt(body=body, signature=signature)
+        if self._execution_receipt_store is not None:
+            self._execution_receipt_store.append(
+                run_id=self.run_id, body=body, signature=signature,
+                input_bytes=input_bytes, output_bytes=output_bytes,
+            )
+        self._sequence = next_sequence
         self._receipts.append(receipt)
+        if contract_verified and isinstance(parsed_output, dict):
+            self._contract_validated_stage_outputs[stage_id] = parsed_output
+            self._contract_validated_stage_output_refs[stage_id] = output_ref
         return receipt
 
     def register_formal_identity(self, *, case_id: str, claim_id: str,
@@ -424,7 +496,11 @@ def verify_receipt_chain(receipts: Iterable[Receipt], signing_key: bytes) -> lis
 
 def create_contract_gateway(*, run_id: str, signing_key: bytes,
                             inventory: dict[str, Any],
-                            artifact_exists: Callable[[str], bool]) -> RuntimeExecutionGateway:
+                            artifact_exists: Callable[[str], bool],
+                            registration_store: Any | None = None,
+                            identity_event_ledger: SQLiteIdentityEventLedger | None = None,
+                            runtime_event_store: SQLiteRuntimeEventStore | None = None,
+                            execution_receipt_store: SQLiteStageReceiptStore | None = None) -> RuntimeExecutionGateway:
     """Create a gateway whose stage verifier uses host-pinned stage contracts.
 
     The inventory and artifact resolver must be supplied by the host, not the
@@ -434,5 +510,9 @@ def create_contract_gateway(*, run_id: str, signing_key: bytes,
         inventory=inventory, artifact_exists=artifact_exists
     )
     return RuntimeExecutionGateway(
-        run_id=run_id, signing_key=signing_key, verifier=verifier
+        run_id=run_id, signing_key=signing_key, verifier=verifier,
+        registration_store=registration_store,
+        identity_event_ledger=identity_event_ledger,
+        runtime_event_store=runtime_event_store,
+        execution_receipt_store=execution_receipt_store,
     )

@@ -86,6 +86,20 @@ jobs:
               "重构施工/可执行反例回放/knife_reasoning_orchestrator.py",
               "重构施工/可执行反例回放/README_Knife预测推导接口包.md",
           ])
+
+          build_zip("dist/Engine运行时执行网关接口包.zip", [
+              "重构施工/可执行反例回放/runtime_execution_gateway.py",
+              "重构施工/可执行反例回放/durable_stage_receipt_store.py",
+              "重构施工/可执行反例回放/stage_contracts.py",
+              "重构施工/可执行反例回放/execution_completeness.py",
+              "重构施工/可执行反例回放/formal_registration_store.py",
+              "重构施工/可执行反例回放/identity_event_ledger.py",
+              "重构施工/可执行反例回放/runtime_event_store.py",
+              "重构施工/可执行反例回放/runtime_trace.py",
+              "重构施工/可执行反例回放/lifecycle_materializer.py",
+              "重构施工/可执行反例回放/candidate_view_contract.py",
+              "README_Engine运行时执行网关接口包.md",
+          ])
           PY
       - name: Smoke test the standalone Knife runtime ZIP imports
         run: |
@@ -108,6 +122,31 @@ jobs:
           import runtime_trace
           print("Knife runtime ZIP imports: OK")
           PY
+      - name: Smoke test the standalone Engine runtime ZIP imports
+        run: |
+          set -euo pipefail
+          PACKAGE_DIR="$(mktemp -d)"
+          unzip -q "dist/Engine运行时执行网关接口包.zip" -d "$PACKAGE_DIR"
+          PYTHONPATH="$PACKAGE_DIR" python - <<'PY'
+          import candidate_view_contract
+          import durable_stage_receipt_store
+          import execution_completeness
+          import formal_registration_store
+          import identity_event_ledger
+          import lifecycle_materializer
+          import runtime_event_store
+          import runtime_execution_gateway
+          import runtime_trace
+          import stage_contracts
+          print("Engine runtime ZIP imports: OK")
+          PY
+      - name: Upload Engine runtime gateway package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: engine-runtime-gateway-package
+          path: dist/Engine运行时执行网关接口包.zip
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload Knife prediction runtime package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -150,6 +189,12 @@ jobs:
           name: knife-prediction-runtime-package
           path: knife-runtime-artifact
 
+      - name: Download validated Engine runtime gateway package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: engine-runtime-gateway-package
+          path: engine-runtime-artifact
+
       - name: Checkout loader branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -190,6 +235,12 @@ jobs:
           unzip -t "$KNIFE_ARTIFACT"
           mkdir -p "loader/Knife预测推导运行时接口包"
           cp -f "$KNIFE_ARTIFACT" "loader/Knife预测推导运行时接口包/Knife预测推导运行时接口包.zip"
+
+          ENGINE_ARTIFACT="engine-runtime-artifact/Engine运行时执行网关接口包.zip"
+          test -f "$ENGINE_ARTIFACT"
+          unzip -t "$ENGINE_ARTIFACT"
+          mkdir -p "loader/Engine运行时执行网关接口包"
+          cp -f "$ENGINE_ARTIFACT" "loader/Engine运行时执行网关接口包/Engine运行时执行网关接口包.zip"
           rm -f -- "loader/元宝装载件/04_引擎使用说明书_v32_AF同步.txt" "loader/元宝装载件/06_引擎状态包与事件接口_v0.1.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.4.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.6.md"
           cp -f "$PACKAGE"/* "loader/元宝装载件/"
           cp -f "$ARTIFACT" "loader/元宝装载件_完整上传包.zip"

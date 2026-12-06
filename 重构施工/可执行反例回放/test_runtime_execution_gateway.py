@@ -3,6 +3,9 @@ import tempfile
 from pathlib import Path
 
 from runtime_execution_gateway import RuntimeExecutionGateway, verify_receipt_chain, create_contract_gateway
+from durable_stage_receipt_store import StageReceiptStoreError
+from runtime_event_store import SQLiteRuntimeEventStore
+from stage_contracts import make_contract_verifier
 from execution_completeness import REQUIRED_BUILD_STEPS
 
 
@@ -565,6 +568,114 @@ class RuntimeGatewayTests(unittest.TestCase):
                 case_id="CASE-01", claim_id="CL-01", idempotency_key="idem-1",
                 input_ref="host://registration/input",
             )
+
+
+    def test_stage_receipts_and_verified_context_survive_gateway_restart(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "host-runtime.sqlite")
+            store = SQLiteRuntimeEventStore(db_path)
+            inventory = {"rule_refs": {"input_normalization": ["rule://input-normalization"]}}
+            artifacts = {"rule://input-normalization", "evidence://fact-1"}
+            verifier = make_contract_verifier(
+                inventory=inventory, artifact_exists=lambda ref: ref in artifacts
+            )
+            output = {
+                "stage_id": "input_normalization",
+                "facts": [{
+                    "fact_id": "F-1", "raw_quote": "pump shakes",
+                    "normalized_fact": "reported pump vibration",
+                    "source_ref": "evidence://fact-1",
+                }],
+            }
+            raw_input = b"operator reports: pump shakes"
+            encoded_output = json.dumps(output, ensure_ascii=False).encode("utf-8")
+            first = RuntimeExecutionGateway(
+                run_id="PERSIST-RUN-1", signing_key=KEY, verifier=verifier,
+                runtime_event_store=store,
+            )
+            receipt = first.capture_stage(
+                stage_id="input_normalization", input_bytes=raw_input,
+                output_bytes=encoded_output, input_ref="host://raw/input-1",
+                output_ref="host://normalized/input-1",
+            )
+            self.assertEqual(receipt.body["contract_status"], "verified")
+            self.assertEqual(first._sequence, 1)
+            self.assertEqual(len(first._contract_validated_stage_outputs), 1)
+
+            restarted = RuntimeExecutionGateway(
+                run_id="PERSIST-RUN-1", signing_key=KEY, verifier=verifier,
+                runtime_event_store=SQLiteRuntimeEventStore(db_path),
+            )
+            self.assertEqual(restarted._sequence, 1)
+            self.assertEqual(len(restarted._receipts), 1)
+            self.assertEqual(restarted._contract_validated_stage_outputs["input_normalization"], output)
+            self.assertEqual(
+                restarted._contract_validated_stage_output_refs["input_normalization"],
+                "host://normalized/input-1",
+            )
+            self.assertEqual(
+                restarted.build_manifest()["execution_coverage"][0]["status"],
+                "unverified",
+            )
+            second = restarted.capture_stage(
+                stage_id="input_normalization", input_bytes=raw_input,
+                output_bytes=encoded_output, input_ref="host://raw/input-2",
+                output_ref="host://normalized/input-2",
+            )
+            self.assertEqual(second.body["sequence"], 2)
+            self.assertEqual(len(restarted._receipts), 2)
+            self.assertEqual([], restarted._execution_receipt_store.verify_run("PERSIST-RUN-1"))
+
+    def test_durable_stage_receipt_corruption_fails_closed(self):
+        import sqlite3
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "host-runtime.sqlite")
+            store = SQLiteRuntimeEventStore(db_path)
+            gateway = RuntimeExecutionGateway(
+                run_id="PERSIST-RUN-2", signing_key=KEY,
+                verifier=trusted_test_verifier, runtime_event_store=store,
+            )
+            gateway.capture_stage(
+                stage_id="input_normalization", input_bytes=b"prompt",
+                output_bytes=json.dumps({"stage_id": "input_normalization"}).encode(),
+                input_ref="host://raw/corrupt", output_ref="host://out/corrupt",
+            )
+            with sqlite3.connect(db_path) as db:
+                db.execute("DROP TRIGGER runtime_stage_receipt_no_update")
+                db.execute(
+                    "UPDATE runtime_stage_receipt SET output_bytes=? WHERE run_id=?",
+                    (b'{"stage_id":"tampered"}', "PERSIST-RUN-2"),
+                )
+            with self.assertRaises(StageReceiptStoreError):
+                RuntimeExecutionGateway(
+                    run_id="PERSIST-RUN-2", signing_key=KEY,
+                    verifier=trusted_test_verifier,
+                    runtime_event_store=SQLiteRuntimeEventStore(db_path),
+                )
+
+    def test_durable_stage_receipts_are_bound_to_the_host_signing_key(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "host-runtime.sqlite")
+            store = SQLiteRuntimeEventStore(db_path)
+            gateway = RuntimeExecutionGateway(
+                run_id="PERSIST-RUN-3", signing_key=KEY,
+                verifier=trusted_test_verifier, runtime_event_store=store,
+            )
+            gateway.capture_stage(
+                stage_id="input_normalization", input_bytes=b"prompt",
+                output_bytes=json.dumps({"stage_id": "input_normalization"}).encode(),
+                input_ref="host://raw/key", output_ref="host://out/key",
+            )
+            with self.assertRaises(StageReceiptStoreError):
+                RuntimeExecutionGateway(
+                    run_id="PERSIST-RUN-3",
+                    signing_key=b"different-key-that-is-also-at-least-32-bytes-long",
+                    verifier=trusted_test_verifier,
+                    runtime_event_store=SQLiteRuntimeEventStore(db_path),
+                )
 
 if __name__ == "__main__":
     unittest.main()
