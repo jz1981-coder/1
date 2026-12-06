@@ -103,7 +103,7 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
     def test_backend_can_fail_closed_without_creating_plan(self):
         coordinator = FakeCoordinator()
         result = run_knife_reasoning_cycle(
-            coordinator=coordinator, engine_handoff=handoff(),
+            coordinator=coordinator, engine_handoff=trusted_handoff(),
             reasoning_backend=lambda request: {
                 "knife_predictions": [], "coverage_assessments": [], "joint_candidate_analyses": [], "plan": None,
                 "blocked_reason": "no safe observable discriminating action",
@@ -118,7 +118,7 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         coordinator = FakeCoordinator()
         with self.assertRaises(KnifeReasoningOrchestrationError):
             run_knife_reasoning_cycle(
-                coordinator=coordinator, engine_handoff=handoff(),
+                coordinator=coordinator, engine_handoff=trusted_handoff(),
                 reasoning_backend=lambda request: {"knife_predictions": [], "coverage_assessments": [], "joint_candidate_analyses": [], "plan": None},
                 idempotency_key="ORCH-BAD",
             )
