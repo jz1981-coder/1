@@ -7,7 +7,7 @@ INV={
  "chain_ids":["signal","power","fluid","enable","mechanical"],
  "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting"]}
 }
-ART={f"e://{i}" for i in range(1,500)}
+ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting")}
 def ev(i): return [f"e://{i}"]
 def root(s,**kw): return {"stage_id":s,**kw}
 class Tests(unittest.TestCase):
