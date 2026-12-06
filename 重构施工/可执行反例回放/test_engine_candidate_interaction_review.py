@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from engine_candidate_interaction_review import validate_candidate_interaction_review
+from engine_candidate_interaction_review import (\n    build_candidate_interaction_review_event,\n    validate_candidate_interaction_review,\n)
 
 
 def single(row_id, registration_id):
@@ -125,6 +125,24 @@ class EngineCandidateInteractionReviewTests(unittest.TestCase):
         packet["pair_reviews"][0]["joint_candidate_row_id"] = "AB"
         errors = validate_candidate_interaction_review(rows, packet)
         self.assertTrue(any("non-joint relation" in item for item in errors))
+
+    def test_cycle_event_builder_binds_review_digest_and_scope(self):
+        rows = [single("A", "RA"), single("B", "RB")]
+        packet = review(rows)
+        event = build_candidate_interaction_review_event(
+            cycle_id="CYCLE-1",
+            candidate_pool_ref="POOL-1",
+            interaction_review_ref="IR-ARTIFACT-1",
+            candidate_rows=rows,
+            interaction_review=packet,
+        )
+        payload = event["payload"]
+        self.assertEqual("candidate_interaction_reviewed", event["event_type"])
+        self.assertEqual("verified", payload["contract_status"])
+        self.assertEqual("not_assessed", payload["semantic_status"])
+        self.assertEqual(["A", "B"], payload["reviewed_candidate_row_ids"])
+        self.assertEqual(1, payload["pair_review_count"])
+        self.assertEqual(64, len(payload["interaction_review_digest"]))
 
 
 if __name__ == "__main__":
