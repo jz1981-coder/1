@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import re
 import unittest
 from pathlib import Path
@@ -41,6 +42,20 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         listed = set(re.findall(r"^\d+\. `([^`]+)`", section, flags=re.MULTILINE))
         self.assertEqual(UPLOAD_FILES, listed)
 
+    def test_manifest_blob_shas_match_the_exact_upload_bytes(self) -> None:
+        manifest = {}
+        for line in self.readme.splitlines():
+            match = re.match(r"^\\| `([^`]+)` \\| `([0-9a-f]{40})` \\|$", line)
+            if match:
+                manifest[match.group(1)] = match.group(2)
+        self.assertEqual(UPLOAD_FILES, set(manifest))
+        for filename in sorted(UPLOAD_FILES):
+            data = (ROOT / filename).read_bytes()
+            git_blob = hashlib.sha1(
+                f"blob {len(data)}\\0".encode("utf-8") + data
+            ).hexdigest()
+            with self.subTest(filename=filename):
+                self.assertEqual(manifest[filename], git_blob)
     def test_all_seven_upload_files_exist(self) -> None:
         for path in UPLOAD_FILES:
             with self.subTest(path=path):
@@ -49,6 +64,7 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
     def test_base_l0_is_not_mistaken_for_the_candidate_upload(self) -> None:
         section = self.readme.split("## 本轮测试上传文件（7 份）", 1)[1].split("**不要上传本 README。**", 1)[0]
         self.assertNotIn("02_L0_v2.45AF_固有分岔与结算对账.txt", section)
+        self.assertNotIn("02_L0_v2.44_L0_v0.7-R2_完整候选_非现行.txt", section)
         self.assertIn("02_L0_v2.45AF_固有分岔与结算对账.txt", self.readme.split("## 基线与候选的区分", 1)[1])
 
     def test_l0_interface_references_resolve_to_packaged_filename(self) -> None:
@@ -91,6 +107,7 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
             "重构施工/可执行反例回放/schemas/e_kb_10_dimensional_comparison_v0.2.schema.json",
             "重构施工/可执行反例回放/test_dimensional_comparison_v0_2.py",
             "重构施工/可执行反例回放/test_workflow_security.py",
+            "重构施工/可执行反例回放/test_knowledge_hook_receipts.py",
             "重构施工/可执行反例回放/fixtures/identity_resolution_paired_cases_v0.5.json",
             "重构施工/可执行反例回放/fixtures/identity_resolution_adversarial_lifecycle_v0.5.json",
         )
