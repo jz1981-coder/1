@@ -180,12 +180,38 @@ class StageContractValidator:
                 interface_scope=model.get("interface_review_scope")
                 if not txt(interface_scope):
                     e.append("state_transition_model.interface_review_scope missing")
+                # The model cannot define its own interface-review scope. The host must
+                # pin the required interface inventory for this asset/run; otherwise a
+                # one-row checklist or blanket not_applicable result could look complete.
+                host_interface_requirements=context.get("host_interface_requirements")
+                if (not obj(host_interface_requirements)
+                        or not txt(host_interface_requirements.get("requirement_ref"))
+                        or not self.exists(host_interface_requirements.get("requirement_ref"))):
+                    e.append("host-pinned interface requirement set is required")
+                    required_interface_checks=[]
+                else:
+                    required_interface_checks=host_interface_requirements.get("required_checks")
+                    if (not isinstance(required_interface_checks,list) or not required_interface_checks
+                            or any(not obj(x) or not txt(x.get("check_id"))
+                                   or x.get("interface_kind") not in {
+                                       "physical_to_sensor_feedback","sensor_to_plc_input",
+                                       "plc_logic_to_output_command","output_module_to_terminal",
+                                       "terminal_to_actuator","actuator_to_physical_effect",
+                                       "power_source_to_load","interlock_chain","other"}
+                                   or not isinstance(x.get("allow_not_applicable"),bool)
+                                   for x in required_interface_checks)):
+                        e.append("host-pinned required_checks must be a non-empty, typed inventory")
+                        required_interface_checks=[]
+                required_interface_index={}
+                for req in required_interface_checks:
+                    rid=req.get("check_id")
+                    if rid in required_interface_index:
+                        e.append(f"host interface requirement duplicated check_id {rid}")
+                    required_interface_index[rid]=req
                 interface_checks=model.get("state_interface_checks")
                 if not isinstance(interface_checks,list):
                     e.append("state_transition_model.state_interface_checks must be an explicit list")
                     interface_checks=[]
-                if not interface_checks and not txt(model.get("interface_review_empty_reason")):
-                    e.append("empty state_interface_checks requires interface_review_empty_reason")
                 allowed_interface_kinds={
                     "physical_to_sensor_feedback","sensor_to_plc_input",
                     "plc_logic_to_output_command","output_module_to_terminal",
@@ -201,6 +227,11 @@ class StageContractValidator:
                     if check_id in seen_interface_checks:
                         e.append(f"{where}: duplicate check_id")
                     seen_interface_checks.add(check_id)
+                    requirement=required_interface_index.get(check_id)
+                    if requirement is None:
+                        e.append(f"{where}: check_id is outside host-pinned interface requirements")
+                    elif check.get("interface_kind") != requirement.get("interface_kind"):
+                        e.append(f"{where}: interface_kind does not match host-pinned requirement")
                     if check.get("interface_kind") not in allowed_interface_kinds:
                         e.append(f"{where}: invalid interface_kind")
                     source=check.get("from_state_id"); target=check.get("to_state_id")
@@ -221,6 +252,10 @@ class StageContractValidator:
                             e.append(f"{where}: unknown interface requires needed_evidence")
                     elif not txt(check.get("not_applicable_reason")):
                         e.append(f"{where}: not_applicable_reason missing")
+                    elif requirement is None or requirement.get("allow_not_applicable") is not True:
+                        e.append(f"{where}: not_applicable is not authorized by host-pinned requirement")
+                if seen_interface_checks != set(required_interface_index):
+                    e.append("state_interface_checks do not exactly cover host-pinned required interface inventory")
                 gaps=model.get("coverage_gaps")
                 if not isinstance(gaps,list) or any(not txt(x) for x in gaps):
                     e.append("state_transition_model.coverage_gaps must be an explicit list of text")
