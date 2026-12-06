@@ -422,7 +422,8 @@ class RuntimeGatewayTests(unittest.TestCase):
                 return SimpleNamespace(
                     receipt_id="REG-HOST-1", idempotency_key=kwargs["idempotency_key"],
                     request_digest="a" * 64, action="created",
-                    mechanism_id="MECH-HOST-1", claim_id=kwargs["claim_id"],
+                    mechanism_id="MECH-HOST-1", registration_id="REGI-HOST-1",
+                    claim_id=kwargs["claim_id"],
                     claim_revision_id="CL-02-R3",
                     resolution_artifact_ref=kwargs["resolution_artifact_ref"],
                     created_at="2026-12-06T00:00:00+00:00",
