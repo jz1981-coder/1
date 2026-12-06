@@ -32,7 +32,7 @@ class EngineExecutionContractTests(unittest.TestCase):
         cls.runbook = read("runbook")
 
     def test_version_and_cross_document_wiring(self):
-        self.assertIn("Engine 执行核心 v0.7", self.core)
+        self.assertIn("统一对话排故引擎执行核心 v0.7", self.core)
         self.assertIn("状态包与事件接口 v0.2", self.state)
         self.assertIn("运行协议 v0.5", self.protocol)
         self.assertIn("Engine 冻结状态包准入", self.knife)
