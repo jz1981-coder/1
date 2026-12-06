@@ -31,6 +31,7 @@ def trusted_handoff():
         "symptom_fact_ids": [x["fact_id"] for x in h["symptom_facts"]],
         "symptom_facts_digest": hashlib.sha256(canonical(h["symptom_facts"]).encode()).hexdigest(),
         "candidate_snapshot_digest": hashlib.sha256(canonical(h["candidate_snapshot"]).encode()).hexdigest(),
+        "mechanism_definitions_digest": hashlib.sha256(canonical(h["mechanism_definitions"]).encode()).hexdigest(),
     }
     return h
 
@@ -98,6 +99,18 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
                 coordinator=FakeCoordinator(), engine_handoff=h,
                 reasoning_backend=lambda request: invoked.append(request) or {},
                 idempotency_key="ORCH-TAMPERED-SNAPSHOT",
+            )
+        self.assertEqual([], invoked)
+
+    def test_tampered_mechanism_definition_or_axis_source_rejects_before_backend(self):
+        h = trusted_handoff()
+        h["mechanism_definitions"]["R-A"]["definition_projection"]["causal_process"] = "tampered causal process"
+        invoked = []
+        with self.assertRaisesRegex(KnifeReasoningOrchestrationError, "attestation digest mismatch"):
+            run_knife_reasoning_cycle(
+                coordinator=FakeCoordinator(), engine_handoff=h,
+                reasoning_backend=lambda request: invoked.append(request) or {},
+                idempotency_key="ORCH-TAMPERED-DEFINITION",
             )
         self.assertEqual([], invoked)
 
