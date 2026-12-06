@@ -150,6 +150,12 @@ class FormalRegistrationStoreTests(unittest.TestCase):
             self.store.register(resolution_artifact_ref="host://blocked",
                                 idempotency_key="request-002")
 
+    def test_registration_resolver_must_return_the_requested_claim(self):
+        self.artifact("host://resolution/1")
+        with self.assertRaises(RegistrationError):
+            self.store.register(resolution_artifact_ref="host://resolution/1",
+                                idempotency_key="request-001", claim_id="CL-OTHER")
+
     def test_resolver_ref_and_claim_revision_must_match(self):
         self.artifact("host://resolution/1")
         self.artifacts["host://resolution/1"]["resolution_artifact_ref"] = "host://forged"
