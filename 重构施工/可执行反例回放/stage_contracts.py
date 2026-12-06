@@ -823,15 +823,18 @@ class StageContractValidator:
                 if receipt.get("resolution_artifact_ref") != identity_ref:
                     e.append(f"{rp}: receipt must bind exact same-run E8 artifact")
                 if not all(txt(receipt.get(k)) for k in (
-                    "idempotency_key","request_digest","mechanism_id","registration_id","created_at")):
-                    e.append(f"{rp}: incomplete host registration receipt")
+                    "idempotency_key","request_digest","mechanism_id","registration_id",
+                    "case_id","registration_revision_id","created_at")):
+                    e.append(f"{rp}: incomplete case-scoped host registration receipt")
+                if not isinstance(receipt.get("registration_created"), bool):
+                    e.append(f"{rp}: registration_created must be an explicit boolean")
                 if decision.get("status")=="map_existing":
                     if receipt.get("action")!="reused_existing":
                         e.append(f"{rp}: map_existing must produce reused_existing receipt")
                     if receipt.get("mechanism_id") != decision.get("target_mechanism_id"):
                         e.append(f"{rp}: mapped mechanism ID differs from E8 target")
-                elif receipt.get("action") not in ("created","reused_existing"):
-                    e.append(f"{rp}: create_new must be created or deduplicated to reused_existing")
+                elif receipt.get("action") != "created" or receipt.get("registration_created") is not True:
+                    e.append(f"{rp}: create_new must create a new mechanism identity and case registration")
             if not registered_claims.issubset(set(decision_map)):
                 e.append("formal registration may cover only claims with same-run registrable E8 decisions")
             proof_fields={
