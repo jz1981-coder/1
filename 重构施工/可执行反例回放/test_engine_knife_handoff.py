@@ -43,6 +43,41 @@ class EngineKnifeHandoffTests(unittest.TestCase):
         self.assertEqual("AXIS-SOURCE-R-B", result["mechanism_definitions"]["R-B"]["axis_sources"]["control_voltage"])
         self.assertEqual(["KB-R-A"], result["mechanism_definitions"]["R-A"]["knowledge_refs"])
 
+    def test_pending_nonterminal_registration_is_valid_for_candidate_handoff(self):
+        h = handoff()
+        store = FakeRegistrationStore()
+        rows = store.list_registrations()
+        for row in rows:
+            row["lifecycle_state"] = "pending"
+        store.list_registrations = lambda: rows
+        for candidate in h["candidate_snapshot"]["rows"]:
+            candidate["member_registrations"][0]["registration_state"] = "pending"
+        result = build_engine_knife_handoff(
+            case_id="CASE-1", state_packet_ref="STATE-PENDING",
+            candidate_snapshot=h["candidate_snapshot"],
+            symptom_facts=h["symptom_facts"],
+            registration_store=store,
+            resolve_axis_source=lambda identity, axis: "AXIS-" + identity["registration_id"],
+            resolve_knowledge_refs=lambda identity: ["KB-" + identity["registration_id"]],
+        )
+        self.assertEqual(2, len(result["mechanism_definitions"]))
+
+    def test_terminal_registration_is_rejected_for_candidate_handoff(self):
+        h = handoff()
+        store = FakeRegistrationStore()
+        rows = store.list_registrations()
+        rows[0]["lifecycle_state"] = "dead"
+        store.list_registrations = lambda: rows
+        with self.assertRaisesRegex(EngineKnifeHandoffError, "non-terminal registration"):
+            build_engine_knife_handoff(
+                case_id="CASE-1", state_packet_ref="STATE-DEAD",
+                candidate_snapshot=h["candidate_snapshot"],
+                symptom_facts=h["symptom_facts"],
+                registration_store=store,
+                resolve_axis_source=lambda identity, axis: "AXIS-" + identity["registration_id"],
+                resolve_knowledge_refs=lambda identity: ["KB-" + identity["registration_id"]],
+            )
+
     def test_stale_revision_is_blocked(self):
         h = handoff()
         h["candidate_snapshot"]["rows"][0]["member_registrations"][0]["revision_id"] = "OLD"
