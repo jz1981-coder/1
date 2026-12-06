@@ -34,8 +34,9 @@ def build_engine_knife_handoff(*, case_id: str, state_packet_ref: str,
         raise TypeError("trusted axis source resolver required")
     if not callable(resolve_knowledge_refs):
         raise TypeError("trusted knowledge reference resolver required")
-    if not isinstance(candidate_snapshot, dict) or candidate_snapshot.get("case_id") != case_id:
-        raise EngineKnifeHandoffError("candidate snapshot case mismatch")
+    if (not isinstance(candidate_snapshot, dict) or candidate_snapshot.get("case_id") != case_id
+            or not isinstance(candidate_snapshot.get("rows"), list) or not candidate_snapshot["rows"]):
+        raise EngineKnifeHandoffError("candidate snapshot case mismatch or no candidate rows available for Knife")
     registrations = registration_store.list_registrations()
     receipts = registration_store.list_receipts()
     if not isinstance(registrations, list) or not isinstance(receipts, list):
