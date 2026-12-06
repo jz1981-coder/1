@@ -375,7 +375,10 @@ class IdentityLifecycleCommands:
         return cases
 
     def transition(self, *, case_id: str, registration_id: str,
-                   to_state: str, cause: str, idempotency_key: str) -> list[dict[str, Any]]:
+                   to_state: str, cause: str, idempotency_key: str,
+                   own_axis_evidence: bool = False,
+                   evidence_refs: list[str] | None = None,
+                   covered_axes: list[str] | None = None) -> list[dict[str, Any]]:
         cases = self._refresh()
         case = cases.get(case_id)
         if case is None:
@@ -385,6 +388,20 @@ class IdentityLifecycleCommands:
             raise LifecycleMaterializationError("registration does not belong to case")
         if not _text(to_state) or not _text(cause):
             raise LifecycleMaterializationError("to_state and cause are required")
+        terminal = {"dead", "死亡", "终态死亡", "superseded", "已拆分", "被替代"}
+        if current["state"] in terminal:
+            raise LifecycleMaterializationError("terminal registration cannot be revived or transitioned")
+        if to_state in {"superseded", "已拆分", "被替代"}:
+            raise LifecycleMaterializationError("superseded state must be emitted through a validated split event")
+        if to_state in {"dead", "死亡", "终态死亡"}:
+            if cause == "direction_exclusion":
+                raise LifecycleMaterializationError("direction exclusion cannot kill a mechanism")
+            if own_axis_evidence is not True or not evidence_refs or not covered_axes:
+                raise LifecycleMaterializationError("registration death requires own-axis evidence, evidence_refs and covered_axes")
+            if any(not _text(v) for v in evidence_refs + covered_axes):
+                raise LifecycleMaterializationError("death evidence and covered axes must be non-empty text references")
+        if to_state == current["state"]:
+            raise LifecycleMaterializationError("registration transition must change state")
         new_revision = "REV-TRANS-" + hashlib.sha256(
             (idempotency_key + registration_id + current["revision_id"]).encode()
         ).hexdigest()[:18].upper()
@@ -398,6 +415,9 @@ class IdentityLifecycleCommands:
             "payload": {
                 "case_id": case_id, "registration_id": registration_id,
                 "to_state": to_state, "cause": cause, "revision_id": new_revision,
+                "own_axis_evidence": own_axis_evidence,
+                "evidence_refs": evidence_refs or [],
+                "covered_axes": covered_axes or [],
             },
         }
         result = self.store.append_batch([event], idempotency_key=idempotency_key)
