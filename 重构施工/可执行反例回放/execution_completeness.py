@@ -89,17 +89,18 @@ def validate_execution_completeness(manifest: Any, *,
             errors.append(f"{sid}: incomplete status needs limitation")
     for step in required_order:
         if step not in indexed:
-            errors.append(f"required step missing: {step}"); continue
+            errors.append(f"required step missing: {step}")
+            continue
         status = indexed[step].get("status")
+        allowed = ("completed", "not_triggered") if step in ("sg_scan", "morphology_scan") else ("completed",)
+        if status not in allowed:
+            errors.append(f"{step}: status {status!r} does not permit finalization")
     expected_present = [step for step in required_order if step in indexed]
     if observed_order != expected_present:
         errors.append(
             "required Engine stages are out of order: "
             + " -> ".join(observed_order)
         )
-        allowed = ("completed", "not_triggered") if step in ("sg_scan", "morphology_scan") else ("completed",)
-        if status not in allowed:
-            errors.append(f"{step}: status {status!r} does not permit finalization")
     first_pass = indexed.get("direction_scan_pass_1", {})
     if first_pass.get("status") == "completed":
         cards = first_pass.get("covered_card_ids")

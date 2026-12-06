@@ -637,7 +637,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         }
         self.assertEqual(2, len({m["mechanism_id"] for m in row["member_registrations"]}))
         self.assertEqual({"M-9", "M-10"}, {m["mechanism_id"] for m in row["member_registrations"]})
-        events.append(self.state_re_evaluated("E-8", 8, "RE-C113", "CYCLE-C113", None, payload, "changed"))
+        events.append(self.state_re_evaluated("E-8", 8, "RE-1", "CYCLE-C113", None, payload, "changed"))
         events.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", payload))
         self.assertEqual([], validate_runtime_events(events))
 
