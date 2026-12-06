@@ -384,6 +384,9 @@ class IdentityLifecycleCommands:
         self.store = event_store
         self.materializer = materializer
         self.registration_store = registration_store
+        # Startup recovery: rebuild the projection and synchronize the formal
+        # registration lookup index from the immutable event stream.
+        self._refresh()
 
     def _refresh(self) -> dict[str, dict[str, Any]]:
         cases = self.materializer.rebuild_from_store(self.store)
@@ -457,6 +460,8 @@ class IdentityLifecycleCommands:
         if not _text(mapping_record_ref) or not isinstance(evidence_mapping, list):
             raise LifecycleMaterializationError("split mapping record and explicit evidence mapping list required")
         prepared_children = []
+        seen_definition_digests: set[str] = set()
+        find_digest = getattr(self.registration_store, "find_identity_by_digest", None)
         for index, child in enumerate(children, 1):
             if not isinstance(child, dict):
                 raise LifecycleMaterializationError("each child must be an object")
@@ -464,6 +469,15 @@ class IdentityLifecycleCommands:
                 definition_bytes, definition_digest = canonical_projection(child.get("definition_projection"))
             except RegistrationError as exc:
                 raise LifecycleMaterializationError(f"child definition projection invalid: {exc}") from exc
+            if definition_digest in seen_definition_digests:
+                raise LifecycleMaterializationError("two split children cannot claim the same canonical definition")
+            seen_definition_digests.add(definition_digest)
+            if callable(find_digest):
+                existing_mechanism = find_digest(definition_digest)
+                if existing_mechanism is not None:
+                    raise LifecycleMaterializationError(
+                        f"split child definition already belongs to mechanism {existing_mechanism}; do not mint a duplicate identity"
+                    )
             seed = hashlib.sha256(
                 (case_id + "|" + idempotency_key + "|" + str(index) + "|" + definition_digest).encode()
             ).hexdigest().upper()
