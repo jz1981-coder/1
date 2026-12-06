@@ -206,26 +206,35 @@ class StageContractValidator:
                 else: claim_ids.append(cid)
                 if not txt(rev) or rev in revision_ids: e.append(f"{where}: claim_revision_id missing/duplicate")
                 elif txt(rev): revision_ids.add(rev)
-                for field in ("causal_subject","causal_process","operating_preconditions","result_boundary",
-                              "survival_prediction","death_prediction","scar_prediction"):
+                for field in ("causal_subject","causal_process","result_boundary","survival_prediction","death_prediction","scar_prediction","counterfactual_prediction"):
                     if not txt(claim.get(field)): e.append(f"{where}: {field} missing")
+                for field in ("operating_preconditions","falsifiable_axis"):
+                    values=claim.get(field)
+                    if not isinstance(values,list) or not values or not all(txt(v) for v in values) or len(values)!=len(set(values)):
+                        e.append(f"{where}: {field} must be a non-empty unique list of text")
+                axes=claim.get("falsifiable_axis_details")
+                if not isinstance(axes,list) or not axes:
+                    e.append(f"{where}: falsifiable_axis_details must be a non-empty list")
+                    axes=[]
+                axis_ids=set(); axis_descriptions=set()
+                for ai,axis in enumerate(axes):
+                    ap=f"{where}.falsifiable_axis_details[{ai}]"
+                    if not obj(axis): e.append(f"{ap} malformed"); continue
+                    aid=axis.get("axis_id"); desc=axis.get("description")
+                    if not txt(aid) or aid in axis_ids: e.append(f"{ap}: axis_id missing/duplicate")
+                    elif txt(aid): axis_ids.add(aid)
+                    if not txt(desc) or desc in axis_descriptions: e.append(f"{ap}: description missing/duplicate")
+                    elif txt(desc): axis_descriptions.add(desc)
+                    for field in ("physical_quantity","trigger_window","operating_state","survival_condition","death_condition","coverage_scope"):
+                        if not txt(axis.get(field)): e.append(f"{ap}: {field} missing")
+                if isinstance(claim.get("falsifiable_axis"),list) and axis_descriptions != set(claim.get("falsifiable_axis",[])):
+                    e.append(f"{where}: falsifiable_axis text projection must exactly match falsifiable_axis_details descriptions")
                 if txt(claim.get("survival_prediction")) and txt(claim.get("death_prediction")) and claim["survival_prediction"].strip()==claim["death_prediction"].strip():
                     e.append(f"{where}: survival_prediction and death_prediction must be distinct")
                 if claim.get("claim_kind") != "single_mechanism":
                     e.append(f"{where}: each claim must define one independently falsifiable mechanism; composition belongs to candidate view")
-                axes=claim.get("falsifiable_axis")
-                if not isinstance(axes,list) or not axes:
-                    e.append(f"{where}: falsifiable_axis must be a non-empty list")
-                else:
-                    axis_ids=set()
-                    for ai,axis in enumerate(axes):
-                        ap=f"{where}.falsifiable_axis[{ai}]"
-                        if not obj(axis): e.append(f"{ap} malformed"); continue
-                        aid=axis.get("axis_id")
-                        if not txt(aid) or aid in axis_ids: e.append(f"{ap}: axis_id missing/duplicate")
-                        elif txt(aid): axis_ids.add(aid)
-                        for field in ("physical_quantity","trigger_window","operating_state","survival_condition","death_condition","coverage_scope"):
-                            if not txt(axis.get(field)): e.append(f"{ap}: {field} missing")
+                axes=claim.get("falsifiable_axis_details",[])
+                axis_ids={a.get("axis_id") for a in axes if obj(a) and txt(a.get("axis_id"))}
                 for field in ("generation_basis_refs","source_refs"):
                     self.refs(claim.get(field),where+"."+field,e)
                     if isinstance(claim.get(field),list): refs.extend(claim[field])
@@ -272,7 +281,7 @@ class StageContractValidator:
                         for fact_id in vals:
                             if not txt(fact_id) or fact_id not in fact_ids:
                                 e.append(f"{where}: {field} contains unknown fact_id {fact_id!r}")
-                axis_ids={a.get("axis_id") for a in claim.get("falsifiable_axis",[]) if obj(a) and txt(a.get("axis_id"))}
+                axis_ids={a.get("axis_id") for a in claim.get("falsifiable_axis_details",[]) if obj(a) and txt(a.get("axis_id"))}
                 for field in ("direct_support","counterevidence"):
                     vals=item.get(field,[])
                     if not isinstance(vals,list): continue

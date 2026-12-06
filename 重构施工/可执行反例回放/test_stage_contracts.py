@@ -101,13 +101,15 @@ class Tests(unittest.TestCase):
  def valid_claim(self):
   return {"claim_id":"CL-01","claim_revision_id":"CL-01-R1","claim_kind":"single_mechanism",
    "causal_subject":"T-hook and T-slot interface","causal_process":"positional offset causes the hook to contact the table instead of entering the slot",
-   "operating_preconditions":"table exchange command; hydraulic hook extension",
+   "operating_preconditions":["table exchange command","hydraulic hook extension"],
    "result_boundary":"exchange sequence stops before next command",
-   "falsifiable_axis":[{"axis_id":"AX-01","physical_quantity":"relative lateral displacement",
-    "trigger_window":"hook extension interval","operating_state":"table exchange",
-    "survival_condition":"measurable offset/contact remains at the interface",
+   "falsifiable_axis":["AX-01: relative lateral displacement at the T-hook/T-slot interface during extension"],
+   "falsifiable_axis_details":[{"axis_id":"AX-01","description":"AX-01: relative lateral displacement at the T-hook/T-slot interface during extension",
+    "physical_quantity":"relative lateral displacement","trigger_window":"hook extension interval",
+    "operating_state":"table exchange","survival_condition":"measurable offset/contact remains at the interface",
     "death_condition":"interface alignment is within specified tolerance and no contact occurs",
     "coverage_scope":"T-hook and T-slot mating surfaces"}],
+   "counterfactual_prediction":"If the T-hook and T-slot are aligned within the specified fit tolerance, the hook enters without contact and the exchange sequence proceeds.",
    "survival_prediction":"hook contact/offset persists during extension",
    "death_prediction":"hook enters the slot freely with alignment verified",
    "scar_prediction":"not_applicable: one-time geometric misalignment has no cumulative scar",
@@ -117,7 +119,7 @@ class Tests(unittest.TestCase):
   self.assertTrue(self.check("mechanism_claim_definition",d))
   broken=self.valid_claim(); broken.pop("causal_process")
   self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[broken])))
-  broken=self.valid_claim(); broken["falsifiable_axis"][0].pop("trigger_window")
+  broken=self.valid_claim(); broken["falsifiable_axis_details"][0].pop("trigger_window")
   self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[broken])))
  def test_mechanism_claim_is_one_independently_falsifiable_unit(self):
   claim=self.valid_claim()
