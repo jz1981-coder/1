@@ -268,6 +268,8 @@ def build_engine_knife_handoff_from_trusted_state(
     errors = validate_candidate_payload(snapshot, where="trusted_candidate_snapshot")
     if errors:
         raise EngineKnifeHandoffError("candidate snapshot contract invalid: " + "; ".join(errors))
+    if any(row.get("row_status") != "active" for row in snapshot["rows"]):
+        raise EngineKnifeHandoffError("trusted candidate snapshot includes a non-active candidate row")
     handoff = build_engine_knife_handoff(
         case_id=case_id,
         state_packet_ref=state_packet_ref,
