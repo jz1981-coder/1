@@ -297,5 +297,6 @@ def build_engine_knife_handoff_from_trusted_state(
         "symptom_fact_ids": fact_ids,
         "symptom_facts_digest": _handoff_digest(symptom_facts),
         "candidate_snapshot_digest": _handoff_digest(snapshot),
+        "mechanism_definitions_digest": _handoff_digest(handoff["mechanism_definitions"]),
     }
     return handoff
