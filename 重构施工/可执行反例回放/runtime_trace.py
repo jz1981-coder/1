@@ -91,7 +91,7 @@ REQUIRED = {
     },
     "reading_injected": {
         "cycle_id", "reading_event_id", "reading_ref", "source_type",
-        "source_record_ref", "action_id", "target_identity_snapshot",
+        "ledger_event_id", "action_id", "action_plan_receipt_id", "target_identity_snapshot",
         "reported_by", "reported_at", "observed_at",
     },
     "reading_effectiveness_reviewed": {
@@ -266,6 +266,8 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
     """
     errors: list[str] = []
     ledger_events: dict[str, dict[str, Any]] = {}
+    plan_events: dict[str, dict[str, Any]] = {}
+    report_events: dict[str, dict[str, Any]] = {}
     registration_refs: set[str] = set()
     reevaluations: dict[str, tuple[int, dict[str, Any], str | None]] = {}
 
@@ -278,6 +280,14 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
             continue
         if kind == "ledger_append" and _has_text(event.get("event_id")):
             ledger_events[event["event_id"]] = event
+        elif kind == "knife_plan":
+            action_id = payload.get("action_id")
+            if _has_text(action_id):
+                plan_events[action_id] = event
+        elif kind == "knife_execution_report":
+            action_id = payload.get("action_id")
+            if _has_text(action_id):
+                report_events[action_id] = event
         elif kind == "registration_created":
             if _has_text(payload.get("registration_id")):
                 registration_refs.add(payload["registration_id"])
@@ -338,18 +348,38 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
                 errors.append(f"{where}: reading_ref missing")
             if payload.get("source_type") != "knife_ledger":
                 errors.append(f"{where}: v0.1 cycle contract only accepts execution readings sourced from knife_ledger")
-            source_ref = payload.get("source_record_ref")
-            ledger = ledger_events.get(source_ref)
+            ledger_event_id = payload.get("ledger_event_id")
+            ledger = ledger_events.get(ledger_event_id)
+            action_id = payload.get("action_id")
+            receipt_id = payload.get("action_plan_receipt_id")
+            plan = plan_events.get(action_id)
+            report = report_events.get(action_id)
             if ledger is None:
-                errors.append(f"{where}: source_record_ref must resolve to a preceding ledger_append event")
-            else:
-                if ledger.get("sequence", 0) >= event.get("sequence", 0):
-                    errors.append(f"{where}: reading must not precede its ledger source")
+                errors.append(f"{where}: ledger_event_id must resolve to a preceding ledger_append event")
+            if plan is None or report is None:
+                errors.append(f"{where}: reading requires a preceding Knife plan and execution report")
+            linked_events = [item for item in (plan, report, ledger) if item is not None]
+            for linked in linked_events:
+                if linked.get("sequence", 0) >= event.get("sequence", 0):
+                    errors.append(f"{where}: reading must follow its plan, execution report and ledger")
+                linked_payload = linked.get("payload", {})
+                if linked_payload.get("action_id") != action_id:
+                    errors.append(f"{where}: action_id differs from its linked Knife event")
+                if linked_payload.get("action_plan_receipt_id") != receipt_id:
+                    errors.append(f"{where}: action_plan_receipt_id differs across plan/report/ledger/reading")
+                if linked_payload.get("target_identity_snapshot") != payload.get("target_identity_snapshot"):
+                    errors.append(f"{where}: target identity differs across plan/report/ledger/reading")
+            if plan is not None:
+                forbidden_knife_state_fields = {
+                    "candidate_state", "candidate_status", "candidate_update",
+                    "mechanism_state", "mechanism_disposition", "death_decision",
+                    "kill_decision", "formal_state_change", "registration_transition",
+                }
+                present = forbidden_knife_state_fields.intersection(plan.get("payload", {}))
+                if present:
+                    errors.append(f"{where}: Knife plan contains Engine-owned candidate state fields {sorted(present)}")
+            if ledger is not None:
                 ledger_payload = ledger.get("payload", {})
-                if ledger_payload.get("action_id") != payload.get("action_id"):
-                    errors.append(f"{where}: action_id differs from the referenced ledger event")
-                if ledger_payload.get("target_identity_snapshot") != payload.get("target_identity_snapshot"):
-                    errors.append(f"{where}: target identity differs from the referenced ledger event")
                 observations = ledger_payload.get("raw_observations", [])
                 found_ref = any(
                     (isinstance(item, dict) and item.get("reading_ref") == reading_ref)
