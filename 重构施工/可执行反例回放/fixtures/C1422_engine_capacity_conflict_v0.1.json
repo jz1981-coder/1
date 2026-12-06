@@ -1,0 +1,86 @@
+{
+  "fixture_version": "C1422_engine_capacity_conflict_v0.1",
+  "case_id": "C1422",
+  "source_sealed_report": "重构施工/盲测/盲测-C1422-诊断封存_v1.0.md",
+  "replay_class": "post-seal structural contract replay; not a new model blind run",
+  "answer_side_opened": false,
+  "raw_symptom": "在一次开机回参考点时, 机床出现报警:20002 通道 1 轴 X1 零参考点标志没建立。",
+  "equipment": "数控机床",
+  "system": "西门子 802D",
+  "symptom_evidence_ref": "fixture://C1422/sealed-symptom-row",
+  "declared_main_capacity": 6,
+  "source_candidate_row_ids": [
+    "C1422-H1",
+    "C1422-H2",
+    "C1422-H3",
+    "C1422-H4",
+    "C1422-H5",
+    "C1422-H6"
+  ],
+  "source_hypotheses": [
+    {
+      "candidate_row_id": "C1422-H1",
+      "row_no": 1,
+      "mechanism_id": "MECH-C1422-H1",
+      "registration_id": "REG-C1422-H1",
+      "registration_revision_id": "REV-C1422-H1",
+      "fixture_confidence_value": 0.1,
+      "hypothesis": "X1伺服驱动/使能链：回参考点命令已发，但驱动就绪、使能或输出未形成，X1没有按命令产生物理运动。"
+    },
+    {
+      "candidate_row_id": "C1422-H2",
+      "row_no": 2,
+      "mechanism_id": "MECH-C1422-H2",
+      "registration_id": "REG-C1422-H2",
+      "registration_revision_id": "REV-C1422-H2",
+      "fixture_confidence_value": 0.1,
+      "hypothesis": "X1机械传动链：伺服端已动作，但联接、丝杠、导轨或负载处存在滑移/卡滞，物理轴未到达应有参考位置。"
+    },
+    {
+      "candidate_row_id": "C1422-H3",
+      "row_no": 3,
+      "mechanism_id": "MECH-C1422-H3",
+      "registration_id": "REG-C1422-H3",
+      "registration_revision_id": "REV-C1422-H3",
+      "fixture_confidence_value": 0.1,
+      "hypothesis": "外部持续源反驱X1：本轴以外的持续机械力或关联机构改变X1位置，使其离开或错过参考搜索窗口。"
+    },
+    {
+      "candidate_row_id": "C1422-H4",
+      "row_no": 4,
+      "mechanism_id": "MECH-C1422-H4",
+      "registration_id": "REG-C1422-H4",
+      "registration_revision_id": "REV-C1422-H4",
+      "fixture_confidence_value": 0.1,
+      "hypothesis": "编码器/反馈零标记链：物理轴已通过参考区，但编码器零脉冲/反馈信号缺失、间歇或未被控制器接收。"
+    },
+    {
+      "candidate_row_id": "C1422-H5",
+      "row_no": 5,
+      "mechanism_id": "MECH-C1422-H5",
+      "registration_id": "REG-C1422-H5",
+      "registration_revision_id": "REV-C1422-H5",
+      "fixture_confidence_value": 0.1,
+      "hypothesis": "参考点开关/挡块检测链：外部参考点开关未动作、位置偏移、触点/接线/输入通道不改变，参考点触发未被识别。"
+    },
+    {
+      "candidate_row_id": "C1422-H6",
+      "row_no": 6,
+      "mechanism_id": "MECH-C1422-H6",
+      "registration_id": "REG-C1422-H6",
+      "registration_revision_id": "REV-C1422-H6",
+      "fixture_confidence_value": 0.1,
+      "hypothesis": "802D参考点搜索配置/控制序列：参考方向、搜索模式、参考点输入映射、零脉冲/减速点配置与实际硬件拓扑不一致。"
+    }
+  ],
+  "important_fixture_boundary": "The synthetic mechanism_id/registration_id values and confidence_value=0.1 are test-only placeholders used to exercise the D1-D7 view cap. They are not registrations, Engine-assigned values, confidence scores, or facts from the sealed diagnosis.",
+  "expected": {
+    "main_candidate_row_count": 6,
+    "all_six_source_row_ids_preserved": true,
+    "d1_d7_snapshot_committed": false,
+    "result": "candidate_capacity_conflict",
+    "knife_handoff": "blocked",
+    "root_cause_status": "not_assessed",
+    "candidate_statuses": "not changed by this structural replay"
+  }
+}

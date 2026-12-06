@@ -177,6 +177,110 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
             self.assertTrue(output["empty_reason"])
             self.assertEqual("candidate_route_accounting",coordinator.next_stage)
 
+    def test_c1422_sealed_six_hypotheses_are_preserved_and_knife_is_blocked(self):
+        import hashlib
+        from engine_build_coordinator import CandidateCapacityConflict
+        fixture_path=Path(__file__).parent/"fixtures"/"C1422_engine_capacity_conflict_v0.1.json"
+        fixture=json.loads(fixture_path.read_text(encoding="utf-8"))
+        case_id=fixture["case_id"]
+        with tempfile.TemporaryDirectory() as tmp:
+            db=str(Path(tmp)/"c1422-capacity.sqlite")
+            gateway=RuntimeExecutionGateway(
+                run_id="C1422-SEALED-REPLAY",signing_key=KEY,
+                verifier=test_verifier,runtime_event_store=SQLiteRuntimeEventStore(db),
+            )
+            pool_rows=[]
+            for source in fixture["source_hypotheses"]:
+                pool_rows.append({
+                    "candidate_row_id":source["candidate_row_id"],
+                    "hypothesis":source["hypothesis"],
+                    "seat":"main",
+                    "member_registrations":[{
+                        "mechanism_id":source["mechanism_id"],
+                        "registration_id":source["registration_id"],
+                    }],
+                })
+            pool={"stage_id":"candidate_pool_generation",
+                  "main_capacity":fixture["declared_main_capacity"],
+                  "candidate_rows":pool_rows}
+            updates={"stage_id":"candidate_pool_state_update","updates":[]}
+            for stage_id in REQUIRED_BUILD_STEPS:
+                gateway._contract_validated_stage_outputs[stage_id]=(
+                    pool if stage_id=="candidate_pool_generation" else
+                    updates if stage_id=="candidate_pool_state_update" else
+                    {"stage_id":stage_id}
+                )
+                gateway._contract_validated_stage_output_refs[stage_id]=f"host://c1422/{stage_id}"
+            coordinator=EngineBuildCoordinator(
+                gateway=gateway,engine_stage_backend=lambda _request:b"{}")
+            view_rows=[]
+            for source in fixture["source_hypotheses"]:
+                view_rows.append({
+                    "view_row_id":"VIEW-"+source["candidate_row_id"],
+                    "row_no":source["row_no"],"row_status":"active",
+                    "explanation_claim":source["hypothesis"],
+                    "score_owner":"candidate_hypothesis","score_inherited":False,
+                    "confidence_value":source["fixture_confidence_value"],
+                    "score_basis_refs":[fixture["symptom_evidence_ref"]],
+                    "member_registrations":[{
+                        "mechanism_id":source["mechanism_id"],
+                        "registration_id":source["registration_id"],
+                        "revision_id":source["registration_revision_id"],
+                        "registration_state":"pending",
+                    }],
+                    "composition_type":"single_mechanism",
+                    "canonical_mechanism_id":source["mechanism_id"],
+                    "alias_mechanism_ids":[],
+                    "display_payload":{"label":source["candidate_row_id"]},
+                })
+            snapshot={
+                "snapshot_id":"C1422-VIEW-OVER-CAP",
+                "case_id":case_id,
+                "candidate_count":len(view_rows),
+                "sigma":sum(x["confidence_value"] for x in view_rows),
+                "rows":view_rows,
+                "source_candidate_pool_row_ids":fixture["source_candidate_row_ids"],
+                "source_bench_candidate_row_ids":[],
+            }
+            proposed=[
+                {"actor_module":"engine","event_type":"state_re_evaluated",
+                 "payload":{"re_evaluation_id":"C1422-REPLAY-1","evaluation_result":"changed"}},
+                {"actor_module":"engine","event_type":"candidate_view_snapshot_created",
+                 "payload":snapshot},
+            ]
+            persisted=[]
+            def recorder(actual_pool,actual_updates,actual_case):
+                payload={"case_id":actual_case,"candidate_pool_generation":actual_pool,
+                         "candidate_pool_state_update":actual_updates}
+                digest=hashlib.sha256(json.dumps(
+                    payload,ensure_ascii=False,sort_keys=True,separators=(",",":"),
+                    allow_nan=False).encode("utf-8")).hexdigest()
+                persisted.append(payload)
+                return {
+                    "artifact_ref":"host://c1422/full-candidate-pool/1",
+                    "pool_payload_sha256":digest,
+                    "main_candidate_row_ids":fixture["source_candidate_row_ids"],
+                    "bench_candidate_row_ids":[],
+                }
+            result=coordinator.commit_candidate_view_snapshot(
+                case_id=case_id,candidate_view_builder=lambda *_:proposed,
+                capacity_conflict_recorder=recorder,idempotency_key="C1422-capacity",
+            )
+            self.assertEqual("candidate_capacity_conflict",result["candidate_view_status"])
+            self.assertTrue(result["candidate_capacity_conflict"])
+            self.assertIsNone(result["candidate_snapshot_ref"])
+            self.assertEqual(6,result["main_candidate_count"])
+            self.assertEqual(fixture["source_candidate_row_ids"],result["main_candidate_row_ids"])
+            self.assertEqual(6,len(persisted[0]["candidate_pool_generation"]["candidate_rows"]))
+            self.assertEqual([],gateway._runtime_event_store.list_events())
+            with self.assertRaises(CandidateCapacityConflict):
+                coordinator.build_knife_handoff(
+                    state_packet_ref="host://c1422/state-packet",
+                    resolve_state_packet=lambda _ref:{},
+                    resolve_axis_source=lambda _identity,_axis:"",
+                    resolve_knowledge_refs=lambda _identity:[],
+                )
+
     def test_candidate_capacity_conflict_preserves_full_pool_and_blocks_knife(self):
         import hashlib
         from engine_build_coordinator import CandidateCapacityConflict
