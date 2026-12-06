@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from engine_knife_cycle_coordinator import (
+    CycleCoordinationError,
+    EngineKnifeCycleCoordinator,
+)
+from runtime_event_store import SQLiteRuntimeEventStore
+from test_diagnostic_cycle_contract import (
+    action_events,
+    cycle_events,
+    initial_view_events,
+    registration_event,
+)
+
+
+def make_coordinator(temp_dir, executor=None):
+    store = SQLiteRuntimeEventStore(Path(temp_dir) / "coordinator.sqlite")
+    store.append_batch([registration_event()], idempotency_key="registration")
+    store.append_batch(initial_view_events(), idempotency_key="initial-view")
+    coordinator = EngineKnifeCycleCoordinator(
+        event_store=store, engine_cycle_executor=executor
+    )
+    plan, report, ledger = action_events()
+    coordinator.record_knife_plan(
+        plan["payload"], idempotency_key="knife-plan"
+    )
+    coordinator.record_execution_report(
+        report["payload"], idempotency_key="knife-report"
+    )
+    saved_ledger = coordinator.record_ledger_facts(
+        ledger["payload"], idempotency_key="knife-ledger"
+    )
+    return coordinator, saved_ledger
+
+
+class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
+    def test_missing_engine_adjudicator_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            coordinator, ledger = make_coordinator(temp)
+            with self.assertRaisesRegex(CycleCoordinationError, "not configured"):
+                coordinator.run_engine_cycle(
+                    cycle_id="CYCLE-1",
+                    previous_state_packet_ref="STATE-PACKET-0",
+                    reading_injections=[{
+                        "reading_event_id": "READING-1",
+                        "reading_ref": "RAW-1",
+                        "ledger_event_id": ledger["event_id"],
+                        "action_id": "ACTION-1",
+                        "action_plan_receipt_id": "PLAN-RECEIPT-1",
+                        "target_identity_snapshot": {
+                            "mechanism_id": "MECH-1",
+                            "registration_id": "REG-1",
+                            "revision_id": "REV-1",
+                        },
+                        "reported_by": "authorized_technician",
+                        "reported_at": "unknown",
+                        "observed_at": "unknown",
+                    }],
+                    reading_batch_idempotency_key="readings",
+                    engine_batch_idempotency_key="engine-cycle",
+                )
+            self.assertFalse(any(
+                event["event_type"] == "reading_injected"
+                for event in coordinator.list_events()
+            ))
+
+    def test_trusted_engine_callback_closes_one_cycle(self):
+        with tempfile.TemporaryDirectory() as temp:
+            captured = {}
+
+            def engine_executor(event_snapshot, cycle_id, previous_packet_ref):
+                captured["event_count"] = len(event_snapshot)
+                captured["cycle_id"] = cycle_id
+                captured["previous_packet_ref"] = previous_packet_ref
+                ledger_event = next(
+                    event for event in reversed(event_snapshot)
+                    if event["event_type"] == "ledger_append"
+                    and event["payload"]["action_id"] == "ACTION-1"
+                )
+                # The synthetic callback stands in for an injected Engine-owned
+                # adjudicator. It tests host orchestration only, not semantics.
+                return cycle_events(
+                    ledger_event["event_id"], prefix="COORD"
+                )[1:]
+
+            coordinator, ledger = make_coordinator(temp, engine_executor)
+            result = coordinator.run_engine_cycle(
+                cycle_id="CYCLE-1",
+                previous_state_packet_ref="STATE-PACKET-0",
+                reading_injections=[{
+                    "reading_event_id": "READING-1",
+                    "reading_ref": "RAW-1",
+                    "ledger_event_id": ledger["event_id"],
+                    "action_id": "ACTION-1",
+                    "action_plan_receipt_id": "PLAN-RECEIPT-1",
+                    "target_identity_snapshot": {
+                        "mechanism_id": "MECH-1",
+                        "registration_id": "REG-1",
+                        "revision_id": "REV-1",
+                    },
+                    "reported_by": "authorized_technician",
+                    "reported_at": "unknown",
+                    "observed_at": "unknown",
+                }],
+                reading_batch_idempotency_key="readings",
+                engine_batch_idempotency_key="engine-cycle",
+            )
+            self.assertEqual("CYCLE-1", result["cycle_id"])
+            self.assertEqual("STATE-PACKET-1", result["state_packet_ref"])
+            self.assertEqual("CV-0", result["candidate_view_snapshot_ref"])
+            self.assertEqual("structurally_committed", result["cycle_status"])
+            self.assertEqual("not_verified_by_coordinator", result["semantic_status"])
+            self.assertEqual("CYCLE-1", captured["cycle_id"])
+            events = coordinator.list_events()
+            self.assertEqual([], coordinator._store.verify_chain())
+            self.assertEqual(
+                1, sum(event["event_type"] == "cycle_audit_completed" for event in events)
+            )
+
+    def test_engine_callback_cannot_return_knife_owned_events(self):
+        with tempfile.TemporaryDirectory() as temp:
+            def invalid_executor(_events, cycle_id, _previous_packet):
+                return [{
+                    "actor_module": "knife",
+                    "event_type": "knife_plan",
+                    "payload": {
+                        "cycle_id": cycle_id,
+                        "action_id": "BAD",
+                        "action_plan_receipt_id": "BAD-RECEIPT",
+                        "target_identity_snapshot": {
+                            "mechanism_id": "MECH-1",
+                            "registration_id": "REG-1",
+                            "revision_id": "REV-1",
+                        },
+                        "unknown_to_distinguish": "bad",
+                    },
+                }]
+
+            coordinator, ledger = make_coordinator(temp, invalid_executor)
+            with self.assertRaisesRegex(CycleCoordinationError, "outside the Engine cycle contract"):
+                coordinator.run_engine_cycle(
+                    cycle_id="CYCLE-1",
+                    previous_state_packet_ref="STATE-PACKET-0",
+                    reading_injections=[{
+                        "reading_event_id": "READING-1",
+                        "reading_ref": "RAW-1",
+                        "ledger_event_id": ledger["event_id"],
+                        "action_id": "ACTION-1",
+                        "action_plan_receipt_id": "PLAN-RECEIPT-1",
+                        "target_identity_snapshot": {
+                            "mechanism_id": "MECH-1",
+                            "registration_id": "REG-1",
+                            "revision_id": "REV-1",
+                        },
+                        "reported_by": "authorized_technician",
+                        "reported_at": "unknown",
+                        "observed_at": "unknown",
+                    }],
+                    reading_batch_idempotency_key="readings",
+                    engine_batch_idempotency_key="engine-cycle",
+                )
+            stored_types = [event["event_type"] for event in coordinator.list_events()]
+            self.assertNotIn("state_packet_reissued", stored_types)
+
+
+if __name__ == "__main__":
+    unittest.main()
