@@ -4,6 +4,7 @@ from pathlib import Path
 from engine_build_coordinator import EngineBuildCoordinator, EngineBuildError, EngineStageOrderError, EngineStageRejected
 from runtime_execution_gateway import create_contract_gateway, RuntimeExecutionGateway
 from formal_registration_store import SQLiteRegistrationStore
+from execution_completeness import REQUIRED_BUILD_STEPS
 from runtime_event_store import SQLiteRuntimeEventStore
 
 KEY=b"engine-build-test-signing-key-at-least-32-bytes"
