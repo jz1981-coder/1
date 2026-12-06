@@ -449,18 +449,20 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                     if not _has_text(canonical):
                         errors.append(f"{row_prefix}: aliases require canonical_mechanism_id")
                     for alias in aliases:
-                        if not _has_text(alias) or merge_aliases.get(alias) != canonical:
+                        if not _has_text(alias) or merge_aliases.get((case_id, alias)) != canonical:
                             errors.append(f"{row_prefix}: alias does not map to row canonical identity")
                         if alias in member_mids:
                             errors.append(f"{row_prefix}: canonical and alias cannot both be active members")
                 if _has_text(canonical) and canonical not in member_mids:
                     errors.append(f"{row_prefix}: canonical_mechanism_id is not represented by an active member")
             if _has_text(sid) and sid not in candidate_view_snapshots:
-                candidate_view_snapshots[sid] = {"previous_snapshot_id": previous, "sequence": seq}
-                if kind == "candidate_view_snapshot_created" and not candidate_view_snapshots[sid]["previous_snapshot_id"]:
-                    latest_candidate_view_snapshot_id = sid
-                elif kind == "candidate_view_rebuilt" and previous == latest_candidate_view_snapshot_id:
-                    latest_candidate_view_snapshot_id = sid
+                candidate_view_snapshots[sid] = {
+                    "previous_snapshot_id": previous, "sequence": seq, "case_id": case_id
+                }
+                if kind == "candidate_view_snapshot_created" and not previous:
+                    latest_candidate_view_snapshot_id[case_id] = sid
+                elif kind == "candidate_view_rebuilt" and previous == latest_for_case:
+                    latest_candidate_view_snapshot_id[case_id] = sid
         if kind in KNIFE_EVENTS | LEDGER_EVENTS:
             snap = p.get("target_identity_snapshot")
             if not _identity(snap):
