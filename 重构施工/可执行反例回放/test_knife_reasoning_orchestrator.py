@@ -52,7 +52,8 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
             seen["request"] = request
             return {
                 "knife_predictions": [prediction("P-A", "ROW-A", IDENTITY_A, "drop")],
-                "plan": plan(), "blocked_reason": None,
+                "coverage_assessments": [{"fact_id": "S-1", "coverage_status": "covered", "candidate_refs": ["ROW-A", "ROW-B"], "basis_refs": ["P-A"], "reason": "explicit symptom coverage"}],
+                "joint_candidate_analyses": [], "plan": plan(), "blocked_reason": None,
             }
         result = run_knife_reasoning_cycle(
             coordinator=coordinator, engine_handoff=handoff(),
@@ -69,7 +70,7 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         result = run_knife_reasoning_cycle(
             coordinator=coordinator, engine_handoff=handoff(),
             reasoning_backend=lambda request: {
-                "knife_predictions": [], "plan": None,
+                "knife_predictions": [], "coverage_assessments": [], "joint_candidate_analyses": [], "plan": None,
                 "blocked_reason": "no safe observable discriminating action",
             },
             idempotency_key="ORCH-BLOCKED",
@@ -83,7 +84,7 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         with self.assertRaises(KnifeReasoningOrchestrationError):
             run_knife_reasoning_cycle(
                 coordinator=coordinator, engine_handoff=handoff(),
-                reasoning_backend=lambda request: {"knife_predictions": [], "plan": None},
+                reasoning_backend=lambda request: {"knife_predictions": [], "coverage_assessments": [], "joint_candidate_analyses": [], "plan": None},
                 idempotency_key="ORCH-BAD",
             )
         self.assertIsNone(coordinator.payload)
