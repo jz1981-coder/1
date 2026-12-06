@@ -212,6 +212,24 @@ class SQLiteRuntimeEventStore:
             rows = self._rows(db)
         return self._verify_rows(rows)
 
+    def list_verified_event_records(self) -> list[dict[str, Any]]:
+        """Return event bodies paired with the verified storage-chain hashes.
+
+        Hash metadata is returned outside the immutable event body so callers
+        can bind provenance without changing the canonical event serialization.
+        """
+        with self._connect() as db:
+            rows = self._rows(db)
+        events = self._verify_rows(rows)
+        return [
+            {
+                "event": event,
+                "previous_hash": row["previous_hash"],
+                "event_hash": row["event_hash"],
+            }
+            for row, event in zip(rows, events)
+        ]
+
     def verify_chain(self) -> list[str]:
         try:
             self.list_events()
