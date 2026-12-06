@@ -6,6 +6,7 @@ captures and validates them. Formal registration is a host action, candidate
 view construction is a separate host-owned D1-D7 step, and Knife is injected.
 """
 from __future__ import annotations
+import hashlib
 import json
 from typing import Any, Callable
 
