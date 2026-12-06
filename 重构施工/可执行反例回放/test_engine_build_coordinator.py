@@ -105,7 +105,9 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
 
     def test_formal_registration_runs_every_eligible_e8_decision_through_sqlite_host_store(self):
         with tempfile.TemporaryDirectory() as tmp:
-            resolution_ref="host://ENGINE-BUILD-REG/identity-resolution"
+            # identity_resolution is stage 12 (1-based), so its exact
+            # host response ref is derived by the coordinator, not caller text.
+            resolution_ref="host://ENGINE-BUILD-REG/stage/000012/identity_resolution/response"
             definitions={cid:definition_projection(cid) for cid in ("CL-1","CL-2")}
             decisions={
                 cid:{"claim_id":cid,"claim_revision_id":cid+"-R1",
