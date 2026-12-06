@@ -69,6 +69,10 @@ class RuntimeExecutionGateway:
             self._runtime_event_store = SQLiteRuntimeEventStore(registration_store.path)
         else:
             self._runtime_event_store = None
+        self._lifecycle_materializer = None
+        if self._runtime_event_store is not None:
+            from lifecycle_materializer import IdentityLifecycleMaterializer
+            self._lifecycle_materializer = IdentityLifecycleMaterializer(self._runtime_event_store.path)
         self._host_registration_receipts: dict[str, dict[str, Any]] = {}
         # Rehydrate durable registration receipts; E8 stage outputs remain run-scoped
         # and must still be revalidated in this run before registration can proceed.
@@ -234,6 +238,10 @@ class RuntimeExecutionGateway:
                 }],
                 idempotency_key=f"registration-created:{store_receipt.registration_id}",
             )[0]
+            if self._lifecycle_materializer is not None:
+                # Crash recovery is deterministic: the immutable event stream is
+                # authoritative; this table is only a rebuildable read model.
+                self._lifecycle_materializer.rebuild_from_store(self._runtime_event_store)
         receipt_body = {
             "receipt_id": store_receipt.receipt_id,
             "idempotency_key": store_receipt.idempotency_key,
