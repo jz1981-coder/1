@@ -95,3 +95,9 @@ C684 与 C205 的复盘显示，仅写症状时间线不足以描述运行、跳
 五步模型的宿主验证回执现在导出状态 ID、迁移 ID、宿主输入事实引用和状态图 SHA-256 摘要；完整性闸校验这些派生证明字段，而不是接受模型自行填写的“review receipt”字符串。新增网关测试覆盖真实输入事实绑定、伪造 prior context 被覆盖、伪造事实 ID 被拒绝。
 
 仍然保留：语义正确性 not_assessed；identity_resolution / formal_registration / claim_admissibility / candidate_pool_generation / candidate_pool_state_update 尚无独立 deterministic contract，必须 fail-closed；真实登记 DB/provider 未接入。
+
+## 7. CI 回归修正记录（1929bca 首跑）
+
+该提交首次 CI 运行 303 项测试，出现 2 项错误：旧网关单元测试使用非 JSON 合成响应，trusted fixture verifier 返回 contract_verified 后，网关将非 JSON bytes 直接 json.loads，导致 capture_stage 抛异常。
+
+修正：回执仍照实保存；仅当已通过可信 verifier 且输出能解析为 JSON object 时，才将其纳入本次运行的 host-validated prior-stage context。非 JSON 响应不进入下游上下文，也不会被冒充事实。该兼容修正不放松五步模型对 host input_normalization 的依赖。

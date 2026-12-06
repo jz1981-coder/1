@@ -99,10 +99,16 @@ class RuntimeExecutionGateway:
         contract_verified = verification.get("contract_verified") is True
         semantic_verified = contract_verified and verification.get("semantic_verified") is True
         if contract_verified:
-            # Preserve the exact parsed output whose bytes passed host validation.
-            # This is an allowlist-by-contract store, not caller-provided context.
-            self._contract_validated_stage_outputs[stage_id] = json.loads(output_bytes.decode("utf-8"))
-            self._contract_validated_stage_output_refs[stage_id] = output_ref
+            # Preserve a parsed object only when the trusted verifier accepted it.
+            # Non-JSON fixture responses may still have receipts, but can never
+            # become downstream prior-stage facts.
+            try:
+                parsed_output = json.loads(output_bytes.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                parsed_output = None
+            if isinstance(parsed_output, dict):
+                self._contract_validated_stage_outputs[stage_id] = parsed_output
+                self._contract_validated_stage_output_refs[stage_id] = output_ref
         body = {
             "receipt_id": f"{self.run_id}:stage:{self._sequence}",
             "run_id": self.run_id,
