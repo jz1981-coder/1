@@ -33,12 +33,16 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
     joint_analysis = analyze_joint_candidate_relationships(
         context, prediction_set, joint_candidate_analyses if joint_candidate_analyses is not None else []
     )
+    allowed_coverage_refs = {p["knife_prediction_id"] for p in prediction_set["knife_predictions"]}
+    allowed_coverage_refs.update(f["source_ref"] for f in context["symptom_facts"])
+    allowed_coverage_refs.update(ref for member in context["members"] for ref in member["knowledge_refs"])
     coverage_review = review_candidate_coverage(
         candidate_snapshot_ref=context["candidate_snapshot_ref"],
         state_packet_ref=context["state_packet_ref"],
         candidate_refs=context["candidate_refs"],
         symptom_facts=context["symptom_facts"],
         assessments=coverage_assessments,
+        allowed_basis_refs=sorted(allowed_coverage_refs),
     )
     if coverage_review["review_status"] != "candidate_coverage_sufficient":
         raise KnifeSubmissionError("Engine candidate review required before Knife may submit a field plan")
