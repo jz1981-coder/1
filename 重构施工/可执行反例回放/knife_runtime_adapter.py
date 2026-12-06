@@ -51,7 +51,8 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
     payload = dict(plan)
     payload["knife_prediction_set"] = prediction_set
     payload["knife_discrimination_analysis"] = discrimination
-    payload["knife_candidate_coverage_review"] = coverage_review\n    payload["knife_joint_candidate_analysis"] = joint_analysis
+    payload["knife_candidate_coverage_review"] = coverage_review
+    payload["knife_joint_candidate_analysis"] = joint_analysis
     payload["knife_plan_contract_receipt"] = plan_receipt
     payload["engine_handoff_ref"] = context["state_packet_ref"]
     stored = coordinator.record_knife_plan(payload, idempotency_key=idempotency_key)
@@ -59,7 +60,8 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
         "stored_event": stored,
         "prediction_set_digest": prediction_set["prediction_set_digest"],
         "discrimination": discrimination,
-        "coverage_review": coverage_review,\n        "joint_candidate_analysis": joint_analysis,
+        "coverage_review": coverage_review,
+        "joint_candidate_analysis": joint_analysis,
         "plan_contract_receipt": plan_receipt,
         "formal_candidate_state_mutated": False,
         "engine_adjudication": "not_performed",
