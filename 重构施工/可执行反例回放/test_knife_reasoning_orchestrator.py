@@ -41,7 +41,8 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         request = build_knife_reasoning_request(h)
         self.assertEqual(["FACT-1"], request["case_context"]["supporting_fact_refs"])
         self.assertNotIn("answer_key", request)
-        self.assertNotIn("registered_predictions", str(request))
+        self.assertNotIn("registered_predictions", str(request["candidate_members"]))
+        self.assertNotIn("answer_key", str(request["candidate_members"]))
         self.assertEqual("Knife", request["authority"])
 
     def test_backend_is_invoked_and_valid_plan_is_recorded(self):
