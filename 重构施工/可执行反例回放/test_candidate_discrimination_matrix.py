@@ -109,6 +109,32 @@ class CandidateDiscriminationMatrixTests(unittest.TestCase):
         self.assertEqual([], pair["shared_prediction_axes"])
         self.assertEqual("当前预注册预测未显示区分轴", pair["pair_status"])
 
+    def test_joint_candidate_with_one_member_missing_predictions_is_incomplete(self):
+        snapshot, evidence = fixture(
+            [prediction("A1", "stable")], [prediction("B1", "low")]
+        )
+        joint = snapshot["rows"][0]
+        joint["composition_type"] = "jointly_required"
+        joint["member_registrations"].append(
+            member("M-A2", "R-A2", "V-A2", [])
+        )
+        result = build_candidate_discrimination_matrix(
+            candidate_snapshot=snapshot, candidate_evidence_matrix=evidence
+        )
+        pair = result["pairwise_comparisons"][0]
+        self.assertTrue(pair["pair_status"].startswith("不可比较"))
+        self.assertEqual(["ROW-A"], pair["missing_prediction_contracts"])
+
+    def test_duplicate_candidate_evidence_row_fails_closed(self):
+        snapshot, evidence = fixture(
+            [prediction("A1", "stable")], [prediction("B1", "low")]
+        )
+        evidence["candidate_evidence"].append(evidence["candidate_evidence"][0])
+        with self.assertRaises(CandidateDiscriminationError):
+            build_candidate_discrimination_matrix(
+                candidate_snapshot=snapshot, candidate_evidence_matrix=evidence
+            )
+
     def test_evidence_snapshot_mismatch_fails_closed(self):
         snapshot, evidence = fixture(
             [prediction("A1", "stable")], [prediction("B1", "low")]
