@@ -655,6 +655,55 @@ class RuntimeGatewayTests(unittest.TestCase):
                     runtime_event_store=SQLiteRuntimeEventStore(db_path),
                 )
 
+    def test_rerunning_earlier_stage_invalidates_stale_downstream_manifest_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "host-runtime.sqlite")
+            gateway = RuntimeExecutionGateway(
+                run_id="INVALIDATE-DOWNSTREAM-1", signing_key=KEY,
+                verifier=trusted_test_verifier,
+                runtime_event_store=SQLiteRuntimeEventStore(db_path),
+            )
+            gateway.capture_stage(
+                stage_id="input_normalization", input_bytes=b"initial symptom",
+                output_bytes=b'{"stage_id":"input_normalization"}',
+                input_ref="host://input/first", output_ref="host://output/first",
+            )
+            gateway.capture_stage(
+                stage_id="five_step_model_rebuild", input_bytes=b"model first",
+                output_bytes=b'{"stage_id":"five_step_model_rebuild"}',
+                input_ref="host://model/first", output_ref="host://model/first-out",
+            )
+            before = {
+                item["step_id"]: item
+                for item in gateway.build_manifest()["execution_coverage"]
+            }
+            self.assertEqual(before["five_step_model_rebuild"]["status"], "completed")
+
+            gateway.capture_stage(
+                stage_id="input_normalization", input_bytes=b"corrected symptom",
+                output_bytes=b'{"stage_id":"input_normalization","revision":2}',
+                input_ref="host://input/second", output_ref="host://output/second",
+            )
+            after = {
+                item["step_id"]: item
+                for item in gateway.build_manifest()["execution_coverage"]
+            }
+            self.assertEqual(after["input_normalization"]["status"], "completed")
+            self.assertEqual(after["input_normalization"]["output_ref"], "host://output/second")
+            self.assertEqual(after["five_step_model_rebuild"]["status"], "not_started")
+
+            gateway.capture_stage(
+                stage_id="five_step_model_rebuild", input_bytes=b"model rerun",
+                output_bytes=b'{"stage_id":"five_step_model_rebuild","revision":2}',
+                input_ref="host://model/second", output_ref="host://model/second-out",
+            )
+            final = {
+                item["step_id"]: item
+                for item in gateway.build_manifest()["execution_coverage"]
+            }
+            self.assertEqual(final["five_step_model_rebuild"]["status"], "completed")
+            self.assertEqual(final["five_step_model_rebuild"]["output_ref"], "host://model/second-out")
+
     def test_formal_registration_stage_receipt_rehydrates_event_refs_after_restart(self):
         import json
         from formal_registration_store import SQLiteRegistrationStore

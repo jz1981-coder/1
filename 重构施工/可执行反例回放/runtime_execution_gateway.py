@@ -555,6 +555,13 @@ class RuntimeExecutionGateway:
             if not self.verify_receipt(receipt):
                 raise ValueError("receipt signature invalid")
             body = receipt.body
+            stage_id = body["stage_id"]
+            # A new receipt for any stage invalidates that stage and every
+            # downstream execution produced before this receipt. This rule is
+            # applied to the manifest as well as the in-memory verifier context.
+            stage_index = REQUIRED_BUILD_STEPS.index(stage_id)
+            for dependent in REQUIRED_BUILD_STEPS[stage_index:]:
+                coverage_by_step.pop(dependent, None)
             verified = body.get("semantic_status") == "verified"
             proof = body.get("verification", {})
             if body.get("semantic_status") == "verified":
