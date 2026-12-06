@@ -14,7 +14,9 @@ import hmac
 import json
 from typing import Any, Callable, Iterable
 
-from stage_contracts import make_contract_verifier\n\nfrom execution_completeness import (
+from stage_contracts import make_contract_verifier
+
+from execution_completeness import (
     REQUIRED_BUILD_STEPS,
     validate_candidate_finalization,
 )
