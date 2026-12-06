@@ -119,6 +119,25 @@ class FormalRegistrationStoreTests(unittest.TestCase):
             self.store.register(resolution_artifact_ref="host://resolution/1",
                                 idempotency_key="request-001")
 
+
+    def test_create_new_rejects_model_preassigned_mechanism_id(self):
+        self.artifact("host://resolution/1")
+        self.artifacts["host://resolution/1"]["decision"]["target_mechanism_id"] = "MECH-FORGED"
+        with self.assertRaises(RegistrationError):
+            self.store.register(resolution_artifact_ref="host://resolution/1",
+                                idempotency_key="request-001")
+
+    def test_map_existing_rejects_definition_digest_mismatch(self):
+        self.artifact("host://create")
+        created = self.store.register(resolution_artifact_ref="host://create",
+                                      idempotency_key="request-001")
+        self.artifact("host://map", status="map_existing",
+                      target=created.mechanism_id,
+                      proj=projection("different physical subject"))
+        with self.assertRaises(RegistryConflict):
+            self.store.register(resolution_artifact_ref="host://map",
+                                idempotency_key="request-002")
+
     def test_unverified_or_blocked_resolution_fails_closed(self):
         self.artifacts["host://unverified"] = {
             "host_verified": False, "resolution_artifact_ref": "host://unverified",
