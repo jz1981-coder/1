@@ -1,0 +1,61 @@
+from __future__ import annotations
+import unittest
+from execution_completeness import REQUIRED_BUILD_STEPS, validate_candidate_finalization, validate_execution_completeness
+
+def valid_manifest():
+    coverage = []
+    for step in REQUIRED_BUILD_STEPS:
+        item = {"step_id":step,"status":"completed","rule_refs":["L0:test"],
+                "input_refs":["input:1"],"evidence_refs":["evidence:"+step],
+                "output_ref":"output:"+step}
+        if step.startswith("direction_scan"):
+            item["covered_card_ids"]=[f"D{i:02d}" for i in range(1,15)]
+        if step=="five_step_model_rebuild":
+            item["completed_substeps"]=["equipment_boundary","energy_and_material_flow",
+                "control_and_signal","mechanical_and_process_structure","symptom_and_timeline"]
+        if step=="structure_coverage":
+            item["covered_positions"]=[f"P{i}" for i in range(1,10)]
+        coverage.append(item)
+    return {"execution_coverage":coverage,
+      "candidate_route_accounting":[{"route_id":"route-A","outcome":"ruled_out",
+        "basis_ref":"basis:A","falsification_or_exclusion_ref":"exclude:A"}],
+      "candidate_pipeline":{"candidate_generation_status":"completed"}}
+
+class ExecutionCompletenessTests(unittest.TestCase):
+    def empty_payload(self):
+        return {"rows":[],"candidate_count":0,"sigma":0,
+          "empty_result_reason":"all_routes_ruled_out","finalization_evidence_ref":"audit:final"}
+    def test_complete_empty_candidate_pool_is_permitted(self):
+        self.assertEqual([],validate_candidate_finalization(valid_manifest(),self.empty_payload()))
+    def test_missing_direction_pass_blocks_empty_pool(self):
+        m=valid_manifest(); m["execution_coverage"]=[x for x in m["execution_coverage"] if x["step_id"]!="direction_scan_pass_2"]
+        self.assertTrue(any("required step missing" in e for e in validate_candidate_finalization(m,self.empty_payload())))
+    def test_direction_scan_requires_fourteen_distinct_cards(self):
+        m=valid_manifest(); next(x for x in m["execution_coverage"] if x["step_id"]=="direction_scan_pass_1")["covered_card_ids"]=["D01"]*14
+        self.assertTrue(any("14 distinct" in e for e in validate_candidate_finalization(m,self.empty_payload())))
+    def test_five_step_rebuild_requires_all_substeps(self):
+        m=valid_manifest(); next(x for x in m["execution_coverage"] if x["step_id"]=="five_step_model_rebuild").pop("completed_substeps")
+        self.assertTrue(any("five named substeps" in e for e in validate_candidate_finalization(m,self.empty_payload())))
+    def test_structure_coverage_requires_nine_distinct_positions(self):
+        m=valid_manifest(); next(x for x in m["execution_coverage"] if x["step_id"]=="structure_coverage")["covered_positions"]=["P1"]*9
+        self.assertTrue(any("nine distinct" in e for e in validate_candidate_finalization(m,self.empty_payload())))
+    def test_unverified_stage_blocks_finalization(self):
+        m=valid_manifest(); next(x for x in m["execution_coverage"] if x["step_id"]=="morphology_scan")["status"]="unverified"
+        self.assertTrue(validate_candidate_finalization(m,self.empty_payload()))
+    def test_ruled_out_route_requires_exclusion_reference(self):
+        m=valid_manifest(); m["candidate_route_accounting"][0].pop("falsification_or_exclusion_ref")
+        self.assertTrue(any("falsification_or_exclusion_ref" in e for e in validate_candidate_finalization(m,self.empty_payload())))
+    def test_blocked_route_blocks_finalization(self):
+        m=valid_manifest(); m["candidate_route_accounting"][0]={"route_id":"route-A","outcome":"blocked","basis_ref":"basis:A","limitation":"missing input"}
+        self.assertTrue(any("blocked route" in e for e in validate_candidate_finalization(m,self.empty_payload())))
+    def test_completed_requires_output_reference(self):
+        m=valid_manifest(); next(x for x in m["execution_coverage"] if x["step_id"]=="morphology_scan").pop("output_ref")
+        self.assertTrue(any("output_ref missing" in e for e in validate_candidate_finalization(m,self.empty_payload())))
+    def test_empty_pool_requires_finalization_receipt(self):
+        p=self.empty_payload(); p.pop("finalization_evidence_ref")
+        self.assertTrue(any("finalization_evidence_ref" in e for e in validate_candidate_finalization(valid_manifest(),p)))
+    def test_not_triggered_requires_trigger_evidence_and_reason(self):
+        m=valid_manifest(); x=next(x for x in m["execution_coverage"] if x["step_id"]=="sg_scan")
+        x.update(status="not_triggered",trigger_evaluation_ref="trigger:sg",rationale="trigger absent",evidence_refs=["evidence:sg"])
+        self.assertEqual([],validate_execution_completeness(m))
+if __name__=="__main__": unittest.main()

@@ -1,0 +1,135 @@
+"""Fail-closed completeness gate for Engine candidate finalization.
+
+Offline contract validator only: validates submitted artifacts and references; it
+cannot prove semantic work occurred or that referenced artifacts are authentic.
+"""
+from __future__ import annotations
+from typing import Any, Iterable
+
+REQUIRED_BUILD_STEPS = (
+    "input_normalization", "five_step_model_rebuild",
+    "direction_scan_pass_1", "direction_scan_pass_2",
+    "morphology_scan", "sg_scan", "structure_coverage",
+    "stop_condition_review", "candidate_route_accounting",
+)
+VALID_STATUSES = {"completed", "blocked", "not_triggered", "not_applicable",
+                  "not_started", "in_progress", "unverified"}
+
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+def _refs(value: Any) -> bool:
+    return isinstance(value, list) and bool(value) and all(_text(x) for x in value)
+
+def validate_execution_completeness(manifest: Any, *,
+        required_steps: Iterable[str] = REQUIRED_BUILD_STEPS) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(manifest, dict):
+        return ["manifest must be an object"]
+    coverage = manifest.get("execution_coverage")
+    if not isinstance(coverage, list):
+        return ["execution_coverage must be a list"]
+    indexed: dict[str, dict[str, Any]] = {}
+    for i, item in enumerate(coverage):
+        where = f"execution_coverage[{i}]"
+        if not isinstance(item, dict):
+            errors.append(f"{where} must be an object"); continue
+        sid = item.get("step_id")
+        if not _text(sid):
+            errors.append(f"{where}.step_id missing"); continue
+        if sid in indexed:
+            errors.append(f"duplicate step_id: {sid}"); continue
+        indexed[sid] = item
+        status = item.get("status")
+        if status not in VALID_STATUSES:
+            errors.append(f"{sid}: invalid status"); continue
+        if status == "completed":
+            for field in ("rule_refs", "input_refs", "evidence_refs"):
+                if not _refs(item.get(field)):
+                    errors.append(f"{sid}: {field} must be non-empty")
+            if not _text(item.get("output_ref")):
+                errors.append(f"{sid}: output_ref missing")
+        elif status == "not_triggered":
+            if not _text(item.get("trigger_evaluation_ref")):
+                errors.append(f"{sid}: trigger_evaluation_ref missing")
+            if not _text(item.get("rationale")):
+                errors.append(f"{sid}: not_triggered rationale missing")
+            if not _refs(item.get("evidence_refs")):
+                errors.append(f"{sid}: not_triggered evidence_refs missing")
+        elif status == "not_applicable":
+            if not _text(item.get("rule_ref")) or not _text(item.get("rationale")):
+                errors.append(f"{sid}: not_applicable needs rule_ref and rationale")
+        elif status == "blocked":
+            if not _text(item.get("limitation")):
+                errors.append(f"{sid}: blocked limitation missing")
+        elif not _text(item.get("limitation")):
+            errors.append(f"{sid}: incomplete status needs limitation")
+    for step in required_steps:
+        if step not in indexed:
+            errors.append(f"required step missing: {step}"); continue
+        status = indexed[step].get("status")
+        allowed = ("completed", "not_triggered") if step == "sg_scan" else ("completed",)
+        if status not in allowed:
+            errors.append(f"{step}: status {status!r} does not permit finalization")
+    for step in ("direction_scan_pass_1", "direction_scan_pass_2"):
+        item = indexed.get(step, {})
+        if item.get("status") == "completed":
+            cards = item.get("covered_card_ids")
+            if not isinstance(cards, list) or len(cards) != 14 or len(set(cards)) != 14:
+                errors.append(f"{step}: must identify 14 distinct covered_card_ids")
+    model = indexed.get("five_step_model_rebuild", {})
+    if model.get("status") == "completed":
+        expected = {"equipment_boundary", "energy_and_material_flow", "control_and_signal",
+                    "mechanical_and_process_structure", "symptom_and_timeline"}
+        if not isinstance(model.get("completed_substeps"), list) or set(model["completed_substeps"]) != expected:
+            errors.append("five_step_model_rebuild: all five named substeps required")
+    structure = indexed.get("structure_coverage", {})
+    if structure.get("status") == "completed":
+        positions = structure.get("covered_positions")
+        if not isinstance(positions, list) or len(positions) != 9 or len(set(positions)) != 9:
+            errors.append("structure_coverage: nine distinct covered_positions required")
+    routes = manifest.get("candidate_route_accounting")
+    if not isinstance(routes, list) or not routes:
+        errors.append("candidate_route_accounting must be a non-empty list")
+    else:
+        seen = set()
+        for i, route in enumerate(routes):
+            if not isinstance(route, dict) or not _text(route.get("route_id")):
+                errors.append(f"candidate_route_accounting[{i}]: route_id missing"); continue
+            rid = route["route_id"]
+            if rid in seen: errors.append(f"candidate route duplicated: {rid}")
+            seen.add(rid)
+            outcome = route.get("outcome")
+            if outcome not in ("candidate_emitted", "ruled_out", "blocked"):
+                errors.append(f"{rid}: invalid route outcome")
+            if not _text(route.get("basis_ref")):
+                errors.append(f"{rid}: basis_ref missing")
+            if outcome == "ruled_out" and not _text(route.get("falsification_or_exclusion_ref")):
+                errors.append(f"{rid}: ruled_out requires falsification_or_exclusion_ref")
+            if outcome == "blocked":
+                if not _text(route.get("limitation")): errors.append(f"{rid}: blocked requires limitation")
+                errors.append(f"{rid}: blocked route prevents candidate finalization")
+    pipeline = manifest.get("candidate_pipeline")
+    if not isinstance(pipeline, dict) or pipeline.get("candidate_generation_status") != "completed":
+        errors.append("candidate_generation_status must be completed")
+    return errors
+
+def validate_candidate_finalization(manifest: Any, candidate_payload: Any, *,
+        required_steps: Iterable[str] = REQUIRED_BUILD_STEPS) -> list[str]:
+    errors = validate_execution_completeness(manifest, required_steps=required_steps)
+    if not isinstance(candidate_payload, dict):
+        return errors + ["candidate_payload must be an object"]
+    rows = candidate_payload.get("rows")
+    if not isinstance(rows, list):
+        return errors + ["candidate_payload.rows must be a list"]
+    if not rows and not errors:
+        if candidate_payload.get("candidate_count") != 0:
+            errors.append("empty candidate set must declare candidate_count=0")
+        if candidate_payload.get("sigma") != 0:
+            errors.append("empty candidate set must declare sigma=0")
+        if candidate_payload.get("empty_result_reason") not in (
+            "all_routes_ruled_out", "no_candidate_meets_registration_criteria"):
+            errors.append("empty candidate set needs a permitted empty_result_reason")
+        if not _text(candidate_payload.get("finalization_evidence_ref")):
+            errors.append("empty candidate set needs finalization_evidence_ref")
+    return errors

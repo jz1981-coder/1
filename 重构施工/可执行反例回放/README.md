@@ -186,3 +186,12 @@ python "重构施工/可执行反例回放/blind_test_evidence.py" "/path/to/bli
 新增4项破坏性测试后，E-KB-10测试数为40项；连同原有53项，总数为93项。CI是否通过以本轮最新提交对应的 Actions 日志为准。
 
 **复审边界：** P/N样本中的语义事实仍是合成夹具预设，不是现场证据、真实KB定义或物理真值。L03是离线纯函数回放；L04唯一键冲突恢复仍无独立异常事件轨迹，生产数据库事务隔离/原子提交未验证；L07只验证R2新审查启动与不继承，未执行R2最终身份裁决。第五轮语义复审通过不等于生产接入通过。
+
+
+## 建案执行完整性闸 v0.1
+
+新增 execution_completeness.py，在候选最终化前校验建案执行覆盖、双遍方向扫描、五步模型重建、结构覆盖、候选生成路线账目及空候选集结算凭证。test_execution_completeness.py 由现有 unittest discover 自动运行。
+
+调用方式：从 execution_completeness 导入 validate_candidate_finalization(engine_run_manifest, candidate_view_payload)。若返回非空错误列表，必须 fail closed，不得最终化候选视图或交接。
+
+边界：当前模块是离线结构契约校验器。它没有被模型对话运行时自动调用，不能证明模型实际完成语义扫描，也不能证明证据引用真实。CI 仅证明合成正反例被正确区分；生产接入和目标模型行为测试仍未完成。
