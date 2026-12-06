@@ -97,6 +97,9 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
             def backend(request):
                 stage=request["stage_id"]
                 backend_calls.append(stage)
+                if stage=="direction_scan_pass_1":
+                    self.assertIn("input_normalization",request["prior_contract_outputs"])
+                    self.assertIn("five_step_model_rebuild",request["prior_contract_outputs"])
                 if stage=="identity_resolution":
                     body={"stage_id":stage,"decisions":[]}
                 else:
@@ -107,7 +110,8 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
                 provider_calls.append(stage_id)
                 # Provider receives detached copies; mutating them cannot alter
                 # the coordinator's trusted predecessor context.
-                if outputs:
+                if stage_id=="five_step_model_rebuild":
+                    self.assertIn("input_normalization",outputs)
                     outputs.clear()
                 return {"case_id":"CASE-PIPELINE","task":"execute "+stage_id}
             result=coordinator.run_build_pipeline(
