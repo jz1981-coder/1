@@ -121,6 +121,21 @@ def validate_execution_completeness(manifest: Any, *,
                     "mechanical_and_process_structure", "symptom_and_timeline"}
         if not isinstance(model.get("completed_substeps"), list) or set(model["completed_substeps"]) != expected:
             errors.append("five_step_model_rebuild: all five named substeps required")
+        state_ids=model.get("state_ids")
+        transition_ids=model.get("transition_ids")
+        if (not isinstance(state_ids,list) or not state_ids
+                or any(not _text(x) for x in state_ids)
+                or len(state_ids)!=len(set(state_ids))):
+            errors.append("five_step_model_rebuild: verified state_ids missing/invalid")
+        if (not isinstance(transition_ids,list) or not transition_ids
+                or any(not _text(x) for x in transition_ids)
+                or len(transition_ids)!=len(set(transition_ids))):
+            errors.append("five_step_model_rebuild: verified transition_ids missing/invalid")
+        if not _text(model.get("input_fact_output_ref")):
+            errors.append("five_step_model_rebuild: host input_fact_output_ref missing")
+        digest=model.get("state_transition_model_digest")
+        if not isinstance(digest,str) or len(digest)!=64 or any(c not in "0123456789abcdef" for c in digest):
+            errors.append("five_step_model_rebuild: state_transition_model_digest must be a host-derived SHA-256")
     structure = indexed.get("structure_coverage", {})
     if structure.get("status") == "completed":
         positions = structure.get("covered_positions")

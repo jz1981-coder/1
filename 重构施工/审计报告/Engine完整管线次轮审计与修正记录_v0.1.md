@@ -78,3 +78,20 @@
 - 本轮新增的阶段状态检查缩进错误，使 required-step 缺失错误未按预期生成。
 
 已按日志分别修正夹具绑定和检查块缩进。此前 CI 失败不计为通过；最终结果以回修提交对应的 Actions 为准。
+
+## 5.1 C684 / C205 案例驱动的状态迁移模型补充
+
+C684（变频器热保护停机）与 C205（螺杆空压机高温报警停机）表明，只记录“高温”与“运行时间”不足以完整表达因果链。Engine 必须在五步模型中显式留下状态节点和迁移边：运行→保护/停机、停机后介质或残余能量路径、冷却/润滑控制回路状态、复位/重启条件。输入未提供的风扇运行、风扇供电、油路阀位、油冷却器循环等信息只能列为未知和待取证项，不得提前写成现场事实。
+
+C205 答案揭示的停机油迁移与油冷却器未投入循环，作为状态迁移图的事后复盘缺口；C684 答案揭示的风扇卡滞及 12 V 供电支路异常，作为散热链未知项。该复盘用于补全建模检查结构，不允许将案例答案倒灌进原始题面，也不自动建立新候选。
+
+
+## 6. 状态迁移模型与宿主来源绑定的第二轮修正
+
+C684 与 C205 的复盘显示，仅写症状时间线不足以描述运行、跳闸/停机、停机后流体/残余能量状态、冷却/润滑回路及复位重启之间的迁移。因此五步模型增加显式 `state_transition_model`，把状态节点和迁移边分别标记 observed / inferred / unknown / not_applicable；未知项必须列明所需证据，不能被“正常”默认值填充。
+
+**安全边界修正：**状态节点/迁移边的 observed 引用必须来自本次运行中宿主已捕获且通过输入事实契约校验的 `input_normalization` 输出。网关对五步模型请求覆盖调用方自带的 prior outputs / refs，并只注入当前 run 内 host-captured、contract-verified 产物。C113/C684/C205 答案中的部件/机理不倒灌为症状事实。
+
+五步模型的宿主验证回执现在导出状态 ID、迁移 ID、宿主输入事实引用和状态图 SHA-256 摘要；完整性闸校验这些派生证明字段，而不是接受模型自行填写的“review receipt”字符串。新增网关测试覆盖真实输入事实绑定、伪造 prior context 被覆盖、伪造事实 ID 被拒绝。
+
+仍然保留：语义正确性 not_assessed；identity_resolution / formal_registration / claim_admissibility / candidate_pool_generation / candidate_pool_state_update 尚无独立 deterministic contract，必须 fail-closed；真实登记 DB/provider 未接入。

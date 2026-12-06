@@ -17,10 +17,82 @@ class Tests(unittest.TestCase):
   d=root("input_normalization",facts=[{"fact_id":"F1","raw_quote":"pump shakes","normalized_fact":"vibration","source_ref":"e://1"}])
   self.assertTrue(self.check("input_normalization",d,b"pump shakes"))
   self.assertFalse(self.check("input_normalization",d,b"pump hums"))
+ def input_context(self, fact_id="F1"):
+  return {"prior_contract_outputs":{"input_normalization":{"facts":[{"fact_id":fact_id,"normalized_fact":"high temperature trip and stop"}]}},
+          "host_contract_output_refs":{"input_normalization":"host://input-normalization"}}
+ def state_transition_model(self, fact_id="F1"):
+  return {
+   "input_fact_output_ref":"host://input-normalization",
+   "review_scope":"review operating and stop-state changes relevant to the reported symptom",
+   "states":[
+    {"state_id":"operating","state_label":"operating state","status":"observed",
+     "fact_refs":[fact_id],"rationale":"the case input identifies an operating state"},
+    {"state_id":"stopped","state_label":"stopped after protective trip","status":"observed",
+     "fact_refs":[fact_id],"rationale":"the case input explicitly reports shutdown"},
+   ],
+   "transitions":[
+    {"transition_id":"T-STOP","from_state_id":"operating","to_state_id":"stopped",
+     "trigger":"reported trip/stop event","status":"observed","fact_refs":[fact_id],
+     "rationale":"the reported event supports the transition"},
+   ],
+   "coverage_gaps":[],
+  }
  def test_five_step_exact_set(self):
   items=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)]
-  self.assertTrue(self.check("five_step_model_rebuild",root("five_step_model_rebuild",substeps=items)))
-  self.assertFalse(self.check("five_step_model_rebuild",root("five_step_model_rebuild",substeps=items[:-1])))
+  d=root("five_step_model_rebuild",substeps=items,state_transition_model=self.state_transition_model())
+  self.assertTrue(self.check("five_step_model_rebuild",d,context=self.input_context()))
+  d2=root("five_step_model_rebuild",substeps=items[:-1],state_transition_model=self.state_transition_model())
+  self.assertFalse(self.check("five_step_model_rebuild",d2,context=self.input_context()))
+ def test_five_step_requires_state_transition_model(self):
+  items=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)]
+  self.assertFalse(self.check("five_step_model_rebuild",root("five_step_model_rebuild",substeps=items),
+                              context=self.input_context()))
+ def test_c205_post_stop_oil_and_cooler_paths_remain_unknown_until_evidence(self):
+  model=self.state_transition_model()
+  model["states"].extend([
+   {"state_id":"post_stop_oil_migration","state_label":"lubricant migration after stop",
+    "status":"unknown","needed_evidence":["post-stop oil level/location","shutdown valve sealing condition"],
+    "rationale":"input reports a trip and stop but does not observe oil movement"},
+   {"state_id":"oil_cooler_circulation","state_label":"oil cooler circulation state",
+    "status":"unknown","needed_evidence":["oil cooler flow during stop and restart","oil circuit valve position"],
+    "rationale":"the case input does not establish whether the cooler circuit is flowing"},
+  ])
+  model["transitions"].extend([
+   {"transition_id":"T-OIL-MIGRATION","from_state_id":"stopped","to_state_id":"post_stop_oil_migration",
+    "trigger":"post-stop interval","status":"unknown","needed_evidence":["oil movement after stop","shutoff valve condition"],
+    "rationale":"post-stop oil movement is not observed in the symptom report"},
+   {"transition_id":"T-COOLER-FLOW","from_state_id":"stopped","to_state_id":"oil_cooler_circulation",
+    "trigger":"post-stop/cool-down interval","status":"unknown","needed_evidence":["oil cooler flow state","control valve state"],
+    "rationale":"cooler circulation after a stop is not given in the input"},
+  ])
+  model["coverage_gaps"]=["post-stop oil routing","oil-cooler circulation state"]
+  d=root("five_step_model_rebuild",
+         substeps=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)],
+         state_transition_model=model)
+  self.assertTrue(self.check("five_step_model_rebuild",d,context=self.input_context()))
+ def test_c684_fan_and_fan_supply_remain_unknown_without_observation(self):
+  model=self.state_transition_model()
+  model["states"].extend([
+   {"state_id":"cooling_fan_rotation","state_label":"cooling fan rotation","status":"unknown",
+    "needed_evidence":["fan rotation observation","airflow or obstruction inspection"],
+    "rationale":"thermal trip alone does not prove fan failure"},
+   {"state_id":"fan_supply_path","state_label":"cooling fan supply path","status":"unknown",
+    "needed_evidence":["fan supply voltage under the relevant state","series current-limiting component condition"],
+    "rationale":"the symptom does not establish the fan supply state"},
+  ])
+  model["coverage_gaps"]=["fan operation","fan supply path"]
+  d=root("five_step_model_rebuild",
+         substeps=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)],
+         state_transition_model=model)
+  self.assertTrue(self.check("five_step_model_rebuild",d,context=self.input_context()))
+ def test_observed_transition_cannot_reference_unknown_fact(self):
+  model=self.state_transition_model()
+  model["transitions"][0]["fact_refs"]=["F-MISSING"]
+  d=root("five_step_model_rebuild",
+         substeps=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)],
+         state_transition_model=model)
+  result=self.v.validate("five_step_model_rebuild",b"input",json.dumps(d).encode(),self.input_context())
+  self.assertFalse(result["contract_verified"])
  def first_pass(self,results=None):
   results=results or {}
   items=[]
@@ -155,11 +227,14 @@ class Tests(unittest.TestCase):
    "host_contract_output_refs":{"mechanism_claim_definition":"host://claim-def"}}
   d=root("mechanism_evidence_assessment",claim_definition_output_ref="host://claim-def",assessments=[])
   self.assertFalse(self.check("mechanism_evidence_assessment",d,context=context))
- def test_e8_stages_fail_closed_until_runtime_adapter_is_integrated(self):
-  for stage in ("identity_resolution","formal_registration"):
-   result=self.v.validate(stage,b"input",json.dumps(root(stage)).encode())
-   self.assertFalse(result["contract_verified"])
-   self.assertIn("no deterministic contract",result["reason"])
+ def test_stages_without_deterministic_contract_fail_closed(self):
+  # Stage names in the orchestration list are not proof that runtime contracts exist.
+  for stage in ("claim_admissibility","identity_resolution","formal_registration",
+                "candidate_pool_generation","candidate_pool_state_update"):
+   with self.subTest(stage=stage):
+    result=self.v.validate(stage,b"input",json.dumps(root(stage)).encode())
+    self.assertFalse(result["contract_verified"])
+    self.assertIn("no deterministic contract",result["reason"])
  def test_ruled_out_route_requires_falsification_refs(self):
   x={"route_id":"R1","outcome":"ruled_out","basis_ref":"e://180","evidence_refs":ev(181),"falsification_refs":ev(182)}
   self.assertTrue(self.check("candidate_route_accounting",root("candidate_route_accounting",routes=[x])))

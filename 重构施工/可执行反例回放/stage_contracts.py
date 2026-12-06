@@ -1,5 +1,6 @@
 """Deterministic structural/provenance contracts; never a semantic truth oracle."""
 from __future__ import annotations
+import hashlib
 import json
 from typing import Any, Callable
 
@@ -70,6 +71,115 @@ class StageContractValidator:
                     self.refs(x.get("evidence_refs"),sid,e)
                     if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
                 if ids!=SUBSTEPS: e.append("five-step inventory mismatch")
+
+            # State/transition coverage is a required part of model rebuild.
+            # This records the temporal/system-state graph without turning
+            # inferred or unknown edges into observed facts.
+            prior=context.get("prior_contract_outputs",{})
+            input_output=prior.get("input_normalization")
+            input_ref=context.get("host_contract_output_refs",{}).get("input_normalization")
+            input_facts=input_output.get("facts",[]) if obj(input_output) else []
+            fact_ids={x.get("fact_id") for x in input_facts if obj(x) and txt(x.get("fact_id"))}
+            model=d.get("state_transition_model")
+            if not obj(model):
+                e.append("state_transition_model must be an object")
+            else:
+                if not txt(model.get("review_scope")):
+                    e.append("state_transition_model.review_scope missing")
+                if not txt(input_ref) or model.get("input_fact_output_ref") != input_ref:
+                    e.append("state_transition_model.input_fact_output_ref must equal host-verified input normalization artifact")
+                if not isinstance(input_output,dict) or not isinstance(input_output.get("facts"),list):
+                    e.append("host contract-validated input_normalization facts required for state transition review")
+                states=model.get("states")
+                state_index={}
+                if not isinstance(states,list) or not states:
+                    e.append("state_transition_model.states must be a non-empty list")
+                    states=[]
+                for si,state in enumerate(states):
+                    where=f"state_transition_model.states[{si}]"
+                    if not obj(state) or not txt(state.get("state_id")):
+                        e.append(f"{where}: state_id missing"); continue
+                    sid=state["state_id"]
+                    if sid in state_index:
+                        e.append(f"{where}: duplicate state_id")
+                        continue
+                    state_index[sid]=state
+                    if not txt(state.get("state_label")):
+                        e.append(f"{where}: state_label missing")
+                    status=state.get("status")
+                    if status not in ("observed","inferred","unknown","not_applicable"):
+                        e.append(f"{where}: invalid status")
+                    elif status=="observed":
+                        facts=state.get("fact_refs")
+                        if not unique_list(facts) or not facts or not set(facts).issubset(fact_ids):
+                            e.append(f"{where}: observed state fact_refs must resolve to host input facts")
+                    elif status=="inferred":
+                        bases=state.get("basis_refs")
+                        if not unique_list(bases) or not bases:
+                            e.append(f"{where}: inferred state basis_refs must be non-empty unique refs")
+                        else:
+                            for ref in bases:
+                                if not self.exists(ref): e.append(f"{where}: unresolved basis_ref {ref}")
+                                else: refs.append(ref)
+                        if not txt(state.get("rationale")):
+                            e.append(f"{where}: inferred state rationale missing")
+                    elif status=="unknown":
+                        if not unique_list(state.get("needed_evidence")) or not state.get("needed_evidence"):
+                            e.append(f"{where}: unknown state needed_evidence must be non-empty")
+                        if not txt(state.get("rationale")):
+                            e.append(f"{where}: unknown state rationale missing")
+                    else:
+                        if not txt(state.get("rationale")):
+                            e.append(f"{where}: not_applicable state rationale missing")
+                transitions=model.get("transitions")
+                if not isinstance(transitions,list) or not transitions:
+                    e.append("state_transition_model.transitions must be a non-empty list")
+                    transitions=[]
+                seen_transition_ids=set()
+                for ti,edge in enumerate(transitions):
+                    where=f"state_transition_model.transitions[{ti}]"
+                    if not obj(edge) or not txt(edge.get("transition_id")):
+                        e.append(f"{where}: transition_id missing"); continue
+                    tid=edge["transition_id"]
+                    if tid in seen_transition_ids: e.append(f"{where}: duplicate transition_id")
+                    seen_transition_ids.add(tid)
+                    source=edge.get("from_state_id"); target=edge.get("to_state_id")
+                    if source not in state_index or target not in state_index:
+                        e.append(f"{where}: from/to state must reference declared state IDs")
+                    if source == target:
+                        e.append(f"{where}: transition endpoints must differ")
+                    if not txt(edge.get("trigger")):
+                        e.append(f"{where}: trigger missing")
+                    if not txt(edge.get("rationale")):
+                        e.append(f"{where}: rationale missing")
+                    status=edge.get("status")
+                    if status not in ("observed","inferred","unknown","not_applicable"):
+                        e.append(f"{where}: invalid status")
+                    elif status=="observed":
+                        facts=edge.get("fact_refs")
+                        if not unique_list(facts) or not facts or not set(facts).issubset(fact_ids):
+                            e.append(f"{where}: observed transition fact_refs must resolve to host input facts")
+                    elif status=="inferred":
+                        bases=edge.get("basis_refs")
+                        if not unique_list(bases) or not bases:
+                            e.append(f"{where}: inferred transition basis_refs must be non-empty unique refs")
+                        else:
+                            for ref in bases:
+                                if not self.exists(ref): e.append(f"{where}: unresolved basis_ref {ref}")
+                                else: refs.append(ref)
+                    elif status=="unknown":
+                        if not unique_list(edge.get("needed_evidence")) or not edge.get("needed_evidence"):
+                            e.append(f"{where}: unknown transition needed_evidence must be non-empty")
+                    else:
+                        if not txt(edge.get("not_applicable_reason")):
+                            e.append(f"{where}: not_applicable_reason missing")
+                gaps=model.get("coverage_gaps")
+                if not isinstance(gaps,list) or any(not txt(x) for x in gaps):
+                    e.append("state_transition_model.coverage_gaps must be an explicit list of text")
+                canonical_model=json.dumps(model,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode("utf-8")
+                proof_fields={"state_ids":sorted(state_index),"transition_ids":sorted(seen_transition_ids),
+                              "input_fact_output_ref":input_ref,
+                              "state_transition_model_digest":hashlib.sha256(canonical_model).hexdigest()}
         elif stage_id == "direction_scan_pass_1":
             cards=self.inv.get("direction_cards")
             if not isinstance(cards,list) or len(cards)!=14 or not unique_list(cards):

@@ -79,7 +79,13 @@ class RuntimeExecutionGateway:
         }
         if self._verifier is not None:
             context = dict(verifier_context or {})
-            if stage_id in {"direction_scan_pass_2", "mechanism_evidence_assessment"}:
+            if stage_id in {
+                "five_step_model_rebuild", "direction_scan_pass_2",
+                "mechanism_evidence_assessment", "claim_admissibility",
+                "identity_resolution", "formal_registration",
+                "candidate_route_accounting", "candidate_pool_generation",
+                "candidate_pool_state_update",
+            }:
                 # Host-captured, contract-validated outputs override all caller-supplied
                 # prior context. Downstream contracts can only depend on this run's bytes.
                 # Prior-stage context is host-owned only. Do not merge caller-supplied
@@ -92,8 +98,9 @@ class RuntimeExecutionGateway:
             verification = candidate
         contract_verified = verification.get("contract_verified") is True
         semantic_verified = contract_verified and verification.get("semantic_verified") is True
-        if contract_verified and stage_id == "direction_scan_pass_1":
+        if contract_verified:
             # Preserve the exact parsed output whose bytes passed host validation.
+            # This is an allowlist-by-contract store, not caller-provided context.
             self._contract_validated_stage_outputs[stage_id] = json.loads(output_bytes.decode("utf-8"))
             self._contract_validated_stage_output_refs[stage_id] = output_ref
         body = {

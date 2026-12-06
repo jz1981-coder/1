@@ -83,6 +83,92 @@ class RuntimeGatewayTests(unittest.TestCase):
         self.assertEqual(item["status"], "completed")
         self.assertTrue(item["evidence_refs"])
 
+    def test_five_step_state_model_uses_only_host_verified_input_facts(self):
+        import json
+        inventory = {
+            "rule_refs": {
+                "input_normalization": ["rule://input"],
+                "five_step_model_rebuild": ["rule://five-step"],
+            }
+        }
+        artifacts = {"rule://input", "rule://five-step", "evidence://five-step"}
+        gateway = create_contract_gateway(
+            run_id="R-STATE-1", signing_key=KEY, inventory=inventory,
+            artifact_exists=lambda ref: ref in artifacts,
+        )
+        input_bytes = b"reported high-temperature trip and shutdown"
+        normalized = {
+            "stage_id": "input_normalization",
+            "facts": [{
+                "fact_id": "F-REAL", "raw_quote": "high-temperature trip and shutdown",
+                "normalized_fact": "high-temperature trip and shutdown",
+                "source_ref": "evidence://five-step",
+            }],
+        }
+        receipt = gateway.capture_stage(
+            stage_id="input_normalization", input_bytes=input_bytes,
+            output_bytes=json.dumps(normalized).encode(),
+            input_ref="host://input/raw", output_ref="host://input/normalized",
+        )
+        self.assertEqual(receipt.body["contract_status"], "verified")
+
+        substeps = [
+            {"substep_id": sid, "model_statement": sid, "evidence_refs": ["evidence://five-step"]}
+            for sid in (
+                "equipment_boundary", "energy_and_material_flow", "control_and_signal",
+                "mechanical_and_process_structure", "symptom_and_timeline",
+            )
+        ]
+        model = {
+            "input_fact_output_ref": "host://input/normalized",
+            "review_scope": "run-to-trip state transition review",
+            "states": [
+                {"state_id": "hot_running", "state_label": "high-temperature condition before stop",
+                 "status": "observed", "fact_refs": ["F-REAL"], "rationale": "captured input states high-temperature trip"},
+                {"state_id": "stopped", "state_label": "stopped after trip",
+                 "status": "observed", "fact_refs": ["F-REAL"], "rationale": "captured input states shutdown"},
+                {"state_id": "post_stop_oil_path", "state_label": "post-stop oil migration",
+                 "status": "unknown", "needed_evidence": ["post-stop oil routing", "shutoff valve sealing"],
+                 "rationale": "not stated in captured symptom"},
+            ],
+            "transitions": [
+                {"transition_id": "TRIP", "from_state_id": "hot_running", "to_state_id": "stopped",
+                 "trigger": "over-temperature trip", "status": "observed", "fact_refs": ["F-REAL"],
+                 "rationale": "captured input states a trip and shutdown"},
+                {"transition_id": "OIL", "from_state_id": "stopped", "to_state_id": "post_stop_oil_path",
+                 "trigger": "post-stop interval", "status": "unknown",
+                 "needed_evidence": ["oil path after stop"], "rationale": "not stated in captured symptom"},
+            ],
+            "coverage_gaps": ["post-stop oil path"],
+        }
+        valid_output = {"stage_id": "five_step_model_rebuild", "substeps": substeps,
+                        "state_transition_model": model}
+        forged_context = {
+            "prior_contract_outputs": {"input_normalization": {"facts": [{"fact_id": "FORGED"}]}},
+            "host_contract_output_refs": {"input_normalization": "model://forged"},
+        }
+        valid_receipt = gateway.capture_stage(
+            stage_id="five_step_model_rebuild", input_bytes=input_bytes,
+            output_bytes=json.dumps(valid_output).encode(),
+            input_ref="host://five-step/in", output_ref="host://five-step/out",
+            verifier_context=forged_context,
+        )
+        self.assertEqual(valid_receipt.body["contract_status"], "verified")
+        proof = valid_receipt.body["verification"]
+        self.assertEqual(proof["input_fact_output_ref"], "host://input/normalized")
+        self.assertEqual(set(proof["state_ids"]), {"hot_running", "stopped", "post_stop_oil_path"})
+
+        tampered = json.loads(json.dumps(valid_output))
+        tampered["state_transition_model"]["states"][0]["fact_refs"] = ["FORGED"]
+        rejected = gateway.capture_stage(
+            stage_id="five_step_model_rebuild", input_bytes=input_bytes,
+            output_bytes=json.dumps(tampered).encode(),
+            input_ref="host://five-step/in-tampered", output_ref="host://five-step/out-tampered",
+            verifier_context=forged_context,
+        )
+        self.assertEqual(rejected.body["contract_status"], "unverified")
+        self.assertIn("observed state fact_refs", rejected.body["verification"]["reason"])
+
     def test_gateway_uses_host_stage_contract_not_model_claim(self):
         inventory = {
             "sg_ids": ["SG1"],

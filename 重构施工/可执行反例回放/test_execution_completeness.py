@@ -18,6 +18,10 @@ def valid_manifest():
         if step=="five_step_model_rebuild":
             item["completed_substeps"]=["equipment_boundary","energy_and_material_flow",
                 "control_and_signal","mechanical_and_process_structure","symptom_and_timeline"]
+            item["state_ids"]=["running","stopped"]
+            item["transition_ids"]=["T-STOP"]
+            item["input_fact_output_ref"]="host://input-normalization"
+            item["state_transition_model_digest"]="a"*64
         if step=="mechanism_claim_definition":
             item["claim_ids"]=[]
             item["empty_reason"]="synthetic fixture has no candidate claims"
@@ -109,6 +113,20 @@ class ExecutionCompletenessTests(unittest.TestCase):
     def test_five_step_rebuild_requires_all_substeps(self):
         m=valid_manifest(); next(x for x in m["execution_coverage"] if x["step_id"]=="five_step_model_rebuild").pop("completed_substeps")
         self.assertTrue(any("five named substeps" in e for e in validate_candidate_finalization(m,self.empty_payload())))
+    def test_five_step_rebuild_requires_verified_state_transition_proof(self):
+        mutations = (
+            ("state_ids", "verified state_ids"),
+            ("transition_ids", "verified transition_ids"),
+            ("input_fact_output_ref", "host input_fact_output_ref"),
+            ("state_transition_model_digest", "state_transition_model_digest"),
+        )
+        for field, expected_error in mutations:
+            with self.subTest(field=field):
+                m=valid_manifest()
+                next(x for x in m["execution_coverage"] if x["step_id"]=="five_step_model_rebuild").pop(field)
+                self.assertTrue(any(expected_error in e
+                                    for e in validate_candidate_finalization(m,self.empty_payload())))
+
     def test_structure_coverage_requires_nine_distinct_positions(self):
         m=valid_manifest(); next(x for x in m["execution_coverage"] if x["step_id"]=="structure_coverage")["covered_positions"]=["P1"]*9
         self.assertTrue(any("nine distinct" in e for e in validate_candidate_finalization(m,self.empty_payload())))
@@ -154,6 +172,13 @@ class ExecutionCompletenessTests(unittest.TestCase):
     def test_candidate_view_replay_accepts_empty_snapshot_with_complete_manifest(self):
         errors = validate_candidate_view_events(self._empty_snapshot_events(valid_manifest()))
         self.assertEqual([], errors)
+
+    def test_state_transition_proof_rejects_non_text_ids_without_crashing(self):
+        m=valid_manifest()
+        item=next(x for x in m["execution_coverage"] if x["step_id"]=="five_step_model_rebuild")
+        item["state_ids"]=[{}]
+        errors=validate_candidate_finalization(m,self.empty_payload())
+        self.assertTrue(any("verified state_ids missing/invalid" in e for e in errors))
 
     def test_not_triggered_requires_trigger_evidence_and_reason(self):
         m=valid_manifest(); x=next(x for x in m["execution_coverage"] if x["step_id"]=="sg_scan")
