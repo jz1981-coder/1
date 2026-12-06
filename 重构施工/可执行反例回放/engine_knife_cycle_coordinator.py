@@ -81,6 +81,7 @@ class EngineKnifeCycleCoordinator:
         coverage_assessments: list[dict[str, Any]],
         plan: dict[str, Any],
         idempotency_key: str,
+        joint_candidate_analyses: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Validate Knife-owned derivation/discrimination before recording a plan.
 
@@ -95,6 +96,7 @@ class EngineKnifeCycleCoordinator:
             coverage_assessments=coverage_assessments,
             plan=plan,
             idempotency_key=idempotency_key,
+            joint_candidate_analyses=joint_candidate_analyses,
         )
 
     def record_execution_report(
