@@ -13,7 +13,8 @@ FORBIDDEN_FIELDS = {
 
 def validate_knife_plan(*, prediction_set: dict[str, Any],
                         discrimination: dict[str, Any],
-                        plan: dict[str, Any]) -> dict[str, Any]:
+                        plan: dict[str, Any],
+                        safety_authorization_receipt: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(prediction_set, dict) or prediction_set.get("contract_status") != "structurally_valid":
         raise KnifePlanError("validated Knife prediction set required")
     if not isinstance(discrimination, dict) or discrimination.get("authority") != "Knife":
@@ -33,7 +34,7 @@ def validate_knife_plan(*, prediction_set: dict[str, Any],
                 "observation_target", "physical_quantity", "measurement_point_or_node",
                 "trigger_window", "machine_state", "instrument_and_quality",
                 "threshold_source", "result_branches", "coverage_requirement",
-                "safety_gate", "recovery_boundary", "limitations")
+                "recovery_boundary", "limitations")
     missing = [k for k in required if k not in plan]
     if missing:
         raise KnifePlanError(f"plan missing fields: {missing}")
@@ -45,8 +46,10 @@ def validate_knife_plan(*, prediction_set: dict[str, Any],
             raise KnifePlanError(f"{key} must be non-empty text")
     if plan.get("stage") not in ("G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7"):
         raise KnifePlanError("stage must be one of existing G0-G7")
-    if plan.get("safety_gate") != "passed":
-        raise KnifePlanError("G0 safety/authority gate has not passed")
+    if (not isinstance(safety_authorization_receipt, dict)
+            or safety_authorization_receipt.get("authorization_status") != "host_verified"
+            or safety_authorization_receipt.get("model_safety_claim_ignored") is not True):
+        raise KnifePlanError("independently host-verified safety authorization receipt required")
     if not isinstance(plan.get("threshold_source"), str) or not plan["threshold_source"].strip():
         raise KnifePlanError("threshold_source must be explicit; use 'not_applicable: qualitative' when no numeric threshold applies")
     ids = plan.get("knife_prediction_ids")
@@ -125,7 +128,7 @@ def validate_knife_plan(*, prediction_set: dict[str, Any],
         "discrimination_mode": mode,
         "discrimination_axis_keys": list(axis_keys),
         "stage": plan["stage"],
-        "safety_gate": "passed",
+        "safety_authorization": dict(safety_authorization_receipt),
         "formal_candidate_state_mutated": False,
         "engine_adjudication": "not_performed",
         "physical_safety_status": "not_verified_by_contract",
