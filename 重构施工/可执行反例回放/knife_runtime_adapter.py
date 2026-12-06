@@ -34,6 +34,9 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
         context, prediction_set, joint_candidate_analyses if joint_candidate_analyses is not None else []
     )
     allowed_coverage_refs = {p["knife_prediction_id"] for p in prediction_set["knife_predictions"]}
+    candidate_prediction_refs = {ref: [] for ref in context["candidate_refs"]}
+    for prediction in prediction_set["knife_predictions"]:
+        candidate_prediction_refs[prediction["candidate_ref"]].append(prediction["knife_prediction_id"])
     allowed_coverage_refs.update(f["source_ref"] for f in context["symptom_facts"])
     allowed_coverage_refs.update(ref for member in context["members"] for ref in member["knowledge_refs"])
     selected_ids = set(plan.get("knife_prediction_ids", [])) if isinstance(plan, dict) else set()
@@ -52,6 +55,7 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
         candidate_refs=context["candidate_refs"],
         symptom_facts=context["symptom_facts"],
         assessments=coverage_assessments,
+        candidate_prediction_refs=candidate_prediction_refs,
         allowed_basis_refs=sorted(allowed_coverage_refs),
     )
     if coverage_review["review_status"] != "candidate_coverage_sufficient":
