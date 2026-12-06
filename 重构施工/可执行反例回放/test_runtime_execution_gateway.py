@@ -218,8 +218,10 @@ class RuntimeGatewayTests(unittest.TestCase):
             stage_id="direction_scan_pass_2", input_bytes=b"second pass prompt",
             output_bytes=json.dumps(second).encode(),
             input_ref="host://in/pass2", output_ref="host://out/pass2",
-            verifier_context={"prior_verified_outputs": {
+            verifier_context={"prior_contract_outputs": {
                 "direction_scan_pass_1": forged_prior
+            }, "host_contract_output_refs": {
+                "direction_scan_pass_1": "host://forged-pass1"
             }},
         )
         self.assertEqual(receipt.body["contract_status"], "unverified")

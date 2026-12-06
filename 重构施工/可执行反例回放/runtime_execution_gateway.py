@@ -82,12 +82,10 @@ class RuntimeExecutionGateway:
             if stage_id in {"direction_scan_pass_2", "mechanism_evidence_assessment"}:
                 # Host-captured, contract-validated outputs override all caller-supplied
                 # prior context. Downstream contracts can only depend on this run's bytes.
-                prior = dict(context.get("prior_contract_outputs", {}))
-                prior.update(self._contract_validated_stage_outputs)
-                context["prior_contract_outputs"] = prior
-                host_refs = dict(context.get("host_contract_output_refs", {}))
-                host_refs.update(self._contract_validated_stage_output_refs)
-                context["host_contract_output_refs"] = host_refs
+                # Prior-stage context is host-owned only. Do not merge caller-supplied
+                # prior outputs or refs: absence in this run must override any forgery.
+                context["prior_contract_outputs"] = dict(self._contract_validated_stage_outputs)
+                context["host_contract_output_refs"] = dict(self._contract_validated_stage_output_refs)
             candidate = self._verifier(stage_id, input_bytes, output_bytes, context)
             if not isinstance(candidate, dict):
                 raise TypeError("trusted verifier must return an object")
