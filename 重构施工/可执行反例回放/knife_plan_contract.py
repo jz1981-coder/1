@@ -64,6 +64,10 @@ def validate_knife_plan(*, prediction_set: dict[str, Any],
         raise KnifePlanError("complete target identity snapshot required")
     if not any(known[pid]["identity_snapshot"] == target for pid in plan["knife_prediction_ids"]):
         raise KnifePlanError("plan target identity does not match referenced prediction")
+    referenced_candidates = {known[pid]["candidate_ref"] for pid in plan["knife_prediction_ids"]}
+    uncovered = prediction_set.get("uncovered_candidate_members", [])
+    if any(isinstance(row, dict) and row.get("candidate_ref") in referenced_candidates for row in uncovered):
+        raise KnifePlanError("plan targets a candidate whose member prediction set is incomplete")
     branches = plan.get("result_branches")
     if not isinstance(branches, list) or len(branches) < 3:
         raise KnifePlanError("result_branches must cover supporting, contrary, and invalid/unresolved outcomes")
