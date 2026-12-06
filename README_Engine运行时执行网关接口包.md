@@ -43,3 +43,7 @@ The package now includes `engine_build_coordinator.py`:
 - Builds Engine -> Knife handoff only after all Engine stages and trusted state-packet/snapshot sources validate; the Knife backend remains host-injected.
 
 This coordinator does not contain a production Engine reasoning model, semantic oracle, candidate-view scoring implementation, WorkBuddy hook or Yuanbao adapter. Candidate-view scoring/projection remains a trusted Engine-host responsibility; G1-G8 pool rows are not automatically converted into D1-D7 view rows.
+
+## D1-D7 capacity conflict
+
+D1-D7 main candidate views remain capped at five rows. If a complete legal view cannot represent every main-pool source row/registration under that limit, the host must persist the full G1-G8 pool and state-update payload in an immutable artifact. The coordinator requires a receipt binding the complete payload digest and every main/bench row ID. It returns `candidate_capacity_conflict`, commits no D1-D7 snapshot, and blocks Knife handoff/action planning until a valid current view is committed in a corrected cycle. This is a generation/view completeness block, not “budget exhausted”. G1 mandatory cells are main-seat coverage requirements, not one-row-per-cell quotas; multiple distinct hypotheses may share a G1 cell so long as all three required cells retain a main row.

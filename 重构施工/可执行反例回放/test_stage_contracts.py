@@ -408,6 +408,46 @@ class Tests(unittest.TestCase):
   broken=json.loads(json.dumps(output))
   broken["candidate_rows"][1]["member_registrations"][0]["registration_id"]="MODEL-FORGED"
   self.assertFalse(self.check("candidate_pool_generation",broken,context=context))
+ def test_candidate_pool_allows_repeated_g1_cell_and_bench_rows_without_displacing_main_cells(self):
+  context,output=self.candidate_pool_fixture()
+  registrations=context["prior_contract_outputs"]["formal_registration"]["registrations"]
+  routes=context["prior_contract_outputs"]["candidate_route_accounting"]["routes"]
+  extra_main=json.loads(json.dumps(output["candidate_rows"][0]))
+  extra_main.update({
+   "candidate_row_id":"CP-4","hypothesis":"second independent self-drive hypothesis",
+   "source_statement":"separate source in the same G1 cell","route_id":"ROUTE-4",
+   "member_registrations":[{"mechanism_id":"M-4","registration_id":"REGI-4"}],
+   "g8_credential":{"kind":"alpha_structure","direction_card_id":"D04",
+    "position_class":"connection_interface","position_subclass":"coupling",
+    "chain":"mechanical","segment":"middle","evidence_refs":ev(214)},
+   "positive_support_refs":ev(224)})
+  bench=json.loads(json.dumps(output["candidate_rows"][2]))
+  bench.update({
+   "candidate_row_id":"CP-5","seat":"bench","row_state":"bench",
+   "layer":"display_measurement_distortion",
+   "hypothesis":"unconfirmed display-side distortion hypothesis",
+   "source_statement":"bench-only trace without positive support this round",
+   "route_id":"ROUTE-5",
+   "member_registrations":[{"mechanism_id":"M-5","registration_id":"REGI-5"}],
+   "g8_credential":{"kind":"alpha_structure","direction_card_id":"D05",
+    "position_class":"sensor_node","position_subclass":"feedback",
+    "chain":"signal","segment":"receiver","evidence_refs":ev(215)},
+   "positive_support_refs":[],
+   "bench_demotion":{"exclusion_enumeration_refs":ev(216),
+    "mechanism_incompatibility_refs":ev(217),
+    "destination":"bench trace","promotion_condition":"new same-direction fact arrives"}})
+  output["candidate_rows"].extend([extra_main,bench])
+  output["g7_credential_receipt"]={
+   "main":{"status":"complete","candidate_row_ids":["CP-1","CP-2","CP-3","CP-4"]},
+   "bench":{"status":"complete","candidate_row_ids":["CP-5"]}}
+  registrations.extend([
+   {"receipt_id":"RCPT-4","mechanism_id":"M-4","registration_id":"REGI-4"},
+   {"receipt_id":"RCPT-5","mechanism_id":"M-5","registration_id":"REGI-5"}])
+  routes.extend([
+   {"route_id":"ROUTE-4","outcome":"candidate_emitted"},
+   {"route_id":"ROUTE-5","outcome":"candidate_emitted"}])
+  self.assertTrue(self.check("candidate_pool_generation",output,context=context))
+
  def test_candidate_pool_generation_rejects_missing_g1_and_gamma_minting(self):
   context,output=self.candidate_pool_fixture()
   broken=json.loads(json.dumps(output))

@@ -30,6 +30,19 @@ class EngineStageRejected(EngineBuildError):
         super().__init__(f"{stage_id} rejected by host stage contract: {reason}")
 
 
+class CandidateCapacityConflict(EngineBuildError):
+    """D1-D7 main view cannot legally represent the complete generated main pool."""
+    def __init__(self, case_id: str, candidate_row_ids: list[str],
+                 artifact_ref: str | None = None) -> None:
+        self.case_id = case_id
+        self.candidate_row_ids = list(candidate_row_ids)
+        self.artifact_ref = artifact_ref
+        super().__init__(
+            f"candidate_capacity_conflict for {case_id}: "
+            f"{len(candidate_row_ids)} main candidate rows require full trace preservation"
+        )
+
+
 def _canonical(value: Any) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True,
                       separators=(",", ":"), allow_nan=False).encode("utf-8")
@@ -46,6 +59,9 @@ class EngineBuildCoordinator:
             raise TypeError("host-injected engine_stage_backend callable required")
         self.gateway = gateway
         self.engine_stage_backend = engine_stage_backend
+        self._candidate_view_status = "not_committed"
+        self._candidate_snapshot_ref: str | None = None
+        self._candidate_capacity_conflict: dict[str, Any] | None = None
 
     @property
     def verified_outputs(self) -> dict[str, dict[str, Any]]:
@@ -167,14 +183,25 @@ class EngineBuildCoordinator:
             raise EngineStageRejected("formal_registration", receipts[-1])
         return receipts
 
-    def commit_candidate_view_snapshot(self, *, case_id: str,
-                                       candidate_view_builder: Callable[
-                                           [dict[str, Any], dict[str, Any], str], list[dict[str, Any]]
-                                       ],
-                                       idempotency_key: str) -> dict[str, Any]:
-        """Commit a separately built D1-D7 snapshot; never cast G1-G8 pool rows as view rows."""
+    def commit_candidate_view_snapshot(
+        self, *, case_id: str,
+        candidate_view_builder: Callable[[dict[str, Any], dict[str, Any], str], list[dict[str, Any]]],
+        idempotency_key: str,
+        capacity_conflict_recorder: Callable[[dict[str, Any], dict[str, Any], str], dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Commit D1-D7, or block explicitly on candidate_capacity_conflict.
+
+        D1-D7 main views are capped at five rows. If a complete, legal view
+        cannot represent the main G1-G8 pool, the host must persist the entire
+        pool plus state updates in its immutable artifact store. No row is
+        silently truncated or forced into a jointly_required aggregate.
+        """
         if not self.build_complete:
             raise EngineBuildError(f"candidate view blocked; next Engine stage is {self.next_stage}")
+        if self._candidate_view_status != "not_committed":
+            raise EngineBuildError(
+                f"candidate view already resolved as {self._candidate_view_status}; start a new diagnostic cycle"
+            )
         event_store = self.gateway._runtime_event_store
         if event_store is None:
             raise EngineBuildError("trusted append-only runtime_event_store is required")
@@ -184,6 +211,22 @@ class EngineBuildCoordinator:
         updates = self.verified_outputs.get("candidate_pool_state_update")
         if not isinstance(pool, dict) or not isinstance(updates, dict):
             raise EngineBuildError("verified G1-G8 pool and state-update outputs are required")
+        pool_rows = pool.get("candidate_rows")
+        if not isinstance(pool_rows, list):
+            raise EngineBuildError("verified candidate pool must contain candidate_rows")
+        main_ids = sorted(
+            row.get("candidate_row_id") for row in pool_rows
+            if isinstance(row, dict) and row.get("seat") == "main"
+            and isinstance(row.get("candidate_row_id"), str)
+        )
+        bench_ids = sorted(
+            row.get("candidate_row_id") for row in pool_rows
+            if isinstance(row, dict) and row.get("seat") == "bench"
+            and isinstance(row.get("candidate_row_id"), str)
+        )
+        if len(main_ids) + len(bench_ids) != len(pool_rows) or len(set(main_ids+bench_ids)) != len(pool_rows):
+            raise EngineBuildError("candidate pool contains malformed/unclassified/duplicated row identities")
+
         proposed = candidate_view_builder(pool, updates, case_id)
         if not isinstance(proposed, (list, tuple)) or len(proposed) != 2:
             raise EngineBuildError("candidate_view_builder must return exactly two paired D1-D7 events")
@@ -199,20 +242,118 @@ class EngineBuildCoordinator:
         snapshot = proposed[1].get("payload")
         if not isinstance(snapshot, dict) or snapshot.get("case_id") != case_id:
             raise EngineBuildError("candidate snapshot must bind requested case_id")
+
+        # These two fields are source-provenance metadata outside the D7
+        # semantic projection. They must enumerate every main and bench row,
+        # even when multiple pool rows are lawfully represented by one D1 AND row.
+        if (snapshot.get("source_candidate_pool_row_ids") != main_ids
+                or snapshot.get("source_bench_candidate_row_ids") != bench_ids):
+            return self._record_candidate_capacity_conflict(
+                case_id=case_id, pool=pool, updates=updates,
+                main_ids=main_ids, bench_ids=bench_ids,
+                recorder=capacity_conflict_recorder,
+                reason="D1-D7 source row map is incomplete or mismatched",
+            )
+
+        expected_members: set[tuple[str, str]] = set()
+        for row in pool_rows:
+            if not isinstance(row, dict) or row.get("seat") != "main":
+                continue
+            members = row.get("member_registrations")
+            if not isinstance(members, list):
+                raise EngineBuildError("main candidate row member_registrations is malformed")
+            for member in members:
+                if isinstance(member, dict):
+                    pair = (member.get("mechanism_id"), member.get("registration_id"))
+                    if all(isinstance(x, str) and x.strip() for x in pair):
+                        expected_members.add(pair)
+        view_members: set[tuple[str, str]] = set()
+        view_rows = snapshot.get("rows")
+        if isinstance(view_rows, list):
+            for row in view_rows:
+                if not isinstance(row, dict) or not isinstance(row.get("member_registrations"), list):
+                    continue
+                for member in row["member_registrations"]:
+                    if isinstance(member, dict):
+                        pair = (member.get("mechanism_id"), member.get("registration_id"))
+                        if all(isinstance(x, str) and x.strip() for x in pair):
+                            view_members.add(pair)
+        if expected_members - view_members:
+            return self._record_candidate_capacity_conflict(
+                case_id=case_id, pool=pool, updates=updates,
+                main_ids=main_ids, bench_ids=bench_ids,
+                recorder=capacity_conflict_recorder,
+                reason="D1-D7 view does not represent every main-pool registration",
+            )
+
         errors = validate_candidate_payload(snapshot, where="engine_candidate_snapshot")
+        capacity_errors = [e for e in errors if "main candidate rows exceed L0 |C|<=5" in e]
+        other_errors = [e for e in errors if e not in capacity_errors]
+        if capacity_errors and not other_errors:
+            return self._record_candidate_capacity_conflict(
+                case_id=case_id, pool=pool, updates=updates,
+                main_ids=main_ids, bench_ids=bench_ids,
+                recorder=capacity_conflict_recorder,
+                reason="D1-D7 main candidate view exceeds the five-row display limit",
+            )
         if errors:
             raise EngineBuildError("D1-D7 payload rejected: " + "; ".join(errors))
         errors = validate_candidate_view_events(event_store.list_events() + proposed)
         if errors:
             raise EngineBuildError("D1-D7 lineage rejected: " + "; ".join(errors))
         stored = event_store.append_batch(proposed, idempotency_key=idempotency_key)
+        self._candidate_view_status = "ready"
+        self._candidate_snapshot_ref = snapshot.get("snapshot_id")
+        self._candidate_capacity_conflict = None
         return {
-            "case_id": case_id,
+            "case_id": case_id, "candidate_view_status": "ready",
             "candidate_snapshot_ref": snapshot.get("snapshot_id"),
             "candidate_count": snapshot.get("candidate_count"),
             "event_ids": [x["event_id"] for x in stored],
-            "d1_d7_payload_verified": True,
-            "semantic_truth": "not_assessed",
+            "d1_d7_payload_verified": True, "semantic_truth": "not_assessed",
+        }
+
+    def _record_candidate_capacity_conflict(
+        self, *, case_id: str, pool: dict[str, Any], updates: dict[str, Any],
+        main_ids: list[str], bench_ids: list[str],
+        recorder: Callable[[dict[str, Any], dict[str, Any], str], dict[str, Any]] | None,
+        reason: str,
+    ) -> dict[str, Any]:
+        self._candidate_view_status = "candidate_capacity_conflict"
+        self._candidate_snapshot_ref = None
+        self._candidate_capacity_conflict = {
+            "case_id": case_id, "main_candidate_row_ids": main_ids,
+            "bench_candidate_row_ids": bench_ids, "reason": reason,
+        }
+        if not callable(recorder):
+            raise CandidateCapacityConflict(case_id, main_ids)
+        payload = {"case_id": case_id, "candidate_pool_generation": pool,
+                   "candidate_pool_state_update": updates}
+        payload_sha256 = hashlib.sha256(_canonical(payload)).hexdigest()
+        receipt = recorder(pool, updates, case_id)
+        if not isinstance(receipt, dict):
+            raise EngineBuildError("capacity_conflict_recorder must return a host artifact receipt")
+        artifact_ref = receipt.get("artifact_ref")
+        if not isinstance(artifact_ref, str) or not artifact_ref.strip():
+            raise EngineBuildError("capacity conflict artifact_ref is required")
+        if receipt.get("pool_payload_sha256") != payload_sha256:
+            raise EngineBuildError("capacity conflict artifact digest does not bind the full pool/update payload")
+        if receipt.get("main_candidate_row_ids") != main_ids:
+            raise EngineBuildError("capacity conflict artifact omitted/reordered main candidate IDs")
+        if receipt.get("bench_candidate_row_ids") != bench_ids:
+            raise EngineBuildError("capacity conflict artifact omitted/reordered bench candidate IDs")
+        self._candidate_capacity_conflict.update({
+            "artifact_ref": artifact_ref, "pool_payload_sha256": payload_sha256,
+        })
+        return {
+            "case_id": case_id, "candidate_view_status": "candidate_capacity_conflict",
+            "candidate_capacity_conflict": True, "candidate_snapshot_ref": None,
+            "full_candidate_pool_artifact_ref": artifact_ref,
+            "pool_payload_sha256": payload_sha256,
+            "main_candidate_count": len(main_ids),
+            "main_candidate_row_ids": main_ids, "bench_candidate_row_ids": bench_ids,
+            "reason": reason, "d1_d7_payload_verified": False,
+            "knife_handoff_blocked": True, "semantic_truth": "not_assessed",
         }
 
     def build_knife_handoff(self, *, state_packet_ref: str,
@@ -221,10 +362,19 @@ class EngineBuildCoordinator:
                             resolve_knowledge_refs: Callable[[dict[str, str]], list[str]]) -> dict[str, Any]:
         if not self.build_complete:
             raise EngineBuildError(f"Knife handoff blocked; next Engine stage is {self.next_stage}")
+        if self._candidate_view_status != "ready" or not self._candidate_snapshot_ref:
+            if self._candidate_view_status == "candidate_capacity_conflict":
+                conflict = self._candidate_capacity_conflict or {}
+                raise CandidateCapacityConflict(
+                    conflict.get("case_id", "unknown"),
+                    conflict.get("main_candidate_row_ids", []),
+                    conflict.get("artifact_ref"),
+                )
+            raise EngineBuildError("Knife handoff blocked until the current D1-D7 candidate view is committed")
         if self.gateway._registration_store is None or self.gateway._runtime_event_store is None:
             raise EngineBuildError("trusted registration_store and runtime_event_store are required")
         from engine_knife_handoff import build_engine_knife_handoff_from_trusted_state
-        return build_engine_knife_handoff_from_trusted_state(
+        handoff = build_engine_knife_handoff_from_trusted_state(
             state_packet_ref=state_packet_ref,
             resolve_state_packet=resolve_state_packet,
             event_store=self.gateway._runtime_event_store,
@@ -232,6 +382,10 @@ class EngineBuildCoordinator:
             resolve_axis_source=resolve_axis_source,
             resolve_knowledge_refs=resolve_knowledge_refs,
         )
+        attestation = handoff.get("engine_source_attestation", {})
+        if attestation.get("candidate_snapshot_ref") != self._candidate_snapshot_ref:
+            raise EngineBuildError("Knife handoff snapshot does not match the current committed D1-D7 view")
+        return handoff
 
     def run_knife(self, *, engine_handoff: dict[str, Any],
                   knife_cycle_coordinator: Any,
@@ -239,6 +393,18 @@ class EngineBuildCoordinator:
                   idempotency_key: str) -> dict[str, Any]:
         if not self.build_complete:
             raise EngineBuildError(f"Knife reasoning blocked; next Engine stage is {self.next_stage}")
+        if self._candidate_view_status != "ready" or not self._candidate_snapshot_ref:
+            if self._candidate_view_status == "candidate_capacity_conflict":
+                conflict = self._candidate_capacity_conflict or {}
+                raise CandidateCapacityConflict(
+                    conflict.get("case_id", "unknown"),
+                    conflict.get("main_candidate_row_ids", []),
+                    conflict.get("artifact_ref"),
+                )
+            raise EngineBuildError("Knife reasoning blocked until the current D1-D7 candidate view is committed")
+        attestation = engine_handoff.get("engine_source_attestation", {})
+        if attestation.get("candidate_snapshot_ref") != self._candidate_snapshot_ref:
+            raise EngineBuildError("Knife handoff does not refer to the current committed D1-D7 snapshot")
         if getattr(knife_cycle_coordinator, "_store", None) is not self.gateway._runtime_event_store:
             raise EngineBuildError("Knife coordinator must share this verified runtime event store")
         from knife_reasoning_orchestrator import run_knife_reasoning_cycle

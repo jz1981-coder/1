@@ -177,6 +177,90 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
             self.assertTrue(output["empty_reason"])
             self.assertEqual("candidate_route_accounting",coordinator.next_stage)
 
+    def test_candidate_capacity_conflict_preserves_full_pool_and_blocks_knife(self):
+        import hashlib
+        from engine_build_coordinator import CandidateCapacityConflict
+        with tempfile.TemporaryDirectory() as tmp:
+            db=str(Path(tmp)/"capacity-conflict.sqlite")
+            gateway=RuntimeExecutionGateway(
+                run_id="CAPACITY-CONFLICT-1",signing_key=KEY,
+                verifier=test_verifier,runtime_event_store=SQLiteRuntimeEventStore(db),
+            )
+            main_rows=[]
+            for i in range(1,7):
+                main_rows.append({
+                    "candidate_row_id":f"POOL-{i}","seat":"main",
+                    "member_registrations":[{
+                        "mechanism_id":f"MECH-{i}","registration_id":f"REG-{i}"}],
+                })
+            pool={"stage_id":"candidate_pool_generation","main_capacity":6,
+                  "candidate_rows":main_rows}
+            updates={"stage_id":"candidate_pool_state_update","updates":[]}
+            for stage_id in REQUIRED_BUILD_STEPS:
+                gateway._contract_validated_stage_outputs[stage_id]=(
+                    pool if stage_id=="candidate_pool_generation" else
+                    updates if stage_id=="candidate_pool_state_update" else
+                    {"stage_id":stage_id}
+                )
+                gateway._contract_validated_stage_output_refs[stage_id]=f"host://{stage_id}"
+            coordinator=EngineBuildCoordinator(
+                gateway=gateway,engine_stage_backend=lambda _request:b"{}")
+            view_rows=[]
+            for i in range(1,7):
+                view_rows.append({
+                    "view_row_id":f"VIEW-{i}","row_no":i,"row_status":"active",
+                    "explanation_claim":f"complete independent explanation {i}",
+                    "score_owner":"candidate_hypothesis","score_inherited":False,
+                    "confidence_value":0.1,"score_basis_refs":[f"e://score/{i}"],
+                    "member_registrations":[{
+                        "mechanism_id":f"MECH-{i}","registration_id":f"REG-{i}",
+                        "revision_id":f"REV-{i}","registration_state":"pending"}],
+                    "composition_type":"single_mechanism",
+                })
+            snapshot={
+                "snapshot_id":"VIEW-CAPACITY-6","case_id":"CASE-CAPACITY",
+                "candidate_count":6,"sigma":0.6,"rows":view_rows,
+                "source_candidate_pool_row_ids":[f"POOL-{i}" for i in range(1,7)],
+                "source_bench_candidate_row_ids":[],
+            }
+            events=[
+                {"actor_module":"engine","event_type":"state_re_evaluated",
+                 "payload":{"re_evaluation_id":"RE-CAP-1","evaluation_result":"changed"}},
+                {"actor_module":"engine","event_type":"candidate_view_snapshot_created",
+                 "payload":snapshot},
+            ]
+            saved=[]
+            def recorder(actual_pool,actual_updates,case_id):
+                saved.append((case_id,actual_pool,actual_updates))
+                payload={"case_id":case_id,"candidate_pool_generation":actual_pool,
+                         "candidate_pool_state_update":actual_updates}
+                digest=hashlib.sha256(json.dumps(
+                    payload,ensure_ascii=False,sort_keys=True,separators=(",",":"),
+                    allow_nan=False).encode()).hexdigest()
+                return {
+                    "artifact_ref":"host://capacity-conflict/full-pool/1",
+                    "pool_payload_sha256":digest,
+                    "main_candidate_row_ids":[f"POOL-{i}" for i in range(1,7)],
+                    "bench_candidate_row_ids":[],
+                }
+            result=coordinator.commit_candidate_view_snapshot(
+                case_id="CASE-CAPACITY",candidate_view_builder=lambda *_:events,
+                capacity_conflict_recorder=recorder,idempotency_key="view-capacity",
+            )
+            self.assertTrue(result["candidate_capacity_conflict"])
+            self.assertIsNone(result["candidate_snapshot_ref"])
+            self.assertEqual(6,result["main_candidate_count"])
+            self.assertEqual([f"POOL-{i}" for i in range(1,7)],result["main_candidate_row_ids"])
+            self.assertEqual(6,len(saved[0][1]["candidate_rows"]))
+            self.assertEqual([],gateway._runtime_event_store.list_events())
+            with self.assertRaises(CandidateCapacityConflict):
+                coordinator.build_knife_handoff(
+                    state_packet_ref="host://state/1",
+                    resolve_state_packet=lambda _ref:{},
+                    resolve_axis_source=lambda _identity,_axis:"",
+                    resolve_knowledge_refs=lambda _identity:[],
+                )
+
     def test_six_candidate_view_rows_fail_without_truncation(self):
         snapshot={"snapshot_id":"CV-6","case_id":"CASE-6","candidate_count":6,"sigma":0.6,
                   "rows":[{"view_row_id":f"ROW-{i}"} for i in range(1,7)]}

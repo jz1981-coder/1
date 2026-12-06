@@ -920,18 +920,15 @@ class StageContractValidator:
                 cell=row.get("g1_cell")
                 if cell not in ("unit_self_drive","external_continuous_source","other_source_maintains_display_after_unit_stopped"):
                     e.append(f"{rp}: invalid G1 three-cell category")
-                if cell in g1_cells: e.append(f"{rp}: duplicate G1 category; use separate candidate rows only when independently justified")
                 if cell in ("unit_self_drive","external_continuous_source","other_source_maintains_display_after_unit_stopped"):
                     if seat=="main": g1_cells.add(cell)
-                    else: e.append(f"{rp}: each G1 mandatory cell must hold a main-zone seat")
                 if row.get("layer") not in ("self_decay","continuous_external_source",
                                              "other_source_display_maintenance",
                                              "display_measurement_distortion","structural","other"):
                     e.append(f"{rp}: invalid G2 layer")
-                if row.get("layer")=="display_measurement_distortion" and cell in (
-                    "unit_self_drive","external_continuous_source",
-                    "other_source_maintains_display_after_unit_stopped"):
-                    e.append(f"{rp}: display/measurement distortion cannot displace a G1 mandatory cell")
+                # G1 occupancy is a cell-level main-seat requirement, not a
+                # one-row-per-cell restriction. Bench rows and independent
+                # hypotheses can share the cell without replacing its main seat.
                 route_id=row.get("route_id")
                 if not txt(route_id) or route_id not in emitted_routes:
                     e.append(f"{rp}: route_id must reference a candidate_emitted host route")
