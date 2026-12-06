@@ -45,7 +45,7 @@ def build_knife_reasoning_request(engine_handoff: dict[str, Any]) -> dict[str, A
         "candidate_members": context["members"],
         "case_context": case_context,
         "constraints": [
-            "Derive predictions independently from formal mechanism definitions and cited knowledge; do not copy legacy registered_predictions.",
+            "Derive predictions independently from formal mechanism definitions and cited knowledge; do not copy Engine-authored legacy prediction fields.",
             "Do not create, modify, delete, promote, demote, or adjudicate formal candidates.",
             "Do not invent field facts, measurements, thresholds, equipment specifications, or safety permissions.",
             "For every member, report a prediction or explicitly report why it is blocked; preserve jointly_required membership.",
