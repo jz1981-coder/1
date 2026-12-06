@@ -47,7 +47,7 @@ def review(rows, relations=None):
                 "basis_refs": ["SRC-" + left, "SRC-" + right],
             }
             if relation == "jointly_required":
-                item["joint_candidate_row_id"] = relations[(tuple(pair), "joint_id")]
+                item["joint_candidate_row_id"] = relations.get((tuple(pair), "joint_id"))
             pairs.append(item)
     return {
         "review_id": "IR-1",
