@@ -75,6 +75,7 @@ class EngineKnifeHandoffTests(unittest.TestCase):
                 candidate_snapshot=h["candidate_snapshot"],
                 registration_store=store,
                 resolve_axis_source=lambda identity, axis: "AXIS-SOURCE",
+                resolve_knowledge_refs=lambda identity: ["KB-" + identity["registration_id"]],
             )
 
 if __name__ == "__main__":
