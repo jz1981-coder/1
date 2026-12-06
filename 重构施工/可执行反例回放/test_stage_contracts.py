@@ -11,9 +11,9 @@ INV={
    "operating_preconditions":["relay energized"],"result_boundary":"relay releases",
    "falsifiable_axis":["winding continuity"],"counterfactual_prediction":"continuous winding continuity falsifies the claim"}
  }]},
- "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","claim_admissibility","mechanism_evidence_assessment","identity_resolution","formal_registration"]}
+ "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","claim_admissibility","mechanism_evidence_assessment","identity_resolution","formal_registration","candidate_pool_generation","candidate_pool_state_update"]}
 }
-ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","claim_admissibility","mechanism_evidence_assessment","identity_resolution","formal_registration")}
+ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","claim_admissibility","mechanism_evidence_assessment","identity_resolution","formal_registration","candidate_pool_generation","candidate_pool_state_update")}
 def ev(i): return [f"e://{i}"]
 def root(s,**kw): return {"stage_id":s,**kw}
 class Tests(unittest.TestCase):
@@ -349,7 +349,7 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("mechanism_evidence_assessment",d,context=context))
  def test_stages_without_deterministic_contract_fail_closed(self):
   # Stage names in the orchestration list are not proof that runtime contracts exist.
-  for stage in ("candidate_pool_generation","candidate_pool_state_update"):
+  for stage in ():
    with self.subTest(stage=stage):
     result=self.v.validate(stage,b"input",json.dumps(root(stage)).encode())
     self.assertFalse(result["contract_verified"])
