@@ -364,6 +364,36 @@ class IdentityLifecycleCommands:
         self.store = event_store
         self.materializer = materializer
 
+    def transition(self, *, case_id: str, registration_id: str,
+                   to_state: str, cause: str, idempotency_key: str) -> list[dict[str, Any]]:
+        cases = self.materializer.rebuild_from_store(self.store)
+        case = cases.get(case_id)
+        if case is None:
+            raise LifecycleMaterializationError("unknown case")
+        current = case["registrations"].get(registration_id)
+        if current is None:
+            raise LifecycleMaterializationError("registration does not belong to case")
+        if not _text(to_state) or not _text(cause):
+            raise LifecycleMaterializationError("to_state and cause are required")
+        new_revision = "REV-TRANS-" + hashlib.sha256(
+            (idempotency_key + registration_id + current["revision_id"]).encode()
+        ).hexdigest()[:18].upper()
+        event = {
+            "actor_module": "engine", "event_type": "registration_transition",
+            "identity_snapshot": {
+                "mechanism_id": current["mechanism_id"],
+                "registration_id": registration_id,
+                "revision_id": new_revision,
+            },
+            "payload": {
+                "case_id": case_id, "registration_id": registration_id,
+                "to_state": to_state, "cause": cause, "revision_id": new_revision,
+            },
+        }
+        result = self.store.append_batch([event], idempotency_key=idempotency_key)
+        self.materializer.rebuild_from_store(self.store)
+        return result
+
     def split(self, *, case_id: str, parent_registration_id: str,
               children: list[dict[str, Any]], mapping_record_ref: str,
               evidence_mapping: list[dict[str, Any]],
