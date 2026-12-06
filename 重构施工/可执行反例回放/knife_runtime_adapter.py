@@ -1,0 +1,48 @@
+"""Host adapter for the Knife-owned prediction -> discrimination -> plan path.
+
+The adapter is intentionally separate from Engine adjudication. It validates
+Knife outputs and records a Knife plan; it never changes candidate state.
+"""
+from __future__ import annotations
+from typing import Any
+
+from knife_prediction_derivation import (
+    build_knife_prediction_context, validate_knife_predictions,
+)
+from knife_discrimination_analysis import analyze_knife_discrimination
+from knife_plan_contract import validate_knife_plan
+
+class KnifeSubmissionError(ValueError):
+    pass
+
+def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
+                      knife_predictions: list[dict[str, Any]],
+                      plan: dict[str, Any], idempotency_key: str) -> dict[str, Any]:
+    """Validate a complete Knife plan before the coordinator persists it."""
+    if not callable(getattr(coordinator, "record_knife_plan", None)):
+        raise TypeError("coordinator must expose record_knife_plan")
+    if not isinstance(idempotency_key, str) or not idempotency_key.strip():
+        raise ValueError("idempotency_key required")
+    context = build_knife_prediction_context(engine_handoff)
+    prediction_set = validate_knife_predictions(context, knife_predictions)
+    discrimination = analyze_knife_discrimination(prediction_set)
+    plan_receipt = validate_knife_plan(
+        prediction_set=prediction_set,
+        discrimination=discrimination,
+        plan=plan,
+    )
+    # Preserve the submitted plan verbatim except for append-only audit receipts.
+    payload = dict(plan)
+    payload["knife_prediction_set"] = prediction_set
+    payload["knife_discrimination_analysis"] = discrimination
+    payload["knife_plan_contract_receipt"] = plan_receipt
+    payload["engine_handoff_ref"] = context["state_packet_ref"]
+    stored = coordinator.record_knife_plan(payload, idempotency_key=idempotency_key)
+    return {
+        "stored_event": stored,
+        "prediction_set_digest": prediction_set["prediction_set_digest"],
+        "discrimination": discrimination,
+        "plan_contract_receipt": plan_receipt,
+        "formal_candidate_state_mutated": False,
+        "engine_adjudication": "not_performed",
+    }
