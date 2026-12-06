@@ -3,6 +3,9 @@
 ## 包含内容
 
 - engine_knife_handoff.py：从宿主验证的状态包、事件库候选快照和可信登记库构建 Engine → Knife 交接。
+- formal_registration_store.py：SQLite 正式机理身份/登记实例及不可变回执存储，实际使用仍需宿主提供 host-verified artifact resolver。
+- runtime_event_store.py：追加式事件存储与 verified event record 导出。
+- runtime_trace.py：运行时事件合同与职责边界验证。
 - candidate_view_contract.py：验证被交接的候选视图 D1–D7 语义与快照契约。
 - execution_completeness.py：为候选视图空集的完整性审查提供运行时依赖。
 - knife_prediction_derivation.py：校验 Knife 独立推导的操作性预测、身份版本、正式轴来源和可信知识引用。
@@ -25,7 +28,7 @@
 6. 经资格、隔离、仪器校准和现场规程约束的动作执行系统；
 7. Engine-owned 证据裁定器。
 
-本包只能验证结构、身份、引用和权限边界。它不能证明模型推导物理正确、来源真实、现场安全或设备根因已确定。缺少信息时 fail-closed。
+本包附带 SQLite 登记库/事件库参考实现，便于宿主复用；登记决策 artifact resolver、state-packet resolver、模型 backend 和现场执行能力仍由宿主提供。本包只能验证结构、身份、引用和权限边界。它不能证明模型推导物理正确、来源真实、现场安全或设备根因已确定。缺少信息时 fail-closed。
 
 ## 接入顺序
 
