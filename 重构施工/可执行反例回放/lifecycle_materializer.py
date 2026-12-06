@@ -225,8 +225,8 @@ class IdentityLifecycleMaterializer:
                             raise LifecycleMaterializationError(f"{where}: source registration {rid!r} belongs to another/unknown case")
                         sources.append(source)
                     source_mechanisms = {item["mechanism_id"] for item in sources}
-                    if not set(alias_ids).issubset(source_mechanisms):
-                        raise LifecycleMaterializationError(f"{where}: every alias must be represented by a same-case source registration")
+                    if source_mechanisms - {canonical} != set(alias_ids):
+                        raise LifecycleMaterializationError(f"{where}: source registrations must exactly represent canonical plus all aliases")
                     canonical_reg = case["registrations"].get(canonical_rid)
                     if canonical_reg is None or canonical_reg["mechanism_id"] != canonical:
                         raise LifecycleMaterializationError(f"{where}: canonical registration must be an existing same-case registration")
@@ -426,6 +426,21 @@ class IdentityLifecycleCommands:
             prepared.setdefault("inherited_score", False)
             prepared.setdefault("automatic_evidence_copy", False)
             prepared_children.append(prepared)
+        child_registration_ids = {item.get("registration_id") for item in prepared_children}
+        for mapping in evidence_mapping:
+            if not isinstance(mapping, dict):
+                raise LifecycleMaterializationError("split evidence mapping rows must be objects")
+            required_mapping = (
+                "source_evidence_ref", "child_registration_id", "physical_quantity",
+                "trigger_window", "operating_state", "coverage_scope",
+                "applicability_result", "applicability_basis_ref",
+            )
+            if any(not _text(mapping.get(field)) for field in required_mapping):
+                raise LifecycleMaterializationError("split evidence mapping lacks a source, child, physical axis, coverage or basis field")
+            if mapping["child_registration_id"] not in child_registration_ids:
+                raise LifecycleMaterializationError("split evidence mapping targets a child outside this split")
+            if mapping["applicability_result"] not in {"applicable", "not_applicable", "pending"}:
+                raise LifecycleMaterializationError("split evidence mapping applicability_result is invalid")
         payload = {
             "case_id": case_id,
             "parent_mechanism_id": parent["mechanism_id"],
@@ -465,8 +480,9 @@ class IdentityLifecycleCommands:
         sources = [regs.get(rid) for rid in source_registration_ids]
         if not sources or any(x is None for x in sources):
             raise LifecycleMaterializationError("all merge source registrations must belong to this case")
-        if not set(alias_mechanism_ids).issubset({x["mechanism_id"] for x in sources}):
-            raise LifecycleMaterializationError("every alias must be represented by a source registration")
+        source_mechanisms = {x["mechanism_id"] for x in sources}
+        if source_mechanisms - {canonical_mechanism_id} != set(alias_mechanism_ids):
+            raise LifecycleMaterializationError("source registrations must exactly represent canonical plus all aliases")
         active = [
             x for x in regs.values()
             if x["mechanism_id"] == canonical_mechanism_id
@@ -478,6 +494,8 @@ class IdentityLifecycleCommands:
         if len(active) == 1:
             canonical = active[0]
             strategy, reason = "reuse_unique_active_canonical", "unique_active_canonical"
+            if canonical["registration_id"] not in source_registration_ids:
+                raise LifecycleMaterializationError("reused canonical registration must be included among merge sources")
         else:
             canonical_rid = "REGI-" + hashlib.sha256((idempotency_key + canonical_mechanism_id).encode()).hexdigest()[:24].upper()
             canonical_rev = "REV-" + hashlib.sha256((idempotency_key + canonical_rid).encode()).hexdigest()[:16].upper()
@@ -501,6 +519,8 @@ class IdentityLifecycleCommands:
                 },
             })
         inherited_aliases = [a for a, target in case["aliases"].items() if target == canonical_mechanism_id]
+        if not set(inherited_aliases).issubset(set(alias_mechanism_ids)):
+            raise LifecycleMaterializationError("merge must explicitly flatten every inherited alias")
         flattened_aliases = list(dict.fromkeys(alias_mechanism_ids + inherited_aliases))
         payload = {
             "case_id": case_id,
