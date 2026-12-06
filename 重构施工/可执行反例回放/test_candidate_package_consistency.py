@@ -198,11 +198,13 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
             with self.subTest(interface=required):
                 self.assertIn(required, self.interface)
 
-    def test_readme_records_unresolved_l0_source_conflict_and_no_false_acceptance(self) -> None:
-        self.assertIn("§0⑥", self.readme)
-        self.assertIn("v2.45AN", self.readme)
-        self.assertIn("v2.45AH", self.readme)
-        self.assertIn("不得由 Engine 自行选边", self.readme)
+    def test_readme_records_resolved_l0_source_namespace_and_no_false_acceptance(self) -> None:
+        self.assertIn("v2.45CA", self.readme)
+        for source_class in ("SITE_FACT", "ENGINEERING_ASSET", "PROCESS_PRIOR", "VERIFIED_EXTERNAL", "CASE_RECORD"):
+            with self.subTest(source_class=source_class):
+                self.assertIn(source_class, self.readme)
+        self.assertIn("原来源冲突已在候选件内解决", self.readme)
+        self.assertNotIn("不得由 Engine 自行选边", self.readme)
         self.assertIn("C133 不能计为补强后的通过样本", self.readme)
 
 
