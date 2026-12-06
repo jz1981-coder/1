@@ -2,7 +2,7 @@
 
 ## 包含内容
 
-- engine_knife_handoff.py：从可信登记库构建 Engine → Knife 候选和症状输入。
+- engine_knife_handoff.py：从宿主验证的状态包、事件库候选快照和可信登记库构建 Engine → Knife 交接。\n- candidate_view_contract.py：验证被交接的候选视图 D1–D7 语义与快照契约。
 - knife_prediction_derivation.py：校验 Knife 独立推导的操作性预测、身份版本、正式轴来源和可信知识引用。
 - knife_discrimination_analysis.py：按共同物理测量条件比较候选预测差异。
 - knife_candidate_gap_review.py：逐项审查症状事实覆盖；存在部分/未解释事实时退回 Engine，不创建新候选。
@@ -42,3 +42,4 @@
 - 预测合同结构完整不等于物理正确；结构化预测差异不等于真实可观测差异。
 - 安全门通过只是计划字段校验，不是现场安全证明。
 - Knife 计划和账本原始观察都不是 Engine 证据裁定。
+\n\n## Engine 来源验证\n\n推荐使用 `resolve_candidate_snapshot_from_event_store(event_store, candidate_snapshot_ref, case_id)` 从 SQLiteRuntimeEventStore（或实现同等 hash-chain 保证的宿主事件库）直接解析快照。若使用自定义 resolver，它必须真实读取同一类可信事件库，并返回 `host_verified=true`、event_store_chain_verified=true、快照事件 ID 与 64 位事件哈希。状态包 resolver 也必须返回匹配的 state_packet_ref、artifact ref、事件哈希、case_id、candidate_snapshot_ref 和完整 symptom_facts。单纯在模型输出中填写这些字段不构成可信来源。\n
