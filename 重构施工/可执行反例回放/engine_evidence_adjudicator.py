@@ -40,6 +40,31 @@ class EvidenceJudgement:
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
+    def to_engine_event(
+        self, *, judgement_id: str, cycle_id: str,
+        ledger_event_id: str, o_matrix_review_event_id: str,
+    ) -> dict[str, Any]:
+        """Serialize an observation-level judgement; never mutate formal state."""
+        return {
+            "actor_module": "engine",
+            "event_type": "mechanism_evidence_judged",
+            "payload": {
+                "judgement_id": judgement_id,
+                "cycle_id": cycle_id,
+                "mechanism_id": self.mechanism_id,
+                "registration_id": self.registration_id,
+                "revision_id": self.revision_id,
+                "reading_ref": self.reading_ref,
+                "ledger_event_id": ledger_event_id,
+                "o_matrix_review_event_id": o_matrix_review_event_id,
+                "judgement": self.judgement,
+                "reason_code": self.reason_code,
+                "matched_prediction": self.matched_prediction,
+                "formal_state_changed": False,
+                "limitations": list(self.limitations),
+            },
+        }
+
 
 def _predicate_match(value: Any, predicate: Any, unit: Any) -> bool | None:
     if not isinstance(predicate, dict):
