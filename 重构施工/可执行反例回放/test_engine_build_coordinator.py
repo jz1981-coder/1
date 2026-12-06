@@ -115,7 +115,8 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
                 idempotency_key_prefix="pipeline-registration",
                 task_input_provider=provider,
             )
-            self.assertEqual("complete",result["build_status"])
+            self.assertEqual("structural_pipeline_complete",result["build_status"])
+            self.assertEqual("not_assessed",result["semantic_status"])
             self.assertIsNone(result["next_stage"])
             self.assertEqual(list(REQUIRED_BUILD_STEPS),backend_calls[:12]+["formal_registration"]+backend_calls[12:])
             self.assertNotIn("formal_registration",backend_calls)

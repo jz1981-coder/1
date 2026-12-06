@@ -56,3 +56,14 @@ For each generated G1-G8 candidate row, the host contract accepts exactly one G8
 - **γ same-case fact backfill**: may update an existing legal candidate row only; it cannot instantiate a new row during generation.
 
 These are structural/provenance checks only. A valid credential does not prove the evidence is physically true or causally sufficient. The inventory values and artifact resolver must be pinned by the trusted host from the applicable L0/L1 assets.
+
+## Full 16-stage host driver
+
+`EngineBuildCoordinator.run_build_pipeline(...)` drives the complete ordered stage sequence:
+- The host supplies `task_input_provider(stage_id, verified_outputs, verified_output_refs)`; the provider receives deep copies of the currently verified prefix.
+- The model backend is called only for model-owned stages. `formal_registration` remains a host-owned registration-store operation and is never delegated to the model.
+- Any stage contract rejection stops the pipeline immediately; later stages are not called.
+- The default result is `structural_pipeline_complete` with `semantic_status=not_assessed`. This is not a root-cause diagnosis or a semantic pass.
+- Candidate-view commit is optional and explicit. Without a committed D1-D7 view, Knife handoff remains blocked. A successful structural build alone does not open Knife.
+
+The coordinator does not decide whether the host's task-input provider is answer-isolated. Blind-test harnesses must pass only the symptom-stage material allowed by the sealed protocol; answer rows, final causes, and future process fragments must remain outside the provider and backend context until the prescribed reveal point.

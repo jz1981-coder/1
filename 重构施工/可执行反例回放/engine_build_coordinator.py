@@ -173,7 +173,8 @@ class EngineBuildCoordinator:
 
         result: dict[str, Any] = {
             "run_id": self.gateway.run_id,
-            "build_status": "complete",
+            "build_status": "structural_pipeline_complete",
+            "semantic_status": "not_assessed",
             "next_stage": None,
             "model_stage_receipt_ids": [x.body["receipt_id"] for x in stage_receipts],
             "registration_receipt_ids": [
