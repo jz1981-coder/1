@@ -5,9 +5,9 @@ INV={
  "direction_cards":[f"D{i:02d}" for i in range(1,15)],
  "morphology_hook_ids":["M1","M2"],"sg_ids":["SG1","SG2"],"stop_rule_ids":["S1","S2"],
  "chain_ids":["signal","power","fluid","enable","mechanical"],
- "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","mechanism_evidence_assessment","identity_resolution","formal_registration"]}
+ "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","claim_admissibility","mechanism_evidence_assessment","identity_resolution","formal_registration"]}
 }
-ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","mechanism_evidence_assessment","identity_resolution","formal_registration")}
+ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","claim_admissibility","mechanism_evidence_assessment","identity_resolution","formal_registration")}
 def ev(i): return [f"e://{i}"]
 def root(s,**kw): return {"stage_id":s,**kw}
 class Tests(unittest.TestCase):
@@ -221,12 +221,38 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[])))
   self.assertTrue(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[],empty_reason="all candidate routes ruled out")))
 
+ def valid_admissibility(self, claim):
+  criteria=["causal_subject","causal_process","operating_preconditions","result_boundary",
+   "falsifiable_axis","counterfactual_prediction","single_mechanism_atomicity","generation_basis","source_provenance"]
+  return root("claim_admissibility",claim_definition_output_ref="host://claim-def",reviews=[{
+   "claim_id":claim["claim_id"],"claim_revision_id":claim["claim_revision_id"],"status":"admissible",
+   "rationale":"all required definition and provenance criteria are reviewed",
+   "criterion_checks":[{"criterion":name,"result":"pass","rationale":"criterion is explicitly covered by the immutable claim definition and source record","evidence_refs":ev(190)} for name in criteria]
+  }])
+ def test_claim_admissibility_requires_complete_review_and_host_claim_binding(self):
+  claim=self.valid_claim()
+  context={"prior_contract_outputs":{"mechanism_claim_definition":{"claims":[claim]}},
+   "host_contract_output_refs":{"mechanism_claim_definition":"host://claim-def"}}
+  d=self.valid_admissibility(claim)
+  self.assertTrue(self.check("claim_admissibility",d,context=context))
+  broken=json.loads(json.dumps(d)); broken["reviews"][0]["criterion_checks"].pop()
+  self.assertFalse(self.check("claim_admissibility",broken,context=context))
+  broken=json.loads(json.dumps(d)); broken["reviews"][0]["claim_revision_id"]="CL-01-R0"
+  self.assertFalse(self.check("claim_admissibility",broken,context=context))
+  broken=json.loads(json.dumps(d)); broken["reviews"][0]["status"]="admissible"
+  broken["reviews"][0]["criterion_checks"][0]["result"]="unknown"
+  broken["reviews"][0]["criterion_checks"][0]["needed_information"]=["causal subject detail"]
+  self.assertFalse(self.check("claim_admissibility",broken,context=context))
  def test_mechanism_evidence_assessment_separates_compatibility_support_and_unknowns(self):
   claim=self.valid_claim()
-  prior={"mechanism_claim_definition":{"claims":[claim]},
+  admissibility=self.valid_admissibility(claim)
+  prior={"mechanism_claim_definition":{"claims":[claim]},"claim_admissibility":{
+    "admissible_claim_ids":["CL-01"],"blocked_claim_ids":[]},
    "input_normalization":{"facts":[{"fact_id":"F1","source_ref":"e://192"}]}}
-  context={"prior_contract_outputs":prior,"host_contract_output_refs":{"mechanism_claim_definition":"host://claim-def"}}
-  d=root("mechanism_evidence_assessment",claim_definition_output_ref="host://claim-def",assessments=[{
+  context={"prior_contract_outputs":prior,"host_contract_output_refs":{
+   "mechanism_claim_definition":"host://claim-def","claim_admissibility":"host://claim-admissibility"}}
+  d=root("mechanism_evidence_assessment",claim_definition_output_ref="host://claim-def",
+   claim_admissibility_output_ref="host://claim-admissibility",assessments=[{
    "claim_id":"CL-01","generation_basis_refs":ev(190),"compatibility_refs":[],
    "direct_support":[{"fact_ref":"F1","evidence_ref":"e://192","axis_id":"AX-01",
     "physical_quantity":"relative lateral displacement","measurement_point":"T-hook/T-slot interface",
@@ -240,13 +266,16 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("mechanism_evidence_assessment",broken,context=context))
  def test_mechanism_evidence_assessment_must_cover_exact_claim_set(self):
   claim=self.valid_claim()
-  context={"prior_contract_outputs":{"mechanism_claim_definition":{"claims":[claim]}},
-   "host_contract_output_refs":{"mechanism_claim_definition":"host://claim-def"}}
-  d=root("mechanism_evidence_assessment",claim_definition_output_ref="host://claim-def",assessments=[])
+  context={"prior_contract_outputs":{"mechanism_claim_definition":{"claims":[claim]},
+    "claim_admissibility":{"admissible_claim_ids":["CL-01"],"blocked_claim_ids":[]}},
+   "host_contract_output_refs":{"mechanism_claim_definition":"host://claim-def",
+    "claim_admissibility":"host://claim-admissibility"}}
+  d=root("mechanism_evidence_assessment",claim_definition_output_ref="host://claim-def",
+   claim_admissibility_output_ref="host://claim-admissibility",assessments=[])
   self.assertFalse(self.check("mechanism_evidence_assessment",d,context=context))
  def test_stages_without_deterministic_contract_fail_closed(self):
   # Stage names in the orchestration list are not proof that runtime contracts exist.
-  for stage in ("claim_admissibility","identity_resolution","formal_registration",
+  for stage in ("identity_resolution","formal_registration",
                 "candidate_pool_generation","candidate_pool_state_update"):
    with self.subTest(stage=stage):
     result=self.v.validate(stage,b"input",json.dumps(root(stage)).encode())
