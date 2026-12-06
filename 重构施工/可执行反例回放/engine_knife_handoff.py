@@ -58,6 +58,9 @@ def build_engine_knife_handoff(*, case_id: str, state_packet_ref: str,
             if (reg.get("mechanism_id") != mid or reg.get("lifecycle_revision_id") != rev
                     or reg.get("case_id") != case_id or reg.get("lifecycle_state") != "active"):
                 raise EngineKnifeHandoffError(f"{rid}: candidate identity is not the current active registration")
+            snapshot_registration_state = member.get("registration_state")
+            if snapshot_registration_state is not None and snapshot_registration_state != reg.get("lifecycle_state"):
+                raise EngineKnifeHandoffError(f"{rid}: candidate snapshot registration state is stale against the current lifecycle projection")
             identity_row = registration_store.get_identity(mid)
             if not isinstance(identity_row, dict) or not isinstance(identity_row.get("definition_projection"), dict):
                 raise EngineKnifeHandoffError(f"{rid}: immutable mechanism definition unavailable")
