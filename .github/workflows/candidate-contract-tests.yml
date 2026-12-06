@@ -307,3 +307,5 @@ jobs:
 # Revalidate after final ordering fix in the state-interface source ledger.
 
 # Final CI pass after refreshing C133 audit SHA references.
+
+# Final packaging run after recording the current 569-test validation and published ZIP.
