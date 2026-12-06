@@ -128,6 +128,43 @@ class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
                 1, sum(event["event_type"] == "cycle_audit_completed" for event in events)
             )
 
+
+    def test_coordinator_persists_provenance_bound_evidence_judgement(self):
+        with tempfile.TemporaryDirectory() as temp:
+            coordinator, ledger = make_coordinator(temp)
+            prefix = cycle_events(ledger["event_id"], prefix="JUDGE")[:2]
+            for event in prefix:
+                event.pop("event_id", None)
+                event.pop("sequence", None)
+                event.pop("occurred_at", None)
+            saved_prefix = coordinator._store.append_batch(
+                prefix, idempotency_key="reading-and-review"
+            )
+            judgement_event = {
+                "actor_module": "engine",
+                "event_type": "mechanism_evidence_judged",
+                "payload": {
+                    "judgement_id": "J-1",
+                    "cycle_id": "CYCLE-1",
+                    "mechanism_id": "MECH-1",
+                    "registration_id": "REG-1",
+                    "revision_id": "REV-1",
+                    "reading_ref": "RAW-1",
+                    "ledger_event_id": ledger["event_id"],
+                    "o_matrix_review_event_id": saved_prefix[1]["event_id"],
+                    "judgement": "待核",
+                    "reason_code": "limited_effectiveness",
+                    "matched_prediction": None,
+                    "formal_state_changed": False,
+                    "limitations": ["fixture reading has no verified instrument metadata"],
+                },
+            }
+            saved = coordinator.record_evidence_judgements(
+                [judgement_event], idempotency_key="evidence-judgement"
+            )
+            self.assertEqual("mechanism_evidence_judged", saved[0]["event_type"])
+            self.assertEqual([], coordinator._store.verify_chain())
+
     def test_engine_callback_cannot_return_knife_owned_events(self):
         with tempfile.TemporaryDirectory() as temp:
             def invalid_executor(_events, cycle_id, _previous_packet):
