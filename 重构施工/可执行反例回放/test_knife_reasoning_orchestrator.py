@@ -72,6 +72,10 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         h = trusted_handoff()
         h["symptom_facts"][0]["answer_key"] = "hidden answer must not reach Knife"
         h["symptom_facts"][0]["editorial_note"] = "private grading hint"
+        canonical = lambda value: json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        h["engine_source_attestation"]["symptom_facts_digest"] = hashlib.sha256(
+            canonical(h["symptom_facts"]).encode()
+        ).hexdigest()
         request = build_knife_reasoning_request(h)
         fact = request["case_context"]["symptom_facts"][0]
         self.assertEqual(
