@@ -171,5 +171,40 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         self.assertIn("PROJECT_ARCHITECTURE_BASELINE.md", self.readme)
 
 
+    def test_stop_receipt_requires_proof_carrying_closure_and_rule_conflict_register(self) -> None:
+        for required in (
+            "### 2.7 STOP 证据闭合",
+            "规则来源一致性核验",
+            "v2.45AN",
+            "v2.45AH",
+            "代表件与标准失效模式全量物化",
+            "存活／死刑／疤痕",
+            "物理量×触发窗×作业状态",
+            "逐件、逐轴、逐支对账",
+            "反向审计",
+        ):
+            with self.subTest(core=required):
+                self.assertIn(required, self.core)
+        for required in (
+            "## 16.3 STOP 闭合差集与规则冲突记录",
+            "rule_conflict_register",
+            "blocked_by_rule_conflict",
+            "failure_mode_row_id",
+            "axis_coverage_ledger",
+            "component_mechanism_reconciliation",
+            "branch_candidate_reconciliation",
+            "轴清 n/n",
+        ):
+            with self.subTest(interface=required):
+                self.assertIn(required, self.interface)
+
+    def test_readme_records_unresolved_l0_source_conflict_and_no_false_acceptance(self) -> None:
+        self.assertIn("§0⑥", self.readme)
+        self.assertIn("v2.45AN", self.readme)
+        self.assertIn("v2.45AH", self.readme)
+        self.assertIn("不得由 Engine 自行选边", self.readme)
+        self.assertIn("C133 不能计为补强后的通过样本", self.readme)
+
+
 if __name__ == "__main__":
     unittest.main()
