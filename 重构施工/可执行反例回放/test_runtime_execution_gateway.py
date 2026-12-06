@@ -11,7 +11,8 @@ def trusted_test_verifier(stage_id, input_bytes, output_bytes, context):
     # Synthetic verifier for gateway contract tests only. Not a production
     # semantic verifier and must never be represented as one.
     return {
-        "verified": True,
+        "contract_verified": True,
+        "semantic_verified": True,
         "rule_refs": [f"fixture://rules/{stage_id}"],
         "evidence_refs": [f"fixture://evidence/{stage_id}"],
     }
@@ -103,7 +104,8 @@ class RuntimeGatewayTests(unittest.TestCase):
             output_bytes=valid, input_ref="host://in/6",
             output_ref="host://out/6",
         )
-        self.assertEqual(receipt.body["semantic_status"], "verified")
+        self.assertEqual(receipt.body["contract_status"], "verified")
+        self.assertEqual(receipt.body["semantic_status"], "not_assessed")
         invalid = json.dumps({
             "stage_id": "sg_scan",
             "items": [{"item_id": "SG1", "result": "no_hit",
@@ -114,6 +116,7 @@ class RuntimeGatewayTests(unittest.TestCase):
             output_bytes=invalid, input_ref="host://in/7",
             output_ref="host://out/7",
         )
+        self.assertEqual(rejected.body["contract_status"], "unverified")
         self.assertEqual(rejected.body["semantic_status"], "unverified")
 
 
@@ -147,7 +150,8 @@ class RuntimeGatewayTests(unittest.TestCase):
             output_bytes=json.dumps(first).encode(),
             input_ref="host://in/pass1", output_ref="host://out/pass1",
         )
-        self.assertEqual(first_receipt.body["semantic_status"], "verified")
+        self.assertEqual(first_receipt.body["contract_status"], "verified")
+        self.assertEqual(first_receipt.body["semantic_status"], "not_assessed")
 
         second = {
             "stage_id": "direction_scan_pass_2",
@@ -166,7 +170,8 @@ class RuntimeGatewayTests(unittest.TestCase):
             output_bytes=json.dumps(second).encode(),
             input_ref="host://in/pass2", output_ref="host://out/pass2",
         )
-        self.assertEqual(second_receipt.body["semantic_status"], "verified")
+        self.assertEqual(second_receipt.body["contract_status"], "verified")
+        self.assertEqual(second_receipt.body["semantic_status"], "not_assessed")
 
     def test_gateway_rejects_forged_external_first_pass_context(self):
         inventory = {
@@ -211,8 +216,9 @@ class RuntimeGatewayTests(unittest.TestCase):
                 "direction_scan_pass_1": forged_prior
             }},
         )
+        self.assertEqual(receipt.body["contract_status"], "unverified")
         self.assertEqual(receipt.body["semantic_status"], "unverified")
-        self.assertIn("verified direction_scan_pass_1 output required",
+        self.assertIn("contract-validated direction_scan_pass_1 output required",
                       receipt.body["verification"]["reason"])
 
     def test_direction_pass_receipts_build_manifest_with_linked_scope(self):
@@ -238,6 +244,8 @@ class RuntimeGatewayTests(unittest.TestCase):
         manifest = gateway.build_manifest()
         by_id = {x["step_id"]: x for x in manifest["execution_coverage"]}
         self.assertEqual(by_id["direction_scan_pass_1"]["covered_card_ids"], [f"D{i:02d}" for i in range(1, 15)])
+        self.assertEqual(by_id["direction_scan_pass_2"]["status"], "unverified")
+        self.assertEqual(by_id["direction_scan_pass_2"]["contract_status"], "verified")
         self.assertEqual(by_id["direction_scan_pass_2"]["candidate_direction_ids"], ["D02"])
         self.assertEqual(by_id["direction_scan_pass_2"]["first_pass_output_ref"], "host://out/p1")
         self.assertTrue(by_id["direction_scan_pass_2"]["scope_rationale"])
@@ -255,9 +263,11 @@ class RuntimeGatewayTests(unittest.TestCase):
         receipt = gateway.capture_stage(stage_id="morphology_scan", input_bytes=b"facts",
             output_bytes=json.dumps(output).encode(), input_ref="host://in/morphology",
             output_ref="host://out/morphology")
-        self.assertEqual(receipt.body["semantic_status"], "verified")
+        self.assertEqual(receipt.body["contract_status"], "verified")
+        self.assertEqual(receipt.body["semantic_status"], "not_assessed")
         row = {x["step_id"]: x for x in gateway.build_manifest()["execution_coverage"]}["morphology_scan"]
-        self.assertEqual(row["status"], "not_triggered")
+        self.assertEqual(row["status"], "unverified")
+        self.assertEqual(row["contract_status"], "verified")
         self.assertEqual(row["trigger_evaluation_ref"], "host://trigger-check")
 
 if __name__ == "__main__":

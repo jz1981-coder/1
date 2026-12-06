@@ -62,9 +62,9 @@ class RuntimeExecutionGateway:
                       verifier_context: dict[str, Any] | None = None) -> Receipt:
         """Capture exact host-observed request/response bytes.
 
-        A stage is semantically completed only when the trusted verifier returns
-        verified=True plus the required evidence. Merely receiving model text is
-        recorded as captured_unverified.
+        A stage is semantically completed only when a separate semantic verifier returns
+        semantic_verified=True. A structural contract verifier can establish only
+        contract_status; it cannot promote model reasoning to semantic completion.
         """
         if stage_id not in REQUIRED_BUILD_STEPS:
             raise ValueError(f"unknown stage_id: {stage_id}")
@@ -73,27 +73,31 @@ class RuntimeExecutionGateway:
         if not input_ref or not output_ref:
             raise ValueError("host artifact references are required")
         self._sequence += 1
-        verification: dict[str, Any] = {"verified": False, "reason": "no_trusted_verifier"}
+        verification: dict[str, Any] = {
+            "contract_verified": False, "semantic_verified": False,
+            "semantic_assessment": "not_assessed", "reason": "no_trusted_verifier"
+        }
         if self._verifier is not None:
             context = dict(verifier_context or {})
             if stage_id == "direction_scan_pass_2":
                 # Never accept a model/caller-supplied pass-1 result as verified.
                 # The dependency is populated only from bytes captured and verified
                 # by this gateway in the current run.
-                prior = dict(context.get("prior_verified_outputs", {}))
+                prior = dict(context.get("prior_contract_outputs", {}))
                 prior["direction_scan_pass_1"] = self._verified_stage_outputs.get(
                     "direction_scan_pass_1"
                 )
-                context["prior_verified_outputs"] = prior
-                context["host_verified_output_refs"] = {
+                context["prior_contract_outputs"] = prior
+                context["host_contract_output_refs"] = {
                     "direction_scan_pass_1": self._verified_stage_output_refs.get("direction_scan_pass_1")
                 }
             candidate = self._verifier(stage_id, input_bytes, output_bytes, context)
             if not isinstance(candidate, dict):
                 raise TypeError("trusted verifier must return an object")
             verification = candidate
-        verified = verification.get("verified") is True
-        if verified and stage_id == "direction_scan_pass_1":
+        contract_verified = verification.get("contract_verified") is True
+        semantic_verified = verification.get("semantic_verified") is True
+        if contract_verified and stage_id == "direction_scan_pass_1":
             # Preserve the exact parsed output whose bytes passed host validation.
             self._verified_stage_outputs[stage_id] = json.loads(output_bytes.decode("utf-8"))
             self._verified_stage_output_refs[stage_id] = output_ref
@@ -108,7 +112,10 @@ class RuntimeExecutionGateway:
             "input_sha256": _sha256(input_bytes),
             "output_sha256": _sha256(output_bytes),
             "capture_status": "captured",
-            "semantic_status": "verified" if verified else "unverified",
+            "contract_status": "verified" if contract_verified else "unverified",
+            "semantic_status": "verified" if semantic_verified else (
+                "not_assessed" if contract_verified else "unverified"
+            ),
             "verification": verification,
         }
         signature = hmac.new(self._key, _canonical(body), hashlib.sha256).hexdigest()
@@ -131,7 +138,7 @@ class RuntimeExecutionGateway:
             body = receipt.body
             verified = body.get("semantic_status") == "verified"
             proof = body.get("verification", {})
-            if verified:
+            if body.get("semantic_status") == "verified":
                 coverage_by_step[body["stage_id"]] = {
                     "step_id": body["stage_id"],
                     "status": proof.get("stage_status", "completed"),
@@ -146,7 +153,14 @@ class RuntimeExecutionGateway:
                 coverage_by_step[body["stage_id"]] = {
                     "step_id": body["stage_id"],
                     "status": "unverified",
-                    "limitation": proof.get("reason", "semantic verification unavailable"),
+                    "contract_status": body.get("contract_status", "unverified"),
+                    "semantic_status": body.get("semantic_status", "unverified"),
+                    "limitation": proof.get("reason", "semantic execution not independently verified"),
+                    "input_refs": [body["input_ref"]],
+                    "evidence_refs": proof.get("evidence_refs", []),
+                    "output_ref": body["output_ref"],
+                    **{k: v for k, v in proof.items()
+                       if k not in {"contract_verified", "semantic_verified", "semantic_assessment", "rule_refs", "evidence_refs"}},
                 }
         coverage = [
             coverage_by_step.get(step, {

@@ -86,10 +86,10 @@ class StageContractValidator:
             if not isinstance(cards,list) or len(cards)!=14 or not unique_list(cards):
                 e.append("host direction_cards inventory must contain exactly 14 unique card IDs")
                 cards=[]
-            prior=context.get("prior_verified_outputs",{}).get("direction_scan_pass_1")
+            prior=context.get("prior_contract_outputs",{}).get("direction_scan_pass_1")
             prior_items=prior.get("items") if obj(prior) else None
             if not isinstance(prior_items,list):
-                e.append("verified direction_scan_pass_1 output required in host context")
+                e.append("contract-validated direction_scan_pass_1 output required in host context")
                 prior_items=[]
             prior_index={}
             for x in prior_items:
@@ -106,7 +106,7 @@ class StageContractValidator:
                 candidate_ids=[]
             if set(candidate_ids)!=expected_candidates:
                 e.append("candidate_direction_ids must equal all hit/pending directions from verified pass 1")
-            host_first_ref = context.get("host_verified_output_refs", {}).get("direction_scan_pass_1")
+            host_first_ref = context.get("host_contract_output_refs", {}).get("direction_scan_pass_1")
             if not txt(host_first_ref):
                 e.append("host-verified first-pass output reference missing")
             if d.get("first_pass_output_ref") != host_first_ref:
@@ -190,8 +190,8 @@ class StageContractValidator:
         else:
             for rule_ref in rules:
                 if not self.exists(rule_ref): e.append(f"unresolved host rule_ref {rule_ref}")
-        if e: return {"verified":False,"reason":"; ".join(e)}
-        return {"verified":True,"rule_refs":list(rules),"evidence_refs":sorted(set(refs)),**locals().get("proof_fields",{}),"validation_class":"structure_and_reference_only","semantic_truth":"not_assessed"}
+        if e: return {"contract_verified":False,"semantic_verified":False,"semantic_assessment":"not_assessed","reason":"; ".join(e)}
+        return {"contract_verified":True,"semantic_verified":False,"semantic_assessment":"not_assessed","rule_refs":list(rules),"evidence_refs":sorted(set(refs)),**locals().get("proof_fields",{}),"validation_class":"structure_and_reference_only","semantic_truth":"not_assessed"}
 
 def make_contract_verifier(*,inventory,artifact_exists):
     validator=StageContractValidator(inventory=inventory,artifact_exists=artifact_exists)

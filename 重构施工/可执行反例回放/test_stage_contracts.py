@@ -12,7 +12,7 @@ def ev(i): return [f"e://{i}"]
 def root(s,**kw): return {"stage_id":s,**kw}
 class Tests(unittest.TestCase):
  def setUp(self): self.v=StageContractValidator(inventory=INV,artifact_exists=lambda r:r in ART)
- def check(self,s,d,raw=b"input",context=None): return self.v.validate(s,raw,json.dumps(d).encode(),context or {})["verified"]
+ def check(self,s,d,raw=b"input",context=None): return self.v.validate(s,raw,json.dumps(d).encode(),context or {})["contract_verified"]
  def test_input_quote_must_be_literal_in_captured_input(self):
   d=root("input_normalization",facts=[{"fact_id":"F1","raw_quote":"pump shakes","normalized_fact":"vibration","source_ref":"e://1"}])
   self.assertTrue(self.check("input_normalization",d,b"pump shakes"))
@@ -38,7 +38,7 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("direction_scan_pass_1",d))
  def test_second_pass_covers_all_and_only_first_pass_candidates(self):
   prior=self.first_pass({"D02":"hit","D08":"pending","D14":"hit"})
-  context={"prior_verified_outputs":{"direction_scan_pass_1":prior},"host_verified_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
+  context={"prior_contract_outputs":{"direction_scan_pass_1":prior},"host_contract_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
   d=self.second_pass(prior,["D02","D08","D14"])
   self.assertTrue(self.check("direction_scan_pass_2",d,context=context))
   d["items"].pop()
