@@ -54,6 +54,24 @@ class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
                 for event in coordinator.list_events()
             ))
 
+    def test_candidate_discrimination_projection_fails_closed_without_registered_predictions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            coordinator, _ledger = make_coordinator(temp)
+            result = coordinator.project_candidate_discrimination_matrix(
+                candidate_view_snapshot_ref="CV-0"
+            )
+            self.assertEqual("CV-0", result["candidate_snapshot_ref"])
+            self.assertEqual([], result["pairwise_comparisons"])
+            self.assertFalse(result["formal_state_changed"])
+            self.assertTrue(all(
+                item["coverage_status"] == "缺少预注册预测，不能据此规划区分检查"
+                for item in result["candidate_axis_coverage"]
+            ))
+            self.assertFalse(any(
+                event["event_type"] in {"registration_transition", "candidate_view_rebuilt"}
+                for event in coordinator.list_events()
+            ))
+
     def test_missing_engine_adjudicator_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:
             coordinator, ledger = make_coordinator(temp)
