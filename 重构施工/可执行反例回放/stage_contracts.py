@@ -189,6 +189,68 @@ class StageContractValidator:
                         if isinstance(s.get("evidence_refs"),list): refs.extend(s["evidence_refs"])
                     if sg!=SEGMENTS: e.append(f"{cid}: four-segment mismatch")
                 if got!=expected: e.append("five-chain inventory mismatch")
+        elif stage_id=="mechanism_claim_definition":
+            claims=d.get("claims")
+            if not isinstance(claims,list):
+                e.append("claims must be a list")
+                claims=[]
+            claim_ids=[]; revision_ids=set()
+            if not claims and not txt(d.get("empty_reason")):
+                e.append("empty claim list requires empty_reason")
+            for ci,claim in enumerate(claims):
+                where=f"claims[{ci}]"
+                if not obj(claim):
+                    e.append(f"{where} malformed"); continue
+                cid=claim.get("claim_id"); rev=claim.get("claim_revision_id")
+                if not txt(cid) or cid in claim_ids: e.append(f"{where}: claim_id missing/duplicate")
+                else: claim_ids.append(cid)
+                if not txt(rev) or rev in revision_ids: e.append(f"{where}: claim_revision_id missing/duplicate")
+                elif txt(rev): revision_ids.add(rev)
+                for field in ("causal_subject","causal_process","operating_preconditions","result_boundary",
+                              "survival_prediction","death_prediction","scar_prediction"):
+                    if not txt(claim.get(field)): e.append(f"{where}: {field} missing")
+                if txt(claim.get("survival_prediction")) and txt(claim.get("death_prediction")) and claim["survival_prediction"].strip()==claim["death_prediction"].strip():
+                    e.append(f"{where}: survival_prediction and death_prediction must be distinct")
+                if claim.get("composition_type") != "single_mechanism":
+                    e.append(f"{where}: each claim must define one independently falsifiable mechanism; composition belongs to candidate view")
+                axes=claim.get("falsifiable_axis")
+                if not isinstance(axes,list) or not axes:
+                    e.append(f"{where}: falsifiable_axis must be a non-empty list")
+                else:
+                    axis_ids=set()
+                    for ai,axis in enumerate(axes):
+                        ap=f"{where}.falsifiable_axis[{ai}]"
+                        if not obj(axis): e.append(f"{ap} malformed"); continue
+                        aid=axis.get("axis_id")
+                        if not txt(aid) or aid in axis_ids: e.append(f"{ap}: axis_id missing/duplicate")
+                        elif txt(aid): axis_ids.add(aid)
+                        for field in ("physical_quantity","trigger_window","operating_state","survival_condition","death_condition","coverage_scope"):
+                            if not txt(axis.get(field)): e.append(f"{ap}: {field} missing")
+                credential=claim.get("generation_credential")
+                if not obj(credential):
+                    e.append(f"{where}: generation_credential missing")
+                else:
+                    kind=credential.get("credential_type")
+                    if kind=="alpha":
+                        card=credential.get("direction_card_id")
+                        if card not in self.inv.get("direction_cards",[]): e.append(f"{where}: alpha direction_card_id is not in host inventory")
+                        position_ok=(credential.get("position_class") in POSITIONS and txt(credential.get("position_subclass")))
+                        chain_ok=(credential.get("chain_id") in self.inv.get("chain_ids",[]) and credential.get("segment_id") in SEGMENTS)
+                        if not (position_ok or chain_ok): e.append(f"{where}: alpha requires a valid position class/subclass or chain/segment pair")
+                    elif kind=="beta":
+                        for field in ("knowledge_zone","query_text","retrieved_at","source_level","source_ref"):
+                            if not txt(credential.get(field)): e.append(f"{where}: beta {field} missing")
+                        if credential.get("source_level") not in {"S1","S2","S3","S4"}: e.append(f"{where}: beta source_level must be S1-S4")
+                        if txt(credential.get("source_ref")):
+                            if not self.exists(credential["source_ref"]): e.append(f"{where}: unresolved beta source_ref")
+                            else: refs.append(credential["source_ref"])
+                    else:
+                        e.append(f"{where}: new claim requires alpha or beta credential; gamma cannot create a claim")
+                for field in ("generation_basis_refs","source_refs"):
+                    self.refs(claim.get(field),where+"."+field,e)
+                    if isinstance(claim.get(field),list): refs.extend(claim[field])
+            proof_fields={"claim_ids":claim_ids,"claim_count":len(claims)}
+            if not claims: proof_fields["empty_reason"]=d.get("empty_reason")
         elif stage_id=="candidate_route_accounting":
             routes=d.get("routes")
             if not isinstance(routes,list) or not routes: e.append("routes must be non-empty list")

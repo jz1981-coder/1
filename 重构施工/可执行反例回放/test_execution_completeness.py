@@ -18,6 +18,9 @@ def valid_manifest():
         if step=="five_step_model_rebuild":
             item["completed_substeps"]=["equipment_boundary","energy_and_material_flow",
                 "control_and_signal","mechanical_and_process_structure","symptom_and_timeline"]
+        if step=="mechanism_claim_definition":
+            item["claim_ids"]=[]
+            item["empty_reason"]="synthetic fixture has no candidate claims"
         if step=="structure_coverage":
             item["covered_positions"]=[f"P{i}" for i in range(1,10)]
         coverage.append(item)

@@ -10,7 +10,7 @@ REQUIRED_BUILD_STEPS = (
     "input_normalization", "five_step_model_rebuild",
     "direction_scan_pass_1", "direction_scan_pass_2",
     "morphology_scan", "sg_scan", "structure_coverage",
-    "stop_condition_review", "candidate_route_accounting",
+    "stop_condition_review", "candidate_route_accounting", "mechanism_claim_definition",
 )
 VALID_STATUSES = {"completed", "blocked", "not_triggered", "not_applicable",
                   "not_started", "in_progress", "unverified"}
@@ -96,6 +96,13 @@ def validate_execution_completeness(manifest: Any, *,
         positions = structure.get("covered_positions")
         if not isinstance(positions, list) or len(positions) != 9 or len(set(positions)) != 9:
             errors.append("structure_coverage: nine distinct covered_positions required")
+    claim_stage = indexed.get("mechanism_claim_definition", {})
+    if claim_stage.get("status") == "completed":
+        claim_ids = claim_stage.get("claim_ids")
+        if not isinstance(claim_ids, list) or len(claim_ids) != len(set(claim_ids)) or any(not _text(x) for x in claim_ids):
+            errors.append("mechanism_claim_definition: claim_ids must be a unique list of text IDs")
+        elif not claim_ids and not _text(claim_stage.get("empty_reason")):
+            errors.append("mechanism_claim_definition: empty claim list requires empty_reason")
     routes = manifest.get("candidate_route_accounting")
     if not isinstance(routes, list) or not routes:
         errors.append("candidate_route_accounting must be a non-empty list")

@@ -5,9 +5,9 @@ INV={
  "direction_cards":[f"D{i:02d}" for i in range(1,15)],
  "morphology_hook_ids":["M1","M2"],"sg_ids":["SG1","SG2"],"stop_rule_ids":["S1","S2"],
  "chain_ids":["signal","power","fluid","enable","mechanical"],
- "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting"]}
+ "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition"]}
 }
-ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting")}
+ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition")}
 def ev(i): return [f"e://{i}"]
 def root(s,**kw): return {"stage_id":s,**kw}
 class Tests(unittest.TestCase):
@@ -97,6 +97,41 @@ class Tests(unittest.TestCase):
  def test_missing_evidence_artifact_fails(self):
   d=root("sg_scan",items=[{"item_id":x,"result":"no_hit","evidence_refs":["e://missing"]} for x in INV["sg_ids"]])
   self.assertFalse(self.check("sg_scan",d))
+
+ def valid_claim(self):
+  return {"claim_id":"CL-01","claim_revision_id":"CL-01-R1","composition_type":"single_mechanism",
+   "causal_subject":"T-hook and T-slot interface","causal_process":"positional offset causes the hook to contact the table instead of entering the slot",
+   "operating_preconditions":"table exchange command; hydraulic hook extension",
+   "result_boundary":"exchange sequence stops before next command",
+   "falsifiable_axis":[{"axis_id":"AX-01","physical_quantity":"relative lateral displacement",
+    "trigger_window":"hook extension interval","operating_state":"table exchange",
+    "survival_condition":"measurable offset/contact remains at the interface",
+    "death_condition":"interface alignment is within specified tolerance and no contact occurs",
+    "coverage_scope":"T-hook and T-slot mating surfaces"}],
+   "survival_prediction":"hook contact/offset persists during extension",
+   "death_prediction":"hook enters the slot freely with alignment verified",
+   "scar_prediction":"not_applicable: one-time geometric misalignment has no cumulative scar",
+   "generation_credential":{"credential_type":"alpha","direction_card_id":"D02",
+    "position_class":"connection_interface","position_subclass":"hook-slot mating interface"},
+   "generation_basis_refs":ev(190),"source_refs":ev(191)}
+ def test_mechanism_claim_requires_complete_causal_definition_and_axis(self):
+  d=root("mechanism_claim_definition",claims=[self.valid_claim()])
+  self.assertTrue(self.check("mechanism_claim_definition",d))
+  broken=self.valid_claim(); broken.pop("causal_process")
+  self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[broken])))
+  broken=self.valid_claim(); broken["falsifiable_axis"][0].pop("trigger_window")
+  self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[broken])))
+ def test_mechanism_claim_requires_g8_alpha_or_beta_not_gamma(self):
+  claim=self.valid_claim()
+  claim["generation_credential"]={"credential_type":"gamma","fact_id":"F1","round_id":"R1"}
+  self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[claim])))
+  claim=self.valid_claim()
+  claim["generation_credential"]={"credential_type":"alpha","direction_card_id":"D99",
+   "position_class":"connection_interface","position_subclass":"hook-slot"}
+  self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[claim])))
+ def test_empty_mechanism_claim_set_requires_reason(self):
+  self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[])))
+  self.assertTrue(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[],empty_reason="all candidate routes ruled out")))
  def test_ruled_out_route_requires_falsification_refs(self):
   x={"route_id":"R1","outcome":"ruled_out","basis_ref":"e://180","evidence_refs":ev(181),"falsification_refs":ev(182)}
   self.assertTrue(self.check("candidate_route_accounting",root("candidate_route_accounting",routes=[x])))
