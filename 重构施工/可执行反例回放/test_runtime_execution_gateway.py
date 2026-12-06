@@ -713,9 +713,13 @@ class RuntimeGatewayTests(unittest.TestCase):
                 input_ref="host://registration/action",
             )
             self.assertEqual(registration_stage.body["contract_status"], "verified")
-            original_receipt = first._host_registration_receipts[
-                registration_stage.body["verification"]["registration_receipt_ids"][0]
+            matching_receipts = [
+                item for item in first._host_registration_receipts.values()
+                if item.get("claim_id") == "CL-1"
+                and item.get("resolution_artifact_ref") == resolution_ref
             ]
+            self.assertEqual(len(matching_receipts), 1)
+            original_receipt = matching_receipts[0]
             self.assertIn("identity_event_ref", original_receipt)
             self.assertIn("runtime_event_ref", original_receipt)
 
