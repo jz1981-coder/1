@@ -462,6 +462,7 @@ class RuntimeGatewayTests(unittest.TestCase):
         import json
         from types import SimpleNamespace
         from runtime_event_store import SQLiteRuntimeEventStore
+        from lifecycle_materializer import IdentityLifecycleMaterializer
 
         with tempfile.TemporaryDirectory() as tmp:
             class Store:
@@ -507,6 +508,8 @@ class RuntimeGatewayTests(unittest.TestCase):
             self.assertEqual(events[0]["event_type"], "registration_created")
             self.assertEqual(events[0]["payload"]["case_id"], "CASE-1")
             self.assertEqual(events[0]["identity_snapshot"]["revision_id"], "REV-CASE-1")
+            projected = IdentityLifecycleMaterializer(Store.path).get_case("CASE-1")
+            self.assertEqual(projected["registrations"]["REGI-CASE-1"]["state"], "pending")
 
     def test_formal_registration_requires_same_run_host_validated_e8(self):
         class Store:
