@@ -1,6 +1,7 @@
 import unittest
 
 from knife_runtime_adapter import submit_knife_plan, KnifeSubmissionError
+from engine_knife_cycle_coordinator import EngineKnifeCycleCoordinator
 from test_knife_prediction_pipeline import (
     handoff, prediction, IDENTITY_A, IDENTITY_B,
 )
@@ -51,6 +52,22 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
                          result["discrimination"]["pairwise_comparisons"][0]["status"])
         self.assertFalse(result["formal_candidate_state_mutated"])
         self.assertEqual("not_performed", result["engine_adjudication"])
+
+    def test_coordinator_exposes_validated_knife_submission(self):
+        coordinator = object.__new__(EngineKnifeCycleCoordinator)
+        saved = {}
+        coordinator.record_knife_plan = lambda payload, idempotency_key: saved.update(payload) or {"event_id": "E-1"}
+        result = coordinator.submit_knife_prediction_plan(
+            engine_handoff=handoff(),
+            knife_predictions=[
+                prediction("P-A", "ROW-A", IDENTITY_A, "drop"),
+                prediction("P-B", "ROW-B", IDENTITY_B, "stable"),
+            ],
+            plan=self.valid_plan(),
+            idempotency_key="COORDINATOR-PLAN-1",
+        )
+        self.assertIn("knife_prediction_set", saved)
+        self.assertEqual("E-1", result["stored_event"]["event_id"])
 
     def test_invalid_plan_is_not_persisted(self):
         coordinator = FakeCoordinator()
