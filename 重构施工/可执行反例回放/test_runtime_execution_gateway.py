@@ -410,6 +410,48 @@ class RuntimeGatewayTests(unittest.TestCase):
                 input_ref="host://registration/input",
             )
 
+    def test_host_registration_passes_exact_claim_and_captures_store_receipt(self):
+        from types import SimpleNamespace
+        import json
+
+        class Store:
+            def __init__(self):
+                self.kwargs = None
+            def register(self, **kwargs):
+                self.kwargs = kwargs
+                return SimpleNamespace(
+                    receipt_id="REG-HOST-1", idempotency_key=kwargs["idempotency_key"],
+                    request_digest="a" * 64, action="created",
+                    mechanism_id="MECH-HOST-1", claim_id=kwargs["claim_id"],
+                    claim_revision_id="CL-02-R3",
+                    resolution_artifact_ref=kwargs["resolution_artifact_ref"],
+                    created_at="2026-12-06T00:00:00+00:00",
+                )
+
+        store = Store()
+        gateway = RuntimeExecutionGateway(
+            run_id="R-FORMAL-3", signing_key=KEY,
+            verifier=trusted_test_verifier, registration_store=store,
+        )
+        e8 = {"stage_id": "identity_resolution", "decisions": [{
+            "claim_id": "CL-02", "claim_revision_id": "CL-02-R3",
+            "status": "create_new",
+        }]}
+        gateway.capture_stage(
+            stage_id="identity_resolution", input_bytes=b"E8 prompt",
+            output_bytes=json.dumps(e8).encode(),
+            input_ref="host://e8/input", output_ref="host://e8/output",
+        )
+        receipt = gateway.register_formal_identity(
+            claim_id="CL-02", idempotency_key="idem-CL-02",
+            input_ref="host://formal/input",
+        )
+        self.assertEqual(store.kwargs["claim_id"], "CL-02")
+        self.assertEqual(store.kwargs["resolution_artifact_ref"], "host://e8/output")
+        self.assertEqual(receipt.body["stage_id"], "formal_registration")
+        self.assertEqual(receipt.body["contract_status"], "verified")
+        self.assertEqual(receipt.body["verification"]["registered_claim_ids"], ["CL-02"])
+
     def test_formal_registration_requires_same_run_host_validated_e8(self):
         class Store:
             def register(self, **kwargs):
