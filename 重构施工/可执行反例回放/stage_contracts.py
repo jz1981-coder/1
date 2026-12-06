@@ -839,6 +839,152 @@ class StageContractValidator:
                 "identity_resolution_output_ref":identity_ref,
                 "registration_receipt_ids":sorted(x for x in seen_receipts if txt(x)),
             }
+        elif stage_id=="candidate_pool_generation":
+            prior=context.get("prior_contract_outputs",{})
+            registration_output=prior.get("formal_registration")
+            registration_ref=context.get("host_contract_output_refs",{}).get("formal_registration")
+            route_output=prior.get("candidate_route_accounting")
+            route_ref=context.get("host_contract_output_refs",{}).get("candidate_route_accounting")
+            if not obj(registration_output) or not txt(registration_ref):
+                e.append("same-run host formal_registration output required")
+                registrations=[]
+            else:
+                registrations=registration_output.get("registrations",[])
+            if not obj(route_output) or not txt(route_ref):
+                e.append("same-run host candidate_route_accounting output required")
+                routes=[]
+            else:
+                routes=route_output.get("routes",[])
+            if d.get("formal_registration_output_ref") != registration_ref:
+                e.append("formal_registration_output_ref must equal host registration artifact")
+            if d.get("candidate_route_accounting_output_ref") != route_ref:
+                e.append("candidate_route_accounting_output_ref must equal host route accounting artifact")
+            registered={}
+            for receipt in registrations if isinstance(registrations,list) else []:
+                if not obj(receipt): continue
+                rid,mid=receipt.get("registration_id"),receipt.get("mechanism_id")
+                if txt(rid) and txt(mid):
+                    if rid in registered and registered[rid]!=mid:
+                        e.append(f"registration_id {rid} maps to multiple mechanism identities")
+                    registered[rid]=mid
+            emitted_routes={x.get("route_id") for x in routes
+                            if obj(x) and x.get("outcome")=="candidate_emitted"}
+            rows=d.get("candidate_rows")
+            if not isinstance(rows,list):
+                e.append("candidate_rows must be an explicit list"); rows=[]
+            row_ids=set()
+            g1_cells=set()
+            main_count=0
+            main_capacity=d.get("main_capacity")
+            if not isinstance(main_capacity,int) or isinstance(main_capacity,bool) or main_capacity<1:
+                e.append("main_capacity must be a positive host-declared integer")
+            for ri,row in enumerate(rows):
+                rp=f"candidate_rows[{ri}]"
+                if not obj(row):
+                    e.append(f"{rp}: malformed candidate row"); continue
+                row_id=row.get("candidate_row_id")
+                if not txt(row_id) or row_id in row_ids:
+                    e.append(f"{rp}: candidate_row_id missing or duplicated")
+                row_ids.add(row_id)
+                if not txt(row.get("hypothesis")) or not txt(row.get("source_statement")):
+                    e.append(f"{rp}: hypothesis and source_statement are both required")
+                seat=row.get("seat")
+                if seat not in ("main","bench"):
+                    e.append(f"{rp}: seat must be main or bench")
+                if seat=="main": main_count+=1
+                cell=row.get("g1_cell")
+                if cell not in ("unit_self_drive","external_continuous_source","other_source_maintains_display_after_unit_stopped"):
+                    e.append(f"{rp}: invalid G1 three-cell category")
+                if cell in g1_cells: e.append(f"{rp}: duplicate G1 category; use separate candidate rows only when independently justified")
+                if cell in ("unit_self_drive","external_continuous_source","other_source_maintains_display_after_unit_stopped"):
+                    if seat=="main": g1_cells.add(cell)
+                    else: e.append(f"{rp}: each G1 mandatory cell must hold a main-zone seat")
+                if row.get("layer") not in ("self_decay","continuous_external_source",
+                                             "other_source_display_maintenance",
+                                             "display_measurement_distortion","structural","other"):
+                    e.append(f"{rp}: invalid G2 layer")
+                if row.get("layer")=="display_measurement_distortion" and cell in (
+                    "unit_self_drive","external_continuous_source",
+                    "other_source_maintains_display_after_unit_stopped"):
+                    e.append(f"{rp}: display/measurement distortion cannot displace a G1 mandatory cell")
+                route_id=row.get("route_id")
+                if not txt(route_id) or route_id not in emitted_routes:
+                    e.append(f"{rp}: route_id must reference a candidate_emitted host route")
+                members=row.get("member_registrations")
+                if not isinstance(members,list) or not members:
+                    e.append(f"{rp}: member_registrations must be non-empty"); members=[]
+                member_ids=set()
+                for mi,member in enumerate(members):
+                    mp=f"{rp}.member_registrations[{mi}]"
+                    if not obj(member):
+                        e.append(f"{mp}: malformed member"); continue
+                    mid,rid=member.get("mechanism_id"),member.get("registration_id")
+                    if not txt(mid) or not txt(rid) or rid in member_ids:
+                        e.append(f"{mp}: mechanism_id/unique registration_id required")
+                    member_ids.add(rid)
+                    if registered.get(rid)!=mid:
+                        e.append(f"{mp}: member must bind a host formal-registration receipt")
+                credential=row.get("g8_credential")
+                if not obj(credential):
+                    e.append(f"{rp}: G8 credential object required"); credential={}
+                kind=credential.get("kind")
+                if kind=="alpha_structure":
+                    for key in ("direction_card_id","position_class","position_subclass","chain","segment"):
+                        if not txt(credential.get(key)): e.append(f"{rp}: alpha credential missing {key}")
+                    self.refs(credential.get("evidence_refs"),rp+".alpha",e)
+                    if isinstance(credential.get("evidence_refs"),list): refs.extend(credential["evidence_refs"])
+                elif kind=="beta_retrieval":
+                    for key in ("search_area","query_original","retrieved_at"):
+                        if not txt(credential.get(key)): e.append(f"{rp}: beta credential missing {key}")
+                    if credential.get("source_level") not in ("S1","S2","S3","S4"):
+                        e.append(f"{rp}: beta source_level must be S1-S4")
+                    self.refs(credential.get("evidence_refs"),rp+".beta",e)
+                    if isinstance(credential.get("evidence_refs"),list): refs.extend(credential["evidence_refs"])
+                    self.refs(row.get("independent_case_basis_refs"),rp+".independent_case_basis",e)
+                    if isinstance(row.get("independent_case_basis_refs"),list): refs.extend(row["independent_case_basis_refs"])
+                elif kind=="gamma_fact_backfill":
+                    e.append(f"{rp}: gamma backfill may update an existing legal row but cannot instantiate a new candidate row")
+                else:
+                    e.append(f"{rp}: G8 credential kind must be alpha_structure/beta_retrieval/gamma_fact_backfill")
+                if seat=="main":
+                    self.refs(row.get("positive_support_refs"),rp+".positive_support",e)
+                    if isinstance(row.get("positive_support_refs"),list): refs.extend(row["positive_support_refs"])
+                elif seat=="bench":
+                    demotion=row.get("bench_demotion")
+                    if not obj(demotion):
+                        e.append(f"{rp}: bench row requires complete G5 demotion record"); demotion={}
+                    for key in ("exclusion_enumeration_refs","mechanism_incompatibility_refs"):
+                        self.refs(demotion.get(key),rp+".bench_demotion."+key,e)
+                        if isinstance(demotion.get(key),list): refs.extend(demotion[key])
+                    if not txt(demotion.get("destination")) or not txt(demotion.get("promotion_condition")):
+                        e.append(f"{rp}: bench demotion requires destination and promotion_condition")
+                    if row.get("positive_support_refs") not in ([],None):
+                        e.append(f"{rp}: bench seat requires zero positive support in this round")
+            required_g1={"unit_self_drive","external_continuous_source",
+                         "other_source_maintains_display_after_unit_stopped"}
+            if rows and g1_cells!=required_g1:
+                e.append(f"G1 main-zone three-cell coverage mismatch missing={sorted(required_g1-g1_cells)}")
+            if isinstance(main_capacity,int) and main_count>main_capacity:
+                e.append("main candidate count exceeds host-declared G6 main_capacity")
+            g7=d.get("g7_credential_receipt")
+            if not obj(g7):
+                e.append("G7 credential receipt required")
+            else:
+                for zone in ("main","bench"):
+                    z=g7.get(zone)
+                    expected=sorted(x.get("candidate_row_id") for x in rows
+                                    if obj(x) and x.get("seat")==zone and txt(x.get("candidate_row_id")))
+                    if not obj(z) or z.get("status")!="complete" or z.get("candidate_row_ids")!=expected:
+                        e.append(f"G7 {zone} receipt must enumerate exactly its zone rows and status complete")
+            if not rows and not txt(d.get("empty_reason")):
+                e.append("empty candidate pool requires empty_reason")
+            proof_fields={
+                "candidate_row_ids":sorted(x for x in row_ids if txt(x)),
+                "g1_cells_covered":sorted(g1_cells),
+                "main_candidate_count":main_count,
+                "formal_registration_output_ref":registration_ref,
+                "candidate_route_accounting_output_ref":route_ref,
+            }
         elif stage_id=="candidate_route_accounting":
             routes=d.get("routes")
             if not isinstance(routes,list) or not routes: e.append("routes must be non-empty list")
