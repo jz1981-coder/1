@@ -1,0 +1,180 @@
+from __future__ import annotations
+
+import unittest
+
+from cross_round_evidence_ledger import (
+    CrossRoundEvidenceError, aggregate_cross_round_evidence,
+)
+from runtime_trace import validate_runtime_events
+
+
+IDENTITY = {
+    "mechanism_id": "MECH-X",
+    "registration_id": "REG-X",
+    "revision_id": "REV-X",
+}
+POLICY = {
+    "policy_ref": "SEALED-POLICY-1",
+    "required_axes": ["pressure_drop", "return_flow"],
+    "min_independent_observations_per_axis": 2,
+}
+
+
+def evidence_triplet(index: int, axis: str, judgement: str = "证伪"):
+    cycle = f"CYCLE-{index}"
+    reading = f"READ-{index}"
+    action = f"ACTION-{index}"
+    ledger_id = f"LEDGER-{index}"
+    review_id = f"REVIEW-{index}"
+    obs = {
+        "reading_ref": reading,
+        "values": {"value": index},
+        "units": {"value": "unit"},
+        "independence_group": f"SOURCE-GROUP-{index}",
+        "source_independence_ref": f"SOURCE-{index}",
+    }
+    return [
+        {
+            "event_id": ledger_id, "event_type": "ledger_append",
+            "payload": {
+                "action_id": action, "action_plan_receipt_id": f"PLAN-{index}",
+                "target_identity_snapshot": IDENTITY,
+                "raw_observations": [obs],
+            },
+        },
+        {
+            "event_id": f"INJECT-{index}", "event_type": "reading_injected",
+            "payload": {
+                "cycle_id": cycle, "reading_event_id": f"READING-EVENT-{index}",
+                "reading_ref": reading, "source_type": "knife_ledger",
+                "ledger_event_id": ledger_id, "action_id": action,
+                "action_plan_receipt_id": f"PLAN-{index}",
+                "target_identity_snapshot": IDENTITY,
+            },
+        },
+        {
+            "event_id": review_id, "event_type": "reading_effectiveness_reviewed",
+            "payload": {
+                "cycle_id": cycle, "reading_event_id": f"READING-EVENT-{index}",
+                "reading_ref": reading,
+                "o_matrix_rows": [{
+                    "reading_ref": reading, "mechanism_ref": "REG-X",
+                    "measurement_axis": axis, "effectiveness_grade": "effective",
+                }],
+            },
+        },
+        {
+            "event_id": f"JUDGEMENT-{index}", "event_type": "mechanism_evidence_judged",
+            "payload": {
+                "cycle_id": cycle, "mechanism_id": "MECH-X",
+                "registration_id": "REG-X", "revision_id": "REV-X",
+                "reading_ref": reading, "ledger_event_id": ledger_id,
+                "o_matrix_review_event_id": review_id,
+                "judgement": judgement, "reason_code": "death_prediction_matched",
+            },
+        },
+    ]
+
+
+class CrossRoundEvidenceLedgerTests(unittest.TestCase):
+    def test_two_independent_observations_per_required_axis_meet_policy(self):
+        events = (
+            evidence_triplet(1, "pressure_drop")
+            + evidence_triplet(2, "pressure_drop")
+            + evidence_triplet(3, "return_flow")
+            + evidence_triplet(4, "return_flow")
+        )
+        result = aggregate_cross_round_evidence(
+            events=events, mechanism_identity=IDENTITY,
+            death_confirmation_policy=POLICY,
+        )
+        self.assertTrue(result["death_confirmation_threshold_met"])
+        self.assertEqual("证伪", result["judgement"])
+        self.assertEqual(2, result["axis_summaries"]["pressure_drop"]["independent_observation_count"])
+        self.assertEqual(2, result["axis_summaries"]["return_flow"]["independent_observation_count"])
+        self.assertFalse(result["formal_state_changed"])
+
+    def test_one_axis_short_keeps_entire_aggregate_pending(self):
+        events = (
+            evidence_triplet(1, "pressure_drop")
+            + evidence_triplet(2, "pressure_drop")
+            + evidence_triplet(3, "return_flow")
+        )
+        result = aggregate_cross_round_evidence(
+            events=events, mechanism_identity=IDENTITY,
+            death_confirmation_policy=POLICY,
+        )
+        self.assertFalse(result["death_confirmation_threshold_met"])
+        self.assertEqual("待核", result["judgement"])
+        self.assertFalse(result["axis_summaries"]["return_flow"]["threshold_met"])
+
+    def test_same_action_or_independence_group_cannot_be_counted_twice(self):
+        events = evidence_triplet(1, "pressure_drop") + evidence_triplet(2, "pressure_drop")
+        events[5]["payload"]["action_id"] = "ACTION-1"
+        events[5]["payload"]["independence_group"] = "SOURCE-GROUP-1"
+        # Keep the second ledger internally linked to its own injection; the
+        # duplicate action/source identity still prevents a second vote.
+        events[4]["payload"]["action_id"] = "ACTION-1"
+        events[4]["payload"]["target_identity_snapshot"] = IDENTITY
+        result = aggregate_cross_round_evidence(
+            events=events, mechanism_identity=IDENTITY,
+            death_confirmation_policy={
+                "policy_ref": "P", "required_axes": ["pressure_drop"],
+                "min_independent_observations_per_axis": 2,
+            },
+        )
+        self.assertEqual(1, result["axis_summaries"]["pressure_drop"]["independent_observation_count"])
+        self.assertFalse(result["death_confirmation_threshold_met"])
+
+    def test_duplicate_judgement_for_same_reading_is_rejected(self):
+        events = evidence_triplet(1, "pressure_drop")
+        events.append(dict(events[-1], event_id="JUDGEMENT-DUPLICATE"))
+        with self.assertRaisesRegex(CrossRoundEvidenceError, "multiple judgement"):
+            aggregate_cross_round_evidence(
+                events=events, mechanism_identity=IDENTITY,
+                death_confirmation_policy={
+                    "policy_ref": "P", "required_axes": ["pressure_drop"],
+                    "min_independent_observations_per_axis": 1,
+                },
+            )
+
+    def test_survival_judgement_does_not_count_toward_death_threshold(self):
+        events = evidence_triplet(1, "pressure_drop", "成立")
+        result = aggregate_cross_round_evidence(
+            events=events, mechanism_identity=IDENTITY,
+            death_confirmation_policy={
+                "policy_ref": "P", "required_axes": ["pressure_drop"],
+                "min_independent_observations_per_axis": 1,
+            },
+        )
+        self.assertFalse(result["death_confirmation_threshold_met"])
+        self.assertEqual("待核", result["judgement"])
+
+    def test_aggregate_event_shape_rejects_inconsistent_threshold(self):
+        event = {
+            "event_id": "AGG-1", "sequence": 1,
+            "occurred_at": "2026-12-06T00:00:00+00:00",
+            "actor_module": "engine", "event_type": "mechanism_evidence_aggregated",
+            "payload": {
+                "aggregation_id": "AGG-1", **IDENTITY, "policy_ref": "P",
+                "required_axes": ["pressure_drop"],
+                "axis_summaries": {
+                    "pressure_drop": {
+                        "independent_observation_count": 1,
+                        "minimum_required": 2, "threshold_met": False,
+                        "reading_refs": ["READ-1"], "independence_groups": ["GROUP-1"],
+                    },
+                },
+                "death_confirmation_threshold_met": True,
+                "judgement": "证伪", "reading_refs": ["READ-1"],
+                "ledger_event_ids": ["LEDGER-1"], "independence_groups": ["GROUP-1"],
+                "pending_reading_refs": [], "formal_state_changed": False,
+                "limitations": [],
+            },
+        }
+        errors = validate_runtime_events([event])
+        self.assertTrue(any("aggregate threshold" in e or "threshold flag" in e for e in errors))
+
+
+if __name__ == "__main__":
+    unittest.main()
