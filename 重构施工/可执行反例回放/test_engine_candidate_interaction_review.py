@@ -129,6 +129,19 @@ class EngineCandidateInteractionReviewTests(unittest.TestCase):
         errors = validate_candidate_interaction_review(rows, packet)
         self.assertTrue(any("non-joint relation" in item for item in errors))
 
+    def test_c113_unbalance_and_bearing_seat_resonance_are_explicit_joint_members(self):
+        rows = [
+            single("C113-M1", "REG-C113-M1"),
+            single("C113-M4", "REG-C113-M4"),
+            joint("C113-JOINT", ["REG-C113-M1", "REG-C113-M4"]),
+        ]
+        packet = review(
+            rows,
+            {("C113-M1", "C113-M4"): "jointly_required"},
+        )
+        packet["pair_reviews"][0]["joint_candidate_row_id"] = "C113-JOINT"
+        self.assertEqual([], validate_candidate_interaction_review(rows, packet))
+
     def test_cycle_event_builder_binds_review_digest_and_scope(self):
         rows = [single("A", "RA"), single("B", "RB")]
         packet = review(rows)
