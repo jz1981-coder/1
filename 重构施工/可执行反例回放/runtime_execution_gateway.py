@@ -167,8 +167,12 @@ class RuntimeExecutionGateway:
             "created_at": store_receipt.created_at,
         }
         self._host_registration_receipts[store_receipt.receipt_id] = dict(receipt_body)
+        cumulative_receipts = [
+            item for item in self._host_registration_receipts.values()
+            if item.get("resolution_artifact_ref") == identity_ref
+        ]
         stage_output = {"stage_id": "formal_registration",
-                        "registrations": [receipt_body],
+                        "registrations": cumulative_receipts,
                         "identity_resolution_output_ref": identity_ref}
         return self.capture_stage(
             stage_id="formal_registration",
