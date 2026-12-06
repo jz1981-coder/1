@@ -9,11 +9,14 @@ import hashlib
 import json
 from typing import Any, Callable
 
-from knife_prediction_derivation import build_knife_prediction_context, _canonical
+from knife_prediction_derivation import build_knife_prediction_context
 from knife_runtime_adapter import submit_knife_plan
 
 class KnifeReasoningOrchestrationError(ValueError):
     pass
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 # Explicit allowlist: hidden answer keys, editorial notes and arbitrary handoff
 # fields are never forwarded to the reasoning backend.
