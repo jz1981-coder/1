@@ -167,6 +167,8 @@ python "重构施工/可执行反例回放/blind_test_evidence.py" "/path/to/bli
 
 **边界：** 当前回放器是夹具契约校验器，不是生产身份解析器。L03当前是离线纯函数回放，不是生产服务端实现；L05/L06/L08 已增加离线registration快照、事件对象、ID/状态/引用绑定与冲突分支回放，但仍不是连接真实registration存储的事件执行器；L04的数据库隔离/原子提交也没有被真实运行时验证。通过只证明当前夹具与上述已编码断言相容，不证明物理机理真假、生产KB召回完整性或L0/L1钩子实际执行。
 
+**运行链边界：** `identity_resolution_replay.py` 的 E-KB-10 v0.5 六维比较与生命周期夹具已存在，但尚未接入本轮 stage_contracts/runtime gateway。现将 `identity_resolution` 与 `formal_registration` 列为完整性必需阶段；在运行时适配完成前，网关没有对应确定性契约，阶段保持 unverified，候选最终化必须 fail-closed。合成 fixture oracle 不得充当生产身份真值。
+
 
 ## 跨样本引用与并发生命周期审计（本轮）
 

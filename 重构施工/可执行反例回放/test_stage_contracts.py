@@ -5,9 +5,9 @@ INV={
  "direction_cards":[f"D{i:02d}" for i in range(1,15)],
  "morphology_hook_ids":["M1","M2"],"sg_ids":["SG1","SG2"],"stop_rule_ids":["S1","S2"],
  "chain_ids":["signal","power","fluid","enable","mechanical"],
- "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","mechanism_evidence_assessment"]}
+ "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","mechanism_evidence_assessment","identity_resolution","formal_registration"]}
 }
-ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","mechanism_evidence_assessment")}
+ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","mechanism_evidence_assessment","identity_resolution","formal_registration")}
 def ev(i): return [f"e://{i}"]
 def root(s,**kw): return {"stage_id":s,**kw}
 class Tests(unittest.TestCase):
@@ -153,6 +153,11 @@ class Tests(unittest.TestCase):
    "host_contract_output_refs":{"mechanism_claim_definition":"host://claim-def"}}
   d=root("mechanism_evidence_assessment",claim_definition_output_ref="host://claim-def",assessments=[])
   self.assertFalse(self.check("mechanism_evidence_assessment",d,context=context))
+ def test_e8_stages_fail_closed_until_runtime_adapter_is_integrated(self):
+  for stage in ("identity_resolution","formal_registration"):
+   result=self.v.validate(stage,b"input",json.dumps(root(stage)).encode())
+   self.assertFalse(result["contract_verified"])
+   self.assertIn("no deterministic contract",result["reason"])
  def test_ruled_out_route_requires_falsification_refs(self):
   x={"route_id":"R1","outcome":"ruled_out","basis_ref":"e://180","evidence_refs":ev(181),"falsification_refs":ev(182)}
   self.assertTrue(self.check("candidate_route_accounting",root("candidate_route_accounting",routes=[x])))

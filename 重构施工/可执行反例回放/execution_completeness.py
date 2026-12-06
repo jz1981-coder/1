@@ -10,7 +10,7 @@ REQUIRED_BUILD_STEPS = (
     "input_normalization", "five_step_model_rebuild",
     "direction_scan_pass_1", "direction_scan_pass_2",
     "morphology_scan", "sg_scan", "structure_coverage",
-    "stop_condition_review", "candidate_route_accounting", "mechanism_claim_definition", "mechanism_evidence_assessment",
+    "stop_condition_review", "candidate_route_accounting", "mechanism_claim_definition", "mechanism_evidence_assessment", "identity_resolution", "formal_registration",
 )
 VALID_STATUSES = {"completed", "blocked", "not_triggered", "not_applicable",
                   "not_started", "in_progress", "unverified"}
