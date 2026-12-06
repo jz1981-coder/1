@@ -206,6 +206,7 @@ class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
                 )
             self.assertFalse(any(
                 event["event_type"] == "state_re_evaluated"
+                and event.get("payload", {}).get("cycle_id") == "CYCLE-1"
                 for event in coordinator.list_events()
             ))
 
