@@ -61,7 +61,6 @@ def build_knife_reasoning_request(engine_handoff: dict[str, Any]) -> dict[str, A
             or attestation.get("mechanism_definitions_digest") != expected_definitions_digest):
         raise KnifeReasoningOrchestrationError("Engine attestation digest mismatch")
     case_context = {}
-    text_list_fields = set(CASE_CONTEXT_FIELDS) - {"symptom_facts"}
     for key in CASE_CONTEXT_FIELDS:
         value = engine_handoff.get(key)
         if value is None:
