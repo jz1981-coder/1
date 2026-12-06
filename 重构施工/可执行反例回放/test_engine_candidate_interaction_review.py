@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import unittest
 
-from engine_candidate_interaction_review import (\n    build_candidate_interaction_review_event,\n    validate_candidate_interaction_review,\n)
+from engine_candidate_interaction_review import (
+    build_candidate_interaction_review_event,
+    validate_candidate_interaction_review,
+)
 
 
 def single(row_id, registration_id):
