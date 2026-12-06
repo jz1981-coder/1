@@ -241,7 +241,10 @@ class RuntimeExecutionGateway:
             if self._lifecycle_materializer is not None:
                 # Crash recovery is deterministic: the immutable event stream is
                 # authoritative; this table is only a rebuildable read model.
-                self._lifecycle_materializer.rebuild_from_store(self._runtime_event_store)
+                projected = self._lifecycle_materializer.rebuild_from_store(self._runtime_event_store)
+                sync_state = getattr(self._registration_store, "sync_lifecycle_case", None)
+                if callable(sync_state) and case_id in projected:
+                    sync_state(case_id, projected[case_id]["registrations"])
         receipt_body = {
             "receipt_id": store_receipt.receipt_id,
             "idempotency_key": store_receipt.idempotency_key,
