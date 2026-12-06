@@ -272,9 +272,11 @@ class SQLiteRegistrationStore:
                     action = "created"
 
             active_regs = db.execute(
-                """SELECT registration_id, revision_id FROM registration_lifecycle_state
-                   WHERE mechanism_id = ? AND case_id = ?
-                     AND state NOT IN ('dead','死亡','终态死亡','superseded','已拆分','被替代')""",
+                """SELECT l.registration_id, l.revision_id
+                   FROM registration_lifecycle_state l
+                   JOIN mechanism_registration m ON m.registration_id=l.registration_id
+                   WHERE l.mechanism_id = ? AND l.case_id = ?
+                     AND l.state NOT IN ('dead','死亡','终态死亡','superseded','已拆分','被替代')""",
                 (mechanism_id, case_id),
             ).fetchall()
             if len(active_regs) > 1:
