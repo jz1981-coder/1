@@ -54,6 +54,7 @@ class RuntimeExecutionGateway:
         self._receipts: list[Receipt] = []
         # Only host-verified stage outputs may satisfy downstream stage dependencies.
         self._verified_stage_outputs: dict[str, dict[str, Any]] = {}
+        self._verified_stage_output_refs: dict[str, str] = {}
         self._sequence = 0
 
     def capture_stage(self, *, stage_id: str, input_bytes: bytes,
@@ -84,6 +85,9 @@ class RuntimeExecutionGateway:
                     "direction_scan_pass_1"
                 )
                 context["prior_verified_outputs"] = prior
+                context["host_verified_output_refs"] = {
+                    "direction_scan_pass_1": self._verified_stage_output_refs.get("direction_scan_pass_1")
+                }
             candidate = self._verifier(stage_id, input_bytes, output_bytes, context)
             if not isinstance(candidate, dict):
                 raise TypeError("trusted verifier must return an object")
@@ -92,6 +96,7 @@ class RuntimeExecutionGateway:
         if verified and stage_id == "direction_scan_pass_1":
             # Preserve the exact parsed output whose bytes passed host validation.
             self._verified_stage_outputs[stage_id] = json.loads(output_bytes.decode("utf-8"))
+            self._verified_stage_output_refs[stage_id] = output_ref
         body = {
             "receipt_id": f"{self.run_id}:stage:{self._sequence}",
             "run_id": self.run_id,
@@ -129,7 +134,7 @@ class RuntimeExecutionGateway:
             if verified:
                 coverage_by_step[body["stage_id"]] = {
                     "step_id": body["stage_id"],
-                    "status": "completed",
+                    "status": proof.get("stage_status", "completed"),
                     "rule_refs": proof.get("rule_refs", []),
                     "input_refs": [body["input_ref"]],
                     "evidence_refs": proof.get("evidence_refs", []),

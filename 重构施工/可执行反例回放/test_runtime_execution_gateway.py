@@ -213,5 +213,50 @@ class RuntimeGatewayTests(unittest.TestCase):
         self.assertIn("verified direction_scan_pass_1 output required",
                       receipt.body["verification"]["reason"])
 
+    def test_direction_pass_receipts_build_manifest_with_linked_scope(self):
+        inventory = {"direction_cards": [f"D{i:02d}" for i in range(1, 15)],
+            "rule_refs": {"direction_scan_pass_1": ["rule://pass1"], "direction_scan_pass_2": ["rule://pass2"]}}
+        artifacts = {"rule://pass1", "rule://pass2"}
+        artifacts.update(f"evidence://p1/{i:02d}" for i in range(1, 15))
+        artifacts.add("evidence://p2/D02")
+        gateway = create_contract_gateway(run_id="R9", signing_key=KEY, inventory=inventory,
+            artifact_exists=lambda ref: ref in artifacts)
+        import json
+        first = {"stage_id": "direction_scan_pass_1", "items": [
+            {"item_id": f"D{i:02d}", "result": "hit" if i == 2 else "no_hit",
+             "evidence_refs": [f"evidence://p1/{i:02d}"]} for i in range(1, 15)]}
+        gateway.capture_stage(stage_id="direction_scan_pass_1", input_bytes=b"p1",
+            output_bytes=json.dumps(first).encode(), input_ref="host://in/p1", output_ref="host://out/p1")
+        second = {"stage_id": "direction_scan_pass_2", "candidate_direction_ids": ["D02"],
+            "first_pass_output_ref": "host://out/p1", "scope_rationale": "only D02 hit in verified pass 1",
+            "items": [{"item_id": "D02", "result": "pending", "basis_kind": "structural_relation",
+                "reason": "case structure", "evidence_refs": ["evidence://p2/D02"]}]}
+        gateway.capture_stage(stage_id="direction_scan_pass_2", input_bytes=b"p2",
+            output_bytes=json.dumps(second).encode(), input_ref="host://in/p2", output_ref="host://out/p2")
+        manifest = gateway.build_manifest()
+        by_id = {x["step_id"]: x for x in manifest["execution_coverage"]}
+        self.assertEqual(by_id["direction_scan_pass_1"]["covered_card_ids"], [f"D{i:02d}" for i in range(1, 15)])
+        self.assertEqual(by_id["direction_scan_pass_2"]["candidate_direction_ids"], ["D02"])
+        self.assertEqual(by_id["direction_scan_pass_2"]["first_pass_output_ref"], "host://out/p1")
+        self.assertTrue(by_id["direction_scan_pass_2"]["scope_rationale"])
+
+    def test_gateway_allows_verified_morphology_not_triggered_receipt(self):
+        inventory = {"morphology_hook_ids": ["M1"], "rule_refs": {"morphology_scan": ["rule://morphology"]}}
+        artifacts = {"rule://morphology", "evidence://morphology", "host://trigger-check"}
+        gateway = create_contract_gateway(run_id="R10", signing_key=KEY, inventory=inventory,
+            artifact_exists=lambda ref: ref in artifacts)
+        import json
+        output = {"stage_id": "morphology_scan", "status": "not_triggered",
+            "trigger_evaluation_ref": "host://trigger-check",
+            "rationale": "no qualifying morphology trigger in captured facts",
+            "evidence_refs": ["evidence://morphology"]}
+        receipt = gateway.capture_stage(stage_id="morphology_scan", input_bytes=b"facts",
+            output_bytes=json.dumps(output).encode(), input_ref="host://in/morphology",
+            output_ref="host://out/morphology")
+        self.assertEqual(receipt.body["semantic_status"], "verified")
+        row = {x["step_id"]: x for x in gateway.build_manifest()["execution_coverage"]}["morphology_scan"]
+        self.assertEqual(row["status"], "not_triggered")
+        self.assertEqual(row["trigger_evaluation_ref"], "host://trigger-check")
+
 if __name__ == "__main__":
     unittest.main()

@@ -29,6 +29,7 @@ class Tests(unittest.TestCase):
   return root("direction_scan_pass_1",items=items)
  def second_pass(self,prior,candidates):
   return root("direction_scan_pass_2",candidate_direction_ids=candidates,
+   first_pass_output_ref="host://first-pass",scope_rationale="all first-pass hit/pending directions retained",
    items=[{"item_id":cid,"result":"pending","basis_kind":"structural_relation",
     "reason":"candidate direction retained for causal/structural review","evidence_refs":ev(50+i)}
     for i,cid in enumerate(candidates)])
@@ -37,7 +38,7 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("direction_scan_pass_1",d))
  def test_second_pass_covers_all_and_only_first_pass_candidates(self):
   prior=self.first_pass({"D02":"hit","D08":"pending","D14":"hit"})
-  context={"prior_verified_outputs":{"direction_scan_pass_1":prior}}
+  context={"prior_verified_outputs":{"direction_scan_pass_1":prior},"host_verified_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
   d=self.second_pass(prior,["D02","D08","D14"])
   self.assertTrue(self.check("direction_scan_pass_2",d,context=context))
   d["items"].pop()

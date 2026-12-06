@@ -78,6 +78,7 @@ class StageContractValidator:
             found=self.indexed(d,set(cards),stage_id,e)
             for x in found.values():
                 if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
+            proof_fields = {"covered_card_ids": sorted(found)}
         elif stage_id == "direction_scan_pass_2":
             # Pass 2 is scoped to every direction retained by the verified pass 1,
             # not to every fragment/sub-item on all 14 cards.
@@ -105,7 +106,15 @@ class StageContractValidator:
                 candidate_ids=[]
             if set(candidate_ids)!=expected_candidates:
                 e.append("candidate_direction_ids must equal all hit/pending directions from verified pass 1")
+            host_first_ref = context.get("host_verified_output_refs", {}).get("direction_scan_pass_1")
+            if not txt(host_first_ref):
+                e.append("host-verified first-pass output reference missing")
+            if d.get("first_pass_output_ref") != host_first_ref:
+                e.append("first_pass_output_ref must equal host-verified first-pass artifact ref")
+            if not txt(d.get("scope_rationale")):
+                e.append("scope_rationale missing")
             found=self.indexed(d,set(candidate_ids),stage_id,e)
+            proof_fields = {"candidate_direction_ids": sorted(candidate_ids), "first_pass_output_ref": host_first_ref, "scope_rationale": d.get("scope_rationale")}
             for cid,x in found.items():
                 if not txt(x.get("reason")):
                     e.append(f"{cid}: second-pass reasoning record missing")
@@ -113,12 +122,19 @@ class StageContractValidator:
                     e.append(f"{cid}: invalid basis_kind")
                 if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
         elif stage_id in ("morphology_scan","sg_scan","stop_condition_review"):
-            key={"morphology_scan":"morphology_hook_ids","sg_scan":"sg_ids","stop_condition_review":"stop_rule_ids"}[stage_id]
-            expected=self.inv.get(key,[])
-            if not expected: e.append(f"host {key} missing")
-            found=self.indexed(d,set(expected),stage_id,e)
-            for x in found.values():
-                if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
+            if stage_id in ("morphology_scan", "sg_scan") and d.get("status") == "not_triggered":
+                if not txt(d.get("trigger_evaluation_ref")): e.append(f"{stage_id}: trigger_evaluation_ref missing")
+                if not txt(d.get("rationale")): e.append(f"{stage_id}: not_triggered rationale missing")
+                self.refs(d.get("evidence_refs"), stage_id + ".not_triggered", e)
+                if isinstance(d.get("evidence_refs"), list): refs.extend(d["evidence_refs"])
+                proof_fields = {"stage_status": "not_triggered", "trigger_evaluation_ref": d.get("trigger_evaluation_ref"), "rationale": d.get("rationale")}
+            else:
+                key={"morphology_scan":"morphology_hook_ids","sg_scan":"sg_ids","stop_condition_review":"stop_rule_ids"}[stage_id]
+                expected=self.inv.get(key,[])
+                if not expected: e.append(f"host {key} missing")
+                found=self.indexed(d,set(expected),stage_id,e)
+                for x in found.values():
+                    if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
         elif stage_id=="structure_coverage":
             positions=d.get("positions")
             if not isinstance(positions,list): e.append("positions must be list")
@@ -175,7 +191,7 @@ class StageContractValidator:
             for rule_ref in rules:
                 if not self.exists(rule_ref): e.append(f"unresolved host rule_ref {rule_ref}")
         if e: return {"verified":False,"reason":"; ".join(e)}
-        return {"verified":True,"rule_refs":list(rules),"evidence_refs":sorted(set(refs)),"validation_class":"structure_and_reference_only","semantic_truth":"not_assessed"}
+        return {"verified":True,"rule_refs":list(rules),"evidence_refs":sorted(set(refs)),**locals().get("proof_fields",{}),"validation_class":"structure_and_reference_only","semantic_truth":"not_assessed"}
 
 def make_contract_verifier(*,inventory,artifact_exists):
     validator=StageContractValidator(inventory=inventory,artifact_exists=artifact_exists)
