@@ -36,6 +36,16 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
     allowed_coverage_refs = {p["knife_prediction_id"] for p in prediction_set["knife_predictions"]}
     allowed_coverage_refs.update(f["source_ref"] for f in context["symptom_facts"])
     allowed_coverage_refs.update(ref for member in context["members"] for ref in member["knowledge_refs"])
+    selected_ids = set(plan.get("knife_prediction_ids", [])) if isinstance(plan, dict) else set()
+    selected_candidate_refs = {
+        p["candidate_ref"] for p in prediction_set["knife_predictions"]
+        if p["knife_prediction_id"] in selected_ids
+    }
+    joint_by_candidate = {x["candidate_ref"]: x for x in joint_analysis["joint_analyses"]}
+    for candidate_ref in selected_candidate_refs:
+        joint = joint_by_candidate.get(candidate_ref)
+        if joint is not None and joint.get("analysis_status") != "derived":
+            raise KnifeSubmissionError("jointly_required candidate relationship is not fully derived; return to Engine/Knife review")
     coverage_review = review_candidate_coverage(
         candidate_snapshot_ref=context["candidate_snapshot_ref"],
         state_packet_ref=context["state_packet_ref"],
