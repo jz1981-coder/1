@@ -55,21 +55,33 @@ class ExecutionCompletenessTests(unittest.TestCase):
     def test_empty_pool_requires_finalization_receipt(self):
         p=self.empty_payload(); p.pop("finalization_evidence_ref")
         self.assertTrue(any("finalization_evidence_ref" in e for e in validate_candidate_finalization(valid_manifest(),p)))
+    def _empty_snapshot_events(self, manifest=None):
+        projection = {"rows": [], "candidate_count": 0, "sigma": 0}
+        payload = {
+            "snapshot_id": "S-EMPTY", "previous_snapshot_id": None,
+            "rebuild_reason": "initial_build", "source_state_ref": "state:1",
+            "re_evaluation_id": "RE-EMPTY", "candidate_count": 0, "sigma": 0,
+            "rows": [], "empty_result_reason": "all_routes_ruled_out",
+            "finalization_evidence_ref": "audit:final",
+        }
+        if manifest is not None:
+            payload["execution_manifest"] = manifest
+        return [
+            {"event_type": "state_re_evaluated", "payload": {
+                "re_evaluation_id": "RE-EMPTY", "cycle_id": "CYCLE-EMPTY",
+                "diagnostic_state_ref": "state:1", "base_snapshot_id": None,
+                "evaluation_reason": "initial build",
+                "semantic_view_projection": projection, "evaluation_result": "changed"}},
+            {"event_type": "candidate_view_snapshot_created", "payload": payload},
+        ]
+
     def test_candidate_view_replay_rejects_empty_snapshot_without_manifest(self):
-        event = {"event_type":"candidate_view_snapshot_created","payload":{
-            "rows":[],"candidate_count":0,"sigma":0,
-            "empty_result_reason":"all_routes_ruled_out",
-            "finalization_evidence_ref":"audit:final"}}
-        errors = validate_candidate_view_events([event])
+        errors = validate_candidate_view_events(self._empty_snapshot_events())
         self.assertTrue(any("execution_manifest" in e for e in errors))
 
     def test_candidate_view_replay_accepts_empty_snapshot_with_complete_manifest(self):
-        event = {"event_type":"candidate_view_snapshot_created","payload":{
-            "rows":[],"candidate_count":0,"sigma":0,
-            "empty_result_reason":"all_routes_ruled_out",
-            "finalization_evidence_ref":"audit:final",
-            "execution_manifest":valid_manifest()}}
-        self.assertEqual([], validate_candidate_view_events([event]))
+        errors = validate_candidate_view_events(self._empty_snapshot_events(valid_manifest()))
+        self.assertEqual([], errors)
 
     def test_not_triggered_requires_trigger_evidence_and_reason(self):
         m=valid_manifest(); x=next(x for x in m["execution_coverage"] if x["step_id"]=="sg_scan")
