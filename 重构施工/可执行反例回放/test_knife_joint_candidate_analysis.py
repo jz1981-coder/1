@@ -135,6 +135,19 @@ class KnifeJointCandidateAnalysisTests(unittest.TestCase):
         with self.assertRaises(KnifeJointAnalysisError):
             analyze_joint_candidate_relationships(ctx, pset, [item])
 
+
+    def test_member_prediction_contrast_rejects_untrusted_basis_refs(self):
+        h = joint_handoff()
+        ctx = build_knife_prediction_context(h)
+        pset = validate_knife_predictions(ctx, [
+            prediction("P-A", "ROW-A", IDENTITY_A, "drop"),
+            prediction("P-C", "ROW-A", IDENTITY_C, "stable"),
+        ])
+        item = joint_analysis()
+        item["member_prediction_contrasts"][0]["basis_refs"].append("MODEL-INVENTED-REF")
+        with self.assertRaises(KnifeJointAnalysisError):
+            analyze_joint_candidate_relationships(ctx, pset, [item])
+
     def test_derived_joint_analysis_requires_prediction_for_every_member(self):
         h = joint_handoff()
         ctx = build_knife_prediction_context(h)

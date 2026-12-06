@@ -154,6 +154,8 @@ def analyze_joint_candidate_relationships(context: dict[str, Any],
                     or any(not isinstance(x, str) or not x.strip() for x in basis)
                     or not set(prediction_ids).issubset(set(basis))):
                 raise KnifeJointAnalysisError("contrast basis_refs must cite both referenced Knife predictions")
+            if set(basis) - allowed_basis_refs:
+                raise KnifeJointAnalysisError("contrast basis_refs include references outside the trusted Engine/Knife context")
             selected_pairs[pair_key] = dict(contrast)
         if item["analysis_status"] == "derived" and set(selected_pairs) != required_pairs:
             raise KnifeJointAnalysisError("derived joint analysis requires a discriminating contrast for every member pair")
