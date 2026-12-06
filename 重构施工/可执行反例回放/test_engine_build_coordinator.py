@@ -85,6 +85,43 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
             self.assertEqual("host://ENGINE-BUILD-TEST/stage/000001/input_normalization/response",
                              coordinator.verified_output_refs["input_normalization"])
 
+    def test_run_build_pipeline_drives_all_stages_and_keeps_registration_host_owned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gateway=self._gateway(tmp)
+            backend_calls=[]
+            provider_calls=[]
+            def backend(request):
+                stage=request["stage_id"]
+                backend_calls.append(stage)
+                if stage=="identity_resolution":
+                    body={"stage_id":stage,"decisions":[]}
+                else:
+                    body={"stage_id":stage}
+                return json.dumps(body).encode()
+            coordinator=EngineBuildCoordinator(gateway=gateway,engine_stage_backend=backend)
+            def provider(stage_id,outputs,refs):
+                provider_calls.append(stage_id)
+                # Provider receives detached copies; mutating them cannot alter
+                # the coordinator's trusted predecessor context.
+                if outputs:
+                    outputs.clear()
+                return {"case_id":"CASE-PIPELINE","task":"execute "+stage_id}
+            result=coordinator.run_build_pipeline(
+                case_id="CASE-PIPELINE",
+                idempotency_key_prefix="pipeline-registration",
+                task_input_provider=provider,
+            )
+            self.assertEqual("complete",result["build_status"])
+            self.assertIsNone(result["next_stage"])
+            self.assertEqual(list(REQUIRED_BUILD_STEPS),backend_calls[:12]+["formal_registration"]+backend_calls[12:])
+            self.assertNotIn("formal_registration",backend_calls)
+            self.assertNotIn("formal_registration",provider_calls)
+            self.assertEqual("candidate_view_pending",result["candidate_view_status"])
+            self.assertEqual("blocked_until_candidate_view_commit",result["knife_handoff_status"])
+            self.assertEqual(16,len(result["manifest"]["execution_coverage"]))
+            self.assertEqual("not_assessed",result["manifest"]["execution_coverage"][0]["semantic_status"])
+            self.assertTrue(result["registration_receipt_ids"])
+
     def test_failed_stage_contract_does_not_advance(self):
         with tempfile.TemporaryDirectory() as tmp:
             gateway=self._gateway(tmp)

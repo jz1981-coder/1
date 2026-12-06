@@ -6,6 +6,7 @@ captures and validates them. Formal registration is a host action, candidate
 view construction is a separate host-owned D1-D7 step, and Knife is injected.
 """
 from __future__ import annotations
+import copy
 import hashlib
 import json
 from typing import Any, Callable
@@ -116,8 +117,8 @@ class EngineBuildCoordinator:
             "run_id": self.gateway.run_id,
             "stage_id": stage_id,
             "task_input": task_input,
-            "prior_contract_outputs": dict(self.verified_outputs),
-            "host_contract_output_refs": dict(self.verified_output_refs),
+            "prior_contract_outputs": copy.deepcopy(self.verified_outputs),
+            "host_contract_output_refs": copy.deepcopy(self.verified_output_refs),
         }
         input_bytes = _canonical(request)
         sequence = self.gateway._sequence + 1
@@ -132,6 +133,73 @@ class EngineBuildCoordinator:
         if receipt.body.get("contract_status") != "verified":
             raise EngineStageRejected(stage_id, receipt)
         return receipt
+
+    def run_build_pipeline(
+        self, *, case_id: str, idempotency_key_prefix: str,
+        task_input_provider: Callable[[str, dict[str, Any], dict[str, str]], Any],
+        candidate_view_builder: Callable[[dict[str, Any], dict[str, Any], str], list[dict[str, Any]]] | None = None,
+        candidate_view_idempotency_key: str | None = None,
+        capacity_conflict_recorder: Callable[[dict[str, Any], dict[str, Any], str], dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Drive the complete ordered Engine build; host actions remain host-owned.
+
+        The provider receives deep copies of only the currently verified prefix.
+        formal_registration is never sent to the model backend. Candidate-view
+        commit is optional and explicit; without it, this method reports the
+        build as complete but keeps Knife handoff blocked.
+        """
+        if not isinstance(case_id, str) or not case_id.strip():
+            raise ValueError("host case_id is required")
+        if not isinstance(idempotency_key_prefix, str) or not idempotency_key_prefix.strip():
+            raise ValueError("host idempotency_key_prefix is required")
+        if not callable(task_input_provider):
+            raise TypeError("host task_input_provider callable required")
+        stage_receipts: list[Receipt] = []
+        registration_receipts: list[Receipt] = []
+        while self.next_stage is not None:
+            stage_id = self.next_stage
+            if stage_id == "formal_registration":
+                registration_receipts = self.register_formal_identities(
+                    case_id=case_id,
+                    idempotency_key_prefix=idempotency_key_prefix,
+                )
+                continue
+            task_input = task_input_provider(
+                stage_id,
+                copy.deepcopy(self.verified_outputs),
+                copy.deepcopy(self.verified_output_refs),
+            )
+            stage_receipts.append(self.run_stage(stage_id=stage_id, task_input=task_input))
+
+        result: dict[str, Any] = {
+            "run_id": self.gateway.run_id,
+            "build_status": "complete",
+            "next_stage": None,
+            "model_stage_receipt_ids": [x.body["receipt_id"] for x in stage_receipts],
+            "registration_receipt_ids": [
+                x.body["receipt_id"] for x in registration_receipts
+            ],
+            "candidate_view_status": self._candidate_view_status,
+            "knife_handoff_status": "blocked_until_candidate_view_commit",
+            "manifest": self.gateway.build_manifest(),
+        }
+        if candidate_view_builder is not None:
+            if not candidate_view_idempotency_key:
+                raise ValueError("candidate_view_idempotency_key required with candidate_view_builder")
+            candidate_view = self.commit_candidate_view_snapshot(
+                case_id=case_id,
+                candidate_view_builder=candidate_view_builder,
+                idempotency_key=candidate_view_idempotency_key,
+                capacity_conflict_recorder=capacity_conflict_recorder,
+            )
+            result["candidate_view"] = candidate_view
+            result["candidate_view_status"] = candidate_view["candidate_view_status"]
+            result["knife_handoff_status"] = (
+                "ready_for_host_resolved_handoff"
+                if candidate_view["candidate_view_status"] == "ready"
+                else "blocked_candidate_capacity_conflict"
+            )
+        return result
 
     def register_formal_identities(self, *, case_id: str,
                                    idempotency_key_prefix: str) -> list[Receipt]:
