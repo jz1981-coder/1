@@ -888,6 +888,8 @@ class StageContractValidator:
                 row_ids.add(row_id)
                 if not txt(row.get("hypothesis")) or not txt(row.get("source_statement")):
                     e.append(f"{rp}: hypothesis and source_statement are both required")
+                if not txt(row.get("row_state")):
+                    e.append(f"{rp}: initial row_state is required")
                 seat=row.get("seat")
                 if seat not in ("main","bench"):
                     e.append(f"{rp}: seat must be main or bench")
@@ -984,6 +986,83 @@ class StageContractValidator:
                 "main_candidate_count":main_count,
                 "formal_registration_output_ref":registration_ref,
                 "candidate_route_accounting_output_ref":route_ref,
+            }
+        elif stage_id=="candidate_pool_state_update":
+            prior=context.get("prior_contract_outputs",{})
+            pool=prior.get("candidate_pool_generation")
+            pool_ref=context.get("host_contract_output_refs",{}).get("candidate_pool_generation")
+            normalized=prior.get("input_normalization")
+            if not obj(pool) or not txt(pool_ref):
+                e.append("same-run host candidate_pool_generation output required")
+                base_rows=[]
+            else:
+                base_rows=pool.get("candidate_rows",[])
+            if not obj(normalized):
+                e.append("same-run host input_normalization output required")
+                fact_ids=set()
+            else:
+                facts=normalized.get("facts",[])
+                fact_ids={x.get("fact_id") for x in facts if obj(x) and txt(x.get("fact_id"))}
+            if d.get("base_candidate_pool_output_ref") != pool_ref:
+                e.append("base_candidate_pool_output_ref must equal host candidate pool artifact")
+            row_map={x.get("candidate_row_id"):x for x in base_rows
+                     if obj(x) and txt(x.get("candidate_row_id"))}
+            updates=d.get("updates")
+            if not isinstance(updates,list):
+                e.append("updates must be an explicit list"); updates=[]
+            seen_events=set()
+            seen_rows=set()
+            resulting_states={rid:row.get("row_state") for rid,row in row_map.items()}
+            for ui,update in enumerate(updates):
+                up=f"updates[{ui}]"
+                if not obj(update):
+                    e.append(f"{up}: malformed update"); continue
+                event_id=update.get("event_id")
+                if not txt(event_id) or event_id in seen_events:
+                    e.append(f"{up}: event_id missing or duplicated")
+                seen_events.add(event_id)
+                row_id=update.get("candidate_row_id")
+                if row_id not in row_map:
+                    e.append(f"{up}: update cannot create a new candidate row; candidate_row_id must exist in base pool")
+                    continue
+                if row_id in seen_rows:
+                    e.append(f"{up}: at most one consolidated state update per row in this stage")
+                seen_rows.add(row_id)
+                if update.get("from_state") != resulting_states.get(row_id):
+                    e.append(f"{up}: from_state must equal host base row_state")
+                if not txt(update.get("to_state")) or update.get("to_state")==update.get("from_state"):
+                    e.append(f"{up}: to_state must be a distinct non-empty state")
+                if not txt(update.get("state_change_reason")):
+                    e.append(f"{up}: state_change_reason missing")
+                fact_id=update.get("fact_id")
+                if not txt(fact_id) or fact_id not in fact_ids:
+                    e.append(f"{up}: fact_id must reference same-run host input fact")
+                if not txt(update.get("round_id")):
+                    e.append(f"{up}: round_id missing")
+                credential=update.get("g8_credential")
+                if not obj(credential) or credential.get("kind")!="gamma_fact_backfill":
+                    e.append(f"{up}: state update requires G8 gamma_fact_backfill credential")
+                else:
+                    if credential.get("fact_id")!=fact_id or credential.get("round_id")!=update.get("round_id"):
+                        e.append(f"{up}: gamma credential must bind exact fact_id and round_id")
+                    if credential.get("existing_candidate_row_id")!=row_id:
+                        e.append(f"{up}: gamma credential must bind the existing candidate row")
+                self.refs(update.get("evidence_refs"),up,e)
+                if isinstance(update.get("evidence_refs"),list): refs.extend(update["evidence_refs"])
+                if txt(update.get("event_ref")):
+                    if not self.exists(update["event_ref"]):
+                        e.append(f"{up}: unresolved append-only state event ref")
+                    else: refs.append(update["event_ref"])
+                else:
+                    e.append(f"{up}: append-only state event ref required")
+                resulting_states[row_id]=update.get("to_state")
+            if not updates and not txt(d.get("no_update_reason")):
+                e.append("empty state update requires no_update_reason")
+            proof_fields={
+                "base_candidate_pool_output_ref":pool_ref,
+                "updated_candidate_row_ids":sorted(x for x in seen_rows if txt(x)),
+                "state_update_event_ids":sorted(x for x in seen_events if txt(x)),
+                "resulting_row_states":resulting_states,
             }
         elif stage_id=="candidate_route_accounting":
             routes=d.get("routes")
