@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 
 from runtime_execution_gateway import RuntimeExecutionGateway, verify_receipt_chain, create_contract_gateway
 from execution_completeness import REQUIRED_BUILD_STEPS
@@ -455,6 +457,56 @@ class RuntimeGatewayTests(unittest.TestCase):
         self.assertEqual(store.kwargs["resolution_artifact_ref"], "host://e8/output")
         self.assertEqual(receipt.body["stage_id"], "formal_registration")
         self.assertEqual(receipt.body["contract_status"], "verified")
+
+    def test_gateway_persists_new_case_registration_into_runtime_event_stream(self):
+        import json
+        from types import SimpleNamespace
+        from runtime_event_store import SQLiteRuntimeEventStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            class Store:
+                path = str(Path(tmp) / "gateway.sqlite")
+                def list_receipts(self):
+                    return []
+                def register(self, **kwargs):
+                    return SimpleNamespace(
+                        receipt_id="REG-HOST-CASE-1",
+                        idempotency_key=kwargs["idempotency_key"],
+                        request_digest="b" * 64,
+                        action="created",
+                        mechanism_id="MECH-CASE-1",
+                        registration_id="REGI-CASE-1",
+                        registration_revision_id="REV-CASE-1",
+                        registration_created=True,
+                        case_id=kwargs["case_id"],
+                        claim_id=kwargs["claim_id"],
+                        claim_revision_id="CL-CASE-1-R1",
+                        resolution_artifact_ref=kwargs["resolution_artifact_ref"],
+                        created_at="2026-12-06T00:00:00+00:00",
+                    )
+
+            gateway = RuntimeExecutionGateway(
+                run_id="R-CASE-1", signing_key=KEY,
+                verifier=trusted_test_verifier, registration_store=Store(),
+            )
+            e8 = {"stage_id": "identity_resolution", "decisions": [{
+                "claim_id": "CL-CASE-1", "claim_revision_id": "CL-CASE-1-R1",
+                "status": "create_new",
+            }]}
+            gateway.capture_stage(
+                stage_id="identity_resolution", input_bytes=b"E8 prompt",
+                output_bytes=json.dumps(e8).encode(),
+                input_ref="host://e8/case-input", output_ref="host://e8/case-output",
+            )
+            gateway.register_formal_identity(
+                case_id="CASE-1", claim_id="CL-CASE-1",
+                idempotency_key="idem-case-1", input_ref="host://formal/case-input",
+            )
+            events = SQLiteRuntimeEventStore(Store.path).list_events()
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0]["event_type"], "registration_created")
+            self.assertEqual(events[0]["payload"]["case_id"], "CASE-1")
+            self.assertEqual(events[0]["identity_snapshot"]["revision_id"], "REV-CASE-1")
 
     def test_formal_registration_requires_same_run_host_validated_e8(self):
         class Store:
