@@ -1,6 +1,6 @@
 import unittest
 
-from engine_evidence_adjudicator import adjudicate_reading, adjudicate_batch
+from engine_evidence_adjudicator import adjudicate_reading, adjudicate_batch, adjudicate_cycle_evidence
 from runtime_trace import _validate_evidence_judgements
 
 
@@ -192,6 +192,114 @@ class EngineEvidenceAdjudicatorTests(unittest.TestCase):
         )
         self.assertEqual("待核", results[0]["judgement"])
         self.assertEqual("mechanism_definition_not_loaded", results[0]["reason_code"])
+
+
+    def test_cycle_adjudicator_binds_sealed_identity_and_exact_ledger_provenance(self):
+        events = [
+            {
+                "event_id": "LEDGER-1", "event_type": "ledger_append",
+                "payload": {
+                    "action_id": "ACTION-1", "action_plan_receipt_id": "PLAN-1",
+                    "target_identity_snapshot": IDENTITY,
+                    "raw_observations": [OBS],
+                },
+            },
+            {
+                "event_id": "READING-EVENT-1", "event_type": "reading_injected",
+                "payload": {
+                    "cycle_id": "CYCLE-1", "reading_event_id": "READING-EVENT-1",
+                    "reading_ref": "READ-1", "source_type": "knife_ledger",
+                    "ledger_event_id": "LEDGER-1", "action_id": "ACTION-1",
+                    "action_plan_receipt_id": "PLAN-1",
+                    "target_identity_snapshot": IDENTITY,
+                },
+            },
+            {
+                "event_id": "REVIEW-1", "event_type": "reading_effectiveness_reviewed",
+                "payload": {
+                    "cycle_id": "CYCLE-1", "reading_event_id": "READING-EVENT-1",
+                    "reading_ref": "READ-1",
+                    "o_matrix_rows": [dict(ROW, mechanism_ref="R-1")],
+                },
+            },
+        ]
+        result = adjudicate_cycle_evidence(
+            events=events, cycle_id="CYCLE-1", mechanisms={"R-1": MECHANISM}
+        )
+        self.assertEqual(1, len(result))
+        self.assertEqual("mechanism_evidence_judged", result[0]["event_type"])
+        self.assertEqual("成立", result[0]["payload"]["judgement"])
+        self.assertEqual("LEDGER-1", result[0]["payload"]["ledger_event_id"])
+        self.assertEqual("REVIEW-1", result[0]["payload"]["o_matrix_review_event_id"])
+        self.assertIs(result[0]["payload"]["formal_state_changed"], False)
+
+    def test_cycle_adjudicator_rejects_target_identity_mismatch(self):
+        events = [
+            {
+                "event_id": "LEDGER-1", "event_type": "ledger_append",
+                "payload": {
+                    "action_id": "ACTION-1", "action_plan_receipt_id": "PLAN-1",
+                    "target_identity_snapshot": dict(IDENTITY, revision_id="OLD-REV"),
+                    "raw_observations": [OBS],
+                },
+            },
+            {
+                "event_id": "READING-EVENT-1", "event_type": "reading_injected",
+                "payload": {
+                    "cycle_id": "CYCLE-1", "reading_event_id": "READING-EVENT-1",
+                    "reading_ref": "READ-1", "source_type": "knife_ledger",
+                    "ledger_event_id": "LEDGER-1", "action_id": "ACTION-1",
+                    "action_plan_receipt_id": "PLAN-1",
+                    "target_identity_snapshot": dict(IDENTITY, revision_id="OLD-REV"),
+                },
+            },
+            {
+                "event_id": "REVIEW-1", "event_type": "reading_effectiveness_reviewed",
+                "payload": {
+                    "cycle_id": "CYCLE-1", "reading_event_id": "READING-EVENT-1",
+                    "reading_ref": "READ-1",
+                    "o_matrix_rows": [dict(ROW, mechanism_ref="R-1")],
+                },
+            },
+        ]
+        with self.assertRaisesRegex(ValueError, "target identity"):
+            adjudicate_cycle_evidence(
+                events=events, cycle_id="CYCLE-1", mechanisms={"R-1": MECHANISM}
+            )
+
+    def test_cycle_adjudicator_rejects_ambiguous_duplicate_reading_ref(self):
+        events = [
+            {
+                "event_id": "LEDGER-1", "event_type": "ledger_append",
+                "payload": {
+                    "action_id": "ACTION-1", "action_plan_receipt_id": "PLAN-1",
+                    "target_identity_snapshot": IDENTITY,
+                    "raw_observations": [OBS, OBS],
+                },
+            },
+            {
+                "event_id": "READING-EVENT-1", "event_type": "reading_injected",
+                "payload": {
+                    "cycle_id": "CYCLE-1", "reading_event_id": "READING-EVENT-1",
+                    "reading_ref": "READ-1", "source_type": "knife_ledger",
+                    "ledger_event_id": "LEDGER-1", "action_id": "ACTION-1",
+                    "action_plan_receipt_id": "PLAN-1",
+                    "target_identity_snapshot": IDENTITY,
+                },
+            },
+            {
+                "event_id": "REVIEW-1", "event_type": "reading_effectiveness_reviewed",
+                "payload": {
+                    "cycle_id": "CYCLE-1", "reading_event_id": "READING-EVENT-1",
+                    "reading_ref": "READ-1",
+                    "o_matrix_rows": [dict(ROW, mechanism_ref="R-1")],
+                },
+            },
+        ]
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            adjudicate_cycle_evidence(
+                events=events, cycle_id="CYCLE-1", mechanisms={"R-1": MECHANISM}
+            )
 
 
 if __name__ == "__main__":
