@@ -83,9 +83,16 @@ class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
                 )
                 # The synthetic callback stands in for an injected Engine-owned
                 # adjudicator. It tests host orchestration only, not semantics.
-                return cycle_events(
+                proposed = cycle_events(
                     ledger_event["event_id"], prefix="COORD"
                 )[1:]
+                # Let the append-only event store assign wall-clock timestamps
+                # after the already-committed reading-injection prefix.
+                for event in proposed:
+                    event.pop("event_id", None)
+                    event.pop("sequence", None)
+                    event.pop("occurred_at", None)
+                return proposed
 
             coordinator, ledger = make_coordinator(temp, engine_executor)
             result = coordinator.run_engine_cycle(
