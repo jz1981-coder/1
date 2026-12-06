@@ -506,6 +506,26 @@ class EngineKnifeCycleCoordinator:
         if len(matrices) != 1 or matrices[0]["payload"].get("matrix_snapshot_ref") != matrix_snapshot_ref:
             raise CycleCoordinationError("cycle must resolve to exactly one matching full matrix snapshot")
 
+        interaction_events = [
+            event for event in events
+            if event.get("event_type") == "candidate_interaction_reviewed"
+            and event.get("payload", {}).get("cycle_id") == cycle_id
+        ]
+        if len(interaction_events) != 1:
+            raise CycleCoordinationError(
+                "cycle requires exactly one host-verified candidate interaction review"
+            )
+        interaction_payload = interaction_events[0].get("payload", {})
+        if (interaction_payload.get("contract_status") != "verified"
+                or interaction_payload.get("semantic_status") != "not_assessed"
+                or not all(isinstance(interaction_payload.get(key), str)
+                           and interaction_payload[key].strip()
+                           for key in ("candidate_pool_ref", "interaction_review_ref",
+                                       "interaction_review_digest"))):
+            raise CycleCoordinationError(
+                "candidate interaction review must be host-verified and digest-bound"
+            )
+
         injections = [
             event for event in events
             if event.get("event_type") == "reading_injected"
@@ -555,7 +575,7 @@ class EngineKnifeCycleCoordinator:
 
         seed = json.dumps(
             [cycle_id, previous_state_packet_ref, matrix_snapshot_ref,
-             candidate_view_snapshot_ref], ensure_ascii=False, separators=(",", ":")
+             candidate_view_snapshot_ref, interaction_payload["interaction_review_digest"]], ensure_ascii=False, separators=(",", ":")
         )
         digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()[:20].upper()
         re_id = "RE-" + digest
@@ -578,12 +598,18 @@ class EngineKnifeCycleCoordinator:
                 "evaluation_reason": "cycle evidence recorded; no candidate disposition change authorized",
                 "semantic_view_projection": build_semantic_view_projection(snapshot),
                 "evaluation_result": "unchanged",
+                "candidate_pool_ref": interaction_payload["candidate_pool_ref"],
+                "candidate_interaction_review_ref": interaction_payload["interaction_review_ref"],
+                "candidate_interaction_review_digest": interaction_payload["interaction_review_digest"],
             }},
             {"actor_module": "engine", "event_type": "state_packet_reissued", "payload": {
                 "cycle_id": cycle_id, "previous_state_packet_ref": previous_state_packet_ref,
                 "state_packet_ref": packet_ref, "matrix_snapshot_ref": matrix_snapshot_ref,
                 "candidate_view_snapshot_ref": candidate_view_snapshot_ref,
                 "candidate_view_changed": False,
+                "candidate_pool_ref": interaction_payload["candidate_pool_ref"],
+                "candidate_interaction_review_ref": interaction_payload["interaction_review_ref"],
+                "candidate_interaction_review_digest": interaction_payload["interaction_review_digest"],
             }},
             {"actor_module": "engine", "event_type": "seal_and_backup_reviewed", "payload": {
                 "cycle_id": cycle_id, "seal_ref": "SEAL-" + digest,
