@@ -115,6 +115,8 @@ L1 的召回事件只记录知识资源返回，不得登记、排序或结算�
 - 动作计划目标 registration 与 revision 的有效性；
 - L1 与 runtime_adapter 的明确事件权限；
 - KB 查询、召回、迁移、反例、决策链的正反例；
+- 五阶段 KB 钩子回执的正反例：`fired=not_triggered` 必须同时将 `returned` 与 `verified` 标记为 `not_applicable`；正常 fired→returned→verified 路径仍须通过。
+- 普通运行包七份文件的 Git Blob SHA 与 README 清单逐字节一致；旧 R2 L0 候选不得混入七件上传清单。
 - 缺失迁移证据和缺失算术字段失败关闭。
 
 仍未覆盖、不得宣称已解决：
