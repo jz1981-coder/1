@@ -107,7 +107,7 @@ class BlindTestEvidenceIntakeTests(unittest.TestCase):
                 (root / row["raw_output_path"]).write_bytes(same_body)
                 row["raw_output_sha256"] = same_hash
             manifest.write_text(
-                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                 encoding="utf-8",
             )
             self.assertEqual([], validate_blind_test_evidence(manifest))
@@ -119,7 +119,7 @@ class BlindTestEvidenceIntakeTests(unittest.TestCase):
             rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
             rows[1]["sampling_settings"] = "temperature=0"
             manifest.write_text(
-                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                 encoding="utf-8",
             )
             errors = validate_blind_test_evidence(manifest)
