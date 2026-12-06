@@ -38,7 +38,7 @@ def review_candidate_coverage(*, candidate_snapshot_ref: str, state_packet_ref: 
         if (not isinstance(prediction_refs, list)
                 or len(prediction_refs) != len(set(prediction_refs))
                 or any(not isinstance(x, str) or not x.strip() for x in prediction_refs)):
-            raise KnifeCandidateGapError(f"{candidate_ref}: candidate prediction references must be non-empty and unique")
+            raise KnifeCandidateGapError(f"{candidate_ref}: candidate prediction references must be a unique list of references")
         normalized_prediction_refs[candidate_ref] = set(prediction_refs)
     if not isinstance(assessments, list):
         raise KnifeCandidateGapError("coverage assessments must be an explicit list")
