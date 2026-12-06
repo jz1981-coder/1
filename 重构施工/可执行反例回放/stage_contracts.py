@@ -396,7 +396,7 @@ class StageContractValidator:
                     if isinstance(claim.get(field),list): refs.extend(claim[field])
             proof_fields={"claim_ids":claim_ids,"claim_count":len(claims)}
             if not claims: proof_fields["empty_reason"]=d.get("empty_reason")
-        elif stage_id=="mechanism_evidence_assessment":
+        elif stage_id=="claim_admissibility":
             prior=context.get("prior_contract_outputs",{})
             claim_output=prior.get("mechanism_claim_definition")
             claim_ref=context.get("host_contract_output_refs",{}).get("mechanism_claim_definition")
@@ -407,10 +407,99 @@ class StageContractValidator:
                 claims=claim_output.get("claims",[])
             if d.get("claim_definition_output_ref") != claim_ref:
                 e.append("claim_definition_output_ref must equal host contract-validated claim definition artifact")
+            reviews=d.get("reviews")
+            if not isinstance(reviews,list):
+                e.append("reviews must be a list"); reviews=[]
+            claim_map={x.get("claim_id"):x for x in claims if obj(x) and txt(x.get("claim_id"))}
+            review_map={}
+            criteria={
+                "causal_subject","causal_process","operating_preconditions",
+                "result_boundary","falsifiable_axis","counterfactual_prediction",
+                "single_mechanism_atomicity","generation_basis","source_provenance"
+            }
+            for ri,item in enumerate(reviews):
+                where=f"reviews[{ri}]"
+                if not obj(item) or not txt(item.get("claim_id")):
+                    e.append(f"{where}: claim_id missing"); continue
+                cid=item["claim_id"]
+                if cid in review_map: e.append(f"{where}: duplicate claim_id")
+                review_map[cid]=item
+                claim=claim_map.get(cid)
+                if claim is None:
+                    e.append(f"{where}: claim_id not present in host claim definition"); continue
+                if item.get("claim_revision_id") != claim.get("claim_revision_id"):
+                    e.append(f"{where}: claim_revision_id does not match host claim revision")
+                status=item.get("status")
+                if status not in ("admissible","needs_definition","rejected_definition"):
+                    e.append(f"{where}: invalid admissibility status")
+                if not txt(item.get("rationale")):
+                    e.append(f"{where}: rationale missing")
+                checks=item.get("criterion_checks")
+                if not isinstance(checks,list):
+                    e.append(f"{where}: criterion_checks must be a list"); checks=[]
+                check_map={}
+                for ci,check in enumerate(checks):
+                    cp=f"{where}.criterion_checks[{ci}]"
+                    if not obj(check) or check.get("criterion") not in criteria:
+                        e.append(f"{cp}: invalid criterion"); continue
+                    criterion=check["criterion"]
+                    if criterion in check_map: e.append(f"{cp}: duplicate criterion")
+                    check_map[criterion]=check
+                    result=check.get("result")
+                    if result not in ("pass","fail","unknown"):
+                        e.append(f"{cp}: invalid result")
+                    if not txt(check.get("rationale")):
+                        e.append(f"{cp}: rationale missing")
+                    if result in ("pass","fail"):
+                        self.refs(check.get("evidence_refs"),cp,e)
+                        if isinstance(check.get("evidence_refs"),list): refs.extend(check["evidence_refs"])
+                    elif result=="unknown":
+                        if not unique_list(check.get("needed_information")) or not check.get("needed_information"):
+                            e.append(f"{cp}: unknown result requires needed_information")
+                if set(check_map)!=criteria:
+                    e.append(f"{where}: criterion coverage mismatch missing={sorted(criteria-set(check_map))} extra={sorted(set(check_map)-criteria)}")
+                results={k:v.get("result") for k,v in check_map.items()}
+                expected_status=("rejected_definition" if "fail" in results.values()
+                                 else "needs_definition" if "unknown" in results.values()
+                                 else "admissible" if set(results.values())=={"pass"}
+                                 else None)
+                if expected_status and status != expected_status:
+                    e.append(f"{where}: status must be {expected_status} for criterion results")
+            if set(review_map)!=set(claim_map):
+                e.append(f"claim review coverage mismatch missing={sorted(set(claim_map)-set(review_map))} extra={sorted(set(review_map)-set(claim_map))}")
+            if not claim_map and not txt(d.get("empty_reason")):
+                e.append("empty admissibility review requires empty_reason")
+            proof_fields={
+                "admissible_claim_ids":sorted(cid for cid,x in review_map.items() if x.get("status")=="admissible"),
+                "blocked_claim_ids":sorted(cid for cid,x in review_map.items() if x.get("status")!="admissible"),
+                "claim_definition_output_ref":claim_ref,
+            }
+            if not review_map: proof_fields["empty_reason"]=d.get("empty_reason")
+        elif stage_id=="mechanism_evidence_assessment":
+            prior=context.get("prior_contract_outputs",{})
+            claim_output=prior.get("mechanism_claim_definition")
+            claim_ref=context.get("host_contract_output_refs",{}).get("mechanism_claim_definition")
+            admissibility_output=prior.get("claim_admissibility")
+            admissibility_ref=context.get("host_contract_output_refs",{}).get("claim_admissibility")
+            if not obj(claim_output) or not txt(claim_ref):
+                e.append("host contract-validated mechanism_claim_definition output required")
+                claims=[]
+            else:
+                claims=claim_output.get("claims",[])
+            if not obj(admissibility_output) or not txt(admissibility_ref):
+                e.append("host contract-validated claim_admissibility output required")
+                admissible_ids=set()
+            else:
+                admissible_ids=set(admissibility_output.get("admissible_claim_ids",[]))
+            if d.get("claim_definition_output_ref") != claim_ref:
+                e.append("claim_definition_output_ref must equal host contract-validated claim definition artifact")
+            if d.get("claim_admissibility_output_ref") != admissibility_ref:
+                e.append("claim_admissibility_output_ref must equal host contract-validated admissibility artifact")
             assessments=d.get("assessments")
             if not isinstance(assessments,list):
                 e.append("assessments must be a list"); assessments=[]
-            claim_map={x.get("claim_id"):x for x in claims if obj(x) and txt(x.get("claim_id"))}
+            claim_map={x.get("claim_id"):x for x in claims
+                       if obj(x) and txt(x.get("claim_id")) and x.get("claim_id") in admissible_ids}
             assessment_map={}
             for ai,item in enumerate(assessments):
                 where=f"assessments[{ai}]"
