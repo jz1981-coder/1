@@ -174,6 +174,7 @@ class KnifePredictionTests(unittest.TestCase):
         plan = {
             "action_id": "ACT-1", "action_plan_receipt_id": "PLAN-1",
             "target_identity_snapshot": {k: IDENTITY_A[k] for k in ("mechanism_id", "registration_id", "revision_id")}, "knife_prediction_ids": ["P-A"],
+            "discrimination_mode": "single_candidate_validation", "discrimination_axis_keys": [],
             "unknown_to_distinguish": "whether control voltage interrupts during fault",
             "discrimination_mode": "single_candidate_validation", "discrimination_axis_keys": [],
             "stage": "G4", "atomic_operation": "passive capture at documented test point",
