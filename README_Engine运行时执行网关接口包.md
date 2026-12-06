@@ -114,7 +114,7 @@ The `five_step_model_rebuild` contract now requires a host-supplied `host_interf
 - `required_checks` is a non-empty, host-pinned list of unique check IDs and their allowed `interface_kind`.
 - Model output must cover that inventory exactly: missing or extra checks, duplicate IDs, or mismatched interface kinds are rejected.
 - `not_applicable` is rejected unless the corresponding host requirement explicitly sets `allow_not_applicable=true`.
-- The host requirement reference and exact interface check IDs are included in the verifier context/proof chain. The model cannot declare its own checklist complete.
+- The verifier proof records the host requirement reference, a canonical SHA-256 digest of the full host requirement object, and the exact required interface check IDs. The model cannot declare its own checklist complete.
 
 The host must inject this requirement set through the coordinator's `host_interface_requirements` constructor argument, or through the direct gateway `verifier_context`. If the host has no trusted equipment/interface map for the case, it must not fabricate one: the stage remains unverified and the Engine build stops before downstream stages.
 
