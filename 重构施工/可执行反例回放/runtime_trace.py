@@ -14,12 +14,12 @@ ACTORS = {"engine", "knife", "knife_ledger", "l1", "runtime_adapter"}
 
 DIAGNOSTIC_CYCLE_EVENTS = {
     "reading_injected", "reading_effectiveness_reviewed", "dual_layer_reordered",
-    "full_matrix_snapshotted", "state_packet_reissued",
+    "full_matrix_snapshotted", "candidate_interaction_reviewed", "state_packet_reissued",
     "seal_and_backup_reviewed", "cycle_audit_completed",
 }
 CYCLE_EVENT_ORDER = (
     "reading_injected", "reading_effectiveness_reviewed", "dual_layer_reordered",
-    "full_matrix_snapshotted", "state_packet_reissued",
+    "full_matrix_snapshotted", "candidate_interaction_reviewed", "state_packet_reissued",
     "seal_and_backup_reviewed", "cycle_audit_completed",
 )
 
@@ -396,7 +396,7 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
             continue
         state = cycle_states.setdefault(cycle_id, {
             "stage": 0, "injected": {}, "reviewed": set(),
-            "dual": None, "matrix": None, "packet": None,
+            "dual": None, "matrix": None, "interaction_reviewed": False, "packet": None,
             "seal": None, "completed": False,
         })
         if state["completed"]:
@@ -563,9 +563,18 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
                 "node_ledger_ref": payload.get("node_ledger_ref"),
             }
 
+        elif kind == "candidate_interaction_reviewed":
+            if stage != 3 or state["matrix"] is None:
+                errors.append(f"{where}: candidate interaction review requires the full matrix snapshot")
+            if state["interaction_reviewed"]:
+                errors.append(f"{where}: duplicate candidate interaction review in one cycle")
+            state["interaction_reviewed"] = True
+
         elif kind == "state_packet_reissued":
             if stage != 3 or state["matrix"] is None:
                 errors.append(f"{where}: state_packet_reissued requires a full matrix snapshot")
+            if not state["interaction_reviewed"]:
+                errors.append(f"{where}: state packet requires a preceding candidate interaction review")
             matrix_ref = payload.get("matrix_snapshot_ref")
             if state["matrix"] is not None and matrix_ref != state["matrix"]["matrix_snapshot_ref"]:
                 errors.append(f"{where}: state packet matrix_snapshot_ref mismatch")
