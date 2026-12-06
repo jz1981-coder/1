@@ -96,6 +96,36 @@ class BlindTestEvidenceIntakeTests(unittest.TestCase):
             errors = validate_blind_test_evidence(manifest)
             self.assertTrue(any("rubric_withheld must be true" in error for error in errors), errors)
 
+    def test_identical_model_outputs_across_independent_sessions_are_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = self._write_batch(root)
+            rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
+            same_body = b"deterministic model output\\n"
+            same_hash = hashlib.sha256(same_body).hexdigest()
+            for row in rows:
+                (root / row["raw_output_path"]).write_bytes(same_body)
+                row["raw_output_sha256"] = same_hash
+            manifest.write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                encoding="utf-8",
+            )
+            self.assertEqual([], validate_blind_test_evidence(manifest))
+
+    def test_sampling_settings_must_remain_constant_within_batch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = self._write_batch(root)
+            rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
+            rows[1]["sampling_settings"] = "temperature=0"
+            manifest.write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                encoding="utf-8",
+            )
+            errors = validate_blind_test_evidence(manifest)
+            self.assertTrue(any("sampling_settings changed during the 45-run batch" in error
+                                for error in errors), errors)
+
     def test_artifact_path_cannot_escape_evidence_directory(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
