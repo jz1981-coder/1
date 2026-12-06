@@ -165,6 +165,85 @@ class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
             self.assertEqual("mechanism_evidence_judged", saved[0]["event_type"])
             self.assertEqual([], coordinator._store.verify_chain())
 
+    def test_cycle_can_reissue_packet_without_silently_dropping_candidates(self):
+        with tempfile.TemporaryDirectory() as temp:
+            coordinator, ledger = make_coordinator(temp)
+            prefix = cycle_events(ledger["event_id"], prefix="PACKET")[:4]
+            for event in prefix:
+                event.pop("event_id", None)
+                event.pop("sequence", None)
+                event.pop("occurred_at", None)
+            saved = coordinator._store.append_batch(
+                prefix, idempotency_key="packet-cycle-prefix"
+            )
+            injected, reviewed, _dual, matrix = saved
+            judgement = {
+                "actor_module": "engine",
+                "event_type": "mechanism_evidence_judged",
+                "payload": {
+                    "judgement_id": "PACKET-J-1",
+                    "cycle_id": "CYCLE-1",
+                    "mechanism_id": "MECH-1",
+                    "registration_id": "REG-1",
+                    "revision_id": "REV-1",
+                    "reading_ref": "RAW-1",
+                    "ledger_event_id": ledger["event_id"],
+                    "o_matrix_review_event_id": reviewed["event_id"],
+                    "judgement": "待核",
+                    "reason_code": "limited_effectiveness",
+                    "matched_prediction": None,
+                    "formal_state_changed": False,
+                    "limitations": ["fixture lacks verified instrument and point"],
+                },
+            }
+            coordinator.record_evidence_judgements(
+                [judgement], idempotency_key="packet-judgement"
+            )
+            result = coordinator.reissue_unchanged_candidate_state_packet(
+                cycle_id="CYCLE-1",
+                previous_state_packet_ref="STATE-PACKET-0",
+                matrix_snapshot_ref=matrix["payload"]["matrix_snapshot_ref"],
+                candidate_view_snapshot_ref="CV-0",
+                idempotency_key="packet-reissue",
+            )
+            self.assertFalse(result["candidate_view_changed"])
+            self.assertEqual(1, result["candidate_count"])
+            self.assertTrue(result["state_packet_ref"].startswith("STATE-PACKET-"))
+            events = coordinator.list_events()
+            self.assertEqual([], coordinator._store.verify_chain())
+            self.assertEqual([], __import__("runtime_trace").validate_runtime_events(events))
+            packet = next(
+                item for item in events
+                if item["event_type"] == "state_packet_reissued"
+                and item["payload"]["cycle_id"] == "CYCLE-1"
+            )
+            self.assertEqual("CV-0", packet["payload"]["candidate_view_snapshot_ref"])
+            self.assertFalse(packet["payload"]["candidate_view_changed"])
+
+    def test_packet_reissue_fails_when_any_injected_reading_lacks_engine_judgement(self):
+        with tempfile.TemporaryDirectory() as temp:
+            coordinator, ledger = make_coordinator(temp)
+            prefix = cycle_events(ledger["event_id"], prefix="NOJUDGE")[:4]
+            for event in prefix:
+                event.pop("event_id", None)
+                event.pop("sequence", None)
+                event.pop("occurred_at", None)
+            saved = coordinator._store.append_batch(
+                prefix, idempotency_key="nojudge-cycle-prefix"
+            )
+            with self.assertRaisesRegex(CycleCoordinationError, "Engine judgement"):
+                coordinator.reissue_unchanged_candidate_state_packet(
+                    cycle_id="CYCLE-1",
+                    previous_state_packet_ref="STATE-PACKET-0",
+                    matrix_snapshot_ref=saved[3]["payload"]["matrix_snapshot_ref"],
+                    candidate_view_snapshot_ref="CV-0",
+                    idempotency_key="nojudge-reissue",
+                )
+            self.assertFalse(any(
+                item["event_type"] == "state_packet_reissued"
+                for item in coordinator.list_events()
+            ))
+
     def test_engine_callback_cannot_return_knife_owned_events(self):
         with tempfile.TemporaryDirectory() as temp:
             def invalid_executor(_events, cycle_id, _previous_packet):
