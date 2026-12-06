@@ -43,7 +43,7 @@ class RuntimeExecutionGateway:
     """A minimal trusted-boundary prototype; secret must never enter model context."""
 
     def __init__(self, *, run_id: str, signing_key: bytes,
-                 verifier: Verifier | None = None) -> None:
+                 verifier: Verifier | None = None, registration_store: Any | None = None) -> None:
         if not isinstance(run_id, str) or not run_id.strip():
             raise ValueError("run_id must be non-empty")
         if not isinstance(signing_key, bytes) or len(signing_key) < 32:
@@ -51,6 +51,8 @@ class RuntimeExecutionGateway:
         self.run_id = run_id
         self._key = signing_key
         self._verifier = verifier
+        self._registration_store = registration_store
+        self._host_registration_receipts: dict[str, dict[str, Any]] = {}
         self._receipts: list[Receipt] = []
         # Only host-verified stage outputs may satisfy downstream stage dependencies.
         self._contract_validated_stage_outputs: dict[str, dict[str, Any]] = {}
@@ -92,6 +94,7 @@ class RuntimeExecutionGateway:
                 # prior outputs or refs: absence in this run must override any forgery.
                 context["prior_contract_outputs"] = dict(self._contract_validated_stage_outputs)
                 context["host_contract_output_refs"] = dict(self._contract_validated_stage_output_refs)
+                context["host_registration_receipts"] = dict(self._host_registration_receipts)
             candidate = self._verifier(stage_id, input_bytes, output_bytes, context)
             if not isinstance(candidate, dict):
                 raise TypeError("trusted verifier must return an object")
@@ -130,6 +133,46 @@ class RuntimeExecutionGateway:
         receipt = Receipt(body=body, signature=signature)
         self._receipts.append(receipt)
         return receipt
+
+    def register_formal_identity(self, *, claim_id: str, idempotency_key: str,
+                                 input_ref: str) -> Receipt:
+        """Run registration as a host action, never as model-authored stage output."""
+        if self._registration_store is None:
+            raise RuntimeError("trusted registration store is not configured")
+        identity_output = self._contract_validated_stage_outputs.get("identity_resolution")
+        identity_ref = self._contract_validated_stage_output_refs.get("identity_resolution")
+        if not isinstance(identity_output, dict) or not identity_ref:
+            raise RuntimeError("same-run host contract-validated identity_resolution required")
+        decisions = identity_output.get("decisions")
+        if not isinstance(decisions, list):
+            raise RuntimeError("host-validated identity decisions missing")
+        matches = [x for x in decisions if isinstance(x, dict) and x.get("claim_id") == claim_id]
+        if len(matches) != 1:
+            raise RuntimeError("claim must resolve to exactly one same-run identity decision")
+        if matches[0].get("status") not in ("map_existing", "create_new"):
+            raise RuntimeError("blocked identity decision cannot be registered")
+        store_receipt = self._registration_store.register(
+            resolution_artifact_ref=identity_ref, idempotency_key=idempotency_key)
+        receipt_body = {
+            "receipt_id": store_receipt.receipt_id,
+            "idempotency_key": store_receipt.idempotency_key,
+            "request_digest": store_receipt.request_digest,
+            "action": store_receipt.action,
+            "mechanism_id": store_receipt.mechanism_id,
+            "claim_id": store_receipt.claim_id,
+            "claim_revision_id": store_receipt.claim_revision_id,
+            "resolution_artifact_ref": store_receipt.resolution_artifact_ref,
+            "created_at": store_receipt.created_at,
+        }
+        self._host_registration_receipts[store_receipt.receipt_id] = dict(receipt_body)
+        stage_output = {"stage_id": "formal_registration",
+                        "registrations": [receipt_body],
+                        "identity_resolution_output_ref": identity_ref}
+        return self.capture_stage(
+            stage_id="formal_registration",
+            input_bytes=_canonical({"claim_id": claim_id, "idempotency_key": idempotency_key}),
+            output_bytes=_canonical(stage_output), input_ref=input_ref,
+            output_ref=f"host://{self.run_id}/formal-registration/{store_receipt.receipt_id}")
 
     def verify_receipt(self, receipt: Receipt) -> bool:
         if not isinstance(receipt, Receipt):
