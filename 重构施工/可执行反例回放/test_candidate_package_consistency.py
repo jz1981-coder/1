@@ -84,7 +84,7 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         self.assertTrue((ROOT / "06_引擎状态包与事件接口_v0.1.md").is_file())
 
     def test_manual_paths_match_the_current_candidate_branch(self) -> None:
-        self.assertIn("l0-v07-full-candidate-build-01", self.manual)
+        self.assertIn("engine-v08-openbook-build-01", self.manual)
         self.assertIn("《06_引擎状态包与事件接口_v0.2.md》", self.manual)
         self.assertIn("《README_上传说明.md》", self.manual)
         self.assertNotIn("重构施工/引擎状态包与事件接口_v0.1.md", self.manual)
