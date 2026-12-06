@@ -32,9 +32,9 @@ def handoff():
             "snapshot_id": "CV-1", "case_id": "CASE-1",
             "rows": [
                 {"view_row_id": "ROW-A", "composition_type": "single_mechanism",
-                 "member_registrations": [IDENTITY_A]},
+                 "member_registrations": [{k: IDENTITY_A[k] for k in ("mechanism_id", "registration_id", "revision_id")}]},
                 {"view_row_id": "ROW-B", "composition_type": "single_mechanism",
-                 "member_registrations": [IDENTITY_B]},
+                 "member_registrations": [{k: IDENTITY_B[k] for k in ("mechanism_id", "registration_id", "revision_id")}]},
             ],
         },
         "mechanism_definitions": {
@@ -82,7 +82,8 @@ class KnifePredictionTests(unittest.TestCase):
 
     def test_revision_mismatch_fails_closed(self):
         h = handoff()
-        h["mechanism_definitions"]["R-A"]["identity_snapshot"]["revision_id"] = "OLD"
+        self.assertEqual("V-A", h["candidate_snapshot"]["rows"][0]["member_registrations"][0]["revision_id"])
+        h["mechanism_definitions"]["R-A"]["identity_snapshot"] = {"mechanism_id": "M-A", "registration_id": "R-A", "revision_id": "OLD"}
         with self.assertRaises(KnifePredictionError):
             build_knife_prediction_context(h)
 
