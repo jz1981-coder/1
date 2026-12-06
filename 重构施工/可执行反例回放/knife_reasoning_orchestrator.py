@@ -129,7 +129,16 @@ def run_knife_reasoning_cycle(*, coordinator: Any,
         return {
             "orchestration_status": "blocked_no_plan",
             "request_digest": request_digest,
+            "backend_output_digest": hashlib.sha256(
+                _canonical(response).encode("utf-8")
+            ).hexdigest(),
             "blocked_reason": response["blocked_reason"],
+            # These are unadjudicated Knife proposals returned to the host
+            # for Engine review. They are not persisted as plans or evidence.
+            "knife_predictions": response["knife_predictions"],
+            "coverage_assessments": response["coverage_assessments"],
+            "joint_candidate_analyses": response["joint_candidate_analyses"],
+            "engine_review_required": True,
             "plan_recorded": False,
             "engine_adjudication": "not_performed",
             "formal_candidate_state_mutated": False,
