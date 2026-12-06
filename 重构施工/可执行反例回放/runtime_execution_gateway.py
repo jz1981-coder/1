@@ -53,8 +53,8 @@ class RuntimeExecutionGateway:
         self._verifier = verifier
         self._receipts: list[Receipt] = []
         # Only host-verified stage outputs may satisfy downstream stage dependencies.
-        self._verified_stage_outputs: dict[str, dict[str, Any]] = {}
-        self._verified_stage_output_refs: dict[str, str] = {}
+        self._contract_validated_stage_outputs: dict[str, dict[str, Any]] = {}
+        self._contract_validated_stage_output_refs: dict[str, str] = {}
         self._sequence = 0
 
     def capture_stage(self, *, stage_id: str, input_bytes: bytes,
@@ -80,27 +80,27 @@ class RuntimeExecutionGateway:
         if self._verifier is not None:
             context = dict(verifier_context or {})
             if stage_id == "direction_scan_pass_2":
-                # Never accept a model/caller-supplied pass-1 result as verified.
-                # The dependency is populated only from bytes captured and verified
-                # by this gateway in the current run.
+                # Never accept a model/caller-supplied pass-1 result as contract-validated.
+                # The dependency is populated only from bytes captured and structurally
+                # validated by this gateway in the current run.
                 prior = dict(context.get("prior_contract_outputs", {}))
-                prior["direction_scan_pass_1"] = self._verified_stage_outputs.get(
+                prior["direction_scan_pass_1"] = self._contract_validated_stage_outputs.get(
                     "direction_scan_pass_1"
                 )
                 context["prior_contract_outputs"] = prior
                 context["host_contract_output_refs"] = {
-                    "direction_scan_pass_1": self._verified_stage_output_refs.get("direction_scan_pass_1")
+                    "direction_scan_pass_1": self._contract_validated_stage_output_refs.get("direction_scan_pass_1")
                 }
             candidate = self._verifier(stage_id, input_bytes, output_bytes, context)
             if not isinstance(candidate, dict):
                 raise TypeError("trusted verifier must return an object")
             verification = candidate
         contract_verified = verification.get("contract_verified") is True
-        semantic_verified = verification.get("semantic_verified") is True
+        semantic_verified = contract_verified and verification.get("semantic_verified") is True
         if contract_verified and stage_id == "direction_scan_pass_1":
             # Preserve the exact parsed output whose bytes passed host validation.
-            self._verified_stage_outputs[stage_id] = json.loads(output_bytes.decode("utf-8"))
-            self._verified_stage_output_refs[stage_id] = output_ref
+            self._contract_validated_stage_outputs[stage_id] = json.loads(output_bytes.decode("utf-8"))
+            self._contract_validated_stage_output_refs[stage_id] = output_ref
         body = {
             "receipt_id": f"{self.run_id}:stage:{self._sequence}",
             "run_id": self.run_id,

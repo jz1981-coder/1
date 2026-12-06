@@ -120,7 +120,7 @@ class RuntimeGatewayTests(unittest.TestCase):
         self.assertEqual(rejected.body["semantic_status"], "unverified")
 
 
-    def test_gateway_chains_only_its_own_verified_first_direction_pass(self):
+    def test_gateway_chains_only_its_own_contract_validated_first_direction_pass(self):
         inventory = {
             "direction_cards": [f"D{i:02d}" for i in range(1, 15)],
             "rule_refs": {
@@ -256,7 +256,7 @@ class RuntimeGatewayTests(unittest.TestCase):
         self.assertEqual(by_id["direction_scan_pass_2"]["first_pass_output_ref"], "host://out/p1")
         self.assertTrue(by_id["direction_scan_pass_2"]["scope_rationale"])
 
-    def test_gateway_allows_verified_morphology_not_triggered_receipt(self):
+    def test_gateway_contract_checks_morphology_not_triggered_receipt(self):
         inventory = {"morphology_hook_ids": ["M1"], "rule_refs": {"morphology_scan": ["rule://morphology"]}}
         artifacts = {"rule://morphology", "evidence://morphology", "host://trigger-check"}
         gateway = create_contract_gateway(run_id="R10", signing_key=KEY, inventory=inventory,
@@ -275,6 +275,22 @@ class RuntimeGatewayTests(unittest.TestCase):
         self.assertEqual(row["status"], "unverified")
         self.assertEqual(row["contract_status"], "verified")
         self.assertEqual(row["trigger_evaluation_ref"], "host://trigger-check")
+
+    def test_semantic_verifier_cannot_promote_stage_without_contract_validation(self):
+        def invalid_semantic_verifier(stage_id, input_bytes, output_bytes, context):
+            return {"contract_verified": False, "semantic_verified": True,
+                    "semantic_assessment": "attempted", "reason": "contract missing"}
+        gateway = RuntimeExecutionGateway(run_id="R11", signing_key=KEY,
+                                          verifier=invalid_semantic_verifier)
+        receipt = gateway.capture_stage(
+            stage_id=REQUIRED_BUILD_STEPS[0], input_bytes=b"prompt",
+            output_bytes=b"response", input_ref="host://in/11",
+            output_ref="host://out/11",
+        )
+        self.assertEqual(receipt.body["contract_status"], "unverified")
+        self.assertEqual(receipt.body["semantic_status"], "unverified")
+        row = gateway.build_manifest()["execution_coverage"][0]
+        self.assertEqual(row["status"], "unverified")
 
 if __name__ == "__main__":
     unittest.main()
