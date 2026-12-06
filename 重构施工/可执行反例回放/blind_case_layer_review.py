@@ -119,6 +119,12 @@ def validate_layer_review(review: Any) -> tuple[list[str], dict[str, Any] | None
             if not _text(layer.get("unassessed_reason")):
                 errors.append(f"layers.{layer_id}: unassessed requires unassessed_reason")
 
+    # Invalid layer evidence must never produce an aggregate hit/miss label.
+    # The caller may fix the review record, but cannot consume a partial summary
+    # from a record that failed structural validation.
+    if errors:
+        return errors, None
+
     # The aggregate is derived from the three statuses, never accepted from
     # model/reviewer-supplied summary fields.
     if len(statuses) != len(LAYER_IDS):
