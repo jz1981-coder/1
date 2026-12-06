@@ -10,7 +10,7 @@ FILES = {
     "core": ROOT / "09_统一对话排故引擎执行核心_v0.7.md",
     "manual": ROOT / "04_引擎使用说明书_v33.md",
     "readme": ROOT / "README_上传说明.md",
-    "runbook": ROOT / "重构施工/开卷案例回归规程_v0.1.md",
+    "runbook": ROOT / "重构施工/开卷案例回归规程_v0.2.md",
 }
 
 def read(key):
