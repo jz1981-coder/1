@@ -732,13 +732,14 @@ class StageContractValidator:
                         else: refs.append(ref)
                 all_equivalent=[mid for mid,rels in relations.items() if rels=={"equivalent"}]
                 has_unknown=any("unknown" in rels for rels in relations.values())
-                has_different=all("different" in rels or "equivalent" in rels for rels in relations.values())
                 target=decision.get("target_mechanism_id")
                 if status=="map_existing":
                     if coverage_status!="complete_within_snapshot" or unresolved:
                         e.append(f"{dp}: map_existing requires complete comparison coverage")
-                    if len(all_equivalent)!=1 or has_unknown or not has_different:
+                    if len(all_equivalent)!=1 or has_unknown:
                         e.append(f"{dp}: map_existing requires exactly one equivalent identity and no unresolved comparisons")
+                    elif any("different" not in rels for mid,rels in relations.items() if mid != all_equivalent[0]):
+                        e.append(f"{dp}: every non-target identity must have positive distinguishing evidence")
                     if target != (all_equivalent[0] if len(all_equivalent)==1 else None):
                         e.append(f"{dp}: target_mechanism_id must equal the unique equivalent canonical identity")
                     if not any(item.get("evidence_kind")=="causal_equivalence" for comp in comparison_map.values() for item in comp.get("comparison_evidence",[]) if obj(item)):
@@ -748,7 +749,7 @@ class StageContractValidator:
                         e.append(f"{dp}: zero-hit registry cannot independently authorize create_new")
                     if coverage_status!="complete_within_snapshot" or unresolved:
                         e.append(f"{dp}: create_new requires complete comparison coverage")
-                    if has_unknown or not has_different or all_equivalent:
+                    if has_unknown or not all("different" in rels for rels in relations.values()):
                         e.append(f"{dp}: create_new requires positive distinction from every compared identity")
                     for mid,comp in comparison_map.items():
                         if not any(item.get("evidence_kind")=="positive_distinction" for item in comp.get("comparison_evidence",[]) if obj(item)):
@@ -760,8 +761,10 @@ class StageContractValidator:
                         e.append(f"{dp}: blocked_unknown must not create a target mechanism_id")
                     if not (coverage_status=="incomplete" or has_unknown or unresolved):
                         e.append(f"{dp}: blocked_unknown requires an unresolved dimension or coverage gap")
-                    if not any(item.get("evidence_kind")=="unresolved_relation" for comp in comparison_map.values() for item in comp.get("comparison_evidence",[]) if obj(item)):
+                    if identity_map and not any(item.get("evidence_kind")=="unresolved_relation" for comp in comparison_map.values() for item in comp.get("comparison_evidence",[]) if obj(item)):
                         e.append(f"{dp}: blocked_unknown requires unresolved_relation evidence")
+                    if not identity_map and not coverage_refs:
+                        e.append(f"{dp}: empty registry snapshot must remain blocked without comparison evidence")
             if set(decision_map)!=set(claim_map):
                 e.append(f"identity decision coverage mismatch missing={sorted(set(claim_map)-set(decision_map))} extra={sorted(set(decision_map)-set(claim_map))}")
             if not claim_map and not txt(d.get("empty_reason")):
