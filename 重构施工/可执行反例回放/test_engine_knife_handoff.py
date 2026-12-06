@@ -1,8 +1,9 @@
 import unittest
 from types import SimpleNamespace
 
-from engine_knife_handoff import build_engine_knife_handoff, EngineKnifeHandoffError
+from engine_knife_handoff import (build_engine_knife_handoff, build_engine_knife_handoff_from_trusted_state, EngineKnifeHandoffError)
 from test_knife_prediction_pipeline import handoff
+from test_diagnostic_cycle_contract import candidate_view_payload
 
 class FakeRegistrationStore:
     def __init__(self):
@@ -62,6 +63,76 @@ class EngineKnifeHandoffTests(unittest.TestCase):
                 registration_store=FakeRegistrationStore(),
                 resolve_axis_source=lambda identity, axis: "AXIS-SOURCE",
                 resolve_knowledge_refs=lambda identity: [],
+            )
+
+    def test_trusted_state_builder_binds_packet_snapshot_and_lifecycle_provenance(self):
+        snapshot = candidate_view_payload()
+        snapshot["case_id"] = "CASE-1"
+        snapshot["rows"][0]["member_registrations"][0]["registration_state"] = "active"
+        definition = {
+            "causal_subject": "chain conveyor drive interface",
+            "causal_process": "drive transfer is interrupted under torque",
+            "operating_preconditions": ["machine_running"],
+            "result_boundary": "explains drive transfer interruption only",
+            "falsifiable_axis": ["chain drive transmission integrity"],
+            "counterfactual_prediction": "an intact transfer path throughout a valid fault window contradicts this mechanism",
+        }
+        class Store:
+            def list_registrations(self):
+                return [{
+                    "registration_id": "REG-1", "mechanism_id": "MECH-1",
+                    "lifecycle_revision_id": "REV-1", "lifecycle_state": "active",
+                    "case_id": "CASE-1",
+                }]
+            def list_receipts(self):
+                return [SimpleNamespace(
+                    registration_id="REG-1", mechanism_id="MECH-1",
+                    registration_revision_id="REV-1", case_id="CASE-1",
+                    resolution_artifact_ref="HOST-REGISTRATION-RECEIPT",
+                )]
+            def get_identity(self, mechanism_id):
+                return {"definition_projection": definition}
+        packet = {
+            "host_verified": True, "state_packet_ref": "STATE-1",
+            "state_packet_artifact_ref": "HOST-STATE-PACKET",
+            "state_packet_event_hash": "a" * 64,
+            "event_store_chain_verified": True, "case_id": "CASE-1",
+            "candidate_snapshot_ref": "CV-0",
+            "symptom_facts": [{
+                "fact_id": "S-1", "description": "chain stalls at station 3",
+                "source_ref": "SYMPTOM-1", "materiality": "critical",
+            }],
+        }
+        snapshot_source = {
+            "host_verified": True, "candidate_snapshot_ref": "CV-0",
+            "candidate_snapshot_event_ref": "HOST-CANDIDATE-SNAPSHOT-EVENT",
+            "candidate_snapshot_event_hash": "b" * 64,
+            "event_store_chain_verified": True, "snapshot": snapshot,
+        }
+        result = build_engine_knife_handoff_from_trusted_state(
+            state_packet_ref="STATE-1",
+            resolve_state_packet=lambda ref: packet if ref == "STATE-1" else None,
+            resolve_candidate_snapshot=lambda ref: snapshot_source if ref == "CV-0" else None,
+            registration_store=Store(),
+            resolve_axis_source=lambda identity, axis: "AXIS-REG-1",
+            resolve_knowledge_refs=lambda identity: ["KB-REG-1"],
+        )
+        attestation = result["engine_source_attestation"]
+        self.assertEqual("host_verified", attestation["verification_status"])
+        self.assertEqual("CV-0", attestation["candidate_snapshot_ref"])
+        self.assertEqual("STATE-1", attestation["state_packet_ref"])
+        self.assertTrue(attestation["event_store_chain_verified"])
+        self.assertEqual("active", result["candidate_snapshot"]["rows"][0]["member_registrations"][0]["registration_state"])
+
+    def test_trusted_state_builder_rejects_unverified_or_mismatched_source(self):
+        with self.assertRaisesRegex(EngineKnifeHandoffError, "not host-verified"):
+            build_engine_knife_handoff_from_trusted_state(
+                state_packet_ref="STATE-1",
+                resolve_state_packet=lambda ref: {"host_verified": False},
+                resolve_candidate_snapshot=lambda ref: {},
+                registration_store=FakeRegistrationStore(),
+                resolve_axis_source=lambda identity, axis: "AXIS",
+                resolve_knowledge_refs=lambda identity: ["KB"],
             )
 
     def test_ambiguous_registration_source_is_blocked(self):
