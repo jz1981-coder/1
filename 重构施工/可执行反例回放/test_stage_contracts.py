@@ -349,8 +349,7 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("mechanism_evidence_assessment",d,context=context))
  def test_stages_without_deterministic_contract_fail_closed(self):
   # Stage names in the orchestration list are not proof that runtime contracts exist.
-  for stage in ("formal_registration",
-                "candidate_pool_generation","candidate_pool_state_update"):
+  for stage in ("candidate_pool_generation","candidate_pool_state_update"):
    with self.subTest(stage=stage):
     result=self.v.validate(stage,b"input",json.dumps(root(stage)).encode())
     self.assertFalse(result["contract_verified"])
@@ -361,4 +360,31 @@ class Tests(unittest.TestCase):
   x["falsification_refs"]=[]; self.assertFalse(self.check("candidate_route_accounting",root("candidate_route_accounting",routes=[x])))
  def test_unknown_stage_fails_closed(self):
   self.assertFalse(self.check("invented",root("invented")))
+ def registration_fixture(self):
+  receipt={"receipt_id":"REG-001","idempotency_key":"idem-001","request_digest":"a"*64,
+   "action":"reused_existing","mechanism_id":"SYN-M-001","claim_id":"CL-01",
+   "claim_revision_id":"CL-01-R1","resolution_artifact_ref":"host://identity-resolution",
+   "created_at":"2026-12-06T00:00:00+00:00"}
+  context={"prior_contract_outputs":{"identity_resolution":{"decisions":[{
+   "claim_id":"CL-01","claim_revision_id":"CL-01-R1","status":"map_existing",
+   "target_mechanism_id":"SYN-M-001"}]}},
+   "host_contract_output_refs":{"identity_resolution":"host://identity-resolution"},
+   "host_registration_receipts":{"REG-001":receipt}}
+  output=root("formal_registration",identity_resolution_output_ref="host://identity-resolution",
+   registrations=[receipt])
+  return context,output,receipt
+ def test_formal_registration_requires_authoritative_store_receipt(self):
+  context,output,_=self.registration_fixture()
+  self.assertTrue(self.check("formal_registration",output,context=context))
+  forged=json.loads(json.dumps(output))
+  forged["registrations"][0]["mechanism_id"]="MECH-FORGED"
+  self.assertFalse(self.check("formal_registration",forged,context=context))
+ def test_formal_registration_rejects_blocked_or_unbound_identity(self):
+  context,output,_=self.registration_fixture()
+  context["prior_contract_outputs"]["identity_resolution"]["decisions"][0]["status"]="blocked_unknown"
+  self.assertFalse(self.check("formal_registration",output,context=context))
+  context,output,_=self.registration_fixture()
+  output["identity_resolution_output_ref"]="model://forged"
+  self.assertFalse(self.check("formal_registration",output,context=context))
+
 if __name__=="__main__": unittest.main()
