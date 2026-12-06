@@ -12,7 +12,7 @@ IDENTITY_B = {"mechanism_id": "M-B", "registration_id": "R-B", "revision_id": "V
 
 def definition(identity, axis="control_voltage"):
     return {
-        "identity_snapshot": dict(identity),
+        "identity_snapshot": {k: identity[k] for k in ("mechanism_id", "registration_id", "revision_id")},
         "definition_source_ref": "DEF-" + identity["registration_id"],
         "axis_sources": {axis: "AXIS-" + identity["registration_id"]},
         "definition_projection": {
@@ -45,7 +45,9 @@ def handoff():
 def prediction(pid, candidate, identity, outcome):
     return {
         "knife_prediction_id": pid, "candidate_ref": candidate,
-        "identity_snapshot": identity, "source_engine_axis_ref": "AXIS-" + identity["registration_id"],
+        "identity_snapshot": {k: identity[k] for k in ("mechanism_id", "registration_id", "revision_id")},
+        "source_engine_axis_ref": "AXIS-" + identity["registration_id"],
+        "axis_semantics_key": "control_voltage",
         "knowledge_basis_refs": ["KB-REF-1"],
         "operating_preconditions": ["machine_running", "fault_window"],
         "observation_target": "control circuit output",
