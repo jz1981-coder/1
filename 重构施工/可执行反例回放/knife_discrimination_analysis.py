@@ -37,17 +37,17 @@ def analyze_knife_discrimination(prediction_set: dict[str, Any]) -> dict[str, An
             for right in grouped[right_ref]:
                 # Same measurement context is mandatory. Knowledge source and prose
                 # are deliberately excluded from the comparability key.
-                context_keys = ("source_engine_axis_ref", "observation_target",
+                context_keys = ("axis_semantics_key", "observation_target",
                                 "physical_quantity", "measurement_point_or_node",
                                 "trigger_window", "machine_state", "coverage_requirement",
                                 "measurement_method_constraints")
                 if any(left.get(k) != right.get(k) for k in context_keys):
                     continue
-                comparable.append(left["source_engine_axis_ref"])
+                comparable.append(left["axis_semantics_key"])
                 ls, rs = left["expected_outcome_signature"], right["expected_outcome_signature"]
                 if _canon(ls) != _canon(rs):
                     diffs.append({
-                        "engine_axis_ref": left["source_engine_axis_ref"],
+                        "axis_semantics_key": left["axis_semantics_key"],
                         "left_prediction_id": left["knife_prediction_id"],
                         "right_prediction_id": right["knife_prediction_id"],
                         "left_expected_signature": ls,
