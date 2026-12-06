@@ -1,6 +1,6 @@
 import unittest
 
-from runtime_execution_gateway import RuntimeExecutionGateway, verify_receipt_chain
+from runtime_execution_gateway import RuntimeExecutionGateway, verify_receipt_chain, create_contract_gateway
 from execution_completeness import REQUIRED_BUILD_STEPS
 
 
@@ -81,6 +81,40 @@ class RuntimeGatewayTests(unittest.TestCase):
         item = gateway.build_manifest()["execution_coverage"][0]
         self.assertEqual(item["status"], "completed")
         self.assertTrue(item["evidence_refs"])
+
+    def test_gateway_uses_host_stage_contract_not_model_claim(self):
+        inventory = {
+            "sg_ids": ["SG1"],
+            "rule_refs": {"sg_scan": ["rule://sg"]},
+        }
+        artifacts = {"rule://sg", "evidence://ok"}
+        gateway = create_contract_gateway(
+            run_id="R6", signing_key=KEY, inventory=inventory,
+            artifact_exists=lambda ref: ref in artifacts,
+        )
+        import json
+        valid = json.dumps({
+            "stage_id": "sg_scan",
+            "items": [{"item_id": "SG1", "result": "no_hit",
+                       "evidence_refs": ["evidence://ok"]}],
+        }).encode()
+        receipt = gateway.capture_stage(
+            stage_id="sg_scan", input_bytes=b"symptom",
+            output_bytes=valid, input_ref="host://in/6",
+            output_ref="host://out/6",
+        )
+        self.assertEqual(receipt.body["semantic_status"], "verified")
+        invalid = json.dumps({
+            "stage_id": "sg_scan",
+            "items": [{"item_id": "SG1", "result": "no_hit",
+                       "evidence_refs": ["model://invented"]}],
+        }).encode()
+        rejected = gateway.capture_stage(
+            stage_id="sg_scan", input_bytes=b"symptom",
+            output_bytes=invalid, input_ref="host://in/7",
+            output_ref="host://out/7",
+        )
+        self.assertEqual(rejected.body["semantic_status"], "unverified")
 
 
 if __name__ == "__main__":
