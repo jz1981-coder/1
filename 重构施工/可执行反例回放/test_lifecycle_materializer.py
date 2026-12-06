@@ -144,7 +144,9 @@ class LifecycleMaterializerTests(unittest.TestCase):
             "identity_snapshot": {"mechanism_id": "M-CAN", "registration_id": "REG-CAN-OLD",
                                   "revision_id": "REV-CAN-DEAD"},
             "payload": {"case_id": "CASE-A", "registration_id": "REG-CAN-OLD",
-                        "to_state": "dead", "cause": "prior terminal", "revision_id": "REV-CAN-DEAD"},
+                        "to_state": "dead", "cause": "own_axis_evidence", "revision_id": "REV-CAN-DEAD",
+                        "own_axis_evidence": True, "evidence_refs": ["OBS-CAN-DEAD"],
+                        "covered_axes": ["canonical mechanism falsification axis"]},
         }
         # Seed a canonical history with a valid registration before its terminal transition.
         self.seed(registration("CASE-A", "M-CAN", "REG-CAN-OLD", "REV-CAN-OLD"))
