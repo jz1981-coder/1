@@ -160,6 +160,7 @@ class RuntimeExecutionGateway:
             "request_digest": store_receipt.request_digest,
             "action": store_receipt.action,
             "mechanism_id": store_receipt.mechanism_id,
+            "registration_id": store_receipt.registration_id,
             "claim_id": store_receipt.claim_id,
             "claim_revision_id": store_receipt.claim_revision_id,
             "resolution_artifact_ref": store_receipt.resolution_artifact_ref,
