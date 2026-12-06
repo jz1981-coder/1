@@ -1,0 +1,152 @@
+"""Deterministic structural/provenance contracts; never a semantic truth oracle."""
+from __future__ import annotations
+import json
+from typing import Any, Callable
+
+SUBSTEPS={"equipment_boundary","energy_and_material_flow","control_and_signal","mechanical_and_process_structure","symptom_and_timeline"}
+POSITIONS={"power_source","transmission_path","connection_interface","control_node","actuator_end","sensor_node","equipment_body","medium","adjustment_variable"}
+SEGMENTS={"source","middle","receiver","symptom_exit"}
+RESULTS={"hit","no_hit","pending","not_applicable"}
+
+def obj(x): return isinstance(x,dict)
+def txt(x): return isinstance(x,str) and bool(x.strip())
+def unique_list(x): return isinstance(x,list) and all(txt(v) for v in x) and len(x)==len(set(x))
+
+class StageContractValidator:
+    """Inventories and artifact resolver must be host-owned, pinned and immutable."""
+    def __init__(self, *, inventory:dict[str,Any], artifact_exists:Callable[[str],bool]):
+        self.inv=inventory; self.exists=artifact_exists
+    def refs(self, value, where, errors):
+        if not unique_list(value) or not value:
+            errors.append(f"{where}: evidence_refs must be non-empty unique list"); return
+        for ref in value:
+            if not self.exists(ref): errors.append(f"{where}: unresolved evidence_ref {ref}")
+    def indexed(self,data,expected,where,errors):
+        items=data.get("items")
+        if not isinstance(items,list): errors.append(f"{where}: items must be list"); return {}
+        found={}
+        for i,x in enumerate(items):
+            if not obj(x) or not txt(x.get("item_id")): errors.append(f"{where}[{i}]: item_id missing"); continue
+            k=x["item_id"]
+            if k in found: errors.append(f"{where}: duplicate {k}"); continue
+            found[k]=x
+            if x.get("result") not in RESULTS: errors.append(f"{where}.{k}: invalid result")
+            self.refs(x.get("evidence_refs"),where+"."+k,errors)
+        if set(found)!=set(expected): errors.append(f"{where}: inventory mismatch missing={sorted(set(expected)-set(found))} extra={sorted(set(found)-set(expected))}")
+        return found
+    def validate(self,stage_id,input_bytes,output_bytes):
+        try: d=json.loads(output_bytes.decode("utf-8"))
+        except Exception: return {"verified":False,"reason":"output must be UTF-8 JSON"}
+        if not obj(d) or d.get("stage_id")!=stage_id: return {"verified":False,"reason":"root object/stage_id mismatch"}
+        e=[]; refs=[]; rules=self.inv.get("rule_refs",{}).get(stage_id,[])
+        if stage_id=="input_normalization":
+            facts=d.get("facts")
+            if not isinstance(facts,list) or not facts: e.append("facts must be non-empty list")
+            else:
+                ids=set()
+                for i,x in enumerate(facts):
+                    if not obj(x): e.append(f"facts[{i}] malformed"); continue
+                    fid=x.get("fact_id")
+                    if not txt(fid) or fid in ids: e.append(f"facts[{i}] fact_id missing/duplicate")
+                    ids.add(fid)
+                    for k in ("raw_quote","normalized_fact","source_ref"):
+                        if not txt(x.get(k)): e.append(f"facts[{i}] {k} missing")
+                    if txt(x.get("raw_quote")) and x["raw_quote"].encode() not in input_bytes: e.append(f"facts[{i}] raw_quote not in captured input")
+                    if txt(x.get("source_ref")): refs.append(x["source_ref"])
+        elif stage_id=="five_step_model_rebuild":
+            items=d.get("substeps")
+            if not isinstance(items,list): e.append("substeps must be list")
+            else:
+                ids=set()
+                for x in items:
+                    if not obj(x) or not txt(x.get("substep_id")): e.append("substep_id missing"); continue
+                    sid=x["substep_id"]
+                    if sid in ids: e.append(f"duplicate {sid}")
+                    ids.add(sid)
+                    if not txt(x.get("model_statement")): e.append(f"{sid}: model_statement missing")
+                    self.refs(x.get("evidence_refs"),sid,e)
+                    if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
+                if ids!=SUBSTEPS: e.append("five-step inventory mismatch")
+        elif stage_id in ("direction_scan_pass_1","direction_scan_pass_2"):
+            cards=self.inv.get("direction_cards")
+            if not obj(cards) or len(cards)!=14: e.append("host direction_cards inventory must contain exactly 14"); cards={}
+            found=self.indexed(d,set(cards),stage_id,e)
+            for cid,x in found.items():
+                if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
+                if stage_id.endswith("pass_2"):
+                    checks=x.get("element_checks")
+                    expected=set(cards.get(cid,[]))
+                    if not isinstance(checks,list): e.append(f"{cid}: element_checks missing"); continue
+                    got=set()
+                    for c in checks:
+                        if not obj(c) or not txt(c.get("element_id")): e.append(f"{cid}: malformed element check"); continue
+                        eid=c["element_id"]
+                        if eid in got: e.append(f"{cid}: duplicate element {eid}")
+                        got.add(eid)
+                        if c.get("result") not in RESULTS: e.append(f"{cid}.{eid}: invalid result")
+                        self.refs(c.get("evidence_refs"),f"{cid}.{eid}",e)
+                        if isinstance(c.get("evidence_refs"),list): refs.extend(c["evidence_refs"])
+                    if got!=expected: e.append(f"{cid}: element inventory mismatch")
+        elif stage_id in ("morphology_scan","sg_scan","stop_condition_review"):
+            key={"morphology_scan":"morphology_hook_ids","sg_scan":"sg_ids","stop_condition_review":"stop_rule_ids"}[stage_id]
+            expected=self.inv.get(key,[])
+            if not expected: e.append(f"host {key} missing")
+            found=self.indexed(d,set(expected),stage_id,e)
+            for x in found.values():
+                if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
+        elif stage_id=="structure_coverage":
+            positions=d.get("positions")
+            if not isinstance(positions,list): e.append("positions must be list")
+            else:
+                got=set()
+                for x in positions:
+                    if not obj(x) or not txt(x.get("position_id")): e.append("position_id missing"); continue
+                    pid=x["position_id"]
+                    if pid in got: e.append(f"duplicate position {pid}")
+                    got.add(pid); self.refs(x.get("evidence_refs"),pid,e)
+                    if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
+                if got!=POSITIONS: e.append("nine-position inventory mismatch")
+            chains=d.get("chains"); expected=set(self.inv.get("chain_ids",[]))
+            if len(expected)!=5 or not isinstance(chains,list): e.append("trusted five-chain inventory/chains missing")
+            else:
+                got=set()
+                for ch in chains:
+                    if not obj(ch) or not txt(ch.get("chain_id")): e.append("chain_id missing"); continue
+                    cid=ch["chain_id"]
+                    if cid in got: e.append(f"duplicate chain {cid}")
+                    got.add(cid); segs=ch.get("segments"); sg=set()
+                    if not isinstance(segs,list): e.append(f"{cid}: segments missing"); continue
+                    for s in segs:
+                        if not obj(s) or not txt(s.get("segment_id")): e.append(f"{cid}: segment_id missing"); continue
+                        sid=s["segment_id"]
+                        if sid in sg: e.append(f"{cid}: duplicate segment {sid}")
+                        sg.add(sid); self.refs(s.get("evidence_refs"),f"{cid}.{sid}",e)
+                        if isinstance(s.get("evidence_refs"),list): refs.extend(s["evidence_refs"])
+                    if sg!=SEGMENTS: e.append(f"{cid}: four-segment mismatch")
+                if got!=expected: e.append("five-chain inventory mismatch")
+        elif stage_id=="candidate_route_accounting":
+            routes=d.get("routes")
+            if not isinstance(routes,list) or not routes: e.append("routes must be non-empty list")
+            else:
+                ids=set()
+                for x in routes:
+                    if not obj(x) or not txt(x.get("route_id")): e.append("route_id missing"); continue
+                    rid=x["route_id"]
+                    if rid in ids: e.append(f"duplicate route {rid}")
+                    ids.add(rid)
+                    if x.get("outcome") not in ("candidate_emitted","ruled_out"): e.append(f"{rid}: invalid outcome")
+                    if not txt(x.get("basis_ref")): e.append(f"{rid}: basis_ref missing")
+                    else: refs.append(x["basis_ref"])
+                    self.refs(x.get("evidence_refs"),rid,e)
+                    if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
+                    if x.get("outcome")=="ruled_out":
+                        self.refs(x.get("falsification_refs"),rid+".falsification",e)
+                        if isinstance(x.get("falsification_refs"),list): refs.extend(x["falsification_refs"])
+        else: return {"verified":False,"reason":f"no deterministic contract for {stage_id}"}
+        if not rules or not all(txt(x) for x in rules): e.append(f"host rule_refs missing for {stage_id}")
+        if e: return {"verified":False,"reason":"; ".join(e)}
+        return {"verified":True,"rule_refs":list(rules),"evidence_refs":sorted(set(refs)),"validation_class":"structure_and_reference_only","semantic_truth":"not_assessed"}
+
+def make_contract_verifier(*,inventory,artifact_exists):
+    validator=StageContractValidator(inventory=inventory,artifact_exists=artifact_exists)
+    return lambda stage_id,input_bytes,output_bytes,context: validator.validate(stage_id,input_bytes,output_bytes)
