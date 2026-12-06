@@ -47,6 +47,14 @@ class SourceProvenanceContractTests(unittest.TestCase):
         self.assertIn("source_asset_id", engine)
         self.assertIn("ENGINEERING_ASSET", engine)
 
+    def test_c133_second_engine_seal_remains_blind_and_blocks_knife(self):
+        c133 = (ROOT / "重构施工/盲测/C133_第二次Engine状态封存_答案仍未揭盲_v0.2.md").read_text(encoding="utf-8")
+        for token in ("答案仍未揭盲", "B07 回热与排烟", "ENGINEERING_ASSET",
+                      "STOP 不通过", "Engine→Knife 未冻结", "不生成 Knife 首刀"):
+            with self.subTest(token=token):
+                self.assertIn(token, c133)
+        self.assertIn("液体/其他燃料分支无适配工程资产", c133)
+
 
 if __name__ == "__main__":
     unittest.main()
