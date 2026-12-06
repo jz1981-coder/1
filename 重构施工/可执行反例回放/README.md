@@ -13,6 +13,19 @@
 
 语义轨迹判定逻辑位于 `semantic_contract.py`，由 `runtime_trace.py` 调用；`test_contract_replay.py` 仅承载测试夹具与断言，不再作为运行时校验器的代码依赖。
 
+## Knife 预测推导、候选差异分析与计划提交
+
+新建的 Knife-owned 路径为：
+
+1. `knife_prediction_derivation.py`：从 Engine 冻结状态包和可信登记定义构建只读上下文；校验 Knife 独立提交的操作性预测、机理身份、正式判读轴来源、工况前提、知识引用、预期/反事实结构化结果。
+2. `knife_discrimination_analysis.py`：只在相同测量轴、测点、物理量、工况、触发窗口、覆盖和测量方法下比较结构化物理结果；自然语言不同不算物理区分。
+3. `knife_plan_contract.py`：把预测绑定到现有 G0–G7 计划，要求安全门通过、身份一致、结果分支覆盖支持/反对/无效，不允许写 Engine 候选状态。
+4. `knife_runtime_adapter.py` 与协调器 `submit_knife_prediction_plan`：校验通过后才记录 Knife 计划，并把预测集、差异分析和计划契约回执一并封存。
+
+旧 `candidate_discrimination_matrix.py` 和协调器 `project_candidate_discrimination_matrix` 仅保留历史兼容，标记为 legacy；不得作为新 Knife 规划的预测来源。旧 `registered_predictions` 字段不会被新 Knife 路径读取或迁移。
+
+这些模块验证结构、身份、来源引用和权限边界；它们不证明模型推导的物理因果正确，不证明知识来源真实可用，不执行现场动作，也不替 Engine 判定成立/证伪/待核。缺失正式判读轴来源、知识引用、测点、工况或安全条件时必须阻断，不得生成猜测值。
+
 ## Engine↔Knife 诊断循环协调器
 
 `engine_knife_cycle_coordinator.py` 是宿主侧协调器脚手架，不是 Engine 推理器。它追加 Knife 计划、执行报告和账本事实；随后只有在宿主显式注入 Engine 所有的 `engine_cycle_executor` 回调后，才会把账本读数注入循环并接受 Engine 事件。缺少回调时 fail-closed，不产生读数注入或候选状态变化。回调失败或其返回的 Engine 事件不符合契约时，不提交 Engine 循环事件；已持久化的事实/读数前缀保留供审计。成功输出中的 `cycle_status=structurally_committed` 只代表事件结构闭合，`semantic_status=not_verified_by_coordinator` 明确表示协调器没有验证根因判断。
