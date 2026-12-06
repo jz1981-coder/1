@@ -58,6 +58,7 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
         self.assertIsNotNone(coordinator.payload)
         self.assertIn("knife_prediction_set", coordinator.payload)
         self.assertIn("knife_discrimination_analysis", coordinator.payload)
+        self.assertIn("knife_candidate_coverage_review", coordinator.payload)
         self.assertEqual("discriminating",
                          result["discrimination"]["pairwise_comparisons"][0]["status"])
         self.assertFalse(result["formal_candidate_state_mutated"])
@@ -109,6 +110,7 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
             submit_knife_plan(
                 coordinator=coordinator, engine_handoff=handoff(),
                 knife_predictions=[prediction("P-A", "ROW-A", IDENTITY_A, "drop")],
+                coverage_assessments=[{"fact_id": "S-1", "coverage_status": "covered", "candidate_refs": ["ROW-A"], "basis_refs": ["P-A"], "reason": "covered"}],
                 plan=plan, idempotency_key="PLAN-IDEMPOTENCY-2",
             )
         self.assertIsNone(coordinator.payload)
