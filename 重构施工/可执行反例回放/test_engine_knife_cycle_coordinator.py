@@ -257,6 +257,13 @@ class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
             saved = coordinator._store.append_batch(
                 prefix, idempotency_key="packet-cycle-prefix"
             )
+            interaction = cycle_events(ledger["event_id"], prefix="PACKET")[4]
+            interaction.pop("event_id", None)
+            interaction.pop("sequence", None)
+            interaction.pop("occurred_at", None)
+            coordinator._store.append_batch(
+                [interaction], idempotency_key="packet-interaction-review"
+            )
             injected, reviewed, _dual, matrix = saved
             judgement = {
                 "actor_module": "engine",
@@ -311,6 +318,13 @@ class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
                 event.pop("occurred_at", None)
             saved = coordinator._store.append_batch(
                 prefix, idempotency_key="nojudge-cycle-prefix"
+            )
+            interaction = cycle_events(ledger["event_id"], prefix="NOJUDGE")[4]
+            interaction.pop("event_id", None)
+            interaction.pop("sequence", None)
+            interaction.pop("occurred_at", None)
+            coordinator._store.append_batch(
+                [interaction], idempotency_key="nojudge-interaction-review"
             )
             with self.assertRaisesRegex(CycleCoordinationError, "Engine judgement"):
                 coordinator.reissue_unchanged_candidate_state_packet(
