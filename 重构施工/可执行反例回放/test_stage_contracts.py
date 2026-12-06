@@ -349,7 +349,7 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("mechanism_evidence_assessment",d,context=context))
  def test_stages_without_deterministic_contract_fail_closed(self):
   # Stage names in the orchestration list are not proof that runtime contracts exist.
-  for stage in ():
+  for stage in ("invented_stage",):
    with self.subTest(stage=stage):
     result=self.v.validate(stage,b"input",json.dumps(root(stage)).encode())
     self.assertFalse(result["contract_verified"])
