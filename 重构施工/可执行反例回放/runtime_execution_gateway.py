@@ -16,6 +16,7 @@ from typing import Any, Callable, Iterable
 
 from stage_contracts import make_contract_verifier
 from identity_event_ledger import SQLiteIdentityEventLedger
+from runtime_event_store import SQLiteRuntimeEventStore
 
 from execution_completeness import (
     REQUIRED_BUILD_STEPS,
@@ -45,7 +46,8 @@ class RuntimeExecutionGateway:
 
     def __init__(self, *, run_id: str, signing_key: bytes,
                  verifier: Verifier | None = None, registration_store: Any | None = None,
-                 identity_event_ledger: SQLiteIdentityEventLedger | None = None) -> None:
+                 identity_event_ledger: SQLiteIdentityEventLedger | None = None,
+                 runtime_event_store: SQLiteRuntimeEventStore | None = None) -> None:
         if not isinstance(run_id, str) or not run_id.strip():
             raise ValueError("run_id must be non-empty")
         if not isinstance(signing_key, bytes) or len(signing_key) < 32:
@@ -61,6 +63,12 @@ class RuntimeExecutionGateway:
             self._identity_event_ledger = SQLiteIdentityEventLedger(registration_store.path)
         else:
             self._identity_event_ledger = None
+        if runtime_event_store is not None:
+            self._runtime_event_store = runtime_event_store
+        elif registration_store is not None and getattr(registration_store, "path", None):
+            self._runtime_event_store = SQLiteRuntimeEventStore(registration_store.path)
+        else:
+            self._runtime_event_store = None
         self._host_registration_receipts: dict[str, dict[str, Any]] = {}
         # Rehydrate durable registration receipts; E8 stage outputs remain run-scoped
         # and must still be revalidated in this run before registration can proceed.
@@ -204,6 +212,28 @@ class RuntimeExecutionGateway:
                 },
                 occurred_at=store_receipt.created_at,
             )
+        runtime_event = None
+        if self._runtime_event_store is not None and store_receipt.registration_created:
+            runtime_event = self._runtime_event_store.append_batch(
+                [{
+                    "actor_module": "engine",
+                    "event_type": "registration_created",
+                    "identity_snapshot": {
+                        "mechanism_id": store_receipt.mechanism_id,
+                        "registration_id": store_receipt.registration_id,
+                        "revision_id": store_receipt.registration_revision_id,
+                        "case_id": store_receipt.case_id,
+                    },
+                    "payload": {
+                        "mechanism_id": store_receipt.mechanism_id,
+                        "registration_id": store_receipt.registration_id,
+                        "revision_id": store_receipt.registration_revision_id,
+                        "state": "pending",
+                        "case_id": store_receipt.case_id,
+                    },
+                }],
+                idempotency_key=f"registration-created:{store_receipt.registration_id}",
+            )[0]
         receipt_body = {
             "receipt_id": store_receipt.receipt_id,
             "idempotency_key": store_receipt.idempotency_key,
@@ -222,6 +252,9 @@ class RuntimeExecutionGateway:
         if identity_event is not None:
             receipt_body["identity_event_ref"] = identity_event.event_id
             receipt_body["identity_event_hash"] = identity_event.event_hash
+        if runtime_event is not None:
+            receipt_body["runtime_event_ref"] = runtime_event["event_id"]
+            receipt_body["runtime_event_sequence"] = runtime_event["sequence"]
         self._host_registration_receipts[store_receipt.receipt_id] = dict(receipt_body)
         cumulative_receipts = [
             item for item in self._host_registration_receipts.values()
