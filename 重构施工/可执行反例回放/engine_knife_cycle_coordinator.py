@@ -1,0 +1,251 @@
+"""Host-side coordinator scaffold for one Engine <-> Knife diagnostic cycle.
+
+This module only coordinates receipts and immutable event references. It does
+not infer mechanisms, judge evidence, promote candidates, or decide root cause.
+A trusted Engine-owned adjudicator must be injected by the host. Without one,
+the coordinator fails closed after collecting execution facts.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable, Iterable
+
+from runtime_event_store import SQLiteRuntimeEventStore
+
+
+class CycleCoordinationError(RuntimeError):
+    """Raised when a diagnostic cycle cannot safely advance."""
+
+
+EngineCycleExecutor = Callable[
+    [list[dict[str, Any]], str, str],
+    Iterable[dict[str, Any]],
+]
+
+_ENGINE_CYCLE_EVENT_TYPES = {
+    "reading_effectiveness_reviewed",
+    "dual_layer_reordered",
+    "full_matrix_snapshotted",
+    "state_re_evaluated",
+    "candidate_view_snapshot_created",
+    "candidate_view_rebuilt",
+    "state_packet_reissued",
+    "seal_and_backup_reviewed",
+    "cycle_audit_completed",
+}
+
+
+class EngineKnifeCycleCoordinator:
+    """Append-only coordinator; Engine adjudication remains an injected owner.
+
+    The callback signature is:
+        executor(event_snapshot, cycle_id, previous_state_packet_ref) -> events
+
+    The callback must be a trusted host-wired Engine implementation. It must
+    return only Engine-owned cycle events. Model-authored decisions must not be
+    passed as a trusted callback.
+    """
+
+    def __init__(
+        self,
+        *,
+        event_store: SQLiteRuntimeEventStore,
+        engine_cycle_executor: EngineCycleExecutor | None = None,
+    ) -> None:
+        if event_store is None or not callable(getattr(event_store, "append_batch", None)):
+            raise TypeError("event_store must provide append_batch")
+        self._store = event_store
+        self._engine_cycle_executor = engine_cycle_executor
+
+    def record_knife_plan(
+        self, payload: dict[str, Any], *, idempotency_key: str
+    ) -> dict[str, Any]:
+        self._require_payload(payload, {
+            "action_id", "action_plan_receipt_id",
+            "target_identity_snapshot", "unknown_to_distinguish",
+        }, "Knife plan")
+        return self._append_one("knife", "knife_plan", payload, idempotency_key)
+
+    def record_execution_report(
+        self, payload: dict[str, Any], *, idempotency_key: str
+    ) -> dict[str, Any]:
+        self._require_payload(payload, {
+            "action_id", "action_plan_receipt_id",
+            "target_identity_snapshot", "raw_observations", "execution_status",
+        }, "Knife execution report")
+        return self._append_one(
+            "knife", "knife_execution_report", payload, idempotency_key
+        )
+
+    def record_ledger_facts(
+        self, payload: dict[str, Any], *, idempotency_key: str
+    ) -> dict[str, Any]:
+        self._require_payload(payload, {
+            "action_id", "action_plan_receipt_id",
+            "target_identity_snapshot", "raw_observations",
+        }, "Knife ledger append")
+        return self._append_one(
+            "knife_ledger", "ledger_append", payload, idempotency_key
+        )
+
+    def run_engine_cycle(
+        self,
+        *,
+        cycle_id: str,
+        previous_state_packet_ref: str,
+        reading_injections: list[dict[str, Any]],
+        reading_batch_idempotency_key: str,
+        engine_batch_idempotency_key: str,
+    ) -> dict[str, Any]:
+        """Inject ledger-backed readings, then call the Engine-owned adjudicator.
+
+        Reading events are committed first. The Engine result is validated and
+        committed as one atomic batch. If the adjudicator is missing, raises,
+        or returns an invalid/incomplete event bundle, no Engine cycle result
+        is persisted; the reading-injection prefix remains auditable.
+        """
+        if not cycle_id.strip() or not previous_state_packet_ref.strip():
+            raise ValueError("cycle_id and previous_state_packet_ref are required")
+        if self._engine_cycle_executor is None:
+            raise CycleCoordinationError(
+                "Engine adjudicator is not configured; facts remain recorded, "
+                "but no candidate state change or state packet may be fabricated"
+            )
+        if not isinstance(reading_injections, list) or not reading_injections:
+            raise ValueError("reading_injections must be a non-empty list")
+
+        injected_payloads = []
+        for index, item in enumerate(reading_injections, 1):
+            self._require_payload(item, {
+                "reading_event_id", "reading_ref", "ledger_event_id",
+                "action_id", "action_plan_receipt_id", "target_identity_snapshot",
+                "reported_by", "reported_at", "observed_at",
+            }, f"reading injection {index}")
+            injected_payloads.append({
+                "cycle_id": cycle_id,
+                "source_type": "knife_ledger",
+                **item,
+            })
+
+        reading_events = self._store.append_batch(
+            [
+                {
+                    "actor_module": "engine",
+                    "event_type": "reading_injected",
+                    "payload": payload,
+                }
+                for payload in injected_payloads
+            ],
+            idempotency_key=reading_batch_idempotency_key,
+        )
+
+        event_snapshot = self._store.list_events()
+        try:
+            proposed = self._engine_cycle_executor(
+                event_snapshot, cycle_id, previous_state_packet_ref
+            )
+        except Exception as exc:
+            raise CycleCoordinationError(
+                "Engine adjudicator failed; no Engine cycle events were committed"
+            ) from exc
+
+        if not isinstance(proposed, (list, tuple)):
+            raise CycleCoordinationError(
+                "Engine adjudicator must return an explicit list/tuple of events"
+            )
+        proposed_events = list(proposed)
+        if not proposed_events:
+            raise CycleCoordinationError("Engine adjudicator returned no cycle events")
+        if any(not isinstance(event, dict) for event in proposed_events):
+            raise CycleCoordinationError("Engine adjudicator returned a non-object event")
+
+        event_types = [event.get("event_type") for event in proposed_events]
+        if any(kind not in _ENGINE_CYCLE_EVENT_TYPES for kind in event_types):
+            raise CycleCoordinationError(
+                "Engine adjudicator returned an event outside the Engine cycle contract"
+            )
+        if any(event.get("actor_module") != "engine" for event in proposed_events):
+            raise CycleCoordinationError(
+                "only Engine-owned events may close the adjudication half of a cycle"
+            )
+        if any(
+            not isinstance(event.get("payload"), dict)
+            or event["payload"].get("cycle_id") != cycle_id
+            for event in proposed_events
+        ):
+            raise CycleCoordinationError(
+                "every Engine cycle event must reference the requested cycle_id"
+            )
+        if event_types[-1] != "cycle_audit_completed":
+            raise CycleCoordinationError(
+                "Engine cycle result must end with cycle_audit_completed"
+            )
+        packet_events = [
+            event for event in proposed_events
+            if event.get("event_type") == "state_packet_reissued"
+        ]
+        if len(packet_events) != 1:
+            raise CycleCoordinationError(
+                "Engine cycle result must contain exactly one state_packet_reissued event"
+            )
+        if (packet_events[0]["payload"].get("previous_state_packet_ref")
+                != previous_state_packet_ref):
+            raise CycleCoordinationError(
+                "Engine state packet does not extend the supplied previous packet"
+            )
+
+        # append_batch validates the combined historical stream and this entire
+        # proposed Engine batch before committing any event in the batch.
+        engine_events = self._store.append_batch(
+            proposed_events,
+            idempotency_key=engine_batch_idempotency_key,
+        )
+        final_events = self._store.list_events()
+        latest_packet = packet_events[0]["payload"]["state_packet_ref"]
+        return {
+            "cycle_id": cycle_id,
+            "reading_event_ids": [
+                event["payload"]["reading_event_id"] for event in reading_events
+            ],
+            "engine_event_ids": [event["event_id"] for event in engine_events],
+            "previous_state_packet_ref": previous_state_packet_ref,
+            "state_packet_ref": latest_packet,
+            "candidate_view_snapshot_ref": packet_events[0]["payload"][
+                "candidate_view_snapshot_ref"
+            ],
+            "event_count": len(final_events),
+            "cycle_status": "structurally_committed",
+            "semantic_status": "not_verified_by_coordinator",
+        }
+
+    def list_events(self) -> list[dict[str, Any]]:
+        return self._store.list_events()
+
+    @staticmethod
+    def _require_payload(
+        payload: dict[str, Any], required: set[str], label: str
+    ) -> None:
+        if not isinstance(payload, dict):
+            raise TypeError(f"{label} payload must be an object")
+        missing = required - payload.keys()
+        if missing:
+            raise ValueError(f"{label} missing fields: {sorted(missing)}")
+        for field in required:
+            if payload.get(field) is None:
+                raise ValueError(f"{label} field {field} cannot be null")
+
+    def _append_one(
+        self,
+        actor: str,
+        event_type: str,
+        payload: dict[str, Any],
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        stored = self._store.append_batch(
+            [{
+                "actor_module": actor,
+                "event_type": event_type,
+                "payload": dict(payload),
+            }],
+            idempotency_key=idempotency_key,
+        )
+        return stored[0]
