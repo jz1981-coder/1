@@ -202,6 +202,8 @@ class AnswerIsolatedReplay:
         }
 
     def record_engine_adjudication(self, adjudication: dict[str, Any]) -> dict[str, Any]:
+        if self._phase == "await_knife_decision":
+            raise ReplayProtocolError("Knife decision is required before another Engine adjudication")
         if self._phase != "await_engine_adjudication" or self._current_stage is None:
             raise ReplayProtocolError("Engine adjudication requires one currently released evidence stage")
         if not isinstance(adjudication, dict):
