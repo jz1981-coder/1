@@ -417,7 +417,7 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
         elif kind == "dual_layer_reordered":
             if stage != 1 or not state["injected"] or state["reviewed"] != set(state["injected"]):
                 errors.append(f"{where}: dual_layer_reordered requires every injected reading to have one effectiveness review")
-            if not _has_text_list(payload.get("review_order"), allow_empty=False) or payload.get("review_order") != ["chain", "node"]:
+            if not _is_text_list(payload.get("review_order"), allow_empty=False) or payload.get("review_order") != ["chain", "node"]:
                 errors.append(f"{where}: review_order must explicitly be ['chain','node']")
             if not _has_text(payload.get("chain_ledger_ref")) or not _has_text(payload.get("node_ledger_ref")):
                 errors.append(f"{where}: both chain_ledger_ref and node_ledger_ref are required")
