@@ -206,8 +206,11 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
                         errors.append(f"{where}: confirmed fired status requires {field}")
                 if not _nonempty_list(payload.get("triggering_fact_refs")):
                     errors.append(f"{where}: confirmed fired status requires triggering_fact_refs")
-            if fired == "not_triggered" and returned != "not_applicable":
-                errors.append(f"{where}: not-triggered hook must mark returned not_applicable")
+            if fired == "not_triggered":
+                if returned != "not_applicable":
+                    errors.append(f"{where}: not-triggered hook must mark returned not_applicable")
+                if verified != "not_applicable":
+                    errors.append(f"{where}: not-triggered hook must mark verified not_applicable")
             if returned == "confirmed":
                 if fired != "confirmed":
                     errors.append(f"{where}: returned cannot be confirmed without confirmed fired status")
