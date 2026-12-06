@@ -5,7 +5,7 @@ from pathlib import Path
 
 from formal_registration_store import (
     IdempotencyConflict, RegistrationError, RegistryConflict,
-    SQLiteRegistrationStore,
+    SQLiteRegistrationStore, canonical_projection,
 )
 
 
@@ -161,6 +161,27 @@ class FormalRegistrationStoreTests(unittest.TestCase):
         lifecycle = {x["registration_id"]: x for x in self.store.list_registrations()}
         self.assertEqual(lifecycle[old.registration_id]["lifecycle_state"], "dead")
         self.assertEqual(lifecycle[new.registration_id]["lifecycle_state"], "pending")
+
+    def test_split_child_projection_is_registered_and_reusable(self):
+        definition = projection("split child mechanism")
+        _raw, digest = canonical_projection(definition)
+        self.store.sync_lifecycle_case("CASE-01", {
+            "REG-CHILD": {
+                "mechanism_id": "MECH-CHILD",
+                "registration_id": "REG-CHILD",
+                "revision_id": "REV-CHILD",
+                "state": "pending",
+                "definition_projection": definition,
+                "definition_digest": digest,
+            }
+        })
+        self.assertEqual(self.store.get_identity("MECH-CHILD")["definition_digest"], digest)
+        self.artifact("host://map-child", status="map_existing", target="MECH-CHILD",
+                      proj=definition)
+        mapped = self.register(resolution_artifact_ref="host://map-child",
+                                idempotency_key="map-split-child")
+        self.assertEqual(mapped.registration_id, "REG-CHILD")
+        self.assertFalse(mapped.registration_created)
 
     def test_create_new_cannot_silently_reuse_identical_definition(self):
         self.artifact("host://first")
