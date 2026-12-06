@@ -25,7 +25,7 @@
 
 1. Engine 调用 build_engine_knife_handoff。
 2. Knife 读取 handoff，自主推导预测并提交结构化预测记录。
-3. EngineKnifeCycleCoordinator.submit_knife_prediction_plan 校验并记录计划。
+3. EngineKnifeCycleCoordinator.submit_knife_prediction_plan 校验并记录计划；计划必须明确声明 discrimination_mode（distinguish_candidates 或 single_candidate_validation）及相应 axis keys。
 4. 执行后由 Knife Ledger 记录原始事实。
 5. Engine 读取账本事实，按自己的正式判读轴独立裁定。
 
