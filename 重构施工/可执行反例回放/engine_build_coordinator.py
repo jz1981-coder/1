@@ -54,13 +54,15 @@ class EngineBuildCoordinator:
     """Enforce the Engine 16-stage build order and the Engine -> Knife handoff."""
 
     def __init__(self, *, gateway: RuntimeExecutionGateway,
-                 engine_stage_backend: Callable[[dict[str, Any]], bytes]) -> None:
+                 engine_stage_backend: Callable[[dict[str, Any]], bytes],
+                 host_interface_requirements: dict[str, Any] | None = None) -> None:
         if not isinstance(gateway, RuntimeExecutionGateway):
             raise TypeError("RuntimeExecutionGateway is required")
         if not callable(engine_stage_backend):
             raise TypeError("host-injected engine_stage_backend callable required")
         self.gateway = gateway
         self.engine_stage_backend = engine_stage_backend
+        self.host_interface_requirements = copy.deepcopy(host_interface_requirements)
         self._candidate_view_status = "not_committed"
         self._candidate_snapshot_ref: str | None = None
         self._candidate_capacity_conflict: dict[str, Any] | None = None
@@ -129,6 +131,8 @@ class EngineBuildCoordinator:
         receipt = self.gateway.capture_stage(
             stage_id=stage_id, input_bytes=input_bytes, output_bytes=output_bytes,
             input_ref=input_ref, output_ref=output_ref,
+            verifier_context={"host_interface_requirements": copy.deepcopy(self.host_interface_requirements)}
+            if self.host_interface_requirements is not None else None,
         )
         if receipt.body.get("contract_status") != "verified":
             raise EngineStageRejected(stage_id, receipt)
