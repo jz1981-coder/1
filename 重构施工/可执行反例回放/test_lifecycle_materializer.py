@@ -1,0 +1,211 @@
+from __future__ import annotations
+
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from lifecycle_materializer import (
+    IdentityLifecycleCommands, IdentityLifecycleMaterializer,
+    LifecycleMaterializationError,
+)
+from runtime_event_store import SQLiteRuntimeEventStore
+
+
+def registration(case_id="CASE-A", mid="M-A", rid="REG-A", rev="REV-A", state="pending"):
+    return {
+        "actor_module": "engine", "event_type": "registration_created",
+        "identity_snapshot": {"mechanism_id": mid, "registration_id": rid, "revision_id": rev},
+        "payload": {
+            "case_id": case_id, "mechanism_id": mid, "registration_id": rid,
+            "revision_id": rev, "state": state,
+        },
+    }
+
+
+def candidate_row(mid="M-A", rid="REG-A", rev="REV-A", row_id="ROW-1", score=0.4):
+    return {
+        "view_row_id": row_id, "row_no": 1, "row_status": "active",
+        "explanation_claim": "the pressure loss is caused by a leaking check valve",
+        "composition_type": "single_mechanism",
+        "member_registrations": [{
+            "mechanism_id": mid, "registration_id": rid, "revision_id": rev,
+            "registration_state": "pending",
+        }],
+        "confidence_value": score, "score_owner": "candidate_hypothesis",
+        "score_basis_refs": ["CASE-EVIDENCE-1"], "score_inherited": False,
+        "canonical_mechanism_id": mid, "alias_mechanism_ids": [],
+        "display_payload": {"label": "check valve leakage"},
+    }
+
+
+class LifecycleMaterializerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = Path(self.tmp.name) / "runtime.sqlite"
+        self.store = SQLiteRuntimeEventStore(self.db)
+        self.materializer = IdentityLifecycleMaterializer(self.db)
+        self.commands = IdentityLifecycleCommands(self.store, self.materializer)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def seed(self, *events):
+        for index, event in enumerate(events):
+            self.store.append_batch([event], idempotency_key=f"seed-{index}")
+
+    def test_case_scoped_registration_projection_and_restart_recovery(self):
+        self.seed(registration(), registration("CASE-B", "M-A", "REG-B", "REV-B"))
+        projected = self.materializer.rebuild_from_store(self.store)
+        self.assertEqual(set(projected), {"CASE-A", "CASE-B"})
+        self.assertIn("REG-A", projected["CASE-A"]["registrations"])
+        self.assertIn("REG-B", projected["CASE-B"]["registrations"])
+        recovered = IdentityLifecycleMaterializer(self.db).rebuild_from_store(self.store)
+        self.assertEqual(recovered["CASE-B"]["registrations"]["REG-B"]["state"], "pending")
+        self.assertEqual(self.materializer.get_case("CASE-A")["case_id"], "CASE-A")
+
+    def test_materializer_fails_closed_when_case_id_missing(self):
+        event = registration()
+        del event["payload"]["case_id"]
+        with self.assertRaises(LifecycleMaterializationError):
+            self.materializer.rebuild([{
+                **event, "event_id": "E-1", "sequence": 1,
+                "occurred_at": "2026-12-06T00:00:00+00:00",
+            }])
+
+    def test_split_creates_new_child_identities_and_preserves_parent(self):
+        self.seed(registration())
+        self.commands.split(
+            case_id="CASE-A", parent_registration_id="REG-A",
+            mapping_record_ref="MAP-SPLIT-1", evidence_mapping=[],
+            idempotency_key="split-1",
+            children=[
+                {"mechanism_id": "M-A1", "registration_id": "REG-A1",
+                 "revision_id": "REV-A1", "state": "pending",
+                 "child_claim": "upstream valve fails to open",
+                 "falsification_axis_ref": "AXIS-A1"},
+                {"mechanism_id": "M-A2", "registration_id": "REG-A2",
+                 "revision_id": "REV-A2", "state": "pending",
+                 "child_claim": "downstream pressure sensor drifts",
+                 "falsification_axis_ref": "AXIS-A2"},
+            ],
+        )
+        case = self.materializer.get_case("CASE-A")
+        self.assertEqual(case["registrations"]["REG-A"]["state"], "superseded")
+        self.assertEqual(case["registrations"]["REG-A1"]["parent_registration_id"], "REG-A")
+        self.assertEqual(case["registrations"]["REG-A2"]["state"], "pending")
+        self.assertEqual(len(case["splits"]), 1)
+
+    def test_split_rejects_cross_case_parent(self):
+        self.seed(registration("CASE-A", "M-A", "REG-A", "REV-A"),
+                  registration("CASE-B", "M-B", "REG-B", "REV-B"))
+        with self.assertRaises(LifecycleMaterializationError):
+            self.commands.split(
+                case_id="CASE-A", parent_registration_id="REG-B",
+                mapping_record_ref="MAP", evidence_mapping=[], idempotency_key="bad-split",
+                children=[],
+            )
+
+    def test_merge_rejects_cross_case_source_before_append(self):
+        self.seed(registration("CASE-A", "M-A", "REG-A", "REV-A"),
+                  registration("CASE-B", "M-B", "REG-B", "REV-B"))
+        before = len(self.store.list_events())
+        with self.assertRaises(LifecycleMaterializationError):
+            self.commands.merge(
+                case_id="CASE-A", canonical_mechanism_id="M-A",
+                alias_mechanism_ids=["M-B"], source_registration_ids=["REG-A", "REG-B"],
+                physical_causal_equivalence=True, premise_equivalence=True,
+                axis_equivalence=True, evidence_applicability_rechecked=True,
+                evidence_mapping_refs=["MAP-EVIDENCE"], idempotency_key="bad-merge",
+            )
+        self.assertEqual(len(self.store.list_events()), before)
+
+    def test_merge_creates_pending_canonical_when_no_active_instance(self):
+        self.seed(registration("CASE-A", "M-OLD", "REG-OLD", "REV-OLD"))
+        transition = {
+            "actor_module": "engine", "event_type": "registration_transition",
+            "identity_snapshot": {"mechanism_id": "M-CAN", "registration_id": "REG-CAN-OLD",
+                                  "revision_id": "REV-CAN-DEAD"},
+            "payload": {"case_id": "CASE-A", "registration_id": "REG-CAN-OLD",
+                        "to_state": "dead", "cause": "prior terminal", "revision_id": "REV-CAN-DEAD"},
+        }
+        # Seed a canonical history with a valid registration before its terminal transition.
+        self.seed(registration("CASE-A", "M-CAN", "REG-CAN-OLD", "REV-CAN-OLD"))
+        self.store.append_batch([transition], idempotency_key="kill-canonical")
+        result = self.commands.merge(
+            case_id="CASE-A", canonical_mechanism_id="M-CAN",
+            alias_mechanism_ids=["M-OLD"], source_registration_ids=["REG-OLD"],
+            physical_causal_equivalence=True, premise_equivalence=True,
+            axis_equivalence=True, evidence_applicability_rechecked=True,
+            evidence_mapping_refs=["MAP-1"], idempotency_key="merge-new-canonical",
+        )
+        self.assertEqual([x["event_type"] for x in result],
+                         ["registration_created", "mechanism_merge"])
+        case = self.materializer.get_case("CASE-A")
+        merged = case["merges"][0]
+        canonical = case["registrations"][merged["canonical_registration_id"]]
+        self.assertEqual(canonical["state"], "pending")
+        self.assertNotEqual(canonical["registration_id"], "REG-CAN-OLD")
+        self.assertEqual(case["aliases"]["M-OLD"], "M-CAN")
+
+    def test_merge_blocks_multiple_active_canonical_instances(self):
+        self.seed(registration("CASE-A", "M-CAN", "REG-C1", "REV-C1"),
+                  registration("CASE-A", "M-CAN", "REG-C2", "REV-C2"),
+                  registration("CASE-A", "M-ALIAS", "REG-ALIAS", "REV-ALIAS"))
+        with self.assertRaises(LifecycleMaterializationError):
+            self.commands.merge(
+                case_id="CASE-A", canonical_mechanism_id="M-CAN",
+                alias_mechanism_ids=["M-ALIAS"],
+                source_registration_ids=["REG-C1", "REG-C2", "REG-ALIAS"],
+                physical_causal_equivalence=True, premise_equivalence=True,
+                axis_equivalence=True, evidence_applicability_rechecked=True,
+                evidence_mapping_refs=["MAP-1"], idempotency_key="merge-ambiguous",
+            )
+
+    def test_d7_changed_builds_snapshot_and_unchanged_does_not(self):
+        self.seed(registration())
+        first = self.commands.reevaluate_candidate_view(
+            case_id="CASE-A", diagnostic_state_ref="STATE-1",
+            evaluation_reason="initial", rows=[candidate_row()], idempotency_key="reeval-1",
+        )
+        self.assertEqual([x["event_type"] for x in first],
+                         ["state_re_evaluated", "candidate_view_snapshot_created"])
+        second = self.commands.reevaluate_candidate_view(
+            case_id="CASE-A", diagnostic_state_ref="STATE-2",
+            evaluation_reason="new source facts; semantic candidate unchanged",
+            rows=[candidate_row(row_id="ROW-2")], idempotency_key="reeval-2",
+        )
+        self.assertEqual([x["event_type"] for x in second], ["state_re_evaluated"])
+        case = self.materializer.get_case("CASE-A")
+        self.assertEqual(len(case["snapshots"]), 1)
+        self.assertEqual(case["reevaluations"][-1]["evaluation_result"], "unchanged")
+
+    def test_d7_changed_projection_rebuilds_full_snapshot_with_new_row_id(self):
+        self.seed(registration())
+        self.commands.reevaluate_candidate_view(
+            case_id="CASE-A", diagnostic_state_ref="STATE-1",
+            evaluation_reason="initial", rows=[candidate_row()], idempotency_key="reeval-a",
+        )
+        self.commands.reevaluate_candidate_view(
+            case_id="CASE-A", diagnostic_state_ref="STATE-2",
+            evaluation_reason="score changed",
+            rows=[candidate_row(row_id="ROW-2", score=0.5)], idempotency_key="reeval-b",
+        )
+        case = self.materializer.get_case("CASE-A")
+        self.assertEqual(len(case["snapshots"]), 2)
+        self.assertEqual(case["snapshots"][1]["previous_snapshot_id"],
+                         case["snapshots"][0]["snapshot_id"])
+        self.assertNotEqual(case["snapshots"][1]["rows"][0]["view_row_id"],
+                            case["snapshots"][0]["rows"][0]["view_row_id"])
+
+    def test_projection_tampering_is_detected(self):
+        self.seed(registration())
+        self.materializer.rebuild_from_store(self.store)
+        with sqlite3.connect(self.db) as db:
+            db.execute("UPDATE lifecycle_case_projection SET projection_json='{}' WHERE case_id='CASE-A'")
+        with self.assertRaises(LifecycleMaterializationError):
+            self.materializer.get_case("CASE-A")
+
+
+if __name__ == "__main__":
+    unittest.main()
