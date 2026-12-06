@@ -51,12 +51,12 @@ class Tests(unittest.TestCase):
   self.assertNotIn("element_checks",d["items"][0])
  def test_second_pass_rejects_omitted_or_invented_candidate_directions(self):
   prior=self.first_pass({"D03":"hit","D09":"pending"})
-  context={"prior_verified_outputs":{"direction_scan_pass_1":prior}}
+  context={"prior_verified_outputs":{"direction_scan_pass_1":prior},"host_verified_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
   self.assertFalse(self.check("direction_scan_pass_2",self.second_pass(prior,["D03"]),context=context))
   self.assertFalse(self.check("direction_scan_pass_2",self.second_pass(prior,["D03","D09","D11"]),context=context))
  def test_second_pass_allows_empty_candidate_scope(self):
   prior=self.first_pass()
-  context={"prior_verified_outputs":{"direction_scan_pass_1":prior}}
+  context={"prior_verified_outputs":{"direction_scan_pass_1":prior},"host_verified_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
   self.assertTrue(self.check("direction_scan_pass_2",self.second_pass(prior,[]),context=context))
  def test_second_pass_requires_host_verified_first_pass_context(self):
   self.assertFalse(self.check("direction_scan_pass_2",self.second_pass({},[])))
