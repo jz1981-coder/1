@@ -33,6 +33,7 @@ _ENGINE_CYCLE_EVENT_TYPES = {
     "reading_effectiveness_reviewed",
     "dual_layer_reordered",
     "full_matrix_snapshotted",
+    "candidate_interaction_reviewed",
     "state_re_evaluated",
     "candidate_view_snapshot_created",
     "candidate_view_rebuilt",
@@ -199,6 +200,57 @@ class EngineKnifeCycleCoordinator:
             raise CycleCoordinationError(
                 "Engine adjudicator returned an event outside the Engine cycle contract"
             )
+        interaction_indexes = [
+            index for index, kind in enumerate(event_types)
+            if kind == "candidate_interaction_reviewed"
+        ]
+        reevaluation_indexes = [
+            index for index, kind in enumerate(event_types)
+            if kind == "state_re_evaluated"
+        ]
+        matrix_indexes = [
+            index for index, kind in enumerate(event_types)
+            if kind == "full_matrix_snapshotted"
+        ]
+        if len(interaction_indexes) != 1 or len(reevaluation_indexes) != 1 or len(matrix_indexes) != 1:
+            raise CycleCoordinationError(
+                "Engine cycle must contain exactly one full matrix, candidate interaction review and state re-evaluation"
+            )
+        interaction_index = interaction_indexes[0]
+        reevaluation_index = reevaluation_indexes[0]
+        matrix_index = matrix_indexes[0]
+        if not matrix_index < interaction_index < reevaluation_index:
+            raise CycleCoordinationError(
+                "candidate interaction review must follow the full matrix and precede state re-evaluation"
+            )
+        interaction_payload = proposed_events[interaction_index].get("payload", {})
+        if (interaction_payload.get("contract_status") != "verified"
+                or interaction_payload.get("semantic_status") != "not_assessed"
+                or not isinstance(interaction_payload.get("reviewed_candidate_row_ids"), list)
+                or not isinstance(interaction_payload.get("joint_candidate_row_ids"), list)
+                or not isinstance(interaction_payload.get("pair_review_count"), int)
+                or isinstance(interaction_payload.get("pair_review_count"), bool)
+                or interaction_payload.get("pair_review_count") < 0):
+            raise CycleCoordinationError(
+                "candidate interaction review must be host-contract-verified with explicit scope and counts"
+            )
+        review_digest = interaction_payload.get("interaction_review_digest")
+        if (not isinstance(review_digest, str) or len(review_digest) != 64
+                or any(ch not in "0123456789abcdef" for ch in review_digest)):
+            raise CycleCoordinationError("candidate interaction review digest must be SHA-256 hex")
+        if not all(isinstance(interaction_payload.get(key), str) and interaction_payload[key].strip()
+                   for key in ("candidate_pool_ref", "interaction_review_ref")):
+            raise CycleCoordinationError("candidate interaction review requires pool and review artifact refs")
+        reevaluation_payload = proposed_events[reevaluation_index].get("payload", {})
+        for event_field, review_field in (
+            ("candidate_pool_ref", "candidate_pool_ref"),
+            ("candidate_interaction_review_ref", "interaction_review_ref"),
+            ("candidate_interaction_review_digest", "interaction_review_digest"),
+        ):
+            if reevaluation_payload.get(event_field) != interaction_payload.get(review_field):
+                raise CycleCoordinationError(
+                    f"state re-evaluation {event_field} must bind the preceding interaction review"
+                )
         if any(event.get("actor_module") != "engine" for event in proposed_events):
             raise CycleCoordinationError(
                 "only Engine-owned events may close the adjudication half of a cycle"
@@ -228,6 +280,15 @@ class EngineKnifeCycleCoordinator:
             raise CycleCoordinationError(
                 "Engine state packet does not extend the supplied previous packet"
             )
+        packet_payload = packet_events[0]["payload"]
+        for event_field in (
+            "candidate_pool_ref", "candidate_interaction_review_ref",
+            "candidate_interaction_review_digest",
+        ):
+            if packet_payload.get(event_field) != reevaluation_payload.get(event_field):
+                raise CycleCoordinationError(
+                    f"reissued state packet {event_field} differs from the interaction-reviewed re-evaluation"
+                )
 
         # append_batch validates the combined historical stream and this entire
         # proposed Engine batch before committing any event in the batch.
