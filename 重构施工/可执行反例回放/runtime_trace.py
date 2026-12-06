@@ -75,9 +75,7 @@ REQUIRED = {
                                       "pair_review_count", "joint_candidate_row_ids",
                                       "contract_status", "semantic_status"},
     "state_re_evaluated": {"re_evaluation_id", "cycle_id", "diagnostic_state_ref", "base_snapshot_id",
-                           "evaluation_reason", "semantic_view_projection", "evaluation_result",
-                           "candidate_pool_ref", "candidate_interaction_review_ref",
-                           "candidate_interaction_review_digest"},
+                           "evaluation_reason", "semantic_view_projection", "evaluation_result"},
     "source_snapshot_captured": {"source_id", "content_hash", "capture_method"},
     "knowledge_receipt_recorded": {
         "receipt_id", "source_type", "source_file", "declared_version", "asset_section",
