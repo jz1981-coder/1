@@ -2,7 +2,7 @@
 
 ## 包含内容
 
-- engine_knife_handoff.py：从宿主验证的状态包、事件库候选快照和可信登记库构建 Engine → Knife 交接。\n- candidate_view_contract.py：验证被交接的候选视图 D1–D7 语义与快照契约。
+- engine_knife_handoff.py：从宿主验证的状态包、事件库候选快照和可信登记库构建 Engine → Knife 交接。\n- candidate_view_contract.py：验证被交接的候选视图 D1–D7 语义与快照契约。\n- execution_completeness.py：为候选视图空集的完整性审查提供运行时依赖。
 - knife_prediction_derivation.py：校验 Knife 独立推导的操作性预测、身份版本、正式轴来源和可信知识引用。
 - knife_discrimination_analysis.py：按共同物理测量条件比较候选预测差异。
 - knife_candidate_gap_review.py：逐项审查症状事实覆盖；存在部分/未解释事实时退回 Engine，不创建新候选。
