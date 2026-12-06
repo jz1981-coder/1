@@ -58,6 +58,7 @@ class EngineKnifeHandoffTests(unittest.TestCase):
             build_engine_knife_handoff(
                 case_id="CASE-1", state_packet_ref="STATE-1",
                 candidate_snapshot=h["candidate_snapshot"],
+                symptom_facts=h["symptom_facts"],
                 registration_store=FakeRegistrationStore(),
                 resolve_axis_source=lambda identity, axis: "AXIS-SOURCE",
                 resolve_knowledge_refs=lambda identity: [],
