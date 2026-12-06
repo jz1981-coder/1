@@ -330,6 +330,34 @@ class EngineKnifeCycleCoordinator:
             idempotency_key=idempotency_key,
         )
 
+    def project_candidate_evidence_matrix(
+        self,
+        *,
+        candidate_view_snapshot_ref: str,
+    ) -> dict[str, Any]:
+        """Build a read-only candidate/member evidence projection from stored events.
+
+        The projection is Engine-side diagnostic input. It does not change
+        candidate scores, lifecycle states, or the persisted candidate view.
+        """
+        if not isinstance(candidate_view_snapshot_ref, str) or not candidate_view_snapshot_ref.strip():
+            raise ValueError("candidate_view_snapshot_ref is required")
+        events = self._store.list_events()
+        snapshots = [
+            event for event in events
+            if event.get("event_type") in {"candidate_view_snapshot_created", "candidate_view_rebuilt"}
+            and event.get("payload", {}).get("snapshot_id") == candidate_view_snapshot_ref
+        ]
+        if len(snapshots) != 1:
+            raise CycleCoordinationError(
+                "candidate_view_snapshot_ref must resolve to exactly one stored candidate snapshot"
+            )
+        from candidate_evidence_matrix import build_candidate_evidence_matrix
+        return build_candidate_evidence_matrix(
+            candidate_snapshot=snapshots[0]["payload"],
+            events=events,
+        )
+
     def reissue_unchanged_candidate_state_packet(
         self,
         *,
