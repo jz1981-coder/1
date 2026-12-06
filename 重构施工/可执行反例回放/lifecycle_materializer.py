@@ -400,7 +400,8 @@ class IdentityLifecycleCommands:
                    to_state: str, cause: str, idempotency_key: str,
                    own_axis_evidence: bool = False,
                    evidence_refs: list[str] | None = None,
-                   covered_axes: list[str] | None = None) -> list[dict[str, Any]]:
+                   covered_axes: list[str] | None = None,
+                   aggregation_event_id: str | None = None) -> list[dict[str, Any]]:
         cases = self._refresh()
         case = cases.get(case_id)
         if case is None:
@@ -437,6 +438,8 @@ class IdentityLifecycleCommands:
             "payload": {
                 "case_id": case_id, "registration_id": registration_id,
                 "to_state": to_state, "cause": cause, "revision_id": new_revision,
+                "from_revision_id": current["revision_id"],
+                **({"aggregation_event_id": aggregation_event_id} if aggregation_event_id else {}),
                 "own_axis_evidence": own_axis_evidence,
                 "evidence_refs": evidence_refs or [],
                 "covered_axes": covered_axes or [],
