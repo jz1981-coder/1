@@ -55,6 +55,11 @@ def make_handoff():
     return {
         "case_id": CASE_ID,
         "state_packet_ref": "STATE-C1076-SIM-01",
+        "symptom_facts": [
+            {"fact_id": "S1", "description": "chain stalls at station 3", "source_ref": "C1076-SYMPTOM-ROW", "materiality": "critical"},
+            {"fact_id": "S2", "description": "overload protection trips", "source_ref": "C1076-SYMPTOM-ROW", "materiality": "critical"},
+            {"fact_id": "S3", "description": "manual push resistance is high", "source_ref": "C1076-SYMPTOM-ROW", "materiality": "critical"},
+        ],
         "candidate_snapshot": {
             "snapshot_id": "CV-C1076-SIM-01", "case_id": CASE_ID, "rows": rows,
         },
