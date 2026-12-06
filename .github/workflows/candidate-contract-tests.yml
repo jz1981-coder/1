@@ -303,3 +303,5 @@ jobs:
 # Rebuild loader archive with the latest verified run metadata in README.
 
 # Rebuild loader archive after recording the latest successful 569-test run.
+
+# Revalidate after final ordering fix in the state-interface source ledger.
