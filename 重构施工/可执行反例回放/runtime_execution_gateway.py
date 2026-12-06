@@ -106,8 +106,12 @@ class RuntimeExecutionGateway:
         self._contract_validated_stage_outputs: dict[str, dict[str, Any]] = {}
         self._contract_validated_stage_output_refs: dict[str, str] = {}
         self._sequence = 0
-        self._restore_stage_receipts()
+        # Recover the append-only registration event streams first. Formal-
+        # registration stage outputs may contain event references that must be
+        # rehydrated from those trusted ledgers before stage replay validation.
         self._recover_registration_events()
+        self._enrich_registration_receipt_event_refs()
+        self._restore_stage_receipts()
 
     def _invalidate_stage_and_downstream(self, stage_id: str) -> None:
         start = REQUIRED_BUILD_STEPS.index(stage_id)
@@ -182,53 +186,188 @@ class RuntimeExecutionGateway:
             self._sequence = body["sequence"]
 
     def _recover_registration_events(self) -> None:
-        """Repair the registration-commit/event-append crash window from host receipts."""
-        if self._runtime_event_store is None:
-            return
-        events = self._runtime_event_store.list_events()
-        by_registration = {
-            event.get("payload", {}).get("registration_id"): event
-            for event in events
-            if event.get("event_type") == "registration_created"
-            and isinstance(event.get("payload"), dict)
-        }
-        for receipt in self._host_registration_receipts.values():
-            if receipt.get("registration_created") is not True:
-                continue
-            rid = receipt.get("registration_id")
-            expected = {
-                "case_id": receipt.get("case_id"),
-                "mechanism_id": receipt.get("mechanism_id"),
-                "registration_id": rid,
-                "revision_id": receipt.get("registration_revision_id"),
+        """Repair registration/event-append crash windows from durable host receipts."""
+        receipts = list(self._host_registration_receipts.values())
+
+        # A registration-store commit and identity-event append are separate SQLite
+        # transactions. Reconcile the gap idempotently from the immutable host receipt.
+        if self._identity_event_ledger is not None:
+            chain_errors = self._identity_event_ledger.verify_chain()
+            if chain_errors:
+                raise StageReceiptStoreError(
+                    "identity event ledger integrity failure: " + "; ".join(chain_errors)
+                )
+            events = self._identity_event_ledger.list_events()
+            by_receipt = {
+                event.payload.get("receipt_id"): event
+                for event in events
+                if event.event_type == "formal_registration"
+                and isinstance(event.payload, dict)
             }
-            existing = by_registration.get(rid)
-            if existing is not None:
-                payload = existing.get("payload", {})
-                identity = existing.get("identity_snapshot", {})
-                if (payload.get("case_id") != expected["case_id"]
-                        or any(identity.get(k) != expected[k]
-                               for k in ("mechanism_id", "registration_id", "revision_id"))):
-                    raise RuntimeError("persisted registration event conflicts with trusted host receipt")
-                continue
-            self._runtime_event_store.append_batch(
-                [{
-                    "actor_module": "engine",
-                    "event_type": "registration_created",
-                    "identity_snapshot": {
-                        "mechanism_id": expected["mechanism_id"],
-                        "registration_id": expected["registration_id"],
-                        "revision_id": expected["revision_id"],
-                    },
-                    "payload": {**expected, "state": "pending"},
-                }],
-                idempotency_key=f"registration-created:{rid}",
-            )
-        projected = self._lifecycle_materializer.rebuild_from_store(self._runtime_event_store)
-        sync_state = getattr(self._registration_store, "sync_lifecycle_case", None)
-        if callable(sync_state):
-            for case_id, projection in projected.items():
-                sync_state(case_id, projection["registrations"])
+            for receipt in receipts:
+                expected_payload = {
+                    "receipt_id": receipt.get("receipt_id"),
+                    "registration_id": receipt.get("registration_id"),
+                    "registration_revision_id": receipt.get("registration_revision_id"),
+                    "registration_created": receipt.get("registration_created"),
+                    "case_id": receipt.get("case_id"),
+                    "mechanism_id": receipt.get("mechanism_id"),
+                    "claim_id": receipt.get("claim_id"),
+                    "claim_revision_id": receipt.get("claim_revision_id"),
+                    "resolution_artifact_ref": receipt.get("resolution_artifact_ref"),
+                    "action": receipt.get("action"),
+                }
+                event = by_receipt.get(receipt.get("receipt_id"))
+                if event is None:
+                    event = self._identity_event_ledger.append(
+                        event_type="formal_registration",
+                        target_ref=receipt.get("mechanism_id"),
+                        idempotency_key=f"formal-registration:{receipt.get('receipt_id')}",
+                        payload=expected_payload,
+                        occurred_at=receipt.get("created_at"),
+                    )
+                    by_receipt[receipt.get("receipt_id")] = event
+                if (event.target_ref != receipt.get("mechanism_id")
+                        or event.payload != expected_payload):
+                    raise StageReceiptStoreError(
+                        "persisted identity event conflicts with trusted registration receipt"
+                    )
+            chain_errors = self._identity_event_ledger.verify_chain()
+            if chain_errors:
+                raise StageReceiptStoreError(
+                    "identity event chain failed after recovery: " + "; ".join(chain_errors)
+                )
+
+        if self._runtime_event_store is not None:
+            events = self._runtime_event_store.list_events()
+            by_registration = {
+                event.get("payload", {}).get("registration_id"): event
+                for event in events
+                if event.get("event_type") == "registration_created"
+                and isinstance(event.get("payload"), dict)
+            }
+            for receipt in receipts:
+                if receipt.get("registration_created") is not True:
+                    continue
+                rid = receipt.get("registration_id")
+                expected = {
+                    "case_id": receipt.get("case_id"),
+                    "mechanism_id": receipt.get("mechanism_id"),
+                    "registration_id": rid,
+                    "revision_id": receipt.get("registration_revision_id"),
+                }
+                existing = by_registration.get(rid)
+                if existing is not None:
+                    payload = existing.get("payload", {})
+                    identity = existing.get("identity_snapshot", {})
+                    if (payload.get("case_id") != expected["case_id"]
+                            or payload.get("mechanism_id") != expected["mechanism_id"]
+                            or payload.get("revision_id") != expected["revision_id"]
+                            or payload.get("state") != "pending"
+                            or any(identity.get(k) != expected[k]
+                                   for k in ("mechanism_id", "registration_id", "revision_id"))):
+                        raise StageReceiptStoreError(
+                            "persisted runtime registration event conflicts with trusted host receipt"
+                        )
+                    continue
+                created = self._runtime_event_store.append_batch(
+                    [{
+                        "actor_module": "engine",
+                        "event_type": "registration_created",
+                        "identity_snapshot": {
+                            "mechanism_id": expected["mechanism_id"],
+                            "registration_id": expected["registration_id"],
+                            "revision_id": expected["revision_id"],
+                        },
+                        "payload": {**expected, "state": "pending"},
+                    }],
+                    idempotency_key=f"registration-created:{rid}",
+                )[0]
+                by_registration[rid] = created
+
+            if self._lifecycle_materializer is not None:
+                projected = self._lifecycle_materializer.rebuild_from_store(self._runtime_event_store)
+                sync_state = getattr(self._registration_store, "sync_lifecycle_case", None)
+                if callable(sync_state):
+                    for case_id, projection in projected.items():
+                        sync_state(case_id, projection["registrations"])
+
+    def _enrich_registration_receipt_event_refs(self) -> None:
+        """Rebuild event references only from verified durable event ledgers."""
+        identity_events: dict[str, Any] = {}
+        if self._identity_event_ledger is not None:
+            errors = self._identity_event_ledger.verify_chain()
+            if errors:
+                raise StageReceiptStoreError(
+                    "identity event ledger integrity failure: " + "; ".join(errors)
+                )
+            for event in self._identity_event_ledger.list_events():
+                if event.event_type != "formal_registration" or not isinstance(event.payload, dict):
+                    continue
+                receipt_id = event.payload.get("receipt_id")
+                if isinstance(receipt_id, str):
+                    identity_events[receipt_id] = event
+
+        runtime_events: dict[str, dict[str, Any]] = {}
+        if self._runtime_event_store is not None:
+            for record in self._runtime_event_store.list_verified_event_records():
+                event = record["event"]
+                if event.get("event_type") != "registration_created":
+                    continue
+                payload = event.get("payload", {})
+                if isinstance(payload, dict) and isinstance(payload.get("registration_id"), str):
+                    runtime_events[payload["registration_id"]] = {
+                        "event": event,
+                        "event_hash": record["event_hash"],
+                    }
+
+        for receipt_id, receipt in self._host_registration_receipts.items():
+            identity_event = identity_events.get(receipt_id)
+            if self._identity_event_ledger is not None:
+                if identity_event is None:
+                    raise StageReceiptStoreError(
+                        "formal registration receipt has no recoverable identity event"
+                    )
+                expected = {
+                    "receipt_id": receipt.get("receipt_id"),
+                    "registration_id": receipt.get("registration_id"),
+                    "registration_revision_id": receipt.get("registration_revision_id"),
+                    "registration_created": receipt.get("registration_created"),
+                    "case_id": receipt.get("case_id"),
+                    "mechanism_id": receipt.get("mechanism_id"),
+                    "claim_id": receipt.get("claim_id"),
+                    "claim_revision_id": receipt.get("claim_revision_id"),
+                    "resolution_artifact_ref": receipt.get("resolution_artifact_ref"),
+                    "action": receipt.get("action"),
+                }
+                if identity_event.payload != expected or identity_event.target_ref != receipt.get("mechanism_id"):
+                    raise StageReceiptStoreError(
+                        "identity event payload does not match registration receipt"
+                    )
+                receipt["identity_event_ref"] = identity_event.event_id
+                receipt["identity_event_hash"] = identity_event.event_hash
+
+            if receipt.get("registration_created") is True and self._runtime_event_store is not None:
+                runtime_record = runtime_events.get(receipt.get("registration_id"))
+                if runtime_record is None:
+                    raise StageReceiptStoreError(
+                        "new registration receipt has no recoverable runtime event"
+                    )
+                event = runtime_record["event"]
+                payload = event.get("payload", {})
+                identity = event.get("identity_snapshot", {})
+                if (payload.get("case_id") != receipt.get("case_id")
+                        or payload.get("mechanism_id") != receipt.get("mechanism_id")
+                        or payload.get("revision_id") != receipt.get("registration_revision_id")
+                        or payload.get("state") != "pending"
+                        or identity.get("mechanism_id") != receipt.get("mechanism_id")
+                        or identity.get("registration_id") != receipt.get("registration_id")
+                        or identity.get("revision_id") != receipt.get("registration_revision_id")):
+                    raise StageReceiptStoreError(
+                        "runtime event payload does not match registration receipt"
+                    )
+                receipt["runtime_event_ref"] = event["event_id"]
+                receipt["runtime_event_sequence"] = event["sequence"]
 
     def capture_stage(self, *, stage_id: str, input_bytes: bytes,
                       output_bytes: bytes, input_ref: str, output_ref: str,

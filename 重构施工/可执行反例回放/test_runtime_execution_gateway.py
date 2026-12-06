@@ -655,6 +655,89 @@ class RuntimeGatewayTests(unittest.TestCase):
                     runtime_event_store=SQLiteRuntimeEventStore(db_path),
                 )
 
+    def test_formal_registration_stage_receipt_rehydrates_event_refs_after_restart(self):
+        import json
+        from formal_registration_store import SQLiteRegistrationStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = str(Path(tmp) / "host-runtime.sqlite")
+            resolution_ref = "host://same-run/identity-resolution"
+            projection = {
+                "causal_subject": "relay coil",
+                "causal_process": "intermittent winding open circuit",
+                "operating_preconditions": ["relay energized"],
+                "result_boundary": "relay releases",
+                "falsifiable_axis": ["winding continuity"],
+                "counterfactual_prediction": "continuous winding continuity falsifies the claim",
+            }
+            resolution = {
+                "host_verified": True,
+                "resolution_artifact_ref": resolution_ref,
+                "decision": {
+                    "claim_id": "CL-1", "claim_revision_id": "CL-1-R1",
+                    "status": "create_new",
+                },
+                "claim": {
+                    "claim_id": "CL-1", "claim_revision_id": "CL-1-R1",
+                    "definition_projection": projection,
+                },
+            }
+            def resolver(ref, claim_id=None):
+                if ref != resolution_ref or (claim_id is not None and claim_id != "CL-1"):
+                    return {"host_verified": False}
+                return resolution
+
+            from formal_registration_store import SQLiteRegistrationStore
+            store = SQLiteRegistrationStore(db_path, resolver)
+            first = RuntimeExecutionGateway(
+                run_id="REGISTRATION-RESTORE-1", signing_key=KEY,
+                verifier=trusted_test_verifier, registration_store=store,
+            )
+            identity_output = {
+                "stage_id": "identity_resolution",
+                "decisions": [{
+                    "claim_id": "CL-1", "claim_revision_id": "CL-1-R1",
+                    "status": "create_new",
+                }],
+            }
+            first.capture_stage(
+                stage_id="identity_resolution",
+                input_bytes=b"identity resolution request",
+                output_bytes=json.dumps(identity_output).encode("utf-8"),
+                input_ref="host://identity/input",
+                output_ref=resolution_ref,
+            )
+            registration_stage = first.register_formal_identity(
+                case_id="CASE-REG-1", claim_id="CL-1",
+                idempotency_key="register-claim-CL-1",
+                input_ref="host://registration/action",
+            )
+            self.assertEqual(registration_stage.body["contract_status"], "verified")
+            original_receipt = first._host_registration_receipts[
+                registration_stage.body["verification"]["registration_receipt_ids"][0]
+            ]
+            self.assertIn("identity_event_ref", original_receipt)
+            self.assertIn("runtime_event_ref", original_receipt)
+
+            restarted = RuntimeExecutionGateway(
+                run_id="REGISTRATION-RESTORE-1", signing_key=KEY,
+                verifier=trusted_test_verifier,
+                registration_store=SQLiteRegistrationStore(db_path, resolver),
+            )
+            restored = restarted._contract_validated_stage_outputs["formal_registration"]
+            restored_receipt = restored["registrations"][0]
+            host_receipt = restarted._host_registration_receipts[restored_receipt["receipt_id"]]
+            self.assertEqual(restored_receipt, host_receipt)
+            self.assertEqual(
+                restored_receipt["identity_event_ref"],
+                original_receipt["identity_event_ref"],
+            )
+            self.assertEqual(
+                restored_receipt["runtime_event_ref"],
+                original_receipt["runtime_event_ref"],
+            )
+            self.assertEqual(restored["identity_resolution_output_ref"], resolution_ref)
+
     def test_durable_stage_receipts_are_bound_to_the_host_signing_key(self):
         import json
         with tempfile.TemporaryDirectory() as tmp:
