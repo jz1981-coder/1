@@ -480,7 +480,10 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         identity = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-10"}
         events.append(runtime_event("E-7", 7, "registration_transition", "engine",
                                     {"registration_id": "G-9", "to_state": "dead",
-                                     "cause": "own_axis_evidence", "revision_id": "R-10"}, identity))
+                                     "cause": "own_axis_evidence", "revision_id": "R-10",
+                                     "own_axis_evidence": True,
+                                     "evidence_refs": ["OBS-DEATH-1"],
+                                     "covered_axes": ["pressure decay under startup load"]}, identity))
         payload = self.candidate_view_payload()
         payload["rows"][0]["member_registrations"][0]["revision_id"] = "R-10"
         payload["rows"][0]["member_registrations"][0]["registration_state"] = "dead"
@@ -676,7 +679,10 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         events.extend([
             runtime_event("E-7", 7, "registration_transition", "engine",
                           {"registration_id": "G-9", "to_state": "dead",
-                           "cause": "own_axis_evidence", "revision_id": "R-10"}, dead_identity),
+                           "cause": "own_axis_evidence", "revision_id": "R-10",
+                                     "own_axis_evidence": True,
+                                     "evidence_refs": ["OBS-DEATH-1"],
+                                     "covered_axes": ["pressure decay under startup load"]}, dead_identity),
             runtime_event("E-8", 8, "registration_created", "engine",
                           {"mechanism_id": "M-10", "registration_id": "G-10",
                            "revision_id": "R-12", "state": "pending"}, alias_identity),
@@ -835,7 +841,10 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         dead_identity = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-12"}
         events.append(runtime_event("E-10", 10, "registration_transition", "engine",
                                     {"registration_id": "G-9", "to_state": "dead",
-                                     "cause": "own_axis_evidence", "revision_id": "R-12"},
+                                     "cause": "own_axis_evidence", "revision_id": "R-12",
+                                     "own_axis_evidence": True,
+                                     "evidence_refs": ["OBS-DEATH-2"],
+                                     "covered_axes": ["pressure decay under startup load"]},
                                     dead_identity))
         rebuilt = self.candidate_view_payload(
             "CV-2", "CV-1",
@@ -871,7 +880,10 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         dead_identity = {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-12"}
         events.append(runtime_event("E-10", 10, "registration_transition", "engine",
                                     {"registration_id": "G-9", "to_state": "dead",
-                                     "cause": "own_axis_evidence", "revision_id": "R-12"},
+                                     "cause": "own_axis_evidence", "revision_id": "R-12",
+                                     "own_axis_evidence": True,
+                                     "evidence_refs": ["OBS-DEATH-2"],
+                                     "covered_axes": ["pressure decay under startup load"]},
                                     dead_identity))
         invalid = self.candidate_view_payload(
             "CV-2", "CV-1",
