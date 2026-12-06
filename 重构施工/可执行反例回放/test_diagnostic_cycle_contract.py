@@ -199,7 +199,7 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV", candidate_chang
     next_view["re_evaluation_id"] = "RE-1"
     next_view["rebuild_reason"] = "candidate status changed after evidence adjudication"
     next_view["source_state_ref"] = "STATE-1"
-    next_view["sigma"] = 0.31
+    next_view["rows"][0]["explanation_claim"] = "updated candidate explanation after a newly adjudicated reading"
     next_view["rows"][0]["view_row_id"] = "CV-1-ROW-1"
     reevaluation_projection = build_semantic_view_projection(
         next_view if candidate_changed else candidate_view_payload()
