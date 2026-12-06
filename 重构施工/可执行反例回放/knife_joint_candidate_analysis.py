@@ -83,8 +83,9 @@ def analyze_joint_candidate_relationships(context: dict[str, Any],
             not isinstance(x, str) or not x.strip() for x in item["basis_refs"]
         ):
             raise KnifeJointAnalysisError("basis_refs must be non-empty unique traceable references")
-        if not set(item["basis_refs"]).issubset(allowed_basis_refs):
-            raise KnifeJointAnalysisError("joint analysis basis_refs contain references outside trusted Engine/Knife context")
+        unknown_refs = sorted(set(item["basis_refs"]) - allowed_basis_refs)
+        if unknown_refs:
+            raise KnifeJointAnalysisError(f"joint analysis basis_refs contain references outside trusted Engine/Knife context: {unknown_refs}")
         if item.get("analysis_status") not in ("derived", "partial", "blocked", "needs_engine_review"):
             raise KnifeJointAnalysisError("invalid joint analysis status")
         predicted_members = {
