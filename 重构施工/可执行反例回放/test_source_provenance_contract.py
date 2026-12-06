@@ -36,7 +36,7 @@ class SourceProvenanceContractTests(unittest.TestCase):
         text = L1.read_text(encoding="utf-8")
         for token in ("ENG-COMB-01", "11.16.3", "TD-00-2-0700-0-008",
                       "950063-R2", "Second Edition, 2007",
-                      "不得直接作为 AN 预言来源"):
+                      "不能把“离子电流低”直接等同于"):
             self.assertIn(token, text)
 
     def test_state_and_engine_require_asset_level_provenance(self):
