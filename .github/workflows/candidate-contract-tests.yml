@@ -295,3 +295,5 @@ jobs:
           fi
           git -C loader commit -m "Update Yuanbao loader package to Engine v0.8"
           git -C loader push origin HEAD:refs/heads/装载件
+
+# Source provenance contract tests are included in the full unittest discovery suite.
