@@ -80,7 +80,7 @@ class CandidateEvidenceMatrixTests(unittest.TestCase):
     def test_exact_revision_identity_prevents_cross_revision_evidence_leak(self):
         events = judged("READ-1", rev="V-OLD")
         result = build_candidate_evidence_matrix(
-            candidate_snapshot=candidate_snapshot(), events=events,
+            candidate_snapshot=candidate_snapshot=candidate_snapshot(), events=events,
         )
         self.assertEqual(0, result["candidate_evidence"][0]["member_results"][0]["observation_count"])
 
@@ -105,7 +105,7 @@ class CandidateEvidenceMatrixTests(unittest.TestCase):
             },
         })
         result = build_candidate_evidence_matrix(
-            candidate_snapshot("jointly_required"), events=events,
+            candidate_snapshot=candidate_snapshot("jointly_required"), events=events,
         )
         row = result["candidate_evidence"][0]
         self.assertEqual("候选关系需重建", row["candidate_status"])
@@ -117,7 +117,7 @@ class CandidateEvidenceMatrixTests(unittest.TestCase):
         events += judged("READ-2", judgement="成立", event_suffix="READ-2")
         events += judged("READ-3", judgement="待核", event_suffix="READ-3")
         result = build_candidate_evidence_matrix(
-            candidate_snapshot(), events=events,
+            candidate_snapshot=candidate_snapshot(), events=events,
         )
         counts = result["candidate_evidence"][0]["member_results"][0]["axis_judgement_counts"]
         self.assertEqual({"成立": 1, "证伪": 1, "待核": 1}, counts["node::pressure"])
@@ -126,7 +126,7 @@ class CandidateEvidenceMatrixTests(unittest.TestCase):
         events = judged("READ-1")
         events[-1]["payload"]["o_matrix_review_event_id"] = "MISSING"
         result = build_candidate_evidence_matrix(
-            candidate_snapshot(), events=events,
+            candidate_snapshot=candidate_snapshot(), events=events,
         )
         self.assertEqual(0, result["candidate_evidence"][0]["member_results"][0]["observation_count"])
 
