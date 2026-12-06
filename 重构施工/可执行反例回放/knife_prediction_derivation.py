@@ -102,6 +102,9 @@ def build_knife_prediction_context(engine_handoff: dict[str, Any]) -> dict[str, 
                 raise KnifePredictionError(f"{rid}: every formal axis needs a source reference")
             if not _text(definition.get("definition_source_ref")):
                 raise KnifePredictionError(f"{rid}: definition source reference missing")
+            knowledge_refs = definition.get("knowledge_refs")
+            if not _unique_texts(knowledge_refs):
+                raise KnifePredictionError(f"{rid}: trusted knowledge_refs must be non-empty unique references")
             members.append({
                 "candidate_ref": candidate_ref,
                 "composition_type": row.get("composition_type"),
@@ -109,6 +112,7 @@ def build_knife_prediction_context(engine_handoff: dict[str, Any]) -> dict[str, 
                 "definition_projection": projection,
                 "definition_source_ref": definition["definition_source_ref"],
                 "axis_sources": dict(axis_sources),
+                "knowledge_refs": list(knowledge_refs),
             })
     return {
         "case_id": engine_handoff["case_id"],
@@ -164,6 +168,8 @@ def validate_knife_predictions(context: dict[str, Any], predictions: Any) -> dic
             errors.append(f"{where}: axis_semantics_key must match a formal Engine falsifiable axis")
         if not _unique_texts(p.get("knowledge_basis_refs")):
             errors.append(f"{where}: knowledge_basis_refs must be non-empty unique refs")
+        elif not set(p["knowledge_basis_refs"]).issubset(set(member["knowledge_refs"])):
+            errors.append(f"{where}: knowledge_basis_refs contain refs not authorized by Engine handoff")
         if not _unique_texts(p.get("operating_preconditions")):
             errors.append(f"{where}: operating_preconditions must be explicit")
         if not set(p.get("operating_preconditions", [])).issubset(
