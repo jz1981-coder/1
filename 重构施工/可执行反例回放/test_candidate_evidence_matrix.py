@@ -121,6 +121,14 @@ class CandidateEvidenceMatrixTests(unittest.TestCase):
         )
         self.assertEqual(0, result["candidate_evidence"][0]["member_results"][0]["observation_count"])
 
+    def test_judgement_without_unique_raw_ledger_observation_is_not_mapped(self):
+        events = judged("READ-1")
+        events[0]["payload"]["raw_observations"] = []
+        result = build_candidate_evidence_matrix(
+            candidate_snapshot=candidate_snapshot(), events=events
+        )
+        self.assertEqual(0, result["candidate_evidence"][0]["member_results"][0]["observation_count"])
+
     def test_malformed_candidate_member_fails_closed(self):
         snapshot = candidate_snapshot()
         snapshot["rows"][0]["member_registrations"][0]["revision_id"] = ""
