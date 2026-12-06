@@ -75,6 +75,10 @@ def validate_knife_plan(*, prediction_set: dict[str, Any],
     ):
         raise KnifePlanError("discrimination_axis_keys must be a unique text list")
     candidate_refs = {p["candidate_ref"] for p in selected}
+    uncovered = prediction_set.get("uncovered_candidate_members", [])
+    if any(isinstance(item, dict) and item.get("candidate_ref") in candidate_refs
+           for item in uncovered):
+        raise KnifePlanError("plan targets a candidate whose member prediction set is incomplete")
     if mode == "distinguish_candidates":
         if len(candidate_refs) < 2 or not axis_keys:
             raise KnifePlanError("candidate discrimination plan must reference at least two candidates and an axis")
