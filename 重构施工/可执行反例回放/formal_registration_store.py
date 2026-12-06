@@ -100,9 +100,6 @@ class SQLiteRegistrationStore:
                     state TEXT NOT NULL CHECK(state = 'active'),
                     created_at TEXT NOT NULL
                 );
-                CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_registration_per_case_mechanism
-                    ON mechanism_registration(case_id, mechanism_id)
-                    WHERE state = 'active' AND case_id IS NOT NULL;
                 CREATE TABLE IF NOT EXISTS registration_receipt (
                     receipt_id TEXT PRIMARY KEY,
                     idempotency_key TEXT NOT NULL UNIQUE,
@@ -282,10 +279,14 @@ class SQLiteRegistrationStore:
             db.execute(
                 """INSERT INTO registration_receipt
                    (receipt_id,idempotency_key,request_digest,action,mechanism_id,
-                    registration_id,claim_id,claim_revision_id,resolution_artifact_ref,created_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                    registration_id,claim_id,claim_revision_id,case_id,
+                    registration_revision_id,registration_created,
+                    resolution_artifact_ref,created_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (receipt_id, idempotency_key, request_digest, action, mechanism_id,
-                 registration_id, claim_id, revision, resolution_artifact_ref, now),
+                 registration_id, claim_id, revision, case_id,
+                 registration_revision, int(registration_created),
+                 resolution_artifact_ref, now),
             )
             row = db.execute(
                 "SELECT * FROM registration_receipt WHERE receipt_id = ?",
