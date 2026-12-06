@@ -117,6 +117,17 @@ class SQLiteRegistrationStore:
                 );
                 CREATE INDEX IF NOT EXISTS idx_registration_receipt_mechanism
                     ON registration_receipt(mechanism_id);
+                CREATE TABLE IF NOT EXISTS registration_lifecycle_state (
+                    registration_id TEXT PRIMARY KEY,
+                    mechanism_id TEXT NOT NULL,
+                    case_id TEXT NOT NULL,
+                    revision_id TEXT NOT NULL,
+                    state TEXT NOT NULL,
+                    last_event_id TEXT,
+                    last_sequence INTEGER
+                );
+                CREATE INDEX IF NOT EXISTS idx_lifecycle_case_mechanism
+                    ON registration_lifecycle_state(case_id, mechanism_id, state);
                 CREATE TRIGGER IF NOT EXISTS registration_receipt_no_update
                     BEFORE UPDATE ON registration_receipt
                     BEGIN SELECT RAISE(ABORT, 'registration receipts are append-only'); END;
@@ -139,10 +150,18 @@ class SQLiteRegistrationStore:
             ):
                 if column not in receipt_columns:
                     db.execute(f"ALTER TABLE registration_receipt ADD COLUMN {column} {declaration}")
+            # Lifecycle status is materialized from the immutable runtime event
+            # stream. The old uniqueness index on the issuance table cannot model
+            # death/re-entry, so active-instance uniqueness is enforced against
+            # the current lifecycle projection inside BEGIN IMMEDIATE.
             db.execute("DROP INDEX IF EXISTS idx_one_active_registration_per_mechanism")
-            db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_registration_per_case_mechanism
-                          ON mechanism_registration(case_id, mechanism_id)
-                          WHERE state='active' AND case_id IS NOT NULL""")
+            db.execute("DROP INDEX IF EXISTS idx_one_active_registration_per_case_mechanism")
+            db.execute("""
+                INSERT OR IGNORE INTO registration_lifecycle_state
+                (registration_id,mechanism_id,case_id,revision_id,state)
+                SELECT registration_id,mechanism_id,case_id,revision_id,'pending'
+                FROM mechanism_registration WHERE case_id IS NOT NULL
+            """)
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=15, isolation_level=None)
@@ -253,8 +272,9 @@ class SQLiteRegistrationStore:
                     action = "created"
 
             active_regs = db.execute(
-                """SELECT registration_id, revision_id FROM mechanism_registration
-                   WHERE mechanism_id = ? AND case_id = ? AND state = 'active'""",
+                """SELECT registration_id, revision_id FROM registration_lifecycle_state
+                   WHERE mechanism_id = ? AND case_id = ?
+                     AND state NOT IN ('dead','死亡','终态死亡','superseded','已拆分','被替代')""",
                 (mechanism_id, case_id),
             ).fetchall()
             if len(active_regs) > 1:
@@ -272,6 +292,12 @@ class SQLiteRegistrationStore:
                        VALUES (?,?,?,?,'active',?)""",
                     (registration_id, mechanism_id, case_id, registration_revision,
                      datetime.now(timezone.utc).isoformat()),
+                )
+                db.execute(
+                    """INSERT INTO registration_lifecycle_state
+                       (registration_id,mechanism_id,case_id,revision_id,state)
+                       VALUES (?,?,?,?, 'pending')""",
+                    (registration_id, mechanism_id, case_id, registration_revision),
                 )
                 registration_created = True
             now = datetime.now(timezone.utc).isoformat()
@@ -335,10 +361,53 @@ class SQLiteRegistrationStore:
             "created_at": row["created_at"],
         }
 
+    def sync_lifecycle_case(self, case_id: str,
+                             registrations: dict[str, dict[str, Any]]) -> None:
+        """Refresh the rebuildable current-state index from a verified event projection."""
+        if not isinstance(case_id, str) or not case_id.strip():
+            raise RegistrationError("case_id is required for lifecycle synchronization")
+        if not isinstance(registrations, dict):
+            raise RegistrationError("registrations must be a case projection mapping")
+        db = self._connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            for rid, item in registrations.items():
+                if not isinstance(item, dict):
+                    raise RegistrationError("lifecycle registration row must be an object")
+                mid, rev, state = item.get("mechanism_id"), item.get("revision_id"), item.get("state")
+                if not all(isinstance(v, str) and v.strip() for v in (rid, mid, rev, state)):
+                    raise RegistrationError("lifecycle projection row is missing identity/state")
+                db.execute("""
+                    INSERT INTO registration_lifecycle_state
+                    (registration_id,mechanism_id,case_id,revision_id,state,last_event_id,last_sequence)
+                    VALUES (?,?,?,?,?,?,?)
+                    ON CONFLICT(registration_id) DO UPDATE SET
+                      mechanism_id=excluded.mechanism_id,
+                      case_id=excluded.case_id,
+                      revision_id=excluded.revision_id,
+                      state=excluded.state,
+                      last_event_id=excluded.last_event_id,
+                      last_sequence=excluded.last_sequence
+                """, (rid, mid, case_id, rev, state,
+                      item.get("created_event_id"), item.get("created_sequence")))
+            db.execute("COMMIT")
+        except Exception:
+            if db.in_transaction:
+                db.execute("ROLLBACK")
+            raise
+        finally:
+            db.close()
+
     def list_registrations(self) -> list[dict[str, Any]]:
         with self._connect() as db:
             rows = db.execute(
-                "SELECT * FROM mechanism_registration ORDER BY rowid"
+                """SELECT m.*, l.state AS lifecycle_state,
+                          l.revision_id AS lifecycle_revision_id,
+                          l.last_event_id, l.last_sequence
+                   FROM mechanism_registration m
+                   LEFT JOIN registration_lifecycle_state l
+                     ON l.registration_id=m.registration_id
+                   ORDER BY m.rowid"""
             ).fetchall()
         return [dict(row) for row in rows]
 
