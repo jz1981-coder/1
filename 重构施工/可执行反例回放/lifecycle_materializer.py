@@ -190,6 +190,9 @@ class IdentityLifecycleMaterializer:
                             raise LifecycleMaterializationError(f"{where}: child registration ID already exists")
                         if child.get("case_id") != case["case_id"]:
                             raise LifecycleMaterializationError(f"{where}: child case_id mismatch")
+                        if (child.get("parent_mechanism_id") != parent["mechanism_id"]
+                                or child.get("parent_registration_id") != parent_rid):
+                            raise LifecycleMaterializationError(f"{where}: child parent/derived_from mapping mismatch")
                         if child.get("state") not in {"pending", "待验"}:
                             raise LifecycleMaterializationError(f"{where}: new child must start pending")
                         if child.get("inherited_score") is not False or child.get("automatic_evidence_copy") is not False:
@@ -449,6 +452,8 @@ class IdentityLifecycleCommands:
                 raise LifecycleMaterializationError("each child must be an object")
             prepared = dict(child)
             prepared["case_id"] = case_id
+            prepared["parent_mechanism_id"] = parent["mechanism_id"]
+            prepared["parent_registration_id"] = parent_registration_id
             prepared.setdefault("inherited_score", False)
             prepared.setdefault("automatic_evidence_copy", False)
             prepared_children.append(prepared)
