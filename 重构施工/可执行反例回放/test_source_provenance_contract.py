@@ -53,7 +53,7 @@ class SourceProvenanceContractTests(unittest.TestCase):
                       "STOP 不通过", "Engine→Knife 未冻结", "不生成 Knife 首刀"):
             with self.subTest(token=token):
                 self.assertIn(token, c133)
-        self.assertIn("液体/其他燃料分支无适配工程资产", c133)
+        self.assertIn("液体/其他介质分支无当前适配资产", c133)
 
 
 if __name__ == "__main__":
