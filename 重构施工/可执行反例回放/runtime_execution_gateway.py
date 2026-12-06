@@ -98,6 +98,56 @@ class RuntimeExecutionGateway:
         self._contract_validated_stage_outputs: dict[str, dict[str, Any]] = {}
         self._contract_validated_stage_output_refs: dict[str, str] = {}
         self._sequence = 0
+        self._recover_registration_events()
+
+    def _recover_registration_events(self) -> None:
+        """Repair the registration-commit/event-append crash window from host receipts."""
+        if self._runtime_event_store is None:
+            return
+        events = self._runtime_event_store.list_events()
+        by_registration = {
+            event.get("payload", {}).get("registration_id"): event
+            for event in events
+            if event.get("event_type") == "registration_created"
+            and isinstance(event.get("payload"), dict)
+        }
+        for receipt in self._host_registration_receipts.values():
+            if receipt.get("registration_created") is not True:
+                continue
+            rid = receipt.get("registration_id")
+            expected = {
+                "case_id": receipt.get("case_id"),
+                "mechanism_id": receipt.get("mechanism_id"),
+                "registration_id": rid,
+                "revision_id": receipt.get("registration_revision_id"),
+            }
+            existing = by_registration.get(rid)
+            if existing is not None:
+                payload = existing.get("payload", {})
+                identity = existing.get("identity_snapshot", {})
+                if (payload.get("case_id") != expected["case_id"]
+                        or any(identity.get(k) != expected[k]
+                               for k in ("mechanism_id", "registration_id", "revision_id"))):
+                    raise RuntimeError("persisted registration event conflicts with trusted host receipt")
+                continue
+            self._runtime_event_store.append_batch(
+                [{
+                    "actor_module": "engine",
+                    "event_type": "registration_created",
+                    "identity_snapshot": {
+                        "mechanism_id": expected["mechanism_id"],
+                        "registration_id": expected["registration_id"],
+                        "revision_id": expected["revision_id"],
+                    },
+                    "payload": {**expected, "state": "pending"},
+                }],
+                idempotency_key=f"registration-created:{rid}",
+            )
+        projected = self._lifecycle_materializer.rebuild_from_store(self._runtime_event_store)
+        sync_state = getattr(self._registration_store, "sync_lifecycle_case", None)
+        if callable(sync_state):
+            for case_id, projection in projected.items():
+                sync_state(case_id, projection["registrations"])
 
     def capture_stage(self, *, stage_id: str, input_bytes: bytes,
                       output_bytes: bytes, input_ref: str, output_ref: str,
