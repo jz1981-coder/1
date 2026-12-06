@@ -68,6 +68,25 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         self.assertNotIn("answer_key", str(request["candidate_members"]))
         self.assertEqual("Knife", request["authority"])
 
+    def test_nested_hidden_fields_in_symptom_fact_are_stripped_from_backend_request(self):
+        h = trusted_handoff()
+        h["symptom_facts"][0]["answer_key"] = "hidden answer must not reach Knife"
+        h["symptom_facts"][0]["editorial_note"] = "private grading hint"
+        request = build_knife_reasoning_request(h)
+        fact = request["case_context"]["symptom_facts"][0]
+        self.assertEqual(
+            {"fact_id", "description", "source_ref", "materiality"},
+            set(fact),
+        )
+        self.assertNotIn("answer_key", str(request))
+        self.assertNotIn("editorial_note", str(request))
+
+    def test_nested_objects_are_rejected_in_free_text_case_context(self):
+        h = trusted_handoff()
+        h["unknowns"] = [{"answer_key": "hidden answer"}]
+        with self.assertRaisesRegex(KnifeReasoningOrchestrationError, "unknowns must contain only non-empty text"):
+            build_knife_reasoning_request(h)
+
     def test_unattested_engine_handoff_is_rejected_before_backend_invocation(self):
         invoked = []
         with self.assertRaises(KnifeReasoningOrchestrationError):
