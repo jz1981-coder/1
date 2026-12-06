@@ -74,21 +74,49 @@ def build_candidate_discrimination_matrix(
     evidence_rows = candidate_evidence_matrix.get("candidate_evidence")
     if not isinstance(evidence_rows, list):
         raise CandidateDiscriminationError("candidate evidence rows must be explicit")
-    evidence_by_row = {
-        row.get("view_row_id"): row for row in evidence_rows if isinstance(row, dict)
-    }
+    evidence_by_row = {}
+    for evidence_row in evidence_rows:
+        if not isinstance(evidence_row, dict) or not _text(evidence_row.get("view_row_id")):
+            raise CandidateDiscriminationError("candidate evidence row has no stable view_row_id")
+        row_id = evidence_row["view_row_id"]
+        if row_id in evidence_by_row:
+            raise CandidateDiscriminationError("candidate evidence contains duplicate view_row_id")
+        evidence_by_row[row_id] = evidence_row
     candidates = []
+    seen_candidate_ids = set()
     for index, candidate in enumerate(candidate_snapshot["rows"], 1):
         if not isinstance(candidate, dict) or not _text(candidate.get("view_row_id")):
             raise CandidateDiscriminationError(f"candidate row {index} has no stable view_row_id")
+        if candidate["view_row_id"] in seen_candidate_ids:
+            raise CandidateDiscriminationError("candidate snapshot contains duplicate view_row_id")
+        seen_candidate_ids.add(candidate["view_row_id"])
         predictions = _prediction_rows(candidate)
+        members = candidate.get("member_registrations")
+        contract_complete = isinstance(members, list) and bool(members)
+        if contract_complete:
+            for member in members:
+                declared = member.get("registered_predictions") if isinstance(member, dict) else None
+                if not isinstance(declared, list) or not declared:
+                    contract_complete = False
+                    break
+                required = ("prediction_id", "evidence_layer", "measurement_axis",
+                            "expected_outcome", "falsification_condition", "source_ref")
+                if any(
+                    not isinstance(prediction, dict)
+                    or not all(_text(prediction.get(key)) for key in required)
+                    for prediction in declared
+                ):
+                    contract_complete = False
+                    break
+        if candidate["view_row_id"] not in evidence_by_row:
+            raise CandidateDiscriminationError("candidate evidence matrix is missing a candidate row")
         candidates.append({
             "view_row_id": candidate["view_row_id"],
             "row_no": candidate.get("row_no"),
             "explanation_claim": candidate.get("explanation_claim"),
             "composition_type": candidate.get("composition_type"),
             "predictions": predictions,
-            "prediction_contract_complete": bool(predictions),
+            "prediction_contract_complete": contract_complete and bool(predictions),
             "evidence_projection": evidence_by_row.get(candidate["view_row_id"]),
         })
 
