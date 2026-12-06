@@ -21,7 +21,7 @@
 1. `knife_prediction_derivation.py`：从 Engine 冻结状态包和可信登记定义构建只读上下文；校验 Knife 独立提交的操作性预测、机理身份、正式判读轴来源、工况前提、知识引用、预期/反事实结构化结果。
 2. `knife_discrimination_analysis.py`：只在相同测量轴、测点、物理量、工况、触发窗口、覆盖和测量方法下比较结构化物理结果；自然语言不同不算物理区分。
 3. `knife_plan_contract.py`：把预测绑定到现有 G0–G7 计划，要求安全门通过、身份一致、结果分支覆盖支持/反对/无效，不允许写 Engine 候选状态。
-4. `knife_runtime_adapter.py` 与协调器 `submit_knife_prediction_plan`：校验通过后才记录 Knife 计划，并把预测集、差异分析和计划契约回执一并封存。
+5. `knife_runtime_adapter.py` 与协调器 `submit_knife_prediction_plan`：先校验症状覆盖，再校验预测、差异和计划；任一关键症状未覆盖时阻断计划提交，并把覆盖审查、预测集、差异分析和计划契约回执一并封存。
 
 旧 `candidate_discrimination_matrix.py` 和协调器 `project_candidate_discrimination_matrix` 仅保留历史兼容，标记为 legacy；不得作为新 Knife 规划的预测来源。旧 `registered_predictions` 字段不会被新 Knife 路径读取或迁移。
 
