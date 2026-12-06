@@ -23,6 +23,17 @@ def registration(case_id="CASE-A", mid="M-A", rid="REG-A", rev="REV-A", state="p
     }
 
 
+def child_definition(subject):
+    return {
+        "causal_subject": subject,
+        "causal_process": "a distinct physical process",
+        "operating_preconditions": ["startup under load"],
+        "result_boundary": "pressure does not recover",
+        "falsifiable_axis": ["pressure response at startup"],
+        "counterfactual_prediction": "normal pressure response falsifies the child claim",
+    }
+
+
 def candidate_row(mid="M-A", rid="REG-A", rev="REV-A", row_id="ROW-1", score=0.4):
     return {
         "view_row_id": row_id, "row_no": 1, "row_status": "active",
@@ -76,25 +87,26 @@ class LifecycleMaterializerTests(unittest.TestCase):
 
     def test_split_creates_new_child_identities_and_preserves_parent(self):
         self.seed(registration())
-        self.commands.split(
+        split_events = self.commands.split(
             case_id="CASE-A", parent_registration_id="REG-A",
             mapping_record_ref="MAP-SPLIT-1", evidence_mapping=[],
             idempotency_key="split-1",
             children=[
-                {"mechanism_id": "M-A1", "registration_id": "REG-A1",
-                 "revision_id": "REV-A1", "state": "pending",
+                {"definition_projection": child_definition("upstream valve fails to open"),
                  "child_claim": "upstream valve fails to open",
                  "falsification_axis_ref": "AXIS-A1"},
-                {"mechanism_id": "M-A2", "registration_id": "REG-A2",
-                 "revision_id": "REV-A2", "state": "pending",
+                {"definition_projection": child_definition("downstream pressure sensor drifts"),
                  "child_claim": "downstream pressure sensor drifts",
                  "falsification_axis_ref": "AXIS-A2"},
             ],
         )
         case = self.materializer.get_case("CASE-A")
+        child_a, child_b = split_events[0]["payload"]["children"]
+        self.assertTrue(child_a["mechanism_id"].startswith("MECH-SPLIT-"))
+        self.assertTrue(child_a["registration_id"].startswith("REGI-SPLIT-"))
         self.assertEqual(case["registrations"]["REG-A"]["state"], "superseded")
-        self.assertEqual(case["registrations"]["REG-A1"]["parent_registration_id"], "REG-A")
-        self.assertEqual(case["registrations"]["REG-A2"]["state"], "pending")
+        self.assertEqual(case["registrations"][child_a["registration_id"]]["parent_registration_id"], "REG-A")
+        self.assertEqual(case["registrations"][child_b["registration_id"]]["state"], "pending")
         self.assertEqual(len(case["splits"]), 1)
 
     def test_terminal_registration_can_reenter_only_as_new_pending_instance(self):
