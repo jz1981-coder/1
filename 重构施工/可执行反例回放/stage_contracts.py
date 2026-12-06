@@ -823,7 +823,7 @@ class StageContractValidator:
                 if receipt.get("resolution_artifact_ref") != identity_ref:
                     e.append(f"{rp}: receipt must bind exact same-run E8 artifact")
                 if not all(txt(receipt.get(k)) for k in (
-                    "idempotency_key","request_digest","mechanism_id","created_at")):
+                    "idempotency_key","request_digest","mechanism_id","registration_id","created_at")):
                     e.append(f"{rp}: incomplete host registration receipt")
                 if decision.get("status")=="map_existing":
                     if receipt.get("action")!="reused_existing":
