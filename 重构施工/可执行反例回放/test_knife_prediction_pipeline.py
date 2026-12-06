@@ -12,7 +12,7 @@ IDENTITY_B = {"mechanism_id": "M-B", "registration_id": "R-B", "revision_id": "V
 
 def definition(identity, axis="control_voltage"):
     return {
-        "identity_snapshot": identity,
+        "identity_snapshot": dict(identity),
         "definition_source_ref": "DEF-" + identity["registration_id"],
         "axis_sources": {axis: "AXIS-" + identity["registration_id"]},
         "definition_projection": {
@@ -56,7 +56,7 @@ def prediction(pid, candidate, identity, outcome):
         "expected_if_mechanism_true": "voltage interruption coincides with fault",
         "expected_outcome_signature": {"pattern": outcome, "window": "fault"},
         "falsifying_result": "voltage remains within documented tolerance throughout a valid fault window",
-        "falsifying_outcome_signature": {"pattern": "stable", "window": "fault"},
+        "falsifying_outcome_signature": {"pattern": "stable" if outcome == "drop" else "drop", "window": "fault"},
         "coverage_requirement": "continuous capture covers entire fault window",
         "measurement_method_constraints": "isolated rated instrument and documented reference point",
         "observability_status": "observable", "prediction_status": "derived",
