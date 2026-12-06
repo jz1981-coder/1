@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - l0-v07-full-candidate-build-01
+      - engine-v08-openbook-build-01
   pull_request:
     branches:
       - main
@@ -30,6 +31,26 @@ jobs:
 
       - name: Run complete replay and mutation test suite
         run: python -m unittest discover -s "重构施工/可执行反例回放" -p "test_*.py" -v
+
+      - name: Build Yuanbao loader package
+        run: |
+          mkdir -p dist
+          zip -j "dist/元宝装载件_完整上传包.zip" \
+            "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt" \
+            "03_L1_v2.44_AF同步注.txt" \
+            "04_引擎使用说明书_v33.md" \
+            "05_刀法_七阶段方法论.md" \
+            "06_引擎状态包与事件接口_v0.2.md" \
+            "07_元宝普通对话运行协议_v0.5.md" \
+            "09_统一对话排故引擎执行核心_v0.7.md" \
+            "README_上传说明.md"
+      - name: Upload Yuanbao loader package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yuanbao-loader-package
+          path: dist/元宝装载件_完整上传包.zip
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Validate dimensional comparison fixture
         run: >-
