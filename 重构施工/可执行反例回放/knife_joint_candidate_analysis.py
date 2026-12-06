@@ -100,7 +100,7 @@ def analyze_joint_candidate_relationships(context: dict[str, Any],
         prediction_by_id = {p["knife_prediction_id"]: p for p in candidate_predictions}
         selected_pairs: dict[tuple[str, str], dict[str, Any]] = {}
         required_pairs = {
-            tuple(sorted(pair))
+            tuple(sorted((left, right)))
             for i, left in enumerate(expected_members)
             for right in expected_members[i + 1:]
         }

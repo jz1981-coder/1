@@ -630,11 +630,13 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         members = [
             {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9",
              "registration_state": "pending", "causal_role": "rotor mass-distribution error creates 1x forcing",
-             "necessity_basis_ref": "C113-NECESSITY-UNBALANCE",
+             "causal_role_type": "excitation_source", "role_basis_ref": "C113-ROLE-UNBALANCE",
+             "role_status": "hypothesis", "necessity_basis_ref": "C113-NECESSITY-UNBALANCE",
              "falsification_axis_ref": "C113-AXIS-UNBALANCE"},
             {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
              "registration_state": "pending", "causal_role": "bearing-seat structural response amplifies forcing near a critical speed",
-             "necessity_basis_ref": "C113-NECESSITY-RESONANCE",
+             "causal_role_type": "response_amplifier", "role_basis_ref": "C113-ROLE-BEARING-SEAT",
+             "role_status": "hypothesis", "necessity_basis_ref": "C113-NECESSITY-RESONANCE",
              "falsification_axis_ref": "C113-AXIS-RESONANCE"},
         ]
         payload = self.candidate_view_payload(members=members)

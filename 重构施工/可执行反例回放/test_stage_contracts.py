@@ -457,8 +457,8 @@ class Tests(unittest.TestCase):
      "causal_role_type":"response_amplifier","role_basis_ref":"e://235","role_status":"hypothesis",
      "necessity_basis_ref":"e://236","falsification_axis_ref":"e://237"}],
    "joint_explanation":{
-    "joint_relation":"AND","full_symptom_coverage":true,"every_member_necessary":true,
-    "independently_falsifiable":true,"alternatives_separated":true,"not_multisite_same_mechanism":true,
+    "joint_relation":"AND","full_symptom_coverage":True,"every_member_necessary":True,
+    "independently_falsifiable":True,"alternatives_separated":True,"not_multisite_same_mechanism":True,
     "causal_links":[{"from_mechanism_id":"M-1","to_mechanism_id":"M-2",
       "link_type":"amplifies","causal_link_statement":"M-1 excitation is amplified by M-2 structural response",
       "causal_basis_ref":"e://238","evidence_status":"hypothesis"}],

@@ -34,6 +34,16 @@ def joint(row_id, members):
         })
     insufficiency = {rid: "Member " + rid + " alone cannot explain the complete joint outcome"
                      for rid in members}
+    causal_links = []
+    for index in range(len(members) - 1):
+        causal_links.append({
+            "from_mechanism_id": "M-" + members[index],
+            "to_mechanism_id": "M-" + members[index + 1],
+            "link_type": "amplifies",
+            "causal_link_statement": "Member " + members[index] + " contributes to member " + members[index + 1],
+            "causal_basis_ref": "CAUSE-" + row_id + "-" + str(index + 1),
+            "evidence_status": "hypothesis",
+        })
     return {
         "candidate_row_id": row_id,
         "seat": "main",
@@ -44,14 +54,7 @@ def joint(row_id, members):
             "full_symptom_coverage": True, "every_member_necessary": True,
             "independently_falsifiable": True, "alternatives_separated": True,
             "not_multisite_same_mechanism": True,
-            "causal_links": [{
-                "from_mechanism_id": "M-" + members[0],
-                "to_mechanism_id": "M-" + members[1],
-                "link_type": "amplifies",
-                "causal_link_statement": "The first member provides excitation that drives the second member's response amplification",
-                "causal_basis_ref": "CAUSE-" + row_id,
-                "evidence_status": "hypothesis",
-            }],
+            "causal_links": causal_links,
             "interaction_sequence": ["First member produces an input", "Second member changes the resulting response"],
             "joint_expected_outcome_signature": {"pattern": "combined-member-signature"},
             "joint_falsifying_conditions": ["A valid observation fails to show either member's predicted contribution"],

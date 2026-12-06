@@ -124,9 +124,32 @@ class KnifePredictionTests(unittest.TestCase):
     def test_joint_candidate_requires_prediction_per_member(self):
         h = handoff()
         h["candidate_snapshot"]["rows"][0]["composition_type"] = "jointly_required"
-        h["candidate_snapshot"]["rows"][0]["member_registrations"].append(
-            {"mechanism_id": "M-C", "registration_id": "R-C", "revision_id": "V-C"}
-        )
+        h["candidate_snapshot"]["rows"][0]["member_registrations"][0].update({
+            "causal_role": "drive excitation source", "causal_role_type": "excitation_source",
+            "role_basis_ref": "ROLE-R-A", "role_status": "hypothesis",
+            "necessity_basis_ref": "NEC-R-A", "falsification_axis_ref": "AXIS-R-A",
+        })
+        h["candidate_snapshot"]["rows"][0]["member_registrations"].append({
+            "mechanism_id": "M-C", "registration_id": "R-C", "revision_id": "V-C",
+            "causal_role": "bearing-seat response amplifier", "causal_role_type": "response_amplifier",
+            "role_basis_ref": "ROLE-R-C", "role_status": "hypothesis",
+            "necessity_basis_ref": "NEC-R-C", "falsification_axis_ref": "AXIS-R-C",
+        })
+        h["candidate_snapshot"]["rows"][0]["joint_explanation"] = {
+            "joint_relation": "AND",
+            "interaction_sequence": ["Unbalance supplies forcing", "Bearing seat amplifies the response"],
+            "joint_expected_outcome_signature": {"pattern": "combined vibration signature"},
+            "joint_falsifying_conditions": ["No excitation or no response amplification under valid coverage"],
+            "single_member_insufficiency": {
+                "R-A": "Unbalance alone does not explain a resonant response peak",
+                "R-C": "Resonance alone does not provide the forcing source",
+            },
+            "evidence_boundary": {
+                "direct_support_refs": ["KB-REF-1"], "counterevidence_refs": [],
+                "unknowns": ["Peak speed and phase remain unavailable"],
+                "not_established": ["The physical diagnosis remains unadjudicated"],
+            },
+        }
         h["mechanism_definitions"]["R-C"] = definition(
             {"mechanism_id": "M-C", "registration_id": "R-C", "revision_id": "V-C"}
         )
