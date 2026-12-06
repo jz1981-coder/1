@@ -28,6 +28,36 @@ CASE_CONTEXT_FIELDS = (
 
 def build_knife_reasoning_request(engine_handoff: dict[str, Any]) -> dict[str, Any]:
     context = build_knife_prediction_context(engine_handoff)
+    attestation = engine_handoff.get("engine_source_attestation")
+    if not isinstance(attestation, dict) or attestation.get("verification_status") != "host_verified":
+        raise KnifeReasoningOrchestrationError("Knife reasoning requires a host-verified Engine state/snapshot attestation")
+    required_attestation = (
+        "state_packet_ref", "state_packet_artifact_ref", "state_packet_event_hash",
+        "candidate_snapshot_ref", "candidate_snapshot_event_ref",
+        "candidate_snapshot_event_hash", "case_id", "symptom_fact_ids",
+        "symptom_facts_digest", "candidate_snapshot_digest",
+    )
+    if any(not isinstance(attestation.get(key), (str, list)) for key in required_attestation):
+        raise KnifeReasoningOrchestrationError("Engine source attestation is incomplete")
+    if (
+        attestation.get("state_packet_ref") != context["state_packet_ref"]
+        or attestation.get("candidate_snapshot_ref") != context["candidate_snapshot_ref"]
+        or attestation.get("case_id") != context["case_id"]
+        or attestation.get("event_store_chain_verified") is not True
+        or attestation.get("symptom_fact_ids") != [x["fact_id"] for x in context["symptom_facts"]]
+        or len(attestation.get("state_packet_event_hash", "")) != 64
+        or len(attestation.get("candidate_snapshot_event_hash", "")) != 64
+        or any(c not in "0123456789abcdef" for c in (
+            attestation.get("state_packet_event_hash", "")
+            + attestation.get("candidate_snapshot_event_hash", "")
+        ))
+    ):
+        raise KnifeReasoningOrchestrationError("Engine source attestation does not match this handoff")
+    expected_symptom_digest = hashlib.sha256(_canonical(context["symptom_facts"]).encode("utf-8")).hexdigest()
+    expected_snapshot_digest = hashlib.sha256(_canonical(engine_handoff["candidate_snapshot"]).encode("utf-8")).hexdigest()
+    if (attestation.get("symptom_facts_digest") != expected_symptom_digest
+            or attestation.get("candidate_snapshot_digest") != expected_snapshot_digest):
+        raise KnifeReasoningOrchestrationError("Engine attestation digest mismatch")
     case_context = {}
     for key in CASE_CONTEXT_FIELDS:
         value = engine_handoff.get(key)
@@ -42,6 +72,14 @@ def build_knife_reasoning_request(engine_handoff: dict[str, Any]) -> dict[str, A
         "case_id": context["case_id"],
         "state_packet_ref": context["state_packet_ref"],
         "candidate_snapshot_ref": context["candidate_snapshot_ref"],
+        "engine_source_attestation": {
+            "verification_status": attestation["verification_status"],
+            "state_packet_artifact_ref": attestation["state_packet_artifact_ref"],
+            "state_packet_event_hash": attestation["state_packet_event_hash"],
+            "candidate_snapshot_event_ref": attestation["candidate_snapshot_event_ref"],
+            "candidate_snapshot_event_hash": attestation["candidate_snapshot_event_hash"],
+            "event_store_chain_verified": True,
+        },
         "candidate_members": context["members"],
         "case_context": case_context,
         "constraints": [
