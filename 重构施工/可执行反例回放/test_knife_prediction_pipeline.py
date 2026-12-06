@@ -141,6 +141,14 @@ class KnifePredictionTests(unittest.TestCase):
         result = analyze_knife_discrimination(pset)
         self.assertEqual("discriminating", result["pairwise_comparisons"][0]["status"])
 
+    def test_candidate_without_any_prediction_is_explicitly_blocked(self):
+        ctx = build_knife_prediction_context(handoff())
+        pset = validate_knife_predictions(ctx, [prediction("P-A", "ROW-A", IDENTITY_A, "drop")])
+        result = analyze_knife_discrimination(pset)
+        self.assertEqual("blocked_missing_prediction", result["pairwise_comparisons"][0]["status"])
+        self.assertEqual([{"candidate_ref": "ROW-B", "registration_id": "R-B"}],
+                         result["uncovered_candidate_members"])
+
     def test_same_signature_with_different_prose_is_not_discriminating(self):
         ctx = build_knife_prediction_context(handoff())
         a = prediction("P-A", "ROW-A", IDENTITY_A, "drop")
