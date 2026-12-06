@@ -6,6 +6,7 @@ from cross_round_evidence_ledger import (
     CrossRoundEvidenceError, aggregate_cross_round_evidence,
 )
 from runtime_trace import validate_runtime_events
+from engine_knife_cycle_coordinator import EngineKnifeCycleCoordinator
 
 
 IDENTITY = {
@@ -175,6 +176,102 @@ class CrossRoundEvidenceLedgerTests(unittest.TestCase):
         }
         errors = validate_runtime_events([event])
         self.assertTrue(any("aggregate threshold" in e or "threshold flag" in e for e in errors))
+
+
+    def test_coordinator_recomputes_aggregate_before_formal_death_transition(self):
+        class MemoryStore:
+            def __init__(self, events):
+                self.events = [dict(e) for e in events]
+            def list_events(self):
+                return [dict(e) for e in self.events]
+            def append_batch(self, incoming, *, idempotency_key):
+                saved = []
+                for i, raw in enumerate(incoming, 1):
+                    event = dict(raw)
+                    event["event_id"] = f"STORE-{len(self.events) + i}"
+                    event["sequence"] = len(self.events) + i
+                    event["occurred_at"] = f"2026-12-06T00:00:{len(self.events) + i:02d}+00:00"
+                    self.events.append(event)
+                    saved.append(event)
+                return saved
+
+        class LifecycleSpy:
+            def __init__(self):
+                self.call = None
+            def transition(self, **kwargs):
+                self.call = kwargs
+                return [{"event_type": "registration_transition", "payload": kwargs}]
+
+        evidence = (
+            evidence_triplet(1, "pressure_drop")
+            + evidence_triplet(2, "pressure_drop")
+            + evidence_triplet(3, "return_flow")
+            + evidence_triplet(4, "return_flow")
+        )
+        store = MemoryStore(evidence)
+        coordinator = EngineKnifeCycleCoordinator(event_store=store)
+        aggregate = coordinator.aggregate_cross_round_evidence(
+            mechanism_identity=IDENTITY,
+            death_confirmation_policy=POLICY,
+            idempotency_key="aggregate-1",
+        )
+        lifecycle = LifecycleSpy()
+        result = coordinator.confirm_registration_death_from_aggregate(
+            lifecycle_commands=lifecycle,
+            case_id="CASE-X",
+            registration_id="REG-X",
+            aggregation_event_id=aggregate["event_id"],
+            mechanism_identity=IDENTITY,
+            death_confirmation_policy=POLICY,
+            idempotency_key="death-1",
+        )
+        self.assertEqual(1, len(result))
+        self.assertEqual("dead", lifecycle.call["to_state"])
+        self.assertTrue(lifecycle.call["own_axis_evidence"])
+        self.assertEqual(POLICY["required_axes"], lifecycle.call["covered_axes"])
+        self.assertIn(aggregate["event_id"], lifecycle.call["evidence_refs"])
+
+    def test_coordinator_refuses_transition_if_sources_change_after_aggregation(self):
+        class MemoryStore:
+            def __init__(self, events):
+                self.events = [dict(e) for e in events]
+            def list_events(self):
+                return [dict(e) for e in self.events]
+            def append_batch(self, incoming, *, idempotency_key):
+                event = dict(incoming[0])
+                event["event_id"] = "AGG-STORE"
+                event["sequence"] = len(self.events) + 1
+                event["occurred_at"] = "2026-12-06T00:01:00+00:00"
+                self.events.append(event)
+                return [event]
+
+        class LifecycleSpy:
+            def transition(self, **kwargs):
+                raise AssertionError("formal transition must not be called")
+
+        evidence = (
+            evidence_triplet(1, "pressure_drop")
+            + evidence_triplet(2, "pressure_drop")
+            + evidence_triplet(3, "return_flow")
+            + evidence_triplet(4, "return_flow")
+        )
+        store = MemoryStore(evidence)
+        coordinator = EngineKnifeCycleCoordinator(event_store=store)
+        aggregate = coordinator.aggregate_cross_round_evidence(
+            mechanism_identity=IDENTITY,
+            death_confirmation_policy=POLICY,
+            idempotency_key="aggregate-2",
+        )
+        store.events[0]["payload"]["raw_observations"][0]["independence_group"] = "ALTERED"
+        with self.assertRaisesRegex(Exception, "fresh cross-round evidence"):
+            coordinator.confirm_registration_death_from_aggregate(
+                lifecycle_commands=LifecycleSpy(),
+                case_id="CASE-X", registration_id="REG-X",
+                aggregation_event_id=aggregate["event_id"],
+                mechanism_identity=IDENTITY,
+                death_confirmation_policy=POLICY,
+                idempotency_key="death-2",
+            )
 
 
 if __name__ == "__main__":
