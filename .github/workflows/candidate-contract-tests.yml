@@ -56,3 +56,66 @@ jobs:
         run: >-
           python "重构施工/可执行反例回放/validate_v0_2.py"
           "重构施工/可执行反例回放/fixtures/e_kb_10_dimensional_comparison_v0.2.json"
+
+
+  publish-loader-package:
+    needs: contract-and-package-tests
+    if: github.ref == 'refs/heads/engine-v08-openbook-build-01' && needs.contract-and-package-tests.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download validated loader artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: yuanbao-loader-package
+          path: artifact
+
+      - name: Checkout loader branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 装载件
+          path: loader
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Verify and publish exact loader package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARTIFACT="artifact/元宝装载件_完整上传包.zip"
+          PACKAGE=".package"
+          test -f "$ARTIFACT"
+          unzip -t "$ARTIFACT"
+          mkdir -p "$PACKAGE"
+          unzip -q "$ARTIFACT" -d "$PACKAGE"
+          python - "$PACKAGE" <<'PY'
+          import pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          expected = {
+              "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
+              "03_L1_v2.44_AF同步注.txt",
+              "04_引擎使用说明书_v33.md",
+              "05_刀法_七阶段方法论.md",
+              "06_引擎状态包与事件接口_v0.2.md",
+              "07_元宝普通对话运行协议_v0.5.md",
+              "09_统一对话排故引擎执行核心_v0.7.md",
+              "README_上传说明.md",
+          }
+          actual = {p.name for p in root.iterdir() if p.is_file()}
+          if actual != expected:
+              raise SystemExit(f"package file set mismatch: missing={expected-actual}, extra={actual-expected}")
+          PY
+          rm -f -- "loader/元宝装载件/04_引擎使用说明书_v32_AF同步.txt" "loader/元宝装载件/06_引擎状态包与事件接口_v0.1.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.4.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.6.md"
+          cp -f "$PACKAGE"/* "loader/元宝装载件/"
+          cp -f "$ARTIFACT" "loader/元宝装载件_完整上传包.zip"
+          git -C loader config user.name "github-actions[bot]"
+          git -C loader config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C loader add -A
+          if git -C loader diff --cached --quiet; then
+            echo "Loader branch already matches this package."
+            exit 0
+          fi
+          git -C loader commit -m "Update Yuanbao loader package to Engine v0.8"
+          git -C loader push origin HEAD:refs/heads/装载件

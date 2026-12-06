@@ -18,7 +18,13 @@ class WorkflowSecurityTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             with self.subTest(path=str(path)):
                 self.assertRegex(text, r"(?m)^permissions:\n  contents: read\s*$")
-                self.assertNotRegex(text, r"(?m)^\s+(?:contents|pull-requests|actions|id-token):\s*write\s*$")
+                publisher = text.split("  publish-loader-package:", 1)[1]
+                self.assertRegex(publisher, r"(?m)^    permissions:\n      actions: read\n      contents: write\s*$")
+                self.assertIn("needs: contract-and-package-tests", publisher)
+                self.assertIn("github.ref == 'refs/heads/engine-v08-openbook-build-01'", publisher)
+                self.assertIn("needs.contract-and-package-tests.result == 'success'", publisher)
+                write_lines = re.findall(r"(?m)^\s+(?:contents|pull-requests|actions|id-token):\s*write\s*$", text)
+                self.assertEqual(["      contents: write"], write_lines)
 
     def test_actions_are_pinned_to_full_commit_shas(self):
         for path in WORKFLOWS:
@@ -34,6 +40,8 @@ class WorkflowSecurityTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             with self.subTest(path=str(path)):
                 self.assertIn("persist-credentials: false", text)
+                publisher = text.split("  publish-loader-package:", 1)[1]
+                self.assertIn("persist-credentials: true", publisher)
 
     def test_no_pull_request_target_or_secret_references(self):
         for path in WORKFLOWS:
