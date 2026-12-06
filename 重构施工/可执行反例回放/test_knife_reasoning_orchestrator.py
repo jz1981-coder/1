@@ -1,4 +1,6 @@
 import unittest
+import hashlib
+import json
 
 from knife_reasoning_orchestrator import (
     KnifeReasoningOrchestrationError, build_knife_reasoning_request,
@@ -12,6 +14,25 @@ class FakeCoordinator:
     def record_knife_plan(self, payload, *, idempotency_key):
         self.payload = dict(payload)
         return {"event_id": "KNIFE-ORCH-1", "idempotency_key": idempotency_key}
+
+def trusted_handoff():
+    h = handoff()
+    canonical = lambda value: json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    h["engine_source_attestation"] = {
+        "verification_status": "host_verified",
+        "state_packet_ref": h["state_packet_ref"],
+        "state_packet_artifact_ref": "TEST-HOST-STATE-ARTIFACT",
+        "state_packet_event_hash": "a" * 64,
+        "candidate_snapshot_ref": h["candidate_snapshot"]["snapshot_id"],
+        "candidate_snapshot_event_ref": "TEST-HOST-CANDIDATE-SNAPSHOT-EVENT",
+        "candidate_snapshot_event_hash": "b" * 64,
+        "event_store_chain_verified": True,
+        "case_id": h["case_id"],
+        "symptom_fact_ids": [x["fact_id"] for x in h["symptom_facts"]],
+        "symptom_facts_digest": hashlib.sha256(canonical(h["symptom_facts"]).encode()).hexdigest(),
+        "candidate_snapshot_digest": hashlib.sha256(canonical(h["candidate_snapshot"]).encode()).hexdigest(),
+    }
+    return h
 
 def plan():
     return {
@@ -35,7 +56,7 @@ def plan():
 
 class KnifeReasoningOrchestratorTests(unittest.TestCase):
     def test_request_uses_allowlisted_context_and_omits_hidden_answer(self):
-        h = handoff()
+        h = trusted_handoff()
         h["answer_key"] = "hidden root cause must not leak"
         h["supporting_fact_refs"] = ["FACT-1"]
         request = build_knife_reasoning_request(h)
@@ -45,6 +66,16 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         self.assertNotIn("registered_predictions", str(request["candidate_members"]))
         self.assertNotIn("answer_key", str(request["candidate_members"]))
         self.assertEqual("Knife", request["authority"])
+
+    def test_unattested_engine_handoff_is_rejected_before_backend_invocation(self):
+        invoked = []
+        with self.assertRaises(KnifeReasoningOrchestrationError):
+            run_knife_reasoning_cycle(
+                coordinator=FakeCoordinator(), engine_handoff=handoff(),
+                reasoning_backend=lambda request: invoked.append(request) or {},
+                idempotency_key="ORCH-UNATTESTED",
+            )
+        self.assertEqual([], invoked)
 
     def test_backend_is_invoked_and_valid_plan_is_recorded(self):
         coordinator = FakeCoordinator()
@@ -60,7 +91,7 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
                 "joint_candidate_analyses": [], "plan": plan(), "blocked_reason": None,
             }
         result = run_knife_reasoning_cycle(
-            coordinator=coordinator, engine_handoff=handoff(),
+            coordinator=coordinator, engine_handoff=trusted_handoff(),
             reasoning_backend=backend, idempotency_key="ORCH-1",
         )
         self.assertIn("request", seen)
@@ -94,7 +125,7 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         self.assertIsNone(coordinator.payload)
 
     def test_case_context_fields_must_be_lists(self):
-        h = handoff()
+        h = trusted_handoff()
         h["unknowns"] = "not a list"
         with self.assertRaises(KnifeReasoningOrchestrationError):
             build_knife_reasoning_request(h)
