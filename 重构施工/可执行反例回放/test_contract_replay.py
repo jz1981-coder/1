@@ -598,6 +598,49 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         ])
         self.assertTrue(any("not_multisite_same_mechanism" in e for e in errors))
 
+    def test_c113_unbalance_excitation_and_bearing_seat_resonance_remain_distinct_joint_members(self) -> None:
+        # Structural fixture based on C113 after the answer key was revealed.
+        # It tests the view contract, not the physical truth of the diagnosis.
+        events = valid_runtime_trace()
+        second_identity = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10"}
+        events.append(runtime_event("E-7", 7, "registration_created", "engine",
+                                    {"mechanism_id": "M-10", "registration_id": "G-10",
+                                     "revision_id": "R-10", "state": "pending"}, second_identity))
+        members = [
+            {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9",
+             "registration_state": "pending", "causal_role": "rotor mass-distribution error creates 1x forcing",
+             "necessity_basis_ref": "C113-NECESSITY-UNBALANCE",
+             "falsification_axis_ref": "C113-AXIS-UNBALANCE"},
+            {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
+             "registration_state": "pending", "causal_role": "bearing-seat structural response amplifies forcing near a critical speed",
+             "necessity_basis_ref": "C113-NECESSITY-RESONANCE",
+             "falsification_axis_ref": "C113-AXIS-RESONANCE"},
+        ]
+        payload = self.candidate_view_payload(members=members)
+        row = payload["rows"][0]
+        row["composition_type"] = "jointly_required"
+        row["explanation_claim"] = (
+            "Rotor unbalance supplies the 1x excitation and bearing-seat resonance "
+            "amplifies the response in a speed-dependent critical range."
+        )
+        row["joint_explanation"] = {
+            "joint_relation": "AND",
+            "full_symptom_coverage": True,
+            "every_member_necessary": True,
+            "independently_falsifiable": True,
+            "alternatives_separated": True,
+            "not_multisite_same_mechanism": True,
+            "causal_links": [{
+                "from_mechanism_id": "M-9", "to_mechanism_id": "M-10",
+                "causal_basis_ref": "C113-CAUSAL-INTERACTION",
+            }],
+        }
+        self.assertEqual(2, len({m["mechanism_id"] for m in row["member_registrations"]}))
+        self.assertEqual({"M-9", "M-10"}, {m["mechanism_id"] for m in row["member_registrations"]})
+        events.append(self.state_re_evaluated("E-8", 8, "RE-C113", "CYCLE-C113", None, payload, "changed"))
+        events.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", payload))
+        self.assertEqual([], validate_runtime_events(events))
+
     def test_or_alternative_cannot_be_encoded_as_jointly_required(self) -> None:
         events = valid_runtime_trace()
         identity = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10"}

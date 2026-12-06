@@ -39,6 +39,53 @@ class ExecutionCompletenessTests(unittest.TestCase):
           "empty_result_reason":"all_routes_ruled_out","finalization_evidence_ref":"audit:final"}
     def test_complete_empty_candidate_pool_is_permitted(self):
         self.assertEqual([],validate_candidate_finalization(valid_manifest(),self.empty_payload()))
+    def test_required_build_steps_match_the_complete_engine_order(self):
+        self.assertEqual(
+            (
+                "input_normalization", "five_step_model_rebuild",
+                "direction_scan_pass_1", "direction_scan_pass_2",
+                "morphology_scan", "sg_scan", "structure_coverage",
+                "stop_condition_review", "mechanism_claim_definition",
+                "claim_admissibility", "mechanism_evidence_assessment",
+                "identity_resolution", "formal_registration",
+                "candidate_route_accounting", "candidate_pool_generation",
+                "candidate_pool_state_update",
+            ),
+            REQUIRED_BUILD_STEPS,
+        )
+
+    def test_route_accounting_before_formal_registration_is_rejected(self):
+        m=valid_manifest()
+        ids=[x["step_id"] for x in m["execution_coverage"]]
+        route=ids.index("candidate_route_accounting")
+        formal=ids.index("formal_registration")
+        self.assertGreater(route, formal)
+        m["execution_coverage"][route],m["execution_coverage"][formal] = (
+            m["execution_coverage"][formal],m["execution_coverage"][route])
+        self.assertTrue(any("out of order" in e for e in validate_execution_completeness(m)))
+
+    def test_claim_admissibility_is_a_required_distinct_stage(self):
+        m=valid_manifest()
+        m["execution_coverage"]=[x for x in m["execution_coverage"] if x["step_id"]!="claim_admissibility"]
+        self.assertTrue(any("required step missing: claim_admissibility" in e
+                            for e in validate_execution_completeness(m)))
+
+    def test_candidate_pool_generation_and_state_update_are_both_required(self):
+        for missing in ("candidate_pool_generation","candidate_pool_state_update"):
+            with self.subTest(missing=missing):
+                m=valid_manifest()
+                m["execution_coverage"]=[x for x in m["execution_coverage"] if x["step_id"]!=missing]
+                self.assertTrue(any(f"required step missing: {missing}" in e
+                                    for e in validate_execution_completeness(m)))
+
+    def test_candidate_pool_state_update_must_follow_generation(self):
+        m=valid_manifest()
+        rows=m["execution_coverage"]
+        generation=next(i for i,x in enumerate(rows) if x["step_id"]=="candidate_pool_generation")
+        update=next(i for i,x in enumerate(rows) if x["step_id"]=="candidate_pool_state_update")
+        rows[generation],rows[update]=rows[update],rows[generation]
+        self.assertTrue(any("out of order" in e for e in validate_execution_completeness(m)))
+
     def test_missing_direction_pass_blocks_empty_pool(self):
         m=valid_manifest(); m["execution_coverage"]=[x for x in m["execution_coverage"] if x["step_id"]!="direction_scan_pass_2"]
         self.assertTrue(any("required step missing" in e for e in validate_candidate_finalization(m,self.empty_payload())))

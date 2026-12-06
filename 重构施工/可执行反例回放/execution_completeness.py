@@ -6,11 +6,28 @@ cannot prove semantic work occurred or that referenced artifacts are authentic.
 from __future__ import annotations
 from typing import Any, Iterable
 
+# E0/E1 intake is represented by input_normalization. The remaining stages
+# follow the Engine build order in 09 §13.2 / E6-E9. In particular, route
+# accounting must not run before mechanism qualification, identity and
+# formal registration; candidate-pool generation and state update are
+# separate stages.
 REQUIRED_BUILD_STEPS = (
-    "input_normalization", "five_step_model_rebuild",
-    "direction_scan_pass_1", "direction_scan_pass_2",
-    "morphology_scan", "sg_scan", "structure_coverage",
-    "stop_condition_review", "candidate_route_accounting", "mechanism_claim_definition", "mechanism_evidence_assessment", "identity_resolution", "formal_registration",
+    "input_normalization",
+    "five_step_model_rebuild",
+    "direction_scan_pass_1",
+    "direction_scan_pass_2",
+    "morphology_scan",
+    "sg_scan",
+    "structure_coverage",
+    "stop_condition_review",
+    "mechanism_claim_definition",
+    "claim_admissibility",
+    "mechanism_evidence_assessment",
+    "identity_resolution",
+    "formal_registration",
+    "candidate_route_accounting",
+    "candidate_pool_generation",
+    "candidate_pool_state_update",
 )
 VALID_STATUSES = {"completed", "blocked", "not_triggered", "not_applicable",
                   "not_started", "in_progress", "unverified"}
@@ -29,7 +46,11 @@ def validate_execution_completeness(manifest: Any, *,
     coverage = manifest.get("execution_coverage")
     if not isinstance(coverage, list):
         return ["execution_coverage must be a list"]
+    required_order = tuple(required_steps)
+    if len(required_order) != len(set(required_order)):
+        errors.append("required_steps contains duplicate stage IDs")
     indexed: dict[str, dict[str, Any]] = {}
+    observed_order: list[str] = []
     for i, item in enumerate(coverage):
         where = f"execution_coverage[{i}]"
         if not isinstance(item, dict):
@@ -40,6 +61,8 @@ def validate_execution_completeness(manifest: Any, *,
         if sid in indexed:
             errors.append(f"duplicate step_id: {sid}"); continue
         indexed[sid] = item
+        if sid in required_order:
+            observed_order.append(sid)
         status = item.get("status")
         if status not in VALID_STATUSES:
             errors.append(f"{sid}: invalid status"); continue
@@ -64,10 +87,16 @@ def validate_execution_completeness(manifest: Any, *,
                 errors.append(f"{sid}: blocked limitation missing")
         elif not _text(item.get("limitation")):
             errors.append(f"{sid}: incomplete status needs limitation")
-    for step in required_steps:
+    for step in required_order:
         if step not in indexed:
             errors.append(f"required step missing: {step}"); continue
         status = indexed[step].get("status")
+    expected_present = [step for step in required_order if step in indexed]
+    if observed_order != expected_present:
+        errors.append(
+            "required Engine stages are out of order: "
+            + " -> ".join(observed_order)
+        )
         allowed = ("completed", "not_triggered") if step in ("sg_scan", "morphology_scan") else ("completed",)
         if status not in allowed:
             errors.append(f"{step}: status {status!r} does not permit finalization")
