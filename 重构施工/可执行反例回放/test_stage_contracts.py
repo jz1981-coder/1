@@ -450,9 +450,28 @@ class Tests(unittest.TestCase):
    "source_statement":"joint causal composition from two independently registered mechanisms",
    "route_id":"ROUTE-JOINT","composition_type":"jointly_required",
    "member_registrations":[
-    {"mechanism_id":"M-1","registration_id":"REGI-1"},
-    {"mechanism_id":"M-2","registration_id":"REGI-2"}],
-   "joint_explanation":{"joint_relation":"AND"},
+    {"mechanism_id":"M-1","registration_id":"REGI-1","causal_role":"rotor imbalance supplies excitation",
+     "causal_role_type":"excitation_source","role_basis_ref":"e://232","role_status":"hypothesis",
+     "necessity_basis_ref":"e://233","falsification_axis_ref":"e://234"},
+    {"mechanism_id":"M-2","registration_id":"REGI-2","causal_role":"bearing-seat response amplifies vibration",
+     "causal_role_type":"response_amplifier","role_basis_ref":"e://235","role_status":"hypothesis",
+     "necessity_basis_ref":"e://236","falsification_axis_ref":"e://237"}],
+   "joint_explanation":{
+    "joint_relation":"AND","full_symptom_coverage":true,"every_member_necessary":true,
+    "independently_falsifiable":true,"alternatives_separated":true,"not_multisite_same_mechanism":true,
+    "causal_links":[{"from_mechanism_id":"M-1","to_mechanism_id":"M-2",
+      "link_type":"amplifies","causal_link_statement":"M-1 excitation is amplified by M-2 structural response",
+      "causal_basis_ref":"e://238","evidence_status":"hypothesis"}],
+    "interaction_sequence":["M-1 supplies excitation","M-2 amplifies the response"],
+    "joint_expected_outcome_signature":{"pattern":"1x vibration with speed-dependent amplitude peak"},
+    "joint_falsifying_conditions":["No excitation or no speed-dependent response peak under valid coverage"],
+    "single_member_insufficiency":{
+      "REGI-1":"Unbalance alone does not explain the narrow speed-dependent amplitude peak",
+      "REGI-2":"Resonance alone does not provide the forcing source"
+    },
+    "evidence_boundary":{"direct_support_refs":["e://231"],"counterevidence_refs":[],
+      "unknowns":["Exact speed and phase unavailable"],"not_established":["Physical root cause remains pending"]}
+   },
    "g8_credential":{"kind":"alpha_structure","direction_card_id":"D04",
     "evidence_refs":ev(230)},
    "positive_support_refs":ev(231)}

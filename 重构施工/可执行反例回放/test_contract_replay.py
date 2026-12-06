@@ -558,9 +558,11 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         payload = self.candidate_view_payload(members=[
             {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9",
              "registration_state": "pending", "causal_role": "upstream pressure source",
+             "causal_role_type": "excitation_source", "role_basis_ref": "ROLE-9", "role_status": "hypothesis",
              "necessity_basis_ref": "NEC-9", "falsification_axis_ref": "AXIS-9"},
             {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
              "registration_state": "pending", "causal_role": "downstream retention path",
+             "causal_role_type": "response_amplifier", "role_basis_ref": "ROLE-10", "role_status": "hypothesis",
              "necessity_basis_ref": "NEC-10", "falsification_axis_ref": "AXIS-10"},
         ])
         row = payload["rows"][0]
@@ -574,8 +576,22 @@ class RuntimeEnvelopeTests(unittest.TestCase):
             "not_multisite_same_mechanism": True,
             "causal_links": [{
                 "from_mechanism_id": "M-9", "to_mechanism_id": "M-10",
-                "causal_basis_ref": "CAUSE-LINK-1",
+                "link_type": "amplifies",
+                "causal_link_statement": "The upstream source drives the downstream response",
+                "causal_basis_ref": "CAUSE-LINK-1", "evidence_status": "hypothesis",
             }],
+            "interaction_sequence": ["The source provides the input", "The receiving mechanism amplifies its effect"],
+            "joint_expected_outcome_signature": {"pattern": "combined response"},
+            "joint_falsifying_conditions": ["No source or response effect under valid coverage"],
+            "single_member_insufficiency": {
+                "G-9": "The source alone cannot explain the downstream retention response",
+                "G-10": "The retention path alone cannot explain the upstream pressure source",
+            },
+            "evidence_boundary": {
+                "direct_support_refs": ["CAUSE-LINK-1"], "counterevidence_refs": [],
+                "unknowns": ["Exact operating condition remains unknown"],
+                "not_established": ["The combined physical root cause is not established"],
+            },
         }
         events.append(self.state_re_evaluated("E-8", 8, "RE-1", "CYCLE-1", None, payload, "changed"))
         events.append(runtime_event("E-9", 9, "candidate_view_snapshot_created", "engine", payload))
@@ -584,9 +600,11 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         invalid = self.candidate_view_payload(members=[
             {"mechanism_id": "M-9", "registration_id": "G-9", "revision_id": "R-9",
              "registration_state": "pending", "causal_role": "branch A observation",
+             "causal_role_type": "excitation_source", "role_basis_ref": "ROLE-9", "role_status": "hypothesis",
              "necessity_basis_ref": "NEC-9", "falsification_axis_ref": "AXIS-9"},
             {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
              "registration_state": "pending", "causal_role": "branch B observation",
+             "causal_role_type": "response_amplifier", "role_basis_ref": "ROLE-10", "role_status": "hypothesis",
              "necessity_basis_ref": "NEC-10", "falsification_axis_ref": "AXIS-10"},
         ])
         invalid["rows"][0]["composition_type"] = "jointly_required"
@@ -635,8 +653,23 @@ class RuntimeEnvelopeTests(unittest.TestCase):
             "not_multisite_same_mechanism": True,
             "causal_links": [{
                 "from_mechanism_id": "M-9", "to_mechanism_id": "M-10",
-                "causal_basis_ref": "C113-CAUSAL-INTERACTION",
+                "link_type": "amplifies",
+                "causal_link_statement": "Rotor 1x excitation is amplified by bearing-seat resonance",
+                "causal_basis_ref": "C113-CAUSAL-INTERACTION", "evidence_status": "hypothesis",
             }],
+            "interaction_sequence": ["Rotor unbalance supplies 1x forcing", "Bearing-seat response amplifies vibration near its peak"],
+            "joint_expected_outcome_signature": {"pattern": "1x dominant with speed-dependent amplitude peak"},
+            "joint_falsifying_conditions": ["No 1x excitation or no repeatable speed-dependent response under valid coverage"],
+            "single_member_insufficiency": {
+                "G-9": "Unbalance alone does not explain the narrow speed-dependent amplitude peak",
+                "G-10": "Resonance alone does not provide the primary excitation source",
+            },
+            "evidence_boundary": {
+                "direct_support_refs": ["C113-R1-ONE-X", "C113-R2-SPEED-PEAK"],
+                "counterevidence_refs": [],
+                "unknowns": ["Exact peak speed, phase, measurement point and original curves are missing"],
+                "not_established": ["Bearing-seat topology mapping and physical modal verification are not established"],
+            },
         }
         self.assertEqual(2, len({m["mechanism_id"] for m in row["member_registrations"]}))
         self.assertEqual({"M-9", "M-10"}, {m["mechanism_id"] for m in row["member_registrations"]})
@@ -765,6 +798,10 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         row = payload["rows"][0]
         row["composition_type"] = "jointly_required"
         row["canonical_mechanism_id"] = members[0]["mechanism_id"]
+        for index, member in enumerate(members):
+            member.setdefault("causal_role_type", "excitation_source" if index == 0 else "response_amplifier")
+            member.setdefault("role_basis_ref", "ROLE-" + member["registration_id"])
+            member.setdefault("role_status", "hypothesis")
         row["joint_explanation"] = {
             "joint_relation": "AND",
             "full_symptom_coverage": True,
@@ -775,8 +812,23 @@ class RuntimeEnvelopeTests(unittest.TestCase):
             "causal_links": [{
                 "from_mechanism_id": members[0]["mechanism_id"],
                 "to_mechanism_id": members[1]["mechanism_id"],
+                "link_type": "amplifies",
+                "causal_link_statement": "The first mechanism feeds the second mechanism's response",
                 "causal_basis_ref": "CAUSE-LINK-1",
+                "evidence_status": "hypothesis",
             }],
+            "interaction_sequence": ["First mechanism provides an input", "Second mechanism changes the response"],
+            "joint_expected_outcome_signature": {"pattern": "combined mechanism signature"},
+            "joint_falsifying_conditions": ["Neither predicted member contribution is observed under valid coverage"],
+            "single_member_insufficiency": {
+                member["registration_id"]: "This member alone does not explain the full joint outcome"
+                for member in members
+            },
+            "evidence_boundary": {
+                "direct_support_refs": ["CAUSE-LINK-1"], "counterevidence_refs": [],
+                "unknowns": ["Operating conditions and original measurements remain incomplete"],
+                "not_established": ["Physical root cause is not established by this structural fixture"],
+            },
         }
         return payload
 
@@ -824,6 +876,7 @@ class RuntimeEnvelopeTests(unittest.TestCase):
         events = valid_runtime_trace()
         survivor = {"mechanism_id": "M-10", "registration_id": "G-10", "revision_id": "R-10",
                     "registration_state": "pending", "causal_role": "downstream retention",
+                    "causal_role_type": "response_amplifier", "role_basis_ref": "ROLE-10", "role_status": "hypothesis",
                     "necessity_basis_ref": "NEC-10", "falsification_axis_ref": "AXIS-10"}
         events.append(runtime_event("E-7", 7, "registration_created", "engine",
                                     {"mechanism_id": "M-10", "registration_id": "G-10",

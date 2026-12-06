@@ -21,15 +21,48 @@ def single(row_id, registration_id):
 
 
 def joint(row_id, members):
+    roles = []
+    for index, rid in enumerate(members):
+        roles.append({
+            "mechanism_id": "M-" + rid, "registration_id": rid,
+            "causal_role": "member role " + str(index + 1),
+            "causal_role_type": "excitation_source" if index == 0 else "response_amplifier",
+            "role_basis_ref": "ROLE-" + rid,
+            "role_status": "hypothesis",
+            "necessity_basis_ref": "NEC-" + rid,
+            "falsification_axis_ref": "AXIS-" + rid,
+        })
+    insufficiency = {rid: "Member " + rid + " alone cannot explain the complete joint outcome"
+                     for rid in members}
     return {
         "candidate_row_id": row_id,
         "seat": "main",
         "composition_type": "jointly_required",
-        "member_registrations": [
-            {"mechanism_id": "M-" + rid, "registration_id": rid}
-            for rid in members
-        ],
-        "joint_explanation": {"joint_relation": "AND"},
+        "member_registrations": roles,
+        "joint_explanation": {
+            "joint_relation": "AND",
+            "full_symptom_coverage": True, "every_member_necessary": True,
+            "independently_falsifiable": True, "alternatives_separated": True,
+            "not_multisite_same_mechanism": True,
+            "causal_links": [{
+                "from_mechanism_id": "M-" + members[0],
+                "to_mechanism_id": "M-" + members[1],
+                "link_type": "amplifies",
+                "causal_link_statement": "The first member provides excitation that drives the second member's response amplification",
+                "causal_basis_ref": "CAUSE-" + row_id,
+                "evidence_status": "hypothesis",
+            }],
+            "interaction_sequence": ["First member produces an input", "Second member changes the resulting response"],
+            "joint_expected_outcome_signature": {"pattern": "combined-member-signature"},
+            "joint_falsifying_conditions": ["A valid observation fails to show either member's predicted contribution"],
+            "single_member_insufficiency": insufficiency,
+            "evidence_boundary": {
+                "direct_support_refs": ["SRC-" + row_id],
+                "counterevidence_refs": [],
+                "unknowns": ["Original measurements and operating conditions remain unavailable"],
+                "not_established": ["The physical root cause is not established by this structural fixture"],
+            },
+        },
     }
 
 
@@ -82,6 +115,42 @@ class EngineCandidateInteractionReviewTests(unittest.TestCase):
         rows = [single("A", "RA"), single("B", "RB"), joint("AB", ["RA", "RB"])]
         packet = review(rows, {("A", "B"): "jointly_required"})
         packet["pair_reviews"][0]["joint_candidate_row_id"] = "AB"
+        c113_joint = rows[2]
+        c113_joint["member_registrations"][0].update({
+            "causal_role": "rotor mass-distribution error supplies the dominant 1x excitation",
+            "causal_role_type": "excitation_source",
+            "role_basis_ref": "C113-ROLE-UNBALANCE",
+            "role_status": "hypothesis",
+            "necessity_basis_ref": "C113-NECESSITY-UNBALANCE",
+            "falsification_axis_ref": "C113-AXIS-UNBALANCE",
+        })
+        c113_joint["member_registrations"][1].update({
+            "causal_role": "bearing-seat structural response amplifies the excitation near a critical speed",
+            "causal_role_type": "response_amplifier",
+            "role_basis_ref": "C113-ROLE-BEARING-SEAT",
+            "role_status": "hypothesis",
+            "necessity_basis_ref": "C113-NECESSITY-RESONANCE",
+            "falsification_axis_ref": "C113-AXIS-RESONANCE",
+        })
+        explanation = c113_joint["joint_explanation"]
+        explanation["causal_links"][0].update({
+            "causal_link_statement": "Rotor unbalance supplies 1x forcing that is amplified by bearing-seat resonance",
+            "causal_basis_ref": "C113-CAUSAL-INTERACTION",
+        })
+        explanation["interaction_sequence"] = [
+            "Rotor unbalance supplies speed-synchronous forcing",
+            "Bearing-seat structural response amplifies vibration near its response peak",
+        ]
+        explanation["joint_expected_outcome_signature"] = {
+            "pattern": "1x-dominant-vibration-with-speed-dependent-amplitude-peak"
+        }
+        explanation["evidence_boundary"]["direct_support_refs"] = ["C113-R1-ONE-X", "C113-R2-SPEED-PEAK"]
+        explanation["evidence_boundary"]["unknowns"] = [
+            "Exact peak speed, phase, sensor location, and original response curve are unavailable"
+        ]
+        explanation["evidence_boundary"]["not_established"] = [
+            "Bearing-seat component localization and independent modal verification remain unestablished"
+        ]
         self.assertEqual([], validate_candidate_interaction_review(rows, packet))
 
     def test_three_member_joint_group_requires_all_three_pair_reviews(self):
