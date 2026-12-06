@@ -70,6 +70,28 @@ class EngineKnifeCycleCoordinator:
         }, "Knife plan")
         return self._append_one("knife", "knife_plan", payload, idempotency_key)
 
+    def submit_knife_prediction_plan(
+        self,
+        *,
+        engine_handoff: dict[str, Any],
+        knife_predictions: list[dict[str, Any]],
+        plan: dict[str, Any],
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        """Validate Knife-owned derivation/discrimination before recording a plan.
+
+        The adapter validates Knife outputs only. It does not adjudicate evidence
+        or mutate Engine candidate/registration state.
+        """
+        from knife_runtime_adapter import submit_knife_plan
+        return submit_knife_plan(
+            coordinator=self,
+            engine_handoff=engine_handoff,
+            knife_predictions=knife_predictions,
+            plan=plan,
+            idempotency_key=idempotency_key,
+        )
+
     def record_execution_report(
         self, payload: dict[str, Any], *, idempotency_key: str
     ) -> dict[str, Any]:
