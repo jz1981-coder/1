@@ -49,7 +49,7 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
                                 "to_state_id":"vibrating","trigger":"machine operation","status":"observed",
                                 "fact_refs":["F-1"],"rationale":"captured input links operation and symptom"}],
                             "interface_review_scope":"review physical, sensing, logic and actuator interfaces",
-                            "state_interface_checks":[{"check_id":"IF1","interface_kind":"sensor_to_logic",
+                            "state_interface_checks":[{"check_id":"IF1","interface_kind":"sensor_to_plc_input",
                                 "from_state_id":"running","to_state_id":"vibrating",
                                 "consistency_status":"unknown","needed_evidence":["sensor signal","controller input"],
                                 "rationale":"physical vibration does not establish signal state"}],
