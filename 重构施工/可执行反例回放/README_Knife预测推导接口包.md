@@ -6,7 +6,7 @@
 - knife_prediction_derivation.py：校验 Knife 自主推导的操作性预测。
 - knife_discrimination_analysis.py：按共同物理测量条件比较预测差异。
 - knife_plan_contract.py：把预测绑定到 G0–G7 计划，实施安全与权限结构门。
-- knife_runtime_adapter.py：校验完整流水线后提交 Knife 计划。
+- knife_runtime_adapter.py：校验完整流水线后提交 Knife 计划。\n- knife_reasoning_orchestrator.py：构建限字段推理请求，调用宿主注入的 Knife 模型后端，再验证并记录计划。
 
 ## 使用边界
 
@@ -30,3 +30,4 @@
 5. Engine 读取账本事实，按自己的正式判读轴独立裁定。
 
 不得让 Knife 写入候选状态、登记生命周期、成立/证伪/死亡结论；不得让 Engine 代替 Knife 生成现场操作性预测。
+\n\n## 模型执行边界\n\n本包提供的是宿主注入式 reasoning_backend 接口，不包含模型权重、模型 API 凭据或独立推理服务。自动化测试使用 mock backend，只验证请求边界、输出校验、fail-closed 和事件记录；不代表真实模型已运行或物理推理正确。推理请求采用白名单字段，不转发 answer_key 等未授权字段。\n
