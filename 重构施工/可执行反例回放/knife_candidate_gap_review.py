@@ -5,9 +5,11 @@ from typing import Any
 class KnifeCandidateGapError(ValueError):
     pass
 
-def review_candidate_coverage(*, candidate_refs: list[str],
-                              symptom_facts: list[dict[str, Any]],
+def review_candidate_coverage(*, candidate_snapshot_ref: str, state_packet_ref: str,
+                              candidate_refs: list[str], symptom_facts: list[dict[str, Any]],
                               assessments: list[dict[str, Any]]) -> dict[str, Any]:
+    if not isinstance(candidate_snapshot_ref, str) or not candidate_snapshot_ref.strip() or not isinstance(state_packet_ref, str) or not state_packet_ref.strip():
+        raise KnifeCandidateGapError("candidate_snapshot_ref and state_packet_ref required")
     if not isinstance(candidate_refs, list) or not candidate_refs or any(
         not isinstance(x, str) or not x.strip() for x in candidate_refs
     ) or len(candidate_refs) != len(set(candidate_refs)):
@@ -69,7 +71,8 @@ def review_candidate_coverage(*, candidate_refs: list[str],
         for fid, row in by_fact.items() if row["coverage_status"] != "covered"
     ]
     return {
-        "candidate_snapshot_ref": None,
+        "candidate_snapshot_ref": candidate_snapshot_ref,
+        "state_packet_ref": state_packet_ref,
         "fact_count": len(facts),
         "covered_fact_count": sum(1 for x in by_fact.values() if x["coverage_status"] == "covered"),
         "coverage_gaps": gaps,
