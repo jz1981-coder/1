@@ -77,7 +77,7 @@ class ExecutionCompletenessTests(unittest.TestCase):
 
     def test_candidate_view_replay_rejects_empty_snapshot_without_manifest(self):
         errors = validate_candidate_view_events(self._empty_snapshot_events())
-        self.assertTrue(any("execution_manifest" in e for e in errors))
+        self.assertTrue(any("manifest must be an object" in e for e in errors))
 
     def test_candidate_view_replay_accepts_empty_snapshot_with_complete_manifest(self):
         errors = validate_candidate_view_events(self._empty_snapshot_events(valid_manifest()))
