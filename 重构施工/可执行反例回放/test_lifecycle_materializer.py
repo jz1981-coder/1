@@ -224,6 +224,28 @@ class LifecycleMaterializerTests(unittest.TestCase):
         self.assertNotEqual(case["snapshots"][1]["rows"][0]["view_row_id"],
                             case["snapshots"][0]["rows"][0]["view_row_id"])
 
+    def test_two_cases_can_each_have_an_independent_d7_root_snapshot(self):
+        self.seed(registration("CASE-A", "M-A", "REG-A", "REV-A"),
+                  registration("CASE-B", "M-B", "REG-B", "REV-B"))
+        self.commands.reevaluate_candidate_view(
+            case_id="CASE-A", diagnostic_state_ref="STATE-A",
+            evaluation_reason="case A initial", rows=[candidate_row()],
+            idempotency_key="case-a-root",
+        )
+        row_b = candidate_row("M-B", "REG-B", "REV-B", "ROW-B")
+        row_b["explanation_claim"] = "the pressure loss is caused by a worn pump seal"
+        row_b["canonical_mechanism_id"] = "M-B"
+        self.commands.reevaluate_candidate_view(
+            case_id="CASE-B", diagnostic_state_ref="STATE-B",
+            evaluation_reason="case B initial", rows=[row_b],
+            idempotency_key="case-b-root",
+        )
+        recovered = self.materializer.rebuild_from_store(self.store)
+        self.assertEqual(len(recovered["CASE-A"]["snapshots"]), 1)
+        self.assertEqual(len(recovered["CASE-B"]["snapshots"]), 1)
+        self.assertIsNone(recovered["CASE-A"]["snapshots"][0]["previous_snapshot_id"])
+        self.assertIsNone(recovered["CASE-B"]["snapshots"][0]["previous_snapshot_id"])
+
     def test_projection_tampering_is_detected(self):
         self.seed(registration())
         self.materializer.rebuild_from_store(self.store)
