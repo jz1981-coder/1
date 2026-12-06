@@ -1,0 +1,32 @@
+# Knife 预测推导运行时接口包 v0.1
+
+## 包含内容
+
+- engine_knife_handoff.py：从可信登记库构建 Engine → Knife 候选输入。
+- knife_prediction_derivation.py：校验 Knife 自主推导的操作性预测。
+- knife_discrimination_analysis.py：按共同物理测量条件比较预测差异。
+- knife_plan_contract.py：把预测绑定到 G0–G7 计划，实施安全与权限结构门。
+- knife_runtime_adapter.py：校验完整流水线后提交 Knife 计划。
+
+## 使用边界
+
+这是 Python 接口与结构校验包，不是可直接独立运行的完整故障诊断 Agent，也不是 Yuanbao 的 SOUL/05/06 装载规则包。实际接入需要宿主提供：
+
+1. 可信 formal_registration_store 实例；
+2. 对每个正式判读轴返回真实来源引用的可信 resolve_axis_source；
+3. Engine 冻结状态包与候选快照；
+4. Knife 模型/Agent 执行器，负责真正的物理因果推导并提交结构化 predictions；
+5. 经资格、隔离、仪器和现场规程约束的动作执行系统；
+6. Engine-owned 证据裁定器。
+
+本包只能验证结构、身份、引用和权限边界。它不能证明模型推导物理正确、来源真实、现场安全或设备根因已确定。缺少信息时 fail-closed。
+
+## 接入顺序
+
+1. Engine 调用 build_engine_knife_handoff。
+2. Knife 读取 handoff，自主推导预测并提交结构化预测记录。
+3. EngineKnifeCycleCoordinator.submit_knife_prediction_plan 校验并记录计划。
+4. 执行后由 Knife Ledger 记录原始事实。
+5. Engine 读取账本事实，按自己的正式判读轴独立裁定。
+
+不得让 Knife 写入候选状态、登记生命周期、成立/证伪/死亡结论；不得让 Engine 代替 Knife 生成现场操作性预测。
