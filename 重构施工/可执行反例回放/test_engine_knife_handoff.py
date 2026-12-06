@@ -32,9 +32,11 @@ class EngineKnifeHandoffTests(unittest.TestCase):
             candidate_snapshot=h["candidate_snapshot"],
             registration_store=FakeRegistrationStore(),
             resolve_axis_source=lambda identity, axis: "AXIS-SOURCE-" + identity["registration_id"],
+            resolve_knowledge_refs=lambda identity: ["KB-" + identity["registration_id"]],
         )
         self.assertEqual("HOST-DEF-A", result["mechanism_definitions"]["R-A"]["definition_source_ref"])
         self.assertEqual("AXIS-SOURCE-R-B", result["mechanism_definitions"]["R-B"]["axis_sources"]["control_voltage"])
+        self.assertEqual(["KB-R-A"], result["mechanism_definitions"]["R-A"]["knowledge_refs"])
 
     def test_stale_revision_is_blocked(self):
         h = handoff()
@@ -45,6 +47,18 @@ class EngineKnifeHandoffTests(unittest.TestCase):
                 candidate_snapshot=h["candidate_snapshot"],
                 registration_store=FakeRegistrationStore(),
                 resolve_axis_source=lambda identity, axis: "AXIS-SOURCE",
+                resolve_knowledge_refs=lambda identity: ["KB-" + identity["registration_id"]],
+            )
+
+    def test_missing_trusted_knowledge_refs_are_blocked(self):
+        h = handoff()
+        with self.assertRaises(EngineKnifeHandoffError):
+            build_engine_knife_handoff(
+                case_id="CASE-1", state_packet_ref="STATE-1",
+                candidate_snapshot=h["candidate_snapshot"],
+                registration_store=FakeRegistrationStore(),
+                resolve_axis_source=lambda identity, axis: "AXIS-SOURCE",
+                resolve_knowledge_refs=lambda identity: [],
             )
 
     def test_ambiguous_registration_source_is_blocked(self):
