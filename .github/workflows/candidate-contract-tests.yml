@@ -78,6 +78,8 @@ jobs:
               "重构施工/可执行反例回放/candidate_view_contract.py",
               "重构施工/可执行反例回放/execution_completeness.py",
               "重构施工/可执行反例回放/knife_prediction_derivation.py",
+              "重构施工/可执行反例回放/knife_action_authorization.py",
+              "重构施工/可执行反例回放/knife_component_localization.py",
               "重构施工/可执行反例回放/knife_discrimination_analysis.py",
               "重构施工/可执行反例回放/knife_joint_candidate_analysis.py",
               "重构施工/可执行反例回放/knife_plan_contract.py",
@@ -127,7 +129,9 @@ jobs:
           import engine_knife_handoff
           import execution_completeness
           import formal_registration_store
+          import knife_action_authorization
           import knife_candidate_gap_review
+          import knife_component_localization
           import knife_discrimination_analysis
           import knife_joint_candidate_analysis
           import knife_plan_contract
