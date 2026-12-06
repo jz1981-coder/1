@@ -162,6 +162,9 @@ class RuntimeGatewayTests(unittest.TestCase):
                 "item_id": "D02", "result": "pending",
                 "basis_kind": "structural_relation",
                 "reason": "case-specific structural relation retained for review",
+                "scenario_scan": {"review_status": "reviewed",
+                    "scope": "scenario_long_phrases_proprietary_descriptions_specific_failure_scenarios",
+                    "matched_scenarios": [], "unmatched_summary": "no direct phrase match"},
                 "evidence_refs": ["evidence://p2/D02"],
             }],
         }
@@ -205,6 +208,9 @@ class RuntimeGatewayTests(unittest.TestCase):
                 "item_id": "D02", "result": "pending",
                 "basis_kind": "structural_relation",
                 "reason": "forged external context must not authorize this stage",
+                "scenario_scan": {"review_status": "reviewed",
+                    "scope": "scenario_long_phrases_proprietary_descriptions_specific_failure_scenarios",
+                    "matched_scenarios": [], "unmatched_summary": "no direct phrase match"},
                 "evidence_refs": ["evidence://p2/D02"],
             }],
         }

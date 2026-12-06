@@ -31,7 +31,11 @@ class Tests(unittest.TestCase):
   return root("direction_scan_pass_2",candidate_direction_ids=candidates,
    first_pass_output_ref="host://first-pass",scope_rationale="all first-pass hit/pending directions retained",
    items=[{"item_id":cid,"result":"pending","basis_kind":"structural_relation",
-    "reason":"candidate direction retained for causal/structural review","evidence_refs":ev(50+i)}
+    "reason":"candidate direction retained for causal/structural review",
+    "scenario_scan":{"review_status":"reviewed",
+     "scope":"scenario_long_phrases_proprietary_descriptions_specific_failure_scenarios",
+     "matched_scenarios":[],"unmatched_summary":"No source scenario phrase matched directly; direction remains under structural review"},
+    "evidence_refs":ev(50+i)}
     for i,cid in enumerate(candidates)])
  def test_first_pass_covers_all_fourteen(self):
   d=self.first_pass(); self.assertTrue(self.check("direction_scan_pass_1",d)); d["items"].pop()
@@ -49,6 +53,7 @@ class Tests(unittest.TestCase):
   d=self.second_pass(prior,["D04"])
   self.assertTrue(self.check("direction_scan_pass_2",d,context=context))
   self.assertNotIn("element_checks",d["items"][0])
+  self.assertEqual(d["items"][0]["scenario_scan"]["scope"],"scenario_long_phrases_proprietary_descriptions_specific_failure_scenarios")
  def test_second_pass_rejects_omitted_or_invented_candidate_directions(self):
   prior=self.first_pass({"D03":"hit","D09":"pending"})
   context={"prior_verified_outputs":{"direction_scan_pass_1":prior},"host_verified_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
@@ -58,6 +63,23 @@ class Tests(unittest.TestCase):
   prior=self.first_pass()
   context={"prior_verified_outputs":{"direction_scan_pass_1":prior},"host_verified_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
   self.assertTrue(self.check("direction_scan_pass_2",self.second_pass(prior,[]),context=context))
+
+ def test_second_pass_requires_scenario_scan_receipt(self):
+  prior=self.first_pass({"D04":"hit"})
+  context={"prior_contract_outputs":{"direction_scan_pass_1":prior},"host_contract_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
+  d=self.second_pass(prior,["D04"])
+  d["items"][0].pop("scenario_scan")
+  self.assertFalse(self.check("direction_scan_pass_2",d,context=context))
+ def test_second_pass_requires_matched_source_quote_in_captured_prompt(self):
+  prior=self.first_pass({"D04":"hit"})
+  context={"prior_contract_outputs":{"direction_scan_pass_1":prior},"host_contract_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
+  d=self.second_pass(prior,["D04"])
+  d["items"][0]["scenario_scan"]["matched_scenarios"]=[{
+   "source_anchor":"L0:§1.7", "source_quote":"specific failure phrase",
+   "relation":"near_semantic_match", "case_basis":"case symptom and structural relation",
+   "evidence_refs":ev(90)}]
+  self.assertFalse(self.check("direction_scan_pass_2",d,raw=b"case prompt",context=context))
+  self.assertTrue(self.check("direction_scan_pass_2",d,raw=b"case prompt; specific failure phrase",context=context))
  def test_second_pass_requires_host_verified_first_pass_context(self):
   self.assertFalse(self.check("direction_scan_pass_2",self.second_pass({},[])))
  def test_sg_and_morphology_full_inventory(self):

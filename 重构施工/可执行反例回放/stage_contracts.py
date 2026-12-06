@@ -120,6 +120,30 @@ class StageContractValidator:
                     e.append(f"{cid}: second-pass reasoning record missing")
                 if x.get("basis_kind") not in ("symptom_pattern","structural_relation","causal_constraint","scenario_anchor","mixed","insufficient_information"):
                     e.append(f"{cid}: invalid basis_kind")
+                scan=x.get("scenario_scan")
+                if not obj(scan) or scan.get("review_status") != "reviewed":
+                    e.append(f"{cid}: scenario_scan receipt missing or not reviewed")
+                    continue
+                if scan.get("scope") != "scenario_long_phrases_proprietary_descriptions_specific_failure_scenarios":
+                    e.append(f"{cid}: scenario_scan scope mismatch")
+                if not txt(scan.get("unmatched_summary")):
+                    e.append(f"{cid}: scenario_scan unmatched_summary missing")
+                matches=scan.get("matched_scenarios")
+                if not isinstance(matches,list):
+                    e.append(f"{cid}: matched_scenarios must be a list")
+                    continue
+                for mi,match in enumerate(matches):
+                    if not obj(match):
+                        e.append(f"{cid}: matched_scenarios[{mi}] malformed")
+                        continue
+                    for field in ("source_anchor","source_quote","relation","case_basis"):
+                        if not txt(match.get(field)):
+                            e.append(f"{cid}: matched_scenarios[{mi}] {field} missing")
+                    quote=match.get("source_quote")
+                    if txt(quote) and quote.encode("utf-8") not in input_bytes:
+                        e.append(f"{cid}: matched scenario source_quote not present in captured prompt")
+                    self.refs(match.get("evidence_refs"),f"{cid}.matched_scenarios[{mi}]",e)
+                    if isinstance(match.get("evidence_refs"),list): refs.extend(match["evidence_refs"])
                 if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
         elif stage_id in ("morphology_scan","sg_scan","stop_condition_review"):
             if stage_id in ("morphology_scan", "sg_scan") and d.get("status") == "not_triggered":
