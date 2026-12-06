@@ -101,7 +101,6 @@ jobs:
               "重构施工/可执行反例回放/candidate_view_contract.py",
               "README_Engine运行时执行网关接口包.md",
           ])
-          ])
           build_zip("dist/答案隔离逐段回放控制器.zip", [
               "重构施工/可执行反例回放/answer_isolated_replay.py",
               "重构施工/可执行反例回放/test_answer_isolated_replay.py",
