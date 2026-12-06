@@ -83,6 +83,13 @@ def build_candidate_evidence_matrix(
         if ledger is None or ledger.get("event_type") != "ledger_append":
             continue
         ledger_payload = ledger.get("payload", {})
+        raw_observations = ledger_payload.get("raw_observations")
+        raw_matches = [
+            item for item in raw_observations
+            if isinstance(item, dict) and item.get("reading_ref") == payload.get("reading_ref")
+        ] if isinstance(raw_observations, list) else []
+        if len(raw_matches) != 1:
+            continue
         if (ledger_payload.get("action_id") is None
                 or ledger_payload.get("action_id") != row.get("action_id", ledger_payload.get("action_id"))):
             # O-matrix rows in older streams may not carry action_id. In that
