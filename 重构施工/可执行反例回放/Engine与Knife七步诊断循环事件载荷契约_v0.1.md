@@ -18,7 +18,7 @@
 | 6 | `seal_and_backup_reviewed` | engine | 记录封条、备份和复议检测手段审查 |
 | 7 | `cycle_audit_completed` | engine | 检查本轮账本/状态引用完整性与诚实边界 |
 
-所有事件均须含非空 `cycle_id`。同一 cycle 内可先注入多条读数，再逐条完成效力审查；第一条效力审查开始后，不得再向该 cycle 注入新读数。未完成的 cycle 前缀允许逐批追加，但不得越过未完成的前置步骤。
+所有事件均须含非空 `cycle_id`。刀计划回执、执行报告和账本须绑定相同的 `action_plan_receipt_id`；Knife 计划与刀账本不得提交引擎专属的候选状态/死活裁决字段。同一 cycle 内可先注入多条读数，再逐条完成效力审查；第一条效力审查开始后，不得再向该 cycle 注入新读数。未完成的 cycle 前缀允许逐批追加，但不得越过未完成的前置步骤。
 
 ## 2. 最小 payload
 
@@ -26,11 +26,11 @@
 
 必填：
 - `cycle_id`、`reading_event_id`、`reading_ref`
-- `source_type`、`source_record_ref`
-- `action_id`、`target_identity_snapshot`（必须含三键 mechanism/registration/revision）
+- `source_type`、`ledger_event_id`
+- `action_id`、`action_plan_receipt_id`、`target_identity_snapshot`（必须含三键 mechanism/registration/revision）
 - `reported_by`、`reported_at`、`observed_at`
 
-v0.1 的执行读数来源仅接受 `source_type="knife_ledger"`。此时 `source_record_ref` 必须指向先前的 `ledger_append` 事件；该账本事件的 `action_id` 与目标三键必须和读数一致，且 `reading_ref` 必须存在于其 `raw_observations` 中。
+v0.1 的执行读数来源仅接受 `source_type="knife_ledger"`。此时 `ledger_event_id` 必须指向先前的 `ledger_append` 事件；刀计划、执行回报、账本和读数注入必须共享同一个 `action_id`、`action_plan_receipt_id` 和目标三键，且 `reading_ref` 必须存在于该账本的 `raw_observations` 中。
 
 该限制只适用于“刀执行后回流”的循环事件；初始症状、既有机器日志和非动作来源信息仍应按状态接口中的权威事实来源记录，不应伪装成 Knife 账本读数。未来如需把非账本来源纳入循环，必须增加单独、可验证的来源类型合同，不得绕过本规则。
 
