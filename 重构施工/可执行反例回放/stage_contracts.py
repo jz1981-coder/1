@@ -771,6 +771,74 @@ class StageContractValidator:
                 e.append("empty identity decision set requires empty_reason")
             proof_fields={"resolved_claim_ids":sorted(decision_map),"identity_registry_snapshot_ref":snapshot_ref}
             if not decision_map: proof_fields["empty_reason"]=d.get("empty_reason")
+        elif stage_id=="formal_registration":
+            prior=context.get("prior_contract_outputs",{})
+            identity_output=prior.get("identity_resolution")
+            identity_ref=context.get("host_contract_output_refs",{}).get("identity_resolution")
+            if not obj(identity_output) or not txt(identity_ref):
+                e.append("same-run host contract-validated identity_resolution output required")
+                decisions=[]
+            else:
+                decisions=identity_output.get("decisions",[])
+            if d.get("identity_resolution_output_ref") != identity_ref:
+                e.append("identity_resolution_output_ref must equal host-validated E8 artifact ref")
+            decision_map={x.get("claim_id"):x for x in decisions
+                          if obj(x) and txt(x.get("claim_id"))}
+            registrations=d.get("registrations")
+            if not isinstance(registrations,list) or not registrations:
+                e.append("registrations must be a non-empty list")
+                registrations=[]
+            host_receipts=context.get("host_registration_receipts",{})
+            if not obj(host_receipts):
+                e.append("host-owned registration receipt registry required")
+                host_receipts={}
+            seen_receipts=set()
+            registered_claims=set()
+            for ri,receipt in enumerate(registrations):
+                rp=f"registrations[{ri}]"
+                if not obj(receipt):
+                    e.append(f"{rp}: malformed receipt"); continue
+                rid=receipt.get("receipt_id")
+                if not txt(rid) or rid in seen_receipts:
+                    e.append(f"{rp}: receipt_id missing or duplicated")
+                seen_receipts.add(rid)
+                authoritative=host_receipts.get(rid)
+                if not obj(authoritative):
+                    e.append(f"{rp}: receipt is not present in host-owned store receipt registry")
+                    continue
+                if receipt != authoritative:
+                    e.append(f"{rp}: model/output receipt differs from authoritative host store receipt")
+                cid=receipt.get("claim_id")
+                if not txt(cid) or cid in registered_claims:
+                    e.append(f"{rp}: claim_id missing or duplicated")
+                registered_claims.add(cid)
+                decision=decision_map.get(cid)
+                if decision is None:
+                    e.append(f"{rp}: claim_id has no host-validated E8 decision")
+                    continue
+                if decision.get("status") not in ("map_existing","create_new"):
+                    e.append(f"{rp}: blocked E8 decision cannot be registered")
+                if receipt.get("claim_revision_id") != decision.get("claim_revision_id"):
+                    e.append(f"{rp}: receipt claim revision does not match E8")
+                if receipt.get("resolution_artifact_ref") != identity_ref:
+                    e.append(f"{rp}: receipt must bind exact same-run E8 artifact")
+                if not all(txt(receipt.get(k)) for k in (
+                    "idempotency_key","request_digest","mechanism_id","created_at")):
+                    e.append(f"{rp}: incomplete host registration receipt")
+                if decision.get("status")=="map_existing":
+                    if receipt.get("action")!="reused_existing":
+                        e.append(f"{rp}: map_existing must produce reused_existing receipt")
+                    if receipt.get("mechanism_id") != decision.get("target_mechanism_id"):
+                        e.append(f"{rp}: mapped mechanism ID differs from E8 target")
+                elif receipt.get("action") not in ("created","reused_existing"):
+                    e.append(f"{rp}: create_new must be created or deduplicated to reused_existing")
+            if set(registered_claims) != set(decision_map):
+                e.append("formal registration must cover every and only registrable E8 claim")
+            proof_fields={
+                "registered_claim_ids":sorted(registered_claims),
+                "identity_resolution_output_ref":identity_ref,
+                "registration_receipt_ids":sorted(x for x in seen_receipts if txt(x)),
+            }
         elif stage_id=="candidate_route_accounting":
             routes=d.get("routes")
             if not isinstance(routes,list) or not routes: e.append("routes must be non-empty list")
