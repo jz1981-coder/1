@@ -74,8 +74,12 @@ def run_knife_reasoning_cycle(*, coordinator: Any,
     response = reasoning_backend(request)
     if not isinstance(response, dict) or set(response) != {"knife_predictions", "coverage_assessments", "joint_candidate_analyses", "plan", "blocked_reason"}:
         raise KnifeReasoningOrchestrationError(
-            "backend response must contain exactly knife_predictions, plan and blocked_reason"
+            "backend response must contain exactly knife_predictions, coverage_assessments, joint_candidate_analyses, plan and blocked_reason"
         )
+    if response["coverage_assessments"] is not None and not isinstance(response["coverage_assessments"], list):
+        raise KnifeReasoningOrchestrationError("coverage_assessments must be a list or null")
+    if response["joint_candidate_analyses"] is not None and not isinstance(response["joint_candidate_analyses"], list):
+        raise KnifeReasoningOrchestrationError("joint_candidate_analyses must be a list or null")
     if response["plan"] is None:
         if not isinstance(response["blocked_reason"], str) or not response["blocked_reason"].strip():
             raise KnifeReasoningOrchestrationError("a blocked plan requires an explicit blocked_reason")
