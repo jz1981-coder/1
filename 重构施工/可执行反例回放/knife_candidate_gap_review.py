@@ -7,7 +7,8 @@ class KnifeCandidateGapError(ValueError):
 
 def review_candidate_coverage(*, candidate_snapshot_ref: str, state_packet_ref: str,
                               candidate_refs: list[str], symptom_facts: list[dict[str, Any]],
-                              assessments: list[dict[str, Any]]) -> dict[str, Any]:
+                              assessments: list[dict[str, Any]],
+                              allowed_basis_refs: list[str] | None = None) -> dict[str, Any]:
     if not isinstance(candidate_snapshot_ref, str) or not candidate_snapshot_ref.strip() or not isinstance(state_packet_ref, str) or not state_packet_ref.strip():
         raise KnifeCandidateGapError("candidate_snapshot_ref and state_packet_ref required")
     if not isinstance(candidate_refs, list) or not candidate_refs or any(
@@ -49,8 +50,10 @@ def review_candidate_coverage(*, candidate_snapshot_ref: str, state_packet_ref: 
         if not isinstance(refs, list) or len(refs) != len(set(refs)) or any(x not in candidate_refs for x in refs):
             raise KnifeCandidateGapError(f"{fid}: candidate_refs must resolve to current candidate rows")
         bases = row.get("basis_refs")
-        if not isinstance(bases, list) or not bases or any(not isinstance(x, str) or not x.strip() for x in bases):
-            raise KnifeCandidateGapError(f"{fid}: basis_refs must be non-empty")
+        if not isinstance(bases, list) or not bases or len(bases) != len(set(bases)) or any(not isinstance(x, str) or not x.strip() for x in bases):
+            raise KnifeCandidateGapError(f"{fid}: basis_refs must be non-empty unique references")
+        if allowed_basis_refs is not None and not set(bases).issubset(set(allowed_basis_refs)):
+            raise KnifeCandidateGapError(f"{fid}: basis_refs contain references not present in the Engine/Knife context")
         if not isinstance(row.get("reason"), str) or not row["reason"].strip():
             raise KnifeCandidateGapError(f"{fid}: reason required")
         request = row.get("engine_review_request")
