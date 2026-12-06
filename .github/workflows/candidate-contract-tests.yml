@@ -32,35 +32,61 @@ jobs:
       - name: Run complete replay and mutation test suite
         run: python -m unittest discover -s "重构施工/可执行反例回放" -p "test_*.py" -v
 
-      - name: Build Yuanbao loader package
+      - name: Build reproducible Yuanbao and Knife runtime packages
         run: |
           mkdir -p dist
-          zip -j "dist/元宝装载件_完整上传包.zip" \
-            "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt" \
-            "03_L1_v2.44_AF同步注.txt" \
-            "04_引擎使用说明书_v33.md" \
-            "05_刀法_七阶段方法论.md" \
-            "06_引擎状态包与事件接口_v0.2.md" \
-            "07_元宝普通对话运行协议_v0.5.md" \
-            "09_统一对话排故引擎执行核心_v0.7.md" \
-            "README_上传说明.md"
-      - name: Build Knife prediction runtime interface package
-        run: |
-          zip -j "dist/Knife预测推导运行时接口包.zip" \
-            "重构施工/可执行反例回放/engine_knife_handoff.py" \
-            "重构施工/可执行反例回放/formal_registration_store.py" \
-            "重构施工/可执行反例回放/runtime_event_store.py" \
-            "重构施工/可执行反例回放/runtime_trace.py" \
-            "重构施工/可执行反例回放/candidate_view_contract.py" \
-            "重构施工/可执行反例回放/execution_completeness.py" \
-            "重构施工/可执行反例回放/knife_prediction_derivation.py" \
-            "重构施工/可执行反例回放/knife_discrimination_analysis.py" \
-            "重构施工/可执行反例回放/knife_joint_candidate_analysis.py" \
-            "重构施工/可执行反例回放/knife_plan_contract.py" \
-            "重构施工/可执行反例回放/knife_candidate_gap_review.py" \
-            "重构施工/可执行反例回放/knife_runtime_adapter.py" \
-            "重构施工/可执行反例回放/knife_reasoning_orchestrator.py" \
-            "重构施工/可执行反例回放/README_Knife预测推导接口包.md"
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+          FIXED_TIME = (2026, 12, 6, 0, 0, 0)
+
+          def build_zip(target: str, sources: list[str]) -> None:
+              names = [Path(source).name for source in sources]
+              if len(names) != len(set(names)):
+                  raise SystemExit(f"duplicate archive entry in {target}")
+              with ZipFile(target, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
+                  for source in sources:
+                      path = Path(source)
+                      if not path.is_file():
+                          raise SystemExit(f"missing package source: {source}")
+                      info = ZipInfo(path.name, date_time=FIXED_TIME)
+                      info.compress_type = ZIP_DEFLATED
+                      info.create_system = 3
+                      info.external_attr = 0o100644 << 16
+                      archive.writestr(
+                          info, path.read_bytes(),
+                          compress_type=ZIP_DEFLATED, compresslevel=9,
+                      )
+
+          build_zip("dist/元宝装载件_完整上传包.zip", [
+              "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
+              "03_L1_v2.44_AF同步注.txt",
+              "04_引擎使用说明书_v33.md",
+              "05_刀法_七阶段方法论.md",
+              "06_引擎状态包与事件接口_v0.2.md",
+              "07_元宝普通对话运行协议_v0.5.md",
+              "09_统一对话排故引擎执行核心_v0.7.md",
+              "README_上传说明.md",
+          ])
+
+          build_zip("dist/Knife预测推导运行时接口包.zip", [
+              "重构施工/可执行反例回放/engine_knife_handoff.py",
+              "重构施工/可执行反例回放/formal_registration_store.py",
+              "重构施工/可执行反例回放/runtime_event_store.py",
+              "重构施工/可执行反例回放/runtime_trace.py",
+              "重构施工/可执行反例回放/candidate_view_contract.py",
+              "重构施工/可执行反例回放/execution_completeness.py",
+              "重构施工/可执行反例回放/knife_prediction_derivation.py",
+              "重构施工/可执行反例回放/knife_discrimination_analysis.py",
+              "重构施工/可执行反例回放/knife_joint_candidate_analysis.py",
+              "重构施工/可执行反例回放/knife_plan_contract.py",
+              "重构施工/可执行反例回放/knife_candidate_gap_review.py",
+              "重构施工/可执行反例回放/knife_runtime_adapter.py",
+              "重构施工/可执行反例回放/knife_reasoning_orchestrator.py",
+              "重构施工/可执行反例回放/README_Knife预测推导接口包.md",
+          ])
+          PY
       - name: Smoke test the standalone Knife runtime ZIP imports
         run: |
           set -euo pipefail
