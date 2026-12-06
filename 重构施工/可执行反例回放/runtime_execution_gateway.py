@@ -15,6 +15,7 @@ import json
 from typing import Any, Callable, Iterable
 
 from stage_contracts import make_contract_verifier
+from identity_event_ledger import SQLiteIdentityEventLedger
 
 from execution_completeness import (
     REQUIRED_BUILD_STEPS,
@@ -43,7 +44,8 @@ class RuntimeExecutionGateway:
     """A minimal trusted-boundary prototype; secret must never enter model context."""
 
     def __init__(self, *, run_id: str, signing_key: bytes,
-                 verifier: Verifier | None = None, registration_store: Any | None = None) -> None:
+                 verifier: Verifier | None = None, registration_store: Any | None = None,
+                 identity_event_ledger: SQLiteIdentityEventLedger | None = None) -> None:
         if not isinstance(run_id, str) or not run_id.strip():
             raise ValueError("run_id must be non-empty")
         if not isinstance(signing_key, bytes) or len(signing_key) < 32:
@@ -52,7 +54,30 @@ class RuntimeExecutionGateway:
         self._key = signing_key
         self._verifier = verifier
         self._registration_store = registration_store
+        if identity_event_ledger is not None:
+            self._identity_event_ledger = identity_event_ledger
+        elif registration_store is not None and getattr(registration_store, "path", None):
+            # Share the registration DB so event history survives process restart.
+            self._identity_event_ledger = SQLiteIdentityEventLedger(registration_store.path)
+        else:
+            self._identity_event_ledger = None
         self._host_registration_receipts: dict[str, dict[str, Any]] = {}
+        # Rehydrate durable registration receipts; E8 stage outputs remain run-scoped
+        # and must still be revalidated in this run before registration can proceed.
+        if registration_store is not None and callable(getattr(registration_store, "list_receipts", None)):
+            for saved in registration_store.list_receipts():
+                self._host_registration_receipts[saved.receipt_id] = {
+                    "receipt_id": saved.receipt_id,
+                    "idempotency_key": saved.idempotency_key,
+                    "request_digest": saved.request_digest,
+                    "action": saved.action,
+                    "mechanism_id": saved.mechanism_id,
+                    "registration_id": saved.registration_id,
+                    "claim_id": saved.claim_id,
+                    "claim_revision_id": saved.claim_revision_id,
+                    "resolution_artifact_ref": saved.resolution_artifact_ref,
+                    "created_at": saved.created_at,
+                }
         self._receipts: list[Receipt] = []
         # Only host-verified stage outputs may satisfy downstream stage dependencies.
         self._contract_validated_stage_outputs: dict[str, dict[str, Any]] = {}
@@ -154,6 +179,23 @@ class RuntimeExecutionGateway:
         store_receipt = self._registration_store.register(
             resolution_artifact_ref=identity_ref, idempotency_key=idempotency_key,
             claim_id=claim_id)
+        identity_event = None
+        if self._identity_event_ledger is not None:
+            identity_event = self._identity_event_ledger.append(
+                event_type="formal_registration",
+                target_ref=store_receipt.mechanism_id,
+                idempotency_key=f"formal-registration:{store_receipt.receipt_id}",
+                payload={
+                    "receipt_id": store_receipt.receipt_id,
+                    "registration_id": store_receipt.registration_id,
+                    "mechanism_id": store_receipt.mechanism_id,
+                    "claim_id": store_receipt.claim_id,
+                    "claim_revision_id": store_receipt.claim_revision_id,
+                    "resolution_artifact_ref": store_receipt.resolution_artifact_ref,
+                    "action": store_receipt.action,
+                },
+                occurred_at=store_receipt.created_at,
+            )
         receipt_body = {
             "receipt_id": store_receipt.receipt_id,
             "idempotency_key": store_receipt.idempotency_key,
@@ -166,6 +208,9 @@ class RuntimeExecutionGateway:
             "resolution_artifact_ref": store_receipt.resolution_artifact_ref,
             "created_at": store_receipt.created_at,
         }
+        if identity_event is not None:
+            receipt_body["identity_event_ref"] = identity_event.event_id
+            receipt_body["identity_event_hash"] = identity_event.event_hash
         self._host_registration_receipts[store_receipt.receipt_id] = dict(receipt_body)
         cumulative_receipts = [
             item for item in self._host_registration_receipts.values()
