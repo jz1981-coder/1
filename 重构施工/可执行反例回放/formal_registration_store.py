@@ -347,6 +347,14 @@ class SQLiteRegistrationStore:
             created_at=row["created_at"],
         )
 
+    def find_identity_by_digest(self, definition_digest: str) -> str | None:
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT mechanism_id FROM mechanism_identity WHERE definition_digest=?",
+                (definition_digest,),
+            ).fetchone()
+        return row["mechanism_id"] if row else None
+
     def get_identity(self, mechanism_id: str) -> dict[str, Any] | None:
         with self._connect() as db:
             row = db.execute(
