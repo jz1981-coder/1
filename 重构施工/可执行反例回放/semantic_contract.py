@@ -63,8 +63,9 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
             children = event.get("children")
             parent_old_rev = event.get("parent_old_revision_id")
             parent_new_rev = event.get("parent_new_revision_id")
-            if parent is None or parent.get("mechanism_id") != parent_mid:
-                errors.append(f"{prefix}: split references unknown/mismatched parent registration")
+            if (parent is None or parent.get("mechanism_id") != parent_mid
+                    or parent.get("case_id") != event.get("case_id")):
+                errors.append(f"{prefix}: split references unknown/mismatched parent registration or case")
             if not isinstance(children, list) or len(children) < 2:
                 errors.append(f"{prefix}: split requires at least two independently registered children")
                 children = []
@@ -90,9 +91,13 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                     errors.append(f"{prefix}: child inherited parent score")
                 if child.get("automatic_evidence_copy") is not False:
                     errors.append(f"{prefix}: child automatically inherited parent evidence")
+                child_case_id = child.get("case_id", event.get("case_id"))
+                if child_case_id != event.get("case_id"):
+                    errors.append(f"{prefix}: split child case_id differs from parent case")
                 if rid not in registrations and mid != parent_mid and rev not in revisions:
                     registrations[rid] = {"mechanism_id": mid, "revision_id": rev,
-                                           "state": child.get("state", "pending")}
+                                           "state": child.get("state", "pending"),
+                                           "case_id": child_case_id}
                     revisions.add(rev)
             if event.get("parent_marked_split_or_superseded") is not True:
                 errors.append(f"{prefix}: parent was not marked split/superseded")
@@ -128,6 +133,8 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                     if rid not in registrations:
                         errors.append(f"{prefix}: merge references unknown source registration {rid}")
                     else:
+                        if registrations[rid].get("case_id") != event.get("case_id"):
+                            errors.append(f"{prefix}: merge source registration belongs to another case")
                         source_mids.append(registrations[rid]["mechanism_id"])
                 strategy = event.get("canonical_registration_strategy")
                 source_mid_set = set(source_mids)
@@ -145,9 +152,12 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                 canonical_item = registrations[canonical_rid]
                 if canonical_item["mechanism_id"] != canonical:
                     errors.append(f"{prefix}: canonical registration mechanism_id mismatch")
+                if canonical_item.get("case_id") != event.get("case_id"):
+                    errors.append(f"{prefix}: canonical registration belongs to another case")
             active_canonical = [
                 (rid, item) for rid, item in registrations.items()
-                if item["mechanism_id"] == canonical and item["state"] not in TERMINAL_STATES
+                if item["mechanism_id"] == canonical and item.get("case_id") == event.get("case_id")
+                and item["state"] not in TERMINAL_STATES
             ]
             if len(active_canonical) > 1:
                 errors.append(f"{prefix}: multiple active canonical registrations; merge must fail closed")
