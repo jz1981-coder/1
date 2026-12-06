@@ -142,5 +142,5 @@ class EngineEvidenceAdjudicatorTests(unittest.TestCase):
         self.assertEqual("mechanism_definition_not_loaded", results[0]["reason_code"])
 
 
-if __SERVER__ == "__main__":
+if __name__ == "__main__":
     unittest.main()
