@@ -148,7 +148,9 @@ def build_engine_knife_handoff_from_trusted_state(
     if (packet.get("state_packet_ref") != state_packet_ref
             or not isinstance(packet.get("state_packet_artifact_ref"), str)
             or not packet["state_packet_artifact_ref"].strip()
-            or packet.get("event_store_chain_verified") is not True):
+            or packet.get("event_store_chain_verified") is not True
+            or not isinstance(packet.get("state_packet_event_hash"), str)
+            or re.fullmatch(r"[0-9a-f]{64}", packet["state_packet_event_hash"]) is None):
         raise EngineKnifeHandoffError("state packet provenance/chain verification is incomplete")
     case_id = packet.get("case_id")
     snapshot_ref = packet.get("candidate_snapshot_ref")
