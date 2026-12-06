@@ -4,6 +4,8 @@ import hashlib
 import json
 from typing import Any, Callable
 
+from engine_candidate_interaction_review import validate_candidate_interaction_review
+
 SUBSTEPS={"equipment_boundary","energy_and_material_flow","control_and_signal","mechanical_and_process_structure","symptom_and_timeline"}
 POSITIONS={"power_source","transmission_path","connection_interface","control_node","actuator_end","sensor_node","equipment_body","medium","adjustment_variable"}
 SEGMENTS={"source","middle","receiver","symptom_exit"}
@@ -935,6 +937,13 @@ class StageContractValidator:
                 members=row.get("member_registrations")
                 if not isinstance(members,list) or not members:
                     e.append(f"{rp}: member_registrations must be non-empty"); members=[]
+                composition=row.get("composition_type")
+                if composition not in ("single_mechanism","jointly_required"):
+                    e.append(f"{rp}: composition_type must be single_mechanism or jointly_required")
+                elif composition=="single_mechanism" and len(members)!=1:
+                    e.append(f"{rp}: single_mechanism requires exactly one member")
+                elif composition=="jointly_required" and len(members)<2:
+                    e.append(f"{rp}: jointly_required requires at least two members")
                 member_ids=set()
                 for mi,member in enumerate(members):
                     mp=f"{rp}.member_registrations[{mi}]"
@@ -1017,6 +1026,15 @@ class StageContractValidator:
                         e.append(f"{rp}: bench demotion requires destination and promotion_condition")
                     if row.get("positive_support_refs") not in ([],None):
                         e.append(f"{rp}: bench seat requires zero positive support in this round")
+            interaction_review=d.get("interaction_review")
+            e.extend(validate_candidate_interaction_review(rows,interaction_review))
+            if obj(interaction_review):
+                pair_reviews=interaction_review.get("pair_reviews",[])
+                if isinstance(pair_reviews,list):
+                    for ii,item in enumerate(pair_reviews):
+                        if obj(item):
+                            self.refs(item.get("basis_refs"),f"interaction_review.pair_reviews[{ii}]",e)
+                            if isinstance(item.get("basis_refs"),list): refs.extend(item["basis_refs"])
             required_g1={"unit_self_drive","external_continuous_source",
                          "other_source_maintains_display_after_unit_stopped"}
             if rows and g1_cells!=required_g1:
@@ -1041,6 +1059,14 @@ class StageContractValidator:
                 "main_candidate_count":main_count,
                 "formal_registration_output_ref":registration_ref,
                 "candidate_route_accounting_output_ref":route_ref,
+                "interaction_review_id": (
+                    interaction_review.get("review_id") if obj(interaction_review) else None
+                ),
+                "interaction_pair_count": (
+                    len(interaction_review.get("pair_reviews",[]))
+                    if obj(interaction_review) and isinstance(interaction_review.get("pair_reviews"),list)
+                    else 0
+                ),
             }
         elif stage_id=="candidate_pool_state_update":
             prior=context.get("prior_contract_outputs",{})
