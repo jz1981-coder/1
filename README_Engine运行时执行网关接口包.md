@@ -31,3 +31,15 @@ RuntimeExecutionGateway 可以直接使用 runtime_event_store 或 registration_
 ## 部署安全
 
 签名密钥必须由目标宿主的密钥管理服务提供，不得写入 prompt、模型输出、普通上传件或源码仓库。SQLite 文件应放在有访问控制、备份、磁盘加密和审计的宿主数据目录。当前包是可执行接口原型，不代表已部署生产服务；上线前还需并发、恢复、权限、迁移和运行监控验收。
+
+## Ordered Engine -> Knife build coordination
+
+The package now includes `engine_build_coordinator.py`:
+- Enforces the 16-stage `REQUIRED_BUILD_STEPS` order; stages cannot be skipped.
+- Requires each model-owned stage response to pass its host deterministic contract before the next stage opens.
+- Keeps `formal_registration` as a host store action, not a model-authored stage.
+- Requires receipts for every same-run `map_existing/create_new` E8 decision; an all-blocked/empty result must be explicitly recorded.
+- Treats G1-G8 candidate-pool generation/state update and D1-D7 candidate-view snapshot as separate outputs. A host-owned D1-D7 builder must return the event pair; the view contract rejects more than five rows and never silently trims.
+- Builds Engine -> Knife handoff only after all Engine stages and trusted state-packet/snapshot sources validate; the Knife backend remains host-injected.
+
+This coordinator does not contain a production Engine reasoning model, semantic oracle, candidate-view scoring implementation, WorkBuddy hook or Yuanbao adapter. Candidate-view scoring/projection remains a trusted Engine-host responsibility; G1-G8 pool rows are not automatically converted into D1-D7 view rows.

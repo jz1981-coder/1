@@ -88,6 +88,7 @@ jobs:
           ])
 
           build_zip("dist/Engine运行时执行网关接口包.zip", [
+              "重构施工/可执行反例回放/engine_build_coordinator.py",
               "重构施工/可执行反例回放/runtime_execution_gateway.py",
               "重构施工/可执行反例回放/durable_stage_receipt_store.py",
               "重构施工/可执行反例回放/stage_contracts.py",
@@ -130,6 +131,7 @@ jobs:
           PYTHONPATH="$PACKAGE_DIR" python - <<'PY'
           import candidate_view_contract
           import durable_stage_receipt_store
+          import engine_build_coordinator
           import execution_completeness
           import formal_registration_store
           import identity_event_ledger

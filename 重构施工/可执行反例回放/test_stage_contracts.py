@@ -448,6 +448,24 @@ class Tests(unittest.TestCase):
   forged=json.loads(json.dumps(output))
   forged["registrations"][0]["mechanism_id"]="MECH-FORGED"
   self.assertFalse(self.check("formal_registration",forged,context=context))
+ def test_formal_registration_requires_every_registrable_identity_decision(self):
+  context,output,_=self.registration_fixture()
+  context["prior_contract_outputs"]["identity_resolution"]["decisions"].append({
+   "claim_id":"CL-02","claim_revision_id":"CL-02-R1","status":"create_new"})
+  result=self.v.validate("formal_registration",b"input",json.dumps(output).encode(),context)
+  self.assertFalse(result["contract_verified"])
+  self.assertIn("formal registration receipt coverage mismatch",result["reason"])
+
+ def test_formal_registration_all_blocked_decisions_accepts_explicit_empty_result(self):
+  context,output,_=self.registration_fixture()
+  context["prior_contract_outputs"]["identity_resolution"]["decisions"][0]["status"]="blocked_unknown"
+  context["host_registration_receipts"]={}
+  output["registrations"]=[]
+  output["empty_reason"]="all identity decisions remain blocked_unknown"
+  self.assertTrue(self.check("formal_registration",output,context=context))
+  output.pop("empty_reason")
+  self.assertFalse(self.check("formal_registration",output,context=context))
+
  def test_formal_registration_rejects_blocked_or_unbound_identity(self):
   context,output,_=self.registration_fixture()
   context["prior_contract_outputs"]["identity_resolution"]["decisions"][0]["status"]="blocked_unknown"

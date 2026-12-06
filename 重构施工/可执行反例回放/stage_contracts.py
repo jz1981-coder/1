@@ -785,9 +785,20 @@ class StageContractValidator:
             decision_map={x.get("claim_id"):x for x in decisions
                           if obj(x) and txt(x.get("claim_id"))}
             registrations=d.get("registrations")
-            if not isinstance(registrations,list) or not registrations:
-                e.append("registrations must be a non-empty list")
+            if not isinstance(registrations,list):
+                e.append("registrations must be an explicit list")
                 registrations=[]
+            eligible_claims={
+                cid for cid,decision in decision_map.items()
+                if decision.get("status") in ("map_existing","create_new")
+            }
+            if not eligible_claims:
+                if registrations:
+                    e.append("no registrable E8 decisions exist; formal registration must be an explicit empty result")
+                if not txt(d.get("empty_reason")):
+                    e.append("empty formal registration requires empty_reason")
+            elif not registrations:
+                e.append("all map_existing/create_new decisions require authoritative registration receipts")
             host_receipts=context.get("host_registration_receipts",{})
             if not obj(host_receipts):
                 e.append("host-owned registration receipt registry required")
@@ -835,13 +846,22 @@ class StageContractValidator:
                         e.append(f"{rp}: mapped mechanism ID differs from E8 target")
                 elif receipt.get("action") != "created" or receipt.get("registration_created") is not True:
                     e.append(f"{rp}: create_new must create a new mechanism identity and case registration")
-            if not registered_claims.issubset(set(decision_map)):
-                e.append("formal registration may cover only claims with same-run registrable E8 decisions")
+            if not registered_claims.issubset(eligible_claims):
+                e.append("formal registration may cover only same-run map_existing/create_new decisions")
+            if registered_claims != eligible_claims:
+                e.append(
+                    "formal registration receipt coverage mismatch "
+                    f"missing={sorted(eligible_claims-registered_claims)} "
+                    f"extra={sorted(registered_claims-eligible_claims)}"
+                )
             proof_fields={
                 "registered_claim_ids":sorted(registered_claims),
+                "eligible_claim_ids":sorted(eligible_claims),
                 "identity_resolution_output_ref":identity_ref,
                 "registration_receipt_ids":sorted(x for x in seen_receipts if txt(x)),
             }
+            if not eligible_claims:
+                proof_fields["empty_reason"]=d.get("empty_reason")
         elif stage_id=="candidate_pool_generation":
             prior=context.get("prior_contract_outputs",{})
             registration_output=prior.get("formal_registration")
