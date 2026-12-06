@@ -362,7 +362,7 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("invented",root("invented")))
  def registration_fixture(self):
   receipt={"receipt_id":"REG-001","idempotency_key":"idem-001","request_digest":"a"*64,
-   "action":"reused_existing","mechanism_id":"SYN-M-001","claim_id":"CL-01",
+   "action":"reused_existing","mechanism_id":"SYN-M-001","registration_id":"REGI-001","claim_id":"CL-01",
    "claim_revision_id":"CL-01-R1","resolution_artifact_ref":"host://identity-resolution",
    "created_at":"2026-12-06T00:00:00+00:00"}
   context={"prior_contract_outputs":{"identity_resolution":{"decisions":[{
