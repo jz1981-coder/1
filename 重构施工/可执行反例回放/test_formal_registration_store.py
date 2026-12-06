@@ -58,6 +58,8 @@ class FormalRegistrationStoreTests(unittest.TestCase):
         )
         self.assertEqual(receipt.action, "created")
         self.assertTrue(receipt.mechanism_id.startswith("MECH-"))
+        self.assertTrue(receipt.registration_id.startswith("REGI-"))
+        self.assertEqual(len(self.store.list_registrations()), 1)
         self.assertEqual(receipt.claim_revision_id, "CL-01-R1")
         self.assertIsNotNone(self.store.get_identity(receipt.mechanism_id))
         self.assertEqual(len(self.store.list_receipts()), 1)
@@ -112,6 +114,7 @@ class FormalRegistrationStoreTests(unittest.TestCase):
                                      idempotency_key="request-002")
         self.assertEqual(mapped.action, "reused_existing")
         self.assertEqual(mapped.mechanism_id, created.mechanism_id)
+        self.assertEqual(mapped.registration_id, created.registration_id)
 
     def test_map_existing_rejects_wrong_definition_or_unknown_target(self):
         self.artifact("host://resolution/1", status="map_existing", target="MECH-MISSING")
