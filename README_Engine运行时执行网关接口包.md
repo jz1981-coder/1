@@ -47,3 +47,12 @@ This coordinator does not contain a production Engine reasoning model, semantic 
 ## D1-D7 capacity conflict
 
 D1-D7 main candidate views remain capped at five rows. If a complete legal view cannot represent every main-pool source row/registration under that limit, the host must persist the full G1-G8 pool and state-update payload in an immutable artifact. The coordinator requires a receipt binding the complete payload digest and every main/bench row ID. It returns `candidate_capacity_conflict`, commits no D1-D7 snapshot, and blocks Knife handoff/action planning until a valid current view is committed in a corrected cycle. This is a generation/view completeness block, not “budget exhausted”. G1 mandatory cells are main-seat coverage requirements, not one-row-per-cell quotas; multiple distinct hypotheses may share a G1 cell so long as all three required cells retain a main row.
+
+## G8 candidate credential alternatives
+
+For each generated G1-G8 candidate row, the host contract accepts exactly one G8 credential family:
+- **α structural locator**: one of `direction_card_id`, `position_class + position_subclass`, or `chain + segment`. These are alternatives; the validator rejects partial pairs and mixed locator families. Each form is checked against host-pinned direction-card, Appendix 7 position-subclass, or five-chain/segment inventories, and still requires resolvable evidence references.
+- **β external retrieval**: one of the six host-pinned L0 §0.9.10 search areas, plus the original query, retrieval time, S1-S4 source level, source references, and an independent case-basis reference.
+- **γ same-case fact backfill**: may update an existing legal candidate row only; it cannot instantiate a new row during generation.
+
+These are structural/provenance checks only. A valid credential does not prove the evidence is physically true or causally sufficient. The inventory values and artifact resolver must be pinned by the trusted host from the applicable L0/L1 assets.
