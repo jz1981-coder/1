@@ -1,17 +1,23 @@
-import json, unittest
+import copy, json, unittest
 from stage_contracts import StageContractValidator, SUBSTEPS, POSITIONS, SEGMENTS
 
 INV={
  "direction_cards":[f"D{i:02d}" for i in range(1,15)],
  "morphology_hook_ids":["M1","M2"],"sg_ids":["SG1","SG2"],"stop_rule_ids":["S1","S2"],
  "chain_ids":["signal","power","fluid","enable","mechanical"],
+ "identity_registry_snapshot":{"snapshot_ref":"registry://snapshot-001","catalog_version":"test-registry-v1","identities":[{
+  "mechanism_id":"SYN-M-001","mechanism_definition_revision_id":"SYN-M-001-R1",
+  "definition_projection":{"causal_subject":"relay coil","causal_process":"intermittent winding open circuit",
+   "operating_preconditions":["relay energized"],"result_boundary":"relay releases",
+   "falsifiable_axis":["winding continuity"],"counterfactual_prediction":"continuous winding continuity falsifies the claim"}
+ }]},
  "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","claim_admissibility","mechanism_evidence_assessment","identity_resolution","formal_registration"]}
 }
 ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","claim_admissibility","mechanism_evidence_assessment","identity_resolution","formal_registration")}
 def ev(i): return [f"e://{i}"]
 def root(s,**kw): return {"stage_id":s,**kw}
 class Tests(unittest.TestCase):
- def setUp(self): self.v=StageContractValidator(inventory=INV,artifact_exists=lambda r:r in ART)
+ def setUp(self): self.inv=copy.deepcopy(INV); self.v=StageContractValidator(inventory=self.inv,artifact_exists=lambda r:r in ART | {"registry://snapshot-001"})
  def check(self,s,d,raw=b"input",context=None): return self.v.validate(s,raw,json.dumps(d).encode(),context or {})["contract_verified"]
  def test_input_quote_must_be_literal_in_captured_input(self):
   d=root("input_normalization",facts=[{"fact_id":"F1","raw_quote":"pump shakes","normalized_fact":"vibration","source_ref":"e://1"}])
@@ -229,6 +235,74 @@ class Tests(unittest.TestCase):
    "rationale":"all required definition and provenance criteria are reviewed",
    "criterion_checks":[{"criterion":name,"result":"pass","rationale":"criterion is explicitly covered by the immutable claim definition and source record","evidence_refs":ev(190)} for name in criteria]
   }])
+ def identity_context(self, claim):
+  return {"prior_contract_outputs":{
+   "mechanism_claim_definition":{"claims":[claim]},
+   "claim_admissibility":{"admissible_claim_ids":[claim["claim_id"]],"blocked_claim_ids":[]},
+   "mechanism_evidence_assessment":{"assessed_claim_ids":[claim["claim_id"]]}},
+   "host_contract_output_refs":{"mechanism_claim_definition":"host://claim-def",
+    "claim_admissibility":"host://claim-admissibility",
+    "mechanism_evidence_assessment":"host://evidence-assessment"}}
+ def valid_identity_decision(self, claim, mode):
+  dimensions=["causal_subject","causal_process","operating_preconditions","result_boundary","falsifiable_axis","counterfactual_prediction"]
+  identity=self.inv["identity_registry_snapshot"]["identities"][0]
+  if mode=="equivalent":
+   identity["definition_projection"]={k:claim[k] for k in dimensions}
+  else:
+   identity["definition_projection"]={"causal_subject":"relay coil","causal_process":"intermittent winding open circuit",
+    "operating_preconditions":["relay energized"],"result_boundary":"relay releases",
+    "falsifiable_axis":["winding continuity"],"counterfactual_prediction":"continuous winding continuity falsifies the claim"}
+  mid=identity["mechanism_id"]; rev=identity["mechanism_definition_revision_id"]
+  evidence=[]; reviews=[]; all_refs=[]
+  for i,dim in enumerate(dimensions):
+   result=("equivalent" if mode=="equivalent" else "unknown" if mode=="unknown" and i==0 else "different")
+   kind={"equivalent":"causal_equivalence","different":"positive_distinction","unknown":"unresolved_relation"}[result]
+   ref=f"e://{200+i}"; all_refs.append(ref)
+   evidence.append({"evidence_ref":ref,"evidence_kind":kind,"statement":f"{dim} review: {result}",
+    "claim_ref":{"claim_id":claim["claim_id"],"claim_revision_id":claim["claim_revision_id"]},
+    "compared_endpoints":[f"claim_revision:{claim['claim_revision_id']}",f"identity:{mid}"],
+    "mechanism_definition_revision_refs":[{"mechanism_id":mid,"mechanism_definition_revision_id":rev}],
+    "provenance":"synthetic_test_fixture"})
+   reviews.append({"dimension":dim,"result":result,"rationale":f"explicit {dim} comparison",
+    "evidence_refs":[ref]})
+  coverage_ref="e://220"
+  status={"equivalent":"map_existing","different":"create_new","unknown":"blocked_unknown"}[mode]
+  coverage_status="incomplete" if mode=="unknown" else "complete_within_snapshot"
+  decision={"claim_id":claim["claim_id"],"claim_revision_id":claim["claim_revision_id"],
+   "status":status,"reason":"synthetic contract fixture only","evidence_refs":all_refs+[coverage_ref],
+   "coverage":{"registry_snapshot_ref":"registry://snapshot-001","catalog_version":"test-registry-v1",
+    "coverage_status":coverage_status,"compared_identity_refs":[mid],"coverage_evidence_refs":[coverage_ref],
+    "unresolved_identity_refs":[mid] if mode=="unknown" else []},
+   "comparisons":[{"mechanism_id":mid,"mechanism_definition_revision_id":rev,
+    "definition_projection":identity["definition_projection"],"dimension_reviews":reviews,
+    "comparison_evidence":evidence}]}
+  if mode=="equivalent": decision["target_mechanism_id"]=mid
+  return root("identity_resolution",claim_definition_output_ref="host://claim-def",
+   claim_admissibility_output_ref="host://claim-admissibility",
+   case_evidence_assessment_output_ref="host://evidence-assessment",decisions=[decision])
+ def test_identity_resolution_requires_full_host_registry_comparison_and_six_dimensions(self):
+  claim=self.valid_claim(); context=self.identity_context(claim)
+  self.assertTrue(self.check("identity_resolution",self.valid_identity_decision(claim,"different"),context=context))
+  self.assertTrue(self.check("identity_resolution",self.valid_identity_decision(claim,"equivalent"),context=context))
+  self.assertTrue(self.check("identity_resolution",self.valid_identity_decision(claim,"unknown"),context=context))
+  broken=self.valid_identity_decision(claim,"different")
+  broken["decisions"][0]["comparisons"][0]["dimension_reviews"].pop()
+  self.assertFalse(self.check("identity_resolution",broken,context=context))
+  broken=self.valid_identity_decision(claim,"different")
+  broken["decisions"][0]["coverage"]["compared_identity_refs"]=[]
+  self.assertFalse(self.check("identity_resolution",broken,context=context))
+ def test_identity_resolution_zero_hit_does_not_authorize_create_new(self):
+  claim=self.valid_claim(); context=self.identity_context(claim)
+  self.inv["identity_registry_snapshot"]["identities"]=[]
+  d=root("identity_resolution",claim_definition_output_ref="host://claim-def",
+   claim_admissibility_output_ref="host://claim-admissibility",
+   case_evidence_assessment_output_ref="host://evidence-assessment",
+   decisions=[{"claim_id":"CL-01","claim_revision_id":"CL-01-R1","status":"create_new",
+    "reason":"zero-hit","evidence_refs":ev(220),
+    "coverage":{"registry_snapshot_ref":"registry://snapshot-001","catalog_version":"test-registry-v1",
+     "coverage_status":"complete_within_snapshot","compared_identity_refs":[],"coverage_evidence_refs":ev(220),
+     "unresolved_identity_refs":[]},"comparisons":[]}])
+  self.assertFalse(self.check("identity_resolution",d,context=context))
  def test_claim_admissibility_requires_complete_review_and_host_claim_binding(self):
   claim=self.valid_claim()
   context={"prior_contract_outputs":{"mechanism_claim_definition":{"claims":[claim]}},
@@ -275,7 +349,7 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("mechanism_evidence_assessment",d,context=context))
  def test_stages_without_deterministic_contract_fail_closed(self):
   # Stage names in the orchestration list are not proof that runtime contracts exist.
-  for stage in ("identity_resolution","formal_registration",
+  for stage in ("formal_registration",
                 "candidate_pool_generation","candidate_pool_state_update"):
    with self.subTest(stage=stage):
     result=self.v.validate(stage,b"input",json.dumps(root(stage)).encode())
