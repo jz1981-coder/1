@@ -139,6 +139,16 @@ class RuntimeGatewayTests(unittest.TestCase):
                  "trigger": "post-stop interval", "status": "unknown",
                  "needed_evidence": ["oil path after stop"], "rationale": "not stated in captured symptom"},
             ],
+            "interface_review_scope": "check whether observed physical states agree with sensing, logic, electrical output, and actuator states",
+            "state_interface_checks": [{
+                "check_id": "IF-TRIP-01",
+                "interface_kind": "power_source_to_load",
+                "from_state_id": "hot_running",
+                "to_state_id": "stopped",
+                "consistency_status": "unknown",
+                "needed_evidence": ["supply voltage under load", "actual actuator current"],
+                "rationale": "the symptom does not establish the electrical state at the load",
+            }],
             "coverage_gaps": ["post-stop oil path"],
         }
         valid_output = {"stage_id": "five_step_model_rebuild", "substeps": substeps,
@@ -168,6 +178,18 @@ class RuntimeGatewayTests(unittest.TestCase):
         )
         self.assertEqual(rejected.body["contract_status"], "unverified")
         self.assertIn("observed state fact_refs", rejected.body["verification"]["reason"])
+
+        tampered_interface = json.loads(json.dumps(valid_output))
+        tampered_interface["state_transition_model"]["state_interface_checks"][0]["to_state_id"] = "UNDECLARED"
+        rejected_interface = gateway.capture_stage(
+            stage_id="five_step_model_rebuild", input_bytes=input_bytes,
+            output_bytes=json.dumps(tampered_interface).encode(),
+            input_ref="host://five-step/interface-tampered-in",
+            output_ref="host://five-step/interface-tampered-out",
+            verifier_context=forged_context,
+        )
+        self.assertEqual(rejected_interface.body["contract_status"], "unverified")
+        self.assertIn("state_interface_checks", rejected_interface.body["verification"]["reason"])
 
     def test_gateway_uses_host_stage_contract_not_model_claim(self):
         inventory = {
