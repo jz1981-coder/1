@@ -202,6 +202,7 @@ def validate_knife_predictions(context: dict[str, Any], predictions: Any) -> dic
         "case_id": context["case_id"],
         "state_packet_ref": context["state_packet_ref"],
         "candidate_snapshot_ref": context["candidate_snapshot_ref"],
+        "candidate_refs": sorted({m["candidate_ref"] for m in context["members"]}),
         "knife_predictions": accepted,
         "uncovered_candidate_members": missing_members,
         "contract_status": "structurally_valid",
