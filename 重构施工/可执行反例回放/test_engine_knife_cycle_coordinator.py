@@ -163,6 +163,52 @@ class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
             )
 
 
+    def test_cycle_fails_closed_when_engine_omits_candidate_interaction_review(self):
+        with tempfile.TemporaryDirectory() as temp:
+            def engine_executor(event_snapshot, cycle_id, previous_packet_ref):
+                ledger_event = next(
+                    event for event in reversed(event_snapshot)
+                    if event["event_type"] == "ledger_append"
+                    and event["payload"]["action_id"] == "ACTION-1"
+                )
+                proposed = [
+                    event for event in cycle_events(ledger_event["event_id"], prefix="NO-INTERACTION")[1:]
+                    if event["event_type"] != "candidate_interaction_reviewed"
+                ]
+                for event in proposed:
+                    event.pop("event_id", None)
+                    event.pop("sequence", None)
+                    event.pop("occurred_at", None)
+                return proposed
+
+            coordinator, ledger = make_coordinator(temp, engine_executor)
+            with self.assertRaisesRegex(CycleCoordinationError, "candidate interaction review"):
+                coordinator.run_engine_cycle(
+                    cycle_id="CYCLE-1",
+                    previous_state_packet_ref="STATE-PACKET-0",
+                    reading_injections=[{
+                        "reading_event_id": "READING-1",
+                        "reading_ref": "RAW-1",
+                        "ledger_event_id": ledger["event_id"],
+                        "action_id": "ACTION-1",
+                        "action_plan_receipt_id": "PLAN-RECEIPT-1",
+                        "target_identity_snapshot": {
+                            "mechanism_id": "MECH-1",
+                            "registration_id": "REG-1",
+                            "revision_id": "REV-1",
+                        },
+                        "reported_by": "authorized_technician",
+                        "reported_at": "unknown",
+                        "observed_at": "unknown",
+                    }],
+                    reading_batch_idempotency_key="no-interaction-readings",
+                    engine_batch_idempotency_key="no-interaction-cycle",
+                )
+            self.assertFalse(any(
+                event["event_type"] == "state_re_evaluated"
+                for event in coordinator.list_events()
+            ))
+
     def test_coordinator_persists_provenance_bound_evidence_judgement(self):
         with tempfile.TemporaryDirectory() as temp:
             coordinator, ledger = make_coordinator(temp)
