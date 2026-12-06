@@ -29,7 +29,7 @@ ENGINE_EVENTS = {
     "migration_assessed", "counterexample_checked", "migration_decision",
     "mechanism_split", "mechanism_merge", "candidate_view_snapshot_created",
     "candidate_view_rebuilt", "state_re_evaluated",
-    "knowledge_receipt_recorded", "hook_receipt_recorded",
+    "knowledge_receipt_recorded", "hook_receipt_recorded", "mechanism_evidence_judged",
     *DIAGNOSTIC_CYCLE_EVENTS,
 }
 KNIFE_EVENTS = {"knife_plan", "knife_execution_report"}
@@ -88,6 +88,11 @@ REQUIRED = {
         "trigger_type", "triggering_fact_refs", "observed_input_ref", "matched_pattern",
         "matched_location", "runtime_environment", "output_ref", "lifecycle",
         "verification_method", "verification_rationale", "source_provenance",
+    },
+    "mechanism_evidence_judged": {
+        "judgement_id", "cycle_id", "mechanism_id", "registration_id", "revision_id",
+        "reading_ref", "ledger_event_id", "o_matrix_review_event_id", "judgement",
+        "reason_code", "matched_prediction", "formal_state_changed", "limitations",
     },
     "reading_injected": {
         "cycle_id", "reading_event_id", "reading_ref", "source_type",
@@ -571,6 +576,58 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
     return errors
 
 
+def _validate_evidence_judgements(events: list[dict[str, Any]]) -> list[str]:
+    errors: list[str] = []
+    event_by_id = {
+        event.get("event_id"): event for event in events
+        if isinstance(event, dict) and _has_text(event.get("event_id"))
+    }
+    for index, event in enumerate(events, 1):
+        if not isinstance(event, dict) or event.get("event_type") != "mechanism_evidence_judged":
+            continue
+        payload = event.get("payload", {})
+        where = f"runtime_event[{index}]"
+        if payload.get("judgement") not in {"成立", "证伪", "待核"}:
+            errors.append(f"{where}: judgement must be 成立/证伪/待核")
+        if payload.get("formal_state_changed") is not False:
+            errors.append(f"{where}: evidence judgement cannot directly mutate formal registration state")
+        if not all(_has_text(payload.get(key)) for key in (
+            "cycle_id", "mechanism_id", "registration_id", "revision_id",
+            "reading_ref", "ledger_event_id", "o_matrix_review_event_id", "reason_code",
+        )):
+            errors.append(f"{where}: evidence judgement identity and provenance references must be explicit")
+        ledger = event_by_id.get(payload.get("ledger_event_id"))
+        if ledger is None or ledger.get("event_type") != "ledger_append":
+            errors.append(f"{where}: ledger_event_id must resolve to a ledger_append event")
+        else:
+            observations = ledger.get("payload", {}).get("raw_observations", [])
+            if not any(
+                (isinstance(item, dict) and item.get("reading_ref") == payload.get("reading_ref"))
+                for item in observations if isinstance(observations, list)
+            ):
+                errors.append(f"{where}: reading_ref is absent from referenced ledger observations")
+        review = event_by_id.get(payload.get("o_matrix_review_event_id"))
+        if review is None or review.get("event_type") != "reading_effectiveness_reviewed":
+            errors.append(f"{where}: o_matrix_review_event_id must resolve to an O-matrix review")
+        else:
+            review_payload = review.get("payload", {})
+            if review_payload.get("reading_ref") != payload.get("reading_ref"):
+                errors.append(f"{where}: O-matrix review reading_ref mismatch")
+            if review_payload.get("cycle_id") != payload.get("cycle_id"):
+                errors.append(f"{where}: O-matrix review cycle_id mismatch")
+            rows = review_payload.get("o_matrix_rows", [])
+            if not any(
+                isinstance(row, dict)
+                and row.get("reading_ref") == payload.get("reading_ref")
+                and row.get("mechanism_ref") in {
+                    payload.get("registration_id"), payload.get("mechanism_id")
+                }
+                for row in rows
+            ):
+                errors.append(f"{where}: O-matrix review does not cover this mechanism and reading")
+    return errors
+
+
 def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
     rows = list(events)
     errors: list[str] = []
@@ -886,6 +943,7 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
         errors.extend(_validate_migrations(rows))
         errors.extend(validate_candidate_view_events(rows))
         errors.extend(validate_knowledge_hook_receipts(rows))
+        errors.extend(_validate_evidence_judgements(rows))
     return errors
 
 
