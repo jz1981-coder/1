@@ -20,6 +20,7 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
             candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
             candidate_refs=["ROW-A", "ROW-B"], symptom_facts=FACTS,
             assessments=assessments,
+            candidate_prediction_refs={"ROW-A": ["PRED-A"], "ROW-B": ["PRED-B"]},
         )
         self.assertEqual("candidate_coverage_sufficient", result["review_status"])
         self.assertFalse(result["formal_candidate_created"])
@@ -38,6 +39,7 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
             candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
             candidate_refs=["ROW-A", "ROW-B", "ROW-C", "ROW-D"],
             symptom_facts=FACTS, assessments=assessments,
+            candidate_prediction_refs={"ROW-A": ["PRED-A"], "ROW-B": ["PRED-B"], "ROW-C": ["PRED-C"], "ROW-D": ["PRED-D"]},
         )
         self.assertEqual("engine_review_required", result["review_status"])
         self.assertEqual(["S2"], [x["fact_id"] for x in result["coverage_gaps"]])
@@ -49,7 +51,7 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
             review_candidate_coverage(
                 candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
                 candidate_refs=["ROW-A"], symptom_facts=FACTS,
-                assessments=[{"fact_id": "S1", "coverage_status": "covered",
+                candidate_prediction_refs={"ROW-A": ["P"]}, assessments=[{"fact_id": "S1", "coverage_status": "covered",
                               "candidate_refs": ["ROW-A"], "basis_refs": ["P"],
                               "reason": "covered"}],
             )
@@ -59,9 +61,33 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
             review_candidate_coverage(
                 candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
                 candidate_refs=["ROW-A"], symptom_facts=[FACTS[0]],
-                assessments=[{"fact_id": "S1", "coverage_status": "covered",
+                candidate_prediction_refs={"ROW-A": ["P"]}, assessments=[{"fact_id": "S1", "coverage_status": "covered",
                               "candidate_refs": ["NEW-ROW"], "basis_refs": ["P"],
                               "reason": "invented candidate"}],
+            )
+
+    def test_covered_fact_requires_prediction_for_each_named_candidate(self):
+        with self.assertRaisesRegex(KnifeCandidateGapError, "candidate ROW-B"):
+            review_candidate_coverage(
+                candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
+                candidate_refs=["ROW-A", "ROW-B"], symptom_facts=[FACTS[0]],
+                candidate_prediction_refs={"ROW-A": ["P-A"], "ROW-B": ["P-B"]},
+                assessments=[{"fact_id": "S1", "coverage_status": "covered",
+                              "candidate_refs": ["ROW-A", "ROW-B"],
+                              "basis_refs": ["P-A"], "reason": "only A is referenced"}],
+                allowed_basis_refs=["P-A", "P-B"],
+            )
+
+    def test_coverage_rejects_untrusted_or_unrelated_prediction_basis(self):
+        with self.assertRaisesRegex(KnifeCandidateGapError, "outside the Engine/Knife context"):
+            review_candidate_coverage(
+                candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
+                candidate_refs=["ROW-A"], symptom_facts=[FACTS[0]],
+                candidate_prediction_refs={"ROW-A": ["P-A"]},
+                assessments=[{"fact_id": "S1", "coverage_status": "covered",
+                              "candidate_refs": ["ROW-A"], "basis_refs": ["P-FORGED"],
+                              "reason": "forged basis"}],
+                allowed_basis_refs=["P-A"],
             )
 
     def test_knife_cannot_create_candidate_or_mutate_state(self):
@@ -69,7 +95,7 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
             review_candidate_coverage(
                 candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
                 candidate_refs=["ROW-A"], symptom_facts=[FACTS[0]],
-                assessments=[{"fact_id": "S1", "coverage_status": "unexplained",
+                candidate_prediction_refs={"ROW-A": ["P"]}, assessments=[{"fact_id": "S1", "coverage_status": "unexplained",
                               "candidate_refs": [], "basis_refs": ["P"],
                               "reason": "gap", "engine_review_request": "Engine review",
                               "new_candidate": {"mechanism_id": "FORBIDDEN"}}],
