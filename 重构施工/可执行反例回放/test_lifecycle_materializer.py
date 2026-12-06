@@ -10,6 +10,7 @@ from lifecycle_materializer import (
     LifecycleMaterializationError,
 )
 from runtime_event_store import SQLiteRuntimeEventStore
+from formal_registration_store import SQLiteRegistrationStore
 
 
 def registration(case_id="CASE-A", mid="M-A", rid="REG-A", rev="REV-A", state="pending"):
@@ -56,7 +57,10 @@ class LifecycleMaterializerTests(unittest.TestCase):
         self.db = Path(self.tmp.name) / "runtime.sqlite"
         self.store = SQLiteRuntimeEventStore(self.db)
         self.materializer = IdentityLifecycleMaterializer(self.db)
-        self.commands = IdentityLifecycleCommands(self.store, self.materializer)
+        self.registry = SQLiteRegistrationStore(self.db, lambda _ref, _claim: {})
+        self.commands = IdentityLifecycleCommands(
+            self.store, self.materializer, registration_store=self.registry
+        )
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -107,6 +111,9 @@ class LifecycleMaterializerTests(unittest.TestCase):
         self.assertEqual(case["registrations"]["REG-A"]["state"], "superseded")
         self.assertEqual(case["registrations"][child_a["registration_id"]]["parent_registration_id"], "REG-A")
         self.assertEqual(case["registrations"][child_b["registration_id"]]["state"], "pending")
+        self.assertIsNotNone(self.registry.get_identity(child_a["mechanism_id"]))
+        persisted = {x["registration_id"]: x for x in self.registry.list_registrations()}
+        self.assertEqual(persisted[child_a["registration_id"]]["lifecycle_state"], "pending")
         self.assertEqual(len(case["splits"]), 1)
 
     def test_terminal_registration_can_reenter_only_as_new_pending_instance(self):
