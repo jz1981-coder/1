@@ -424,7 +424,7 @@ class SQLiteRegistrationStore:
                       last_sequence=excluded.last_sequence
                 """, (rid, mid, case_id, rev, state,
                       item.get("last_event_id", item.get("created_event_id")),
-                      item.get("last_sequence", item.get("created_sequence")))
+                      item.get("last_sequence", item.get("created_sequence"))))
             db.execute("COMMIT")
         except Exception:
             if db.in_transaction:
