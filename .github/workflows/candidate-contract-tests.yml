@@ -62,11 +62,11 @@ jobs:
           build_zip("dist/元宝装载件_完整上传包.zip", [
               "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
               "03_L1_v2.44_AF同步注.txt",
-              "04_引擎使用说明书_v33.md",
+              "04_引擎使用说明书_v34.md",
               "05_刀法_七阶段方法论.md",
               "06_引擎状态包与事件接口_v0.2.md",
-              "07_元宝普通对话运行协议_v0.5.md",
-              "09_统一对话排故引擎执行核心_v0.7.md",
+              "07_元宝普通对话运行协议_v0.6.md",
+              "09_统一对话排故引擎执行核心_v0.8.md",
               "README_上传说明.md",
           ])
 
@@ -255,11 +255,11 @@ jobs:
           expected = {
               "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
               "03_L1_v2.44_AF同步注.txt",
-              "04_引擎使用说明书_v33.md",
+              "04_引擎使用说明书_v34.md",
               "05_刀法_七阶段方法论.md",
               "06_引擎状态包与事件接口_v0.2.md",
-              "07_元宝普通对话运行协议_v0.5.md",
-              "09_统一对话排故引擎执行核心_v0.7.md",
+              "07_元宝普通对话运行协议_v0.6.md",
+              "09_统一对话排故引擎执行核心_v0.8.md",
               "README_上传说明.md",
           }
           actual = {p.name for p in root.iterdir() if p.is_file()}
@@ -283,7 +283,7 @@ jobs:
           unzip -t "$REPLAY_ARTIFACT"
           mkdir -p "loader/答案隔离逐段回放控制器"
           cp -f "$REPLAY_ARTIFACT" "loader/答案隔离逐段回放控制器/答案隔离逐段回放控制器.zip"
-          rm -f -- "loader/元宝装载件/04_引擎使用说明书_v32_AF同步.txt" "loader/元宝装载件/06_引擎状态包与事件接口_v0.1.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.4.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.6.md"
+          rm -f -- "loader/元宝装载件/04_引擎使用说明书_v32_AF同步.txt" "loader/元宝装载件/04_引擎使用说明书_v33.md" "loader/元宝装载件/06_引擎状态包与事件接口_v0.1.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.4.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.5.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.6.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.7.md"
           cp -f "$PACKAGE"/* "loader/元宝装载件/"
           cp -f "$ARTIFACT" "loader/元宝装载件_完整上传包.zip"
           git -C loader config user.name "github-actions[bot]"
