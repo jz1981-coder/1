@@ -40,6 +40,7 @@ class RegistrationReceipt:
     request_digest: str
     action: str
     mechanism_id: str
+    registration_id: str
     claim_id: str
     claim_revision_id: str
     resolution_artifact_ref: str
@@ -88,12 +89,22 @@ class SQLiteRegistrationStore:
                     status TEXT NOT NULL CHECK(status = 'active'),
                     created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS mechanism_registration (
+                    registration_id TEXT PRIMARY KEY,
+                    mechanism_id TEXT NOT NULL REFERENCES mechanism_identity(mechanism_id),
+                    revision_id TEXT NOT NULL,
+                    state TEXT NOT NULL CHECK(state = 'active'),
+                    created_at TEXT NOT NULL
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_registration_per_mechanism
+                    ON mechanism_registration(mechanism_id) WHERE state = 'active';
                 CREATE TABLE IF NOT EXISTS registration_receipt (
                     receipt_id TEXT PRIMARY KEY,
                     idempotency_key TEXT NOT NULL UNIQUE,
                     request_digest TEXT NOT NULL,
                     action TEXT NOT NULL CHECK(action IN ('created','reused_existing')),
                     mechanism_id TEXT NOT NULL REFERENCES mechanism_identity(mechanism_id),
+                    registration_id TEXT NOT NULL REFERENCES mechanism_registration(registration_id),
                     claim_id TEXT NOT NULL,
                     claim_revision_id TEXT NOT NULL,
                     resolution_artifact_ref TEXT NOT NULL,
@@ -211,15 +222,31 @@ class SQLiteRegistrationStore:
                     )
                     action = "created"
 
+            active_regs = db.execute(
+                "SELECT registration_id, revision_id FROM mechanism_registration WHERE mechanism_id = ? AND state = 'active'",
+                (mechanism_id,),
+            ).fetchall()
+            if len(active_regs) > 1:
+                raise RegistryConflict("multiple active registrations for canonical mechanism")
+            if active_regs:
+                registration_id = active_regs[0]["registration_id"]
+            else:
+                registration_id = "REGI-" + uuid.uuid4().hex.upper()
+                registration_revision = "R-" + uuid.uuid4().hex[:12].upper()
+                db.execute(
+                    "INSERT INTO mechanism_registration VALUES (?, ?, ?, 'active', ?)",
+                    (registration_id, mechanism_id, registration_revision,
+                     datetime.now(timezone.utc).isoformat()),
+                )
             now = datetime.now(timezone.utc).isoformat()
-            receipt_id = "REG-" + uuid.uuid4().hex.upper()
+            receipt_id = "RCPT-" + uuid.uuid4().hex.upper()
             db.execute(
                 """INSERT INTO registration_receipt
                    (receipt_id,idempotency_key,request_digest,action,mechanism_id,
-                    claim_id,claim_revision_id,resolution_artifact_ref,created_at)
-                   VALUES (?,?,?,?,?,?,?,?,?)""",
+                    registration_id,claim_id,claim_revision_id,resolution_artifact_ref,created_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
                 (receipt_id, idempotency_key, request_digest, action, mechanism_id,
-                 claim_id, revision, resolution_artifact_ref, now),
+                 registration_id, claim_id, revision, resolution_artifact_ref, now),
             )
             row = db.execute(
                 "SELECT * FROM registration_receipt WHERE receipt_id = ?",
@@ -242,6 +269,7 @@ class SQLiteRegistrationStore:
             request_digest=row["request_digest"],
             action=row["action"],
             mechanism_id=row["mechanism_id"],
+            registration_id=row["registration_id"],
             claim_id=row["claim_id"],
             claim_revision_id=row["claim_revision_id"],
             resolution_artifact_ref=row["resolution_artifact_ref"],
@@ -263,6 +291,13 @@ class SQLiteRegistrationStore:
             "status": row["status"],
             "created_at": row["created_at"],
         }
+
+    def list_registrations(self) -> list[dict[str, Any]]:
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT * FROM mechanism_registration ORDER BY rowid"
+            ).fetchall()
+        return [dict(row) for row in rows]
 
     def list_receipts(self) -> list[RegistrationReceipt]:
         with self._connect() as db:
