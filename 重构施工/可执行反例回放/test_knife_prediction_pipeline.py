@@ -238,11 +238,13 @@ class KnifePredictionTests(unittest.TestCase):
             safety_authorization_receipt={"authorization_status": "host_verified", "model_safety_claim_ignored": True})["plan_contract_status"])
         plan["knife_prediction_ids"] = ["P-A"]
         with self.assertRaises(KnifePlanError):
-            validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan)
+            validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan,
+                                safety_authorization_receipt={"authorization_status": "host_verified", "model_safety_claim_ignored": True})
         plan["knife_prediction_ids"] = ["P-A", "P-B"]
         plan["discrimination_axis_keys"] = ["made_up_axis"]
         with self.assertRaises(KnifePlanError):
-            validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan)
+            validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan,
+                                safety_authorization_receipt={"authorization_status": "host_verified", "model_safety_claim_ignored": True})
 
     def test_knife_cannot_write_candidate_state(self):
         ctx = build_knife_prediction_context(handoff())
