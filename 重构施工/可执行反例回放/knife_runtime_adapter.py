@@ -20,7 +20,8 @@ class KnifeSubmissionError(ValueError):
 def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
                       knife_predictions: list[dict[str, Any]],
                       coverage_assessments: list[dict[str, Any]],
-                      plan: dict[str, Any], idempotency_key: str,\n                      joint_candidate_analyses: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                      plan: dict[str, Any], idempotency_key: str,
+                      joint_candidate_analyses: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Validate a complete Knife plan before the coordinator persists it."""
     if not callable(getattr(coordinator, "record_knife_plan", None)):
         raise TypeError("coordinator must expose record_knife_plan")
