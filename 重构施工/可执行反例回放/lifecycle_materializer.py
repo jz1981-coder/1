@@ -360,13 +360,23 @@ class IdentityLifecycleCommands:
     """Host-side event commands; caller supplies engine-owned semantic findings."""
 
     def __init__(self, event_store: SQLiteRuntimeEventStore,
-                 materializer: IdentityLifecycleMaterializer):
+                 materializer: IdentityLifecycleMaterializer,
+                 registration_store: Any | None = None):
         self.store = event_store
         self.materializer = materializer
+        self.registration_store = registration_store
+
+    def _refresh(self) -> dict[str, dict[str, Any]]:
+        cases = self.materializer.rebuild_from_store(self.store)
+        sync_state = getattr(self.registration_store, "sync_lifecycle_case", None)
+        if callable(sync_state):
+            for case_id, projection in cases.items():
+                sync_state(case_id, projection["registrations"])
+        return cases
 
     def transition(self, *, case_id: str, registration_id: str,
                    to_state: str, cause: str, idempotency_key: str) -> list[dict[str, Any]]:
-        cases = self.materializer.rebuild_from_store(self.store)
+        cases = self._refresh()
         case = cases.get(case_id)
         if case is None:
             raise LifecycleMaterializationError("unknown case")
@@ -391,14 +401,14 @@ class IdentityLifecycleCommands:
             },
         }
         result = self.store.append_batch([event], idempotency_key=idempotency_key)
-        self.materializer.rebuild_from_store(self.store)
+        self._refresh()
         return result
 
     def split(self, *, case_id: str, parent_registration_id: str,
               children: list[dict[str, Any]], mapping_record_ref: str,
               evidence_mapping: list[dict[str, Any]],
               idempotency_key: str) -> list[dict[str, Any]]:
-        cases = self.materializer.rebuild_from_store(self.store)
+        cases = self._refresh()
         case = cases.get(case_id)
         if case is None:
             raise LifecycleMaterializationError("unknown case")
@@ -432,7 +442,7 @@ class IdentityLifecycleCommands:
         }
         event = {"actor_module": "engine", "event_type": "mechanism_split", "payload": payload}
         result = self.store.append_batch([event], idempotency_key=idempotency_key)
-        self.materializer.rebuild_from_store(self.store)
+        self._refresh()
         return result
 
     def merge(self, *, case_id: str, canonical_mechanism_id: str,
@@ -440,7 +450,7 @@ class IdentityLifecycleCommands:
               physical_causal_equivalence: bool, premise_equivalence: bool,
               axis_equivalence: bool, evidence_applicability_rechecked: bool,
               evidence_mapping_refs: list[str], idempotency_key: str) -> list[dict[str, Any]]:
-        cases = self.materializer.rebuild_from_store(self.store)
+        cases = self._refresh()
         case = cases.get(case_id)
         if case is None:
             raise LifecycleMaterializationError("unknown case")
@@ -509,13 +519,13 @@ class IdentityLifecycleCommands:
         }
         events.append({"actor_module": "engine", "event_type": "mechanism_merge", "payload": payload})
         result = self.store.append_batch(events, idempotency_key=idempotency_key)
-        self.materializer.rebuild_from_store(self.store)
+        self._refresh()
         return result
 
     def reevaluate_candidate_view(self, *, case_id: str, diagnostic_state_ref: str,
                                   evaluation_reason: str, rows: list[dict[str, Any]],
                                   idempotency_key: str) -> list[dict[str, Any]]:
-        cases = self.materializer.rebuild_from_store(self.store)
+        cases = self._refresh()
         case = cases.get(case_id)
         if case is None:
             raise LifecycleMaterializationError("unknown case")
@@ -565,5 +575,5 @@ class IdentityLifecycleCommands:
                 "payload": {**projection_payload, "case_id": case_id},
             })
         result = self.store.append_batch(events, idempotency_key=idempotency_key)
-        self.materializer.rebuild_from_store(self.store)
+        self._refresh()
         return result
