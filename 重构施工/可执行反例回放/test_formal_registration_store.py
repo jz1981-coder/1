@@ -30,6 +30,10 @@ class FormalRegistrationStoreTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def register(self, **kwargs):
+        kwargs.setdefault("case_id", "CASE-01")
+        return self.register(**kwargs)
+
     def artifact(self, ref, status="create_new", target=None, proj=None):
         claim = {
             "claim_id": "CL-01",
@@ -52,7 +56,7 @@ class FormalRegistrationStoreTests(unittest.TestCase):
 
     def test_create_assigns_id_and_persists_receipt(self):
         self.artifact("host://resolution/1")
-        receipt = self.store.register(
+        receipt = self.register(
             resolution_artifact_ref="host://resolution/1",
             idempotency_key="request-001",
         )
@@ -66,9 +70,9 @@ class FormalRegistrationStoreTests(unittest.TestCase):
 
     def test_same_key_same_request_returns_same_receipt(self):
         self.artifact("host://resolution/1")
-        a = self.store.register(resolution_artifact_ref="host://resolution/1",
+        a = self.register(resolution_artifact_ref="host://resolution/1",
                                idempotency_key="request-001")
-        b = self.store.register(resolution_artifact_ref="host://resolution/1",
+        b = self.register(resolution_artifact_ref="host://resolution/1",
                                idempotency_key="request-001")
         self.assertEqual(a, b)
         self.assertEqual(len(self.store.list_receipts()), 1)
@@ -76,10 +80,10 @@ class FormalRegistrationStoreTests(unittest.TestCase):
     def test_same_key_different_request_is_rejected(self):
         self.artifact("host://resolution/1")
         self.artifact("host://resolution/2", proj=projection("different subject"))
-        self.store.register(resolution_artifact_ref="host://resolution/1",
+        self.register(resolution_artifact_ref="host://resolution/1",
                             idempotency_key="request-001")
         with self.assertRaises(IdempotencyConflict):
-            self.store.register(resolution_artifact_ref="host://resolution/2",
+            self.register(resolution_artifact_ref="host://resolution/2",
                                 idempotency_key="request-001")
 
     def test_duplicate_definition_is_race_safe_and_reuses_identity(self):
@@ -88,7 +92,7 @@ class FormalRegistrationStoreTests(unittest.TestCase):
         results, errors = [], []
         def run(ref, key):
             try:
-                results.append(self.store.register(
+                results.append(self.register(
                     resolution_artifact_ref=ref, idempotency_key=key))
             except Exception as exc:
                 errors.append(exc)
@@ -98,28 +102,52 @@ class FormalRegistrationStoreTests(unittest.TestCase):
         ]
         for thread in threads: thread.start()
         for thread in threads: thread.join()
-        self.assertEqual(errors, [])
-        self.assertEqual(len(results), 2)
-        self.assertEqual(results[0].mechanism_id, results[1].mechanism_id)
-        self.assertEqual(sorted(x.action for x in results), ["created", "reused_existing"])
-        self.assertEqual(len(self.store.list_receipts()), 2)
+        self.assertEqual(len(results), 1)
+        self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], RegistryConflict)
+        self.assertEqual(results[0].action, "created")
+        self.assertEqual(len(self.store.list_receipts()), 1)
 
     def test_map_existing_requires_active_matching_target(self):
         self.artifact("host://resolution/1")
-        created = self.store.register(resolution_artifact_ref="host://resolution/1",
+        created = self.register(resolution_artifact_ref="host://resolution/1",
                                       idempotency_key="request-001")
         self.artifact("host://resolution/2", status="map_existing",
                       target=created.mechanism_id)
-        mapped = self.store.register(resolution_artifact_ref="host://resolution/2",
+        mapped = self.register(resolution_artifact_ref="host://resolution/2",
                                      idempotency_key="request-002")
         self.assertEqual(mapped.action, "reused_existing")
         self.assertEqual(mapped.mechanism_id, created.mechanism_id)
         self.assertEqual(mapped.registration_id, created.registration_id)
+        self.assertFalse(mapped.registration_created)
+        self.assertEqual(mapped.case_id, created.case_id)
+
+    def test_map_existing_creates_separate_registration_for_another_case(self):
+        self.artifact("host://create")
+        created = self.register(resolution_artifact_ref="host://create",
+                                idempotency_key="request-001")
+        self.artifact("host://map", status="map_existing",
+                      target=created.mechanism_id)
+        mapped = self.store.register(resolution_artifact_ref="host://map",
+                                     idempotency_key="request-002",
+                                     case_id="CASE-02")
+        self.assertEqual(mapped.mechanism_id, created.mechanism_id)
+        self.assertNotEqual(mapped.registration_id, created.registration_id)
+        self.assertTrue(mapped.registration_created)
+        self.assertEqual(mapped.case_id, "CASE-02")
+        self.assertEqual(len(self.store.list_registrations()), 2)
+
+    def test_create_new_cannot_silently_reuse_identical_definition(self):
+        self.artifact("host://first")
+        self.register(resolution_artifact_ref="host://first", idempotency_key="first")
+        self.artifact("host://second")
+        with self.assertRaises(RegistryConflict):
+            self.register(resolution_artifact_ref="host://second", idempotency_key="second")
 
     def test_map_existing_rejects_wrong_definition_or_unknown_target(self):
         self.artifact("host://resolution/1", status="map_existing", target="MECH-MISSING")
         with self.assertRaises(RegistryConflict):
-            self.store.register(resolution_artifact_ref="host://resolution/1",
+            self.register(resolution_artifact_ref="host://resolution/1",
                                 idempotency_key="request-001")
 
 
@@ -127,18 +155,18 @@ class FormalRegistrationStoreTests(unittest.TestCase):
         self.artifact("host://resolution/1")
         self.artifacts["host://resolution/1"]["decision"]["target_mechanism_id"] = "MECH-FORGED"
         with self.assertRaises(RegistrationError):
-            self.store.register(resolution_artifact_ref="host://resolution/1",
+            self.register(resolution_artifact_ref="host://resolution/1",
                                 idempotency_key="request-001")
 
     def test_map_existing_rejects_definition_digest_mismatch(self):
         self.artifact("host://create")
-        created = self.store.register(resolution_artifact_ref="host://create",
+        created = self.register(resolution_artifact_ref="host://create",
                                       idempotency_key="request-001")
         self.artifact("host://map", status="map_existing",
                       target=created.mechanism_id,
                       proj=projection("different physical subject"))
         with self.assertRaises(RegistryConflict):
-            self.store.register(resolution_artifact_ref="host://map",
+            self.register(resolution_artifact_ref="host://map",
                                 idempotency_key="request-002")
 
     def test_unverified_or_blocked_resolution_fails_closed(self):
@@ -146,34 +174,34 @@ class FormalRegistrationStoreTests(unittest.TestCase):
             "host_verified": False, "resolution_artifact_ref": "host://unverified",
         }
         with self.assertRaises(RegistrationError):
-            self.store.register(resolution_artifact_ref="host://unverified",
+            self.register(resolution_artifact_ref="host://unverified",
                                 idempotency_key="request-001")
         self.artifact("host://blocked", status="blocked_unknown")
         with self.assertRaises(RegistrationError):
-            self.store.register(resolution_artifact_ref="host://blocked",
+            self.register(resolution_artifact_ref="host://blocked",
                                 idempotency_key="request-002")
 
     def test_registration_resolver_must_return_the_requested_claim(self):
         self.artifact("host://resolution/1")
         with self.assertRaises(RegistrationError):
-            self.store.register(resolution_artifact_ref="host://resolution/1",
+            self.register(resolution_artifact_ref="host://resolution/1",
                                 idempotency_key="request-001", claim_id="CL-OTHER")
 
     def test_resolver_ref_and_claim_revision_must_match(self):
         self.artifact("host://resolution/1")
         self.artifacts["host://resolution/1"]["resolution_artifact_ref"] = "host://forged"
         with self.assertRaises(RegistrationError):
-            self.store.register(resolution_artifact_ref="host://resolution/1",
+            self.register(resolution_artifact_ref="host://resolution/1",
                                 idempotency_key="request-001")
         self.artifact("host://resolution/2")
         self.artifacts["host://resolution/2"]["decision"]["claim_revision_id"] = "CL-01-R0"
         with self.assertRaises(RegistrationError):
-            self.store.register(resolution_artifact_ref="host://resolution/2",
+            self.register(resolution_artifact_ref="host://resolution/2",
                                 idempotency_key="request-002")
 
     def test_receipt_update_and_delete_are_forbidden(self):
         self.artifact("host://resolution/1")
-        self.store.register(resolution_artifact_ref="host://resolution/1",
+        self.register(resolution_artifact_ref="host://resolution/1",
                             idempotency_key="request-001")
         import sqlite3
         db = sqlite3.connect(self.db)
