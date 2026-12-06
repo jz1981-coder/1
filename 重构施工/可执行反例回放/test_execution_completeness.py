@@ -1,6 +1,7 @@
 from __future__ import annotations
 import unittest
 from execution_completeness import REQUIRED_BUILD_STEPS, validate_candidate_finalization, validate_execution_completeness
+from candidate_view_contract import validate_candidate_view_events
 
 def valid_manifest():
     coverage = []
@@ -54,6 +55,22 @@ class ExecutionCompletenessTests(unittest.TestCase):
     def test_empty_pool_requires_finalization_receipt(self):
         p=self.empty_payload(); p.pop("finalization_evidence_ref")
         self.assertTrue(any("finalization_evidence_ref" in e for e in validate_candidate_finalization(valid_manifest(),p)))
+    def test_candidate_view_replay_rejects_empty_snapshot_without_manifest(self):
+        event = {"event_type":"candidate_view_snapshot_created","payload":{
+            "rows":[],"candidate_count":0,"sigma":0,
+            "empty_result_reason":"all_routes_ruled_out",
+            "finalization_evidence_ref":"audit:final"}}
+        errors = validate_candidate_view_events([event])
+        self.assertTrue(any("execution_manifest" in e for e in errors))
+
+    def test_candidate_view_replay_accepts_empty_snapshot_with_complete_manifest(self):
+        event = {"event_type":"candidate_view_snapshot_created","payload":{
+            "rows":[],"candidate_count":0,"sigma":0,
+            "empty_result_reason":"all_routes_ruled_out",
+            "finalization_evidence_ref":"audit:final",
+            "execution_manifest":valid_manifest()}}
+        self.assertEqual([], validate_candidate_view_events([event]))
+
     def test_not_triggered_requires_trigger_evidence_and_reason(self):
         m=valid_manifest(); x=next(x for x in m["execution_coverage"] if x["step_id"]=="sg_scan")
         x.update(status="not_triggered",trigger_evaluation_ref="trigger:sg",rationale="trigger absent",evidence_refs=["evidence:sg"])

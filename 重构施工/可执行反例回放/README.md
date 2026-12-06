@@ -194,4 +194,4 @@ python "重构施工/可执行反例回放/blind_test_evidence.py" "/path/to/bli
 
 调用方式：从 execution_completeness 导入 validate_candidate_finalization(engine_run_manifest, candidate_view_payload)。若返回非空错误列表，必须 fail closed，不得最终化候选视图或交接。
 
-边界：当前模块是离线结构契约校验器。它没有被模型对话运行时自动调用，不能证明模型实际完成语义扫描，也不能证明证据引用真实。CI 仅证明合成正反例被正确区分；生产接入和目标模型行为测试仍未完成。
+边界：当前模块已由 candidate_view_contract.py 在离线回放中强制校验空候选快照的 execution_manifest；它仍没有被模型对话生产运行时自动调用，不能证明模型实际完成语义扫描，也不能证明证据引用真实。CI 仅证明合成正反例被正确区分；生产接入和目标模型行为测试仍未完成。

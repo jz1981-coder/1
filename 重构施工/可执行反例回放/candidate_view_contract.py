@@ -225,6 +225,27 @@ def validate_candidate_payload(payload: dict[str, Any], *, where: str = "candida
         expected_sigma = sum(score_values)
         if not math.isclose(float(sigma), expected_sigma, rel_tol=1e-10, abs_tol=1e-10):
             errors.append(f"{where}: sigma does not equal the sum of candidate-row confidence_value addends")
+    # Empty candidate snapshots are not accepted on arithmetic shape alone.
+    # They must carry the run manifest that proves all required build routes were
+    # accounted for. This remains an offline replay check, not a runtime executor.
+    for index, event in enumerate(rows):
+        if not isinstance(event, dict) or event.get("event_type") not in SNAPSHOT_EVENTS:
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, dict) or payload.get("rows") != []:
+            continue
+        from execution_completeness import validate_candidate_finalization
+        empty_payload = {
+            "rows": payload.get("rows"),
+            "candidate_count": payload.get("candidate_count"),
+            "sigma": payload.get("sigma"),
+            "empty_result_reason": payload.get("empty_result_reason"),
+            "finalization_evidence_ref": payload.get("finalization_evidence_ref"),
+        }
+        gate_errors = validate_candidate_finalization(payload.get("execution_manifest"), empty_payload)
+        errors.extend(f"candidate_contract.event[{index + 1}]: execution completeness: {e}"
+                      for e in gate_errors)
+
     return errors
 
 

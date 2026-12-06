@@ -28,6 +28,6 @@ completed 必须有 rule_refs、input_refs、evidence_refs、output_ref。not_tr
 完整扫描后允许合法空集，但必须同时满足：所有必需步骤通过；每条路线均已生成候选或有依据地排除；candidate_count=0、sigma=0；empty_result_reason 为 all_routes_ruled_out 或 no_candidate_meets_registration_criteria；有 finalization_evidence_ref。不得为了通过闸门强行生成候选。
 
 ## 安全边界与局限
-这是离线结构契约校验器，不是模型执行器，也不是生产运行时自动拦截器。它验证提交记录的结构和引用，不能证明模型真的完成语义扫描，不能证明引用目标真实、未篡改或物理判断正确。生产端必须在创建候选快照前实际调用此函数，并从受信运行日志取得输入/输出引用；仅上传模块不构成运行时接入。
+该模块已接入离线 candidate_view_contract 回放校验：候选视图快照为空时，缺少 execution_manifest 或其完整性校验失败都会使轨迹失败。它仍不是模型执行器，也不是生产运行时自动拦截器。它验证提交记录的结构和引用，不能证明模型真的完成语义扫描，不能证明引用目标真实、未篡改或物理判断正确。生产端必须在创建候选快照前实际调用此函数，并从受信运行日志取得输入/输出引用；仅上传模块不构成运行时接入。
 
 CI 测试使用合成记录，证明本模块能拒绝指定反例，不构成生产模型行为验收。
