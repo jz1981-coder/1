@@ -180,7 +180,11 @@ def resolve_candidate_snapshot_from_event_store(
     event_ref = event.get("event_id")
     if (not isinstance(event_ref, str) or not event_ref.strip()
             or not isinstance(event_hash, str) or re.fullmatch(r"[0-9a-f]{64}", event_hash) is None):
-        raise EngineKnifeHandoffError("candidate snapshot event hash/ref missing from verified event store")
+        raise EngineKnifeHandoffError(
+            "candidate snapshot event hash/ref missing from verified event store: "
+            f"event_ref={event_ref!r}, event_hash_type={type(event_hash).__name__}, "
+            f"event_hash_length={len(event_hash) if isinstance(event_hash, str) else None}"
+        )
     return {
         "host_verified": True,
         "candidate_snapshot_ref": candidate_snapshot_ref,
