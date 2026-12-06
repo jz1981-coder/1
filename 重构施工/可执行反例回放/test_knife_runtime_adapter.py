@@ -6,6 +6,25 @@ from test_knife_prediction_pipeline import (
     handoff, prediction, IDENTITY_A, IDENTITY_B,
 )
 
+
+def authorization(action_id="ACT-1", target=None, stage="G4", operation="passive capture"):
+    return {
+        "authorization_id": "AUTH-1", "decision": "authorized",
+        "action_id": action_id,
+        "target_identity_snapshot": target or {k: IDENTITY_A[k] for k in ("mechanism_id", "registration_id", "revision_id")},
+        "authorized_stage": stage, "authorized_operation": operation,
+        "asset_state_ref": "ASSET-STATE-1", "hazard_review_ref": "HAZARD-1",
+        "competent_person_ref": "PERSON-1",
+        "issued_at": "2026-01-01T00:00:00+00:00",
+        "expires_at": "2099-01-01T00:00:00+00:00",
+        "issuer_ref": "ISSUER-1", "signature_ref": "SIGNATURE-1",
+        "scope_digest": "a" * 64,
+    }
+
+def verify_authorization(receipt):
+    return {"verified": True, "authorization_id": receipt["authorization_id"],
+            "scope_digest": receipt["scope_digest"], "verifier_ref": "TEST-HOST-VERIFIER"}
+
 class FakeCoordinator:
     def __init__(self):
         self.payload = None
@@ -54,6 +73,7 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
             ],
             coverage_assessments=self.coverage_assessments(),
             plan=self.valid_plan(), idempotency_key="PLAN-IDEMPOTENCY-1",
+            safety_authorization=authorization(), safety_authorization_verifier=verify_authorization,
         )
         self.assertIsNotNone(coordinator.payload)
         self.assertIn("knife_prediction_set", coordinator.payload)
@@ -77,6 +97,7 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
             coverage_assessments=self.coverage_assessments(),
             plan=self.valid_plan(),
             idempotency_key="COORDINATOR-PLAN-1",
+            safety_authorization=authorization(), safety_authorization_verifier=verify_authorization,
         )
         self.assertIn("knife_prediction_set", saved)
         self.assertEqual("E-1", result["stored_event"]["event_id"])
@@ -99,6 +120,7 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
                 ],
                 coverage_assessments=gap,
                 plan=self.valid_plan(), idempotency_key="GAP-BLOCK-1",
+                safety_authorization=authorization(), safety_authorization_verifier=verify_authorization,
             )
         self.assertIsNone(coordinator.payload)
 
@@ -126,6 +148,8 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
                 coordinator=coordinator, engine_handoff=h,
                 knife_predictions=predictions, coverage_assessments=coverage,
                 joint_candidate_analyses=[], plan=plan, idempotency_key="JOINT-MISSING",
+                safety_authorization=authorization(target={k: IDENTITY_A[k] for k in ("mechanism_id", "registration_id", "revision_id")}),
+                safety_authorization_verifier=verify_authorization,
             )
         self.assertIsNone(coordinator.payload)
         result = submit_knife_plan(
@@ -133,6 +157,7 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
             knife_predictions=predictions, coverage_assessments=coverage,
             joint_candidate_analyses=[joint_analysis()], plan=plan,
             idempotency_key="JOINT-VALID",
+            safety_authorization=authorization(), safety_authorization_verifier=verify_authorization,
         )
         self.assertIsNotNone(coordinator.payload)
         self.assertEqual("structurally_valid",
