@@ -30,7 +30,7 @@ def joint_analysis():
             "R-C": "Actuator obstruction alone does not explain the independent drive-end transfer defect",
         },
         "falsifying_joint_result": "Under valid coverage, neither the station obstruction nor the drive transfer anomaly is present",
-        "basis_refs": ["KB-MECHANISM-A", "KB-MECHANISM-C"],
+        "basis_refs": ["KB-REF-1", "P-A", "P-C"],
         "analysis_status": "derived",
     }
 
