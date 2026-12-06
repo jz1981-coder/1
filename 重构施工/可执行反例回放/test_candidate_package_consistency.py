@@ -7,15 +7,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-UPLOAD_FILES = {
+STARTUP_FILES = {
     "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
     "03_L1_v2.44_AF同步注.txt",
-    "04_引擎使用说明书_v32_AF同步.txt",
-    "05_刀法_七阶段方法论.md",
     "06_引擎状态包与事件接口_v0.1.md",
     "07_元宝普通对话运行协议_v0.4.md",
     "09_统一对话排故引擎执行核心_v0.6.md",
 }
+CONDITIONAL_FILES = {"05_刀法_七阶段方法论.md"}
+OPTIONAL_FILES = {"04_引擎使用说明书_v32_AF同步.txt"}
+UPLOAD_FILES = STARTUP_FILES | CONDITIONAL_FILES | OPTIONAL_FILES
 
 
 def read(path: str) -> str:
@@ -37,15 +38,24 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         cls.blind_prompts = read("重构施工/刀法盲测题包_T01-T15_v0.1.md")
         cls.blind_rubric = read("重构施工/刀法盲测评分规程_T01-T15_v0.1.md")
 
-    def test_manifest_lists_exactly_the_candidate_upload_set(self) -> None:
-        section = self.readme.split("## 本轮测试上传文件（7 份）", 1)[1].split("**不要上传本 README。**", 1)[0]
-        listed = set(re.findall(r"^\d+\. `([^`]+)`", section, flags=re.MULTILINE))
-        self.assertEqual(UPLOAD_FILES, listed)
+    def test_manifest_separates_startup_conditional_and_optional_files(self) -> None:
+        section = self.readme.split("## 当前装载方式：五件启动 + 一件按需 + 一件参阅", 1)[1].split("## 基线与候选的区分", 1)[0]
+        startup = section.split("### A. 新对话启动时必需上传（5 件）", 1)[1].split("### B.", 1)[0]
+        conditional = section.split("### B. 仅在需要进入 Knife 阶段时上传（1 件）", 1)[1].split("### C.", 1)[0]
+        optional = section.split("### C. 仅供参阅，不属于例行运行装载（1 件）", 1)[1].split("**不要上传本 README。**", 1)[0]
+        startup_files = set(re.findall(r"^\d+\. `([^`]+)`", startup, flags=re.MULTILINE))
+        conditional_files = set(re.findall(r"^- `([^`]+)`", conditional, flags=re.MULTILINE))
+        optional_files = set(re.findall(r"^- `([^`]+)`", optional, flags=re.MULTILINE))
+        self.assertEqual(STARTUP_FILES, startup_files)
+        self.assertEqual(CONDITIONAL_FILES, conditional_files)
+        self.assertEqual(OPTIONAL_FILES, optional_files)
+        self.assertIn("next_stage=knife", section)
+        self.assertIn("不上传不构成缺件", section)
 
     def test_manifest_blob_shas_match_the_exact_upload_bytes(self) -> None:
         manifest = {}
         for line in self.readme.splitlines():
-            match = re.match(r"^\| `([^`]+)` \| `([0-9a-f]{40})` \|$", line)
+            match = re.match(r"^\| [^|]+ \| `([^`]+)` \| `([0-9a-f]{40})` \|$", line)
             if match:
                 manifest[match.group(1)] = match.group(2)
         self.assertEqual(UPLOAD_FILES, set(manifest))
@@ -56,13 +66,14 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
             ).hexdigest()
             with self.subTest(filename=filename):
                 self.assertEqual(manifest[filename], git_blob)
-    def test_all_seven_upload_files_exist(self) -> None:
+
+    def test_all_staged_upload_files_exist(self) -> None:
         for path in UPLOAD_FILES:
             with self.subTest(path=path):
                 self.assertTrue((ROOT / path).is_file(), path)
 
     def test_base_l0_is_not_mistaken_for_the_candidate_upload(self) -> None:
-        section = self.readme.split("## 本轮测试上传文件（7 份）", 1)[1].split("**不要上传本 README。**", 1)[0]
+        section = self.readme.split("### A. 新对话启动时必需上传（5 件）", 1)[1].split("### B.", 1)[0]
         self.assertNotIn("02_L0_v2.45AF_固有分岔与结算对账.txt", section)
         self.assertNotIn("02_L0_v2.44_L0_v0.7-R2_完整候选_非现行.txt", section)
         self.assertIn("02_L0_v2.45AF_固有分岔与结算对账.txt", self.readme.split("## 基线与候选的区分", 1)[1])
