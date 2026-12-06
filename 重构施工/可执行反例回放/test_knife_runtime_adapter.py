@@ -1,0 +1,68 @@
+import unittest
+
+from knife_runtime_adapter import submit_knife_plan, KnifeSubmissionError
+from test_knife_prediction_pipeline import (
+    handoff, prediction, IDENTITY_A, IDENTITY_B,
+)
+
+class FakeCoordinator:
+    def __init__(self):
+        self.payload = None
+    def record_knife_plan(self, payload, *, idempotency_key):
+        self.payload = dict(payload)
+        return {"event_id": "KNIFE-EVENT-1", "idempotency_key": idempotency_key}
+
+class KnifeRuntimeAdapterTests(unittest.TestCase):
+    def valid_plan(self):
+        return {
+            "action_id": "ACT-1", "action_plan_receipt_id": "PLAN-1",
+            "target_identity_snapshot": IDENTITY_A, "knife_prediction_ids": ["P-A"],
+            "unknown_to_distinguish": "control voltage behavior during fault",
+            "stage": "G4", "atomic_operation": "passive capture",
+            "observation_target": "control supply", "physical_quantity": "voltage",
+            "measurement_point_or_node": "documented test point",
+            "trigger_window": "fault window", "machine_state": "running",
+            "instrument_and_quality": "rated isolated recorder",
+            "threshold_source": "manufacturer specification reference",
+            "result_branches": [
+                {"branch_type": "supports_prediction", "description": "voltage interruption coincides"},
+                {"branch_type": "contradicts_prediction", "description": "voltage stable throughout valid window"},
+                {"branch_type": "invalid_or_unresolved", "description": "trigger window not captured"},
+            ],
+            "coverage_requirement": "entire trigger window",
+            "safety_gate": "passed", "recovery_boundary": "passive capture only",
+            "limitations": ["does not locate exact component"],
+        }
+
+    def test_valid_knife_pipeline_is_recorded_with_audit_receipts(self):
+        coordinator = FakeCoordinator()
+        result = submit_knife_plan(
+            coordinator=coordinator, engine_handoff=handoff(),
+            knife_predictions=[
+                prediction("P-A", "ROW-A", IDENTITY_A, "drop"),
+                prediction("P-B", "ROW-B", IDENTITY_B, "stable"),
+            ],
+            plan=self.valid_plan(), idempotency_key="PLAN-IDEMPOTENCY-1",
+        )
+        self.assertIsNotNone(coordinator.payload)
+        self.assertIn("knife_prediction_set", coordinator.payload)
+        self.assertIn("knife_discrimination_analysis", coordinator.payload)
+        self.assertEqual("discriminating",
+                         result["discrimination"]["pairwise_comparisons"][0]["status"])
+        self.assertFalse(result["formal_candidate_state_mutated"])
+        self.assertEqual("not_performed", result["engine_adjudication"])
+
+    def test_invalid_plan_is_not_persisted(self):
+        coordinator = FakeCoordinator()
+        plan = self.valid_plan()
+        plan["safety_gate"] = "unknown"
+        with self.assertRaises(Exception):
+            submit_knife_plan(
+                coordinator=coordinator, engine_handoff=handoff(),
+                knife_predictions=[prediction("P-A", "ROW-A", IDENTITY_A, "drop")],
+                plan=plan, idempotency_key="PLAN-IDEMPOTENCY-2",
+            )
+        self.assertIsNone(coordinator.payload)
+
+if __name__ == "__main__":
+    unittest.main()
