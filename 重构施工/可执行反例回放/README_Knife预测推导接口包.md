@@ -4,7 +4,7 @@
 
 - engine_knife_handoff.py：从可信登记库构建 Engine → Knife 候选输入。
 - knife_prediction_derivation.py：校验 Knife 自主推导的操作性预测。
-- knife_discrimination_analysis.py：按共同物理测量条件比较预测差异。
+- knife_discrimination_analysis.py：按共同物理测量条件比较预测差异。\n- knife_joint_candidate_analysis.py：要求联合候选逐成员预测，并独立说明成员间因果连接、顺序/耦合和单成员不足。
 - knife_candidate_gap_review.py：逐项审查 Engine 输入的症状事实覆盖；存在部分/未解释事实时要求退回 Engine，不创建新候选。\n- knife_plan_contract.py：把预测绑定到 G0–G7 计划，实施安全与权限结构门。
 - knife_runtime_adapter.py：校验完整流水线后提交 Knife 计划。\n- knife_reasoning_orchestrator.py：构建限字段推理请求，调用宿主注入的 Knife 模型后端，再验证并记录计划。
 
@@ -31,4 +31,4 @@
 5. Engine 读取账本事实，按自己的正式判读轴独立裁定。
 
 不得让 Knife 写入候选状态、登记生命周期、成立/证伪/死亡结论；不得让 Engine 代替 Knife 生成现场操作性预测。
-\n\n## 模型执行边界\n\n本包提供的是宿主注入式 reasoning_backend 接口，不包含模型权重、模型 API 凭据或独立推理服务。自动化测试使用 mock backend，只验证请求边界、输出校验、fail-closed 和事件记录；不代表真实模型已运行或物理推理正确。推理请求采用白名单字段，不转发 answer_key 等未授权字段。\n
+\n\n## 模型执行边界\n\n本包提供的是宿主注入式 reasoning_backend 接口，不包含模型权重、模型 API 凭据或独立推理服务。自动化测试使用 mock backend，只验证请求边界、输出校验、fail-closed 和事件记录；不代表真实模型已运行或物理推理正确。推理请求采用白名单字段，不转发 answer_key 等未授权字段。\n\n联合候选规则：每个 jointly_required 成员必须有自己的 Knife prediction；Knife 还必须提供明确的成员因果连接、作用顺序/耦合、共同前提、联合预期结果，以及单成员不足以解释联合现象的理由。该分析只属 Knife 规划解释，不创建或修改 Engine 联合候选，也不证明物理正确。\n
