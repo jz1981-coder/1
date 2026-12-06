@@ -21,6 +21,10 @@ def valid_manifest():
         if step=="mechanism_claim_definition":
             item["claim_ids"]=[]
             item["empty_reason"]="synthetic fixture has no candidate claims"
+        if step=="mechanism_evidence_assessment":
+            item["assessed_claim_ids"]=[]
+            item["claim_definition_output_ref"]="output:mechanism_claim_definition"
+            item["empty_reason"]="synthetic fixture has no claims to assess"
         if step=="structure_coverage":
             item["covered_positions"]=[f"P{i}" for i in range(1,10)]
         coverage.append(item)

@@ -251,6 +251,77 @@ class StageContractValidator:
                     if isinstance(claim.get(field),list): refs.extend(claim[field])
             proof_fields={"claim_ids":claim_ids,"claim_count":len(claims)}
             if not claims: proof_fields["empty_reason"]=d.get("empty_reason")
+        elif stage_id=="mechanism_evidence_assessment":
+            prior=context.get("prior_contract_outputs",{})
+            claim_output=prior.get("mechanism_claim_definition")
+            claim_ref=context.get("host_contract_output_refs",{}).get("mechanism_claim_definition")
+            if not obj(claim_output) or not txt(claim_ref):
+                e.append("host contract-validated mechanism_claim_definition output required")
+                claims=[]
+            else:
+                claims=claim_output.get("claims",[])
+            if d.get("claim_definition_output_ref") != claim_ref:
+                e.append("claim_definition_output_ref must equal host contract-validated claim definition artifact")
+            assessments=d.get("assessments")
+            if not isinstance(assessments,list):
+                e.append("assessments must be a list"); assessments=[]
+            claim_map={x.get("claim_id"):x for x in claims if obj(x) and txt(x.get("claim_id"))}
+            assessment_map={}
+            for ai,item in enumerate(assessments):
+                where=f"assessments[{ai}]"
+                if not obj(item) or not txt(item.get("claim_id")):
+                    e.append(f"{where}: claim_id missing"); continue
+                cid=item["claim_id"]
+                if cid in assessment_map: e.append(f"{where}: duplicate claim_id")
+                assessment_map[cid]=item
+                claim=claim_map.get(cid)
+                if claim is None:
+                    e.append(f"{where}: claim_id not present in host claim definition"); continue
+                generation=item.get("generation_basis_refs")
+                expected_generation=claim.get("generation_basis_refs")
+                if not unique_list(generation) or set(generation)!=set(expected_generation or []):
+                    e.append(f"{where}: generation_basis_refs must preserve the claim's generation basis exactly")
+                for field in ("compatibility_refs","direct_support","counterevidence","unknowns"):
+                    if not isinstance(item.get(field),list):
+                        e.append(f"{where}: {field} must be an explicit list")
+                facts=prior.get("input_normalization",{}).get("facts",[])
+                fact_ids={f.get("fact_id") for f in facts if obj(f) and txt(f.get("fact_id"))}
+                for field in ("compatibility_refs",):
+                    vals=item.get(field,[])
+                    if isinstance(vals,list):
+                        for fact_id in vals:
+                            if not txt(fact_id) or fact_id not in fact_ids:
+                                e.append(f"{where}: {field} contains unknown fact_id {fact_id!r}")
+                axis_ids={a.get("axis_id") for a in claim.get("falsifiable_axis",[]) if obj(a) and txt(a.get("axis_id"))}
+                for field in ("direct_support","counterevidence"):
+                    vals=item.get(field,[])
+                    if not isinstance(vals,list): continue
+                    for vi,entry in enumerate(vals):
+                        ep=f"{where}.{field}[{vi}]"
+                        if not obj(entry): e.append(f"{ep} malformed"); continue
+                        for key in ("fact_ref","evidence_ref","axis_id","physical_quantity","measurement_point",
+                                    "trigger_window","operating_state","coverage_scope","rationale"):
+                            if not txt(entry.get(key)): e.append(f"{ep}: {key} missing")
+                        if entry.get("fact_ref") not in fact_ids: e.append(f"{ep}: fact_ref is not in host input facts")
+                        if entry.get("axis_id") not in axis_ids: e.append(f"{ep}: axis_id is not in this claim's falsifiable axes")
+                        if txt(entry.get("evidence_ref")):
+                            if not self.exists(entry["evidence_ref"]): e.append(f"{ep}: unresolved evidence_ref")
+                            else: refs.append(entry["evidence_ref"])
+                unknowns=item.get("unknowns",[])
+                if isinstance(unknowns,list):
+                    for ui,unknown in enumerate(unknowns):
+                        up=f"{where}.unknowns[{ui}]"
+                        if not obj(unknown): e.append(f"{up} malformed"); continue
+                        for key in ("unknown","why_material","needed_evidence"):
+                            if not txt(unknown.get(key)): e.append(f"{up}: {key} missing")
+                if not txt(item.get("assessment_rationale")):
+                    e.append(f"{where}: assessment_rationale missing")
+            if set(assessment_map)!=set(claim_map):
+                e.append(f"assessment claim coverage mismatch missing={sorted(set(claim_map)-set(assessment_map))} extra={sorted(set(assessment_map)-set(claim_map))}")
+            if not claim_map and not txt(d.get("empty_reason")):
+                e.append("empty assessment set requires empty_reason")
+            proof_fields={"assessed_claim_ids":sorted(assessment_map),"claim_definition_output_ref":claim_ref}
+            if not assessment_map: proof_fields["empty_reason"]=d.get("empty_reason")
         elif stage_id=="candidate_route_accounting":
             routes=d.get("routes")
             if not isinstance(routes,list) or not routes: e.append("routes must be non-empty list")

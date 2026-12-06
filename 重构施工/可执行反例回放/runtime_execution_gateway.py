@@ -79,18 +79,15 @@ class RuntimeExecutionGateway:
         }
         if self._verifier is not None:
             context = dict(verifier_context or {})
-            if stage_id == "direction_scan_pass_2":
-                # Never accept a model/caller-supplied pass-1 result as contract-validated.
-                # The dependency is populated only from bytes captured and structurally
-                # validated by this gateway in the current run.
+            if stage_id in {"direction_scan_pass_2", "mechanism_evidence_assessment"}:
+                # Host-captured, contract-validated outputs override all caller-supplied
+                # prior context. Downstream contracts can only depend on this run's bytes.
                 prior = dict(context.get("prior_contract_outputs", {}))
-                prior["direction_scan_pass_1"] = self._contract_validated_stage_outputs.get(
-                    "direction_scan_pass_1"
-                )
+                prior.update(self._contract_validated_stage_outputs)
                 context["prior_contract_outputs"] = prior
-                context["host_contract_output_refs"] = {
-                    "direction_scan_pass_1": self._contract_validated_stage_output_refs.get("direction_scan_pass_1")
-                }
+                host_refs = dict(context.get("host_contract_output_refs", {}))
+                host_refs.update(self._contract_validated_stage_output_refs)
+                context["host_contract_output_refs"] = host_refs
             candidate = self._verifier(stage_id, input_bytes, output_bytes, context)
             if not isinstance(candidate, dict):
                 raise TypeError("trusted verifier must return an object")

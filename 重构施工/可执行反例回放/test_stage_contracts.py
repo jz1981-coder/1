@@ -5,9 +5,9 @@ INV={
  "direction_cards":[f"D{i:02d}" for i in range(1,15)],
  "morphology_hook_ids":["M1","M2"],"sg_ids":["SG1","SG2"],"stop_rule_ids":["S1","S2"],
  "chain_ids":["signal","power","fluid","enable","mechanical"],
- "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition"]}
+ "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","mechanism_evidence_assessment"]}
 }
-ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition")}
+ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","mechanism_evidence_assessment")}
 def ev(i): return [f"e://{i}"]
 def root(s,**kw): return {"stage_id":s,**kw}
 class Tests(unittest.TestCase):
@@ -132,6 +132,30 @@ class Tests(unittest.TestCase):
  def test_empty_mechanism_claim_set_requires_reason(self):
   self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[])))
   self.assertTrue(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[],empty_reason="all candidate routes ruled out")))
+
+ def test_mechanism_evidence_assessment_separates_compatibility_support_and_unknowns(self):
+  claim=self.valid_claim()
+  prior={"mechanism_claim_definition":{"claims":[claim]},
+   "input_normalization":{"facts":[{"fact_id":"F1","source_ref":"e://192"}]}}
+  context={"prior_contract_outputs":prior,"host_contract_output_refs":{"mechanism_claim_definition":"host://claim-def"}}
+  d=root("mechanism_evidence_assessment",claim_definition_output_ref="host://claim-def",assessments=[{
+   "claim_id":"CL-01","generation_basis_refs":ev(190),"compatibility_refs":[],
+   "direct_support":[{"fact_ref":"F1","evidence_ref":"e://192","axis_id":"AX-01",
+    "physical_quantity":"relative lateral displacement","measurement_point":"T-hook/T-slot interface",
+    "trigger_window":"hook extension interval","operating_state":"table exchange",
+    "coverage_scope":"mating surfaces","rationale":"measured offset matches the survival prediction"}],
+   "counterevidence":[],"unknowns":[{"unknown":"actual offset magnitude","why_material":"needed to compare with fit tolerance",
+    "needed_evidence":"measured relative position"}],
+   "assessment_rationale":"generation basis and direct support are kept as separate categories"}])
+  self.assertTrue(self.check("mechanism_evidence_assessment",d,context=context))
+  broken=json.loads(json.dumps(d)); broken["assessments"][0]["direct_support"][0].pop("measurement_point")
+  self.assertFalse(self.check("mechanism_evidence_assessment",broken,context=context))
+ def test_mechanism_evidence_assessment_must_cover_exact_claim_set(self):
+  claim=self.valid_claim()
+  context={"prior_contract_outputs":{"mechanism_claim_definition":{"claims":[claim]}},
+   "host_contract_output_refs":{"mechanism_claim_definition":"host://claim-def"}}
+  d=root("mechanism_evidence_assessment",claim_definition_output_ref="host://claim-def",assessments=[])
+  self.assertFalse(self.check("mechanism_evidence_assessment",d,context=context))
  def test_ruled_out_route_requires_falsification_refs(self):
   x={"route_id":"R1","outcome":"ruled_out","basis_ref":"e://180","evidence_refs":ev(181),"falsification_refs":ev(182)}
   self.assertTrue(self.check("candidate_route_accounting",root("candidate_route_accounting",routes=[x])))

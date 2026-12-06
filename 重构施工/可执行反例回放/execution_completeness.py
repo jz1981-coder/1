@@ -10,7 +10,7 @@ REQUIRED_BUILD_STEPS = (
     "input_normalization", "five_step_model_rebuild",
     "direction_scan_pass_1", "direction_scan_pass_2",
     "morphology_scan", "sg_scan", "structure_coverage",
-    "stop_condition_review", "candidate_route_accounting", "mechanism_claim_definition",
+    "stop_condition_review", "candidate_route_accounting", "mechanism_claim_definition", "mechanism_evidence_assessment",
 )
 VALID_STATUSES = {"completed", "blocked", "not_triggered", "not_applicable",
                   "not_started", "in_progress", "unverified"}
@@ -103,6 +103,18 @@ def validate_execution_completeness(manifest: Any, *,
             errors.append("mechanism_claim_definition: claim_ids must be a unique list of text IDs")
         elif not claim_ids and not _text(claim_stage.get("empty_reason")):
             errors.append("mechanism_claim_definition: empty claim list requires empty_reason")
+    evidence_stage = indexed.get("mechanism_evidence_assessment", {})
+    if evidence_stage.get("status") == "completed":
+        assessed_ids = evidence_stage.get("assessed_claim_ids")
+        if not isinstance(assessed_ids, list) or len(assessed_ids) != len(set(assessed_ids)) or any(not _text(x) for x in assessed_ids):
+            errors.append("mechanism_evidence_assessment: assessed_claim_ids must be a unique list of text IDs")
+        elif not assessed_ids and not _text(evidence_stage.get("empty_reason")):
+            errors.append("mechanism_evidence_assessment: empty assessment list requires empty_reason")
+        if not _text(evidence_stage.get("claim_definition_output_ref")):
+            errors.append("mechanism_evidence_assessment: claim_definition_output_ref missing")
+        defined_ids = claim_stage.get("claim_ids")
+        if isinstance(defined_ids, list) and isinstance(assessed_ids, list) and set(defined_ids) != set(assessed_ids):
+            errors.append("mechanism_evidence_assessment: must assess every and only defined claim")
     routes = manifest.get("candidate_route_accounting")
     if not isinstance(routes, list) or not routes:
         errors.append("candidate_route_accounting must be a non-empty list")
