@@ -406,7 +406,7 @@ class RuntimeGatewayTests(unittest.TestCase):
         gateway = RuntimeExecutionGateway(run_id="R-FORMAL-1", signing_key=KEY)
         with self.assertRaises(RuntimeError):
             gateway.register_formal_identity(
-                claim_id="CL-01", idempotency_key="idem-1",
+                case_id="CASE-01", claim_id="CL-01", idempotency_key="idem-1",
                 input_ref="host://registration/input",
             )
 
@@ -425,6 +425,9 @@ class RuntimeGatewayTests(unittest.TestCase):
                     mechanism_id="MECH-HOST-1", registration_id="REGI-HOST-1",
                     claim_id=kwargs["claim_id"],
                     claim_revision_id="CL-02-R3",
+                    case_id=kwargs["case_id"],
+                    registration_revision_id="REG-REV-1",
+                    registration_created=True,
                     resolution_artifact_ref=kwargs["resolution_artifact_ref"],
                     created_at="2026-12-06T00:00:00+00:00",
                 )
@@ -444,10 +447,11 @@ class RuntimeGatewayTests(unittest.TestCase):
             input_ref="host://e8/input", output_ref="host://e8/output",
         )
         receipt = gateway.register_formal_identity(
-            claim_id="CL-02", idempotency_key="idem-CL-02",
+            case_id="CASE-01", claim_id="CL-02", idempotency_key="idem-CL-02",
             input_ref="host://formal/input",
         )
         self.assertEqual(store.kwargs["claim_id"], "CL-02")
+        self.assertEqual(store.kwargs["case_id"], "CASE-01")
         self.assertEqual(store.kwargs["resolution_artifact_ref"], "host://e8/output")
         self.assertEqual(receipt.body["stage_id"], "formal_registration")
         self.assertEqual(receipt.body["contract_status"], "verified")
@@ -461,7 +465,7 @@ class RuntimeGatewayTests(unittest.TestCase):
         )
         with self.assertRaises(RuntimeError):
             gateway.register_formal_identity(
-                claim_id="CL-01", idempotency_key="idem-1",
+                case_id="CASE-01", claim_id="CL-01", idempotency_key="idem-1",
                 input_ref="host://registration/input",
             )
 
