@@ -48,6 +48,7 @@ jobs:
         run: |
           zip -j "dist/Knife预测推导运行时接口包.zip" \
             "重构施工/可执行反例回放/engine_knife_handoff.py" \
+            "重构施工/可执行反例回放/candidate_view_contract.py" \
             "重构施工/可执行反例回放/knife_prediction_derivation.py" \
             "重构施工/可执行反例回放/knife_discrimination_analysis.py" \
             "重构施工/可执行反例回放/knife_joint_candidate_analysis.py" \
