@@ -511,6 +511,48 @@ class RuntimeGatewayTests(unittest.TestCase):
             projected = IdentityLifecycleMaterializer(Store.path).get_case("CASE-1")
             self.assertEqual(projected["registrations"]["REGI-CASE-1"]["state"], "pending")
 
+    def test_gateway_restart_repairs_registration_commit_without_event_append(self):
+        from types import SimpleNamespace
+        from runtime_event_store import SQLiteRuntimeEventStore
+        from lifecycle_materializer import IdentityLifecycleMaterializer
+
+        with tempfile.TemporaryDirectory() as tmp:
+            class Store:
+                path = str(Path(tmp) / "recovery.sqlite")
+                def list_receipts(self):
+                    return [SimpleNamespace(
+                        receipt_id="RCPT-RECOVERY",
+                        idempotency_key="register-before-crash",
+                        request_digest="c" * 64,
+                        action="created",
+                        mechanism_id="MECH-RECOVERY",
+                        registration_id="REGI-RECOVERY",
+                        registration_revision_id="REV-RECOVERY",
+                        registration_created=True,
+                        case_id="CASE-RECOVERY",
+                        claim_id="CLAIM-RECOVERY",
+                        claim_revision_id="CLAIM-REV-1",
+                        resolution_artifact_ref="host://e8/recovery",
+                        created_at="2026-12-06T00:00:00+00:00",
+                    )]
+
+            gateway = RuntimeExecutionGateway(
+                run_id="R-RECOVERY", signing_key=KEY,
+                verifier=trusted_test_verifier, registration_store=Store(),
+            )
+            events = SQLiteRuntimeEventStore(Store.path).list_events()
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0]["payload"]["registration_id"], "REGI-RECOVERY")
+            projection = IdentityLifecycleMaterializer(Store.path).get_case("CASE-RECOVERY")
+            self.assertEqual(projection["registrations"]["REGI-RECOVERY"]["state"], "pending")
+
+            # A second restart must be idempotent and must not duplicate the event.
+            RuntimeExecutionGateway(
+                run_id="R-RECOVERY-2", signing_key=KEY,
+                verifier=trusted_test_verifier, registration_store=Store(),
+            )
+            self.assertEqual(len(SQLiteRuntimeEventStore(Store.path).list_events()), 1)
+
     def test_formal_registration_requires_same_run_host_validated_e8(self):
         class Store:
             def register(self, **kwargs):
