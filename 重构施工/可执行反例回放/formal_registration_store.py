@@ -43,6 +43,9 @@ class RegistrationReceipt:
     registration_id: str
     claim_id: str
     claim_revision_id: str
+    case_id: str
+    registration_revision_id: str
+    registration_created: bool
     resolution_artifact_ref: str
     created_at: str
 
@@ -92,12 +95,14 @@ class SQLiteRegistrationStore:
                 CREATE TABLE IF NOT EXISTS mechanism_registration (
                     registration_id TEXT PRIMARY KEY,
                     mechanism_id TEXT NOT NULL REFERENCES mechanism_identity(mechanism_id),
+                    case_id TEXT,
                     revision_id TEXT NOT NULL,
                     state TEXT NOT NULL CHECK(state = 'active'),
                     created_at TEXT NOT NULL
                 );
-                CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_registration_per_mechanism
-                    ON mechanism_registration(mechanism_id) WHERE state = 'active';
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_registration_per_case_mechanism
+                    ON mechanism_registration(case_id, mechanism_id)
+                    WHERE state = 'active' AND case_id IS NOT NULL;
                 CREATE TABLE IF NOT EXISTS registration_receipt (
                     receipt_id TEXT PRIMARY KEY,
                     idempotency_key TEXT NOT NULL UNIQUE,
@@ -107,6 +112,9 @@ class SQLiteRegistrationStore:
                     registration_id TEXT NOT NULL REFERENCES mechanism_registration(registration_id),
                     claim_id TEXT NOT NULL,
                     claim_revision_id TEXT NOT NULL,
+                    case_id TEXT,
+                    registration_revision_id TEXT,
+                    registration_created INTEGER NOT NULL DEFAULT 0,
                     resolution_artifact_ref TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
@@ -119,6 +127,25 @@ class SQLiteRegistrationStore:
                     BEFORE DELETE ON registration_receipt
                     BEGIN SELECT RAISE(ABORT, 'registration receipts are append-only'); END;
             """)
+            # Upgrade older prototype databases without assigning legacy rows to
+            # an invented case. NULL case_id rows remain unscoped and are not reused.
+            registration_columns = {row["name"] for row in db.execute(
+                "PRAGMA table_info(mechanism_registration)").fetchall()}
+            if "case_id" not in registration_columns:
+                db.execute("ALTER TABLE mechanism_registration ADD COLUMN case_id TEXT")
+            receipt_columns = {row["name"] for row in db.execute(
+                "PRAGMA table_info(registration_receipt)").fetchall()}
+            for column, declaration in (
+                ("case_id", "TEXT"),
+                ("registration_revision_id", "TEXT"),
+                ("registration_created", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                if column not in receipt_columns:
+                    db.execute(f"ALTER TABLE registration_receipt ADD COLUMN {column} {declaration}")
+            db.execute("DROP INDEX IF EXISTS idx_one_active_registration_per_mechanism")
+            db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_registration_per_case_mechanism
+                          ON mechanism_registration(case_id, mechanism_id)
+                          WHERE state='active' AND case_id IS NOT NULL""")
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=15, isolation_level=None)
@@ -128,11 +155,14 @@ class SQLiteRegistrationStore:
         return db
 
     def register(self, *, resolution_artifact_ref: str,
-                 idempotency_key: str, claim_id: str | None = None) -> RegistrationReceipt:
+                 idempotency_key: str, case_id: str,
+                 claim_id: str | None = None) -> RegistrationReceipt:
         if not isinstance(resolution_artifact_ref, str) or not resolution_artifact_ref.strip():
             raise RegistrationError("host resolution artifact ref is required")
         if not isinstance(idempotency_key, str) or not idempotency_key.strip():
             raise RegistrationError("idempotency key is required")
+        if not isinstance(case_id, str) or not case_id.strip():
+            raise RegistrationError("case_id is required for case-scoped registration")
 
         # Resolve only through trusted host adapter. Caller cannot supply a decision,
         # mechanism ID, projection, or receipt body.
@@ -171,6 +201,7 @@ class SQLiteRegistrationStore:
 
         request_material = {
             "resolution_artifact_ref": resolution_artifact_ref,
+            "case_id": case_id,
             "claim_id": claim_id, "claim_revision_id": revision,
             "status": status, "target_mechanism_id": target,
             "definition_digest": projection_digest,
@@ -210,8 +241,10 @@ class SQLiteRegistrationStore:
                     (projection_digest,),
                 ).fetchone()
                 if row:
-                    mechanism_id = row["mechanism_id"]
-                    action = "reused_existing"
+                    raise RegistryConflict(
+                        "create_new conflicts with an existing identical mechanism definition; "
+                        "identity resolution must map_existing or remain blocked_unknown"
+                    )
                 else:
                     mechanism_id = "MECH-" + uuid.uuid4().hex.upper()
                     now = datetime.now(timezone.utc).isoformat()
@@ -223,21 +256,27 @@ class SQLiteRegistrationStore:
                     action = "created"
 
             active_regs = db.execute(
-                "SELECT registration_id, revision_id FROM mechanism_registration WHERE mechanism_id = ? AND state = 'active'",
-                (mechanism_id,),
+                """SELECT registration_id, revision_id FROM mechanism_registration
+                   WHERE mechanism_id = ? AND case_id = ? AND state = 'active'""",
+                (mechanism_id, case_id),
             ).fetchall()
             if len(active_regs) > 1:
                 raise RegistryConflict("multiple active registrations for canonical mechanism")
             if active_regs:
                 registration_id = active_regs[0]["registration_id"]
+                registration_revision = active_regs[0]["revision_id"]
+                registration_created = False
             else:
                 registration_id = "REGI-" + uuid.uuid4().hex.upper()
                 registration_revision = "R-" + uuid.uuid4().hex[:12].upper()
                 db.execute(
-                    "INSERT INTO mechanism_registration VALUES (?, ?, ?, 'active', ?)",
-                    (registration_id, mechanism_id, registration_revision,
+                    """INSERT INTO mechanism_registration
+                       (registration_id,mechanism_id,case_id,revision_id,state,created_at)
+                       VALUES (?,?,?,?,'active',?)""",
+                    (registration_id, mechanism_id, case_id, registration_revision,
                      datetime.now(timezone.utc).isoformat()),
                 )
+                registration_created = True
             now = datetime.now(timezone.utc).isoformat()
             receipt_id = "RCPT-" + uuid.uuid4().hex.upper()
             db.execute(
@@ -272,6 +311,9 @@ class SQLiteRegistrationStore:
             registration_id=row["registration_id"],
             claim_id=row["claim_id"],
             claim_revision_id=row["claim_revision_id"],
+            case_id=row["case_id"],
+            registration_revision_id=row["registration_revision_id"],
+            registration_created=bool(row["registration_created"]),
             resolution_artifact_ref=row["resolution_artifact_ref"],
             created_at=row["created_at"],
         )
