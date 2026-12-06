@@ -211,5 +211,43 @@ class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
             self.assertNotIn("state_packet_reissued", stored_types)
 
 
+    def test_coordinator_runs_and_persists_engine_owned_evidence_judgement(self):
+        with tempfile.TemporaryDirectory() as temp:
+            coordinator, ledger = make_coordinator(temp)
+            proposed = cycle_events(ledger["event_id"], prefix="ADJ")
+            for event in proposed:
+                event.pop("event_id", None)
+                event.pop("sequence", None)
+                event.pop("occurred_at", None)
+            coordinator._store.append_batch(proposed, idempotency_key="complete-cycle-prefix")
+            sealed_mechanisms = {
+                "REG-1": {
+                    "identity_snapshot": {
+                        "mechanism_id": "MECH-1",
+                        "registration_id": "REG-1",
+                        "revision_id": "REV-1",
+                    },
+                    "survival_predicate": {
+                        "field": "pressure", "operator": "between",
+                        "value": [0.4, 0.5], "unit": "MPa",
+                    },
+                    "death_predicate": {
+                        "field": "pressure", "operator": "lt",
+                        "value": 0.2, "unit": "MPa",
+                    },
+                }
+            }
+            saved = coordinator.adjudicate_and_record_cycle_evidence(
+                cycle_id="CYCLE-1",
+                sealed_mechanisms=sealed_mechanisms,
+                idempotency_key="engine-adjudication",
+            )
+            self.assertEqual(1, len(saved))
+            self.assertEqual("mechanism_evidence_judged", saved[0]["event_type"])
+            self.assertEqual("待核", saved[0]["payload"]["judgement"])
+            self.assertIs(saved[0]["payload"]["formal_state_changed"], False)
+            self.assertEqual([], coordinator._store.verify_chain())
+
+
 if __name__ == "__main__":
     unittest.main()
