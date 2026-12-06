@@ -157,7 +157,12 @@ class Tests(unittest.TestCase):
   d=root("five_step_model_rebuild",
          substeps=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)],
          state_transition_model=model)
-  self.assertTrue(self.check("five_step_model_rebuild",d,context=self.input_context(required_checks=requirements)))
+  result=self.v.validate("five_step_model_rebuild",b"input",json.dumps(d).encode(),self.input_context(required_checks=requirements))
+  self.assertTrue(result["contract_verified"],result.get("reason"))
+  self.assertEqual(result["verification_class"],"structure_and_reference_only")
+  self.assertEqual(result["interface_requirement_ref"],"host://interface-requirements")
+  self.assertEqual(result["required_interface_check_ids"],["IF-AIRFLOW-THERMAL","IF-FAN-AIRFLOW","IF-FAN-POWER"])
+  self.assertTrue(result["interface_requirements_digest"])
  def test_interface_checks_must_cover_host_pinned_inventory(self):
   model=self.state_transition_model()
   model["state_interface_checks"]=model["state_interface_checks"][:0]
