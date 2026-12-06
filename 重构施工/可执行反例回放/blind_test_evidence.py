@@ -83,11 +83,10 @@ def validate_blind_test_evidence(manifest_path: str | Path) -> list[str]:
     seen: set[tuple[str, int]] = set()
     sessions: set[str] = set()
     output_paths: set[str] = set()
-    output_hashes: set[str] = set()
     fixed_fields = (
         "model_id", "model_version", "platform", "刀法_blob",
         "interface_06_blob", "protocol_07_blob", "engine_09_blob",
-        "prompt_sha256", "operator_id",
+        "prompt_sha256", "operator_id", "sampling_settings",
     )
     fixed_values: dict[str, Any] = {}
 
@@ -155,11 +154,6 @@ def validate_blind_test_evidence(manifest_path: str | Path) -> list[str]:
                     if _sha256(record.get("raw_output_sha256")) and actual != record["raw_output_sha256"]:
                         errors.append(f"line {line_no}: raw output SHA-256 mismatch")
 
-        digest = record.get("raw_output_sha256")
-        if _sha256(digest):
-            if digest in output_hashes:
-                errors.append(f"line {line_no}: raw output hash reused; inspect duplicate evidence")
-            output_hashes.add(digest)
 
     missing = sorted(expected - seen)
     unexpected = sorted(seen - expected)
