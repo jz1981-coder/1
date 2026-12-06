@@ -26,7 +26,7 @@ def definition_projection(name):
 
 class EngineBuildCoordinatorTests(unittest.TestCase):
     def _gateway(self, tmp):
-        artifacts={"rule://input","rule://five-step","evidence://pump-vibration","evidence://five-step"}
+        artifacts={"rule://input","rule://five-step","evidence://pump-vibration","evidence://five-step","host://interface-requirements"}
         inventory={"rule_refs":{
             "input_normalization":["rule://input"],
             "five_step_model_rebuild":["rule://five-step"],
@@ -72,7 +72,9 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
                                 "rationale":"physical vibration does not establish signal state"}],
                             "coverage_gaps":[]}}
                 return json.dumps(result).encode()
-            coordinator=EngineBuildCoordinator(gateway=gateway,engine_stage_backend=backend)
+            coordinator=EngineBuildCoordinator(gateway=gateway,engine_stage_backend=backend,
+                host_interface_requirements={"requirement_ref":"host://interface-requirements",
+                    "required_checks":[{"check_id":"IF1","interface_kind":"sensor_to_plc_input","allow_not_applicable":False}]})
             self.assertEqual("input_normalization",coordinator.next_stage)
             with self.assertRaises(EngineStageOrderError):
                 coordinator.run_stage(stage_id="five_step_model_rebuild",task_input={})
