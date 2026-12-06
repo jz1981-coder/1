@@ -34,7 +34,7 @@ def validate_knife_plan(*, prediction_set: dict[str, Any],
                 "observation_target", "physical_quantity", "measurement_point_or_node",
                 "trigger_window", "machine_state", "instrument_and_quality",
                 "threshold_source", "result_branches", "coverage_requirement",
-                "recovery_boundary", "limitations")
+                "recovery_boundary", "localization_assessment", "limitations")
     missing = [k for k in required if k not in plan]
     if missing:
         raise KnifePlanError(f"plan missing fields: {missing}")
@@ -117,6 +117,8 @@ def validate_knife_plan(*, prediction_set: dict[str, Any],
     if any(not isinstance(b.get("description"), str) or not b["description"].strip()
            for b in branches if isinstance(b, dict)):
         raise KnifePlanError("each result branch needs an explicit description")
+    if not isinstance(plan.get("localization_assessment"), dict):
+        raise KnifePlanError("explicit localization_assessment required; use unlocalized when topology is unavailable")
     if not isinstance(plan.get("limitations"), list) or any(not isinstance(x, str) or not x.strip() for x in plan["limitations"]):
         raise KnifePlanError("limitations must be explicit text list")
     return {
