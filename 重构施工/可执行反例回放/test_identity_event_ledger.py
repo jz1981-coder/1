@@ -68,6 +68,18 @@ class IdentityEventLedgerTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("DELETE FROM identity_event WHERE event_id=?", (event.event_id,))
 
+
+    def test_corrupt_existing_chain_blocks_future_append(self):
+        self.ledger.append(event_type="formal_registration", target_ref="MECH-1",
+                           idempotency_key="reg", payload={"registration_id": "REG-1"})
+        with sqlite3.connect(self.db) as db:
+            db.execute("DROP TRIGGER identity_event_no_update")
+            db.execute("UPDATE identity_event SET payload_json='{}' WHERE sequence=1")
+        self.assertTrue(self.ledger.verify_chain())
+        with self.assertRaises(EventLedgerError):
+            self.ledger.append(event_type="mechanism_split", target_ref="MECH-1",
+                               idempotency_key="split", payload={"parent_registration_id": "REG-1"})
+
     def test_restart_recovery(self):
         event = self.ledger.append(event_type="formal_registration", target_ref="MECH-1",
                                    idempotency_key="reg", payload={"registration_id": "REG-1"})
