@@ -81,7 +81,7 @@ class EngineKnifeHandoffTests(unittest.TestCase):
             def list_registrations(self):
                 return [{
                     "registration_id": "REG-1", "mechanism_id": "MECH-1",
-                    "lifecycle_revision_id": "REV-1", "lifecycle_state": "active",
+                    "lifecycle_revision_id": "REV-1", "lifecycle_state": "active", "case_id": "CASE-1",
                     "case_id": "CASE-1",
                 }]
             def list_receipts(self):
