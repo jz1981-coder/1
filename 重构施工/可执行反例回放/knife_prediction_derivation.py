@@ -51,6 +51,18 @@ def build_knife_prediction_context(engine_handoff: dict[str, Any]) -> dict[str, 
     for key in ("case_id", "state_packet_ref"):
         if not _text(engine_handoff.get(key)):
             raise KnifePredictionError(f"{key} missing")
+    symptom_facts = engine_handoff.get("symptom_facts")
+    if not isinstance(symptom_facts, list) or not symptom_facts:
+        raise KnifePredictionError("Engine symptom_facts must be explicit and non-empty")
+    fact_ids = set()
+    for fact in symptom_facts:
+        if not isinstance(fact, dict) or not _text(fact.get("fact_id")) or fact["fact_id"] in fact_ids:
+            raise KnifePredictionError("symptom fact IDs must be unique and non-empty")
+        fact_ids.add(fact["fact_id"])
+        if not _text(fact.get("description")) or not _text(fact.get("source_ref")):
+            raise KnifePredictionError(f'{fact["fact_id"]}: symptom description/source_ref required')
+        if fact.get("materiality") not in ("critical", "normal"):
+            raise KnifePredictionError(f'{fact["fact_id"]}: invalid symptom materiality')
     snapshot = engine_handoff.get("candidate_snapshot")
     definitions = engine_handoff.get("mechanism_definitions")
     if not isinstance(snapshot, dict) or not _text(snapshot.get("snapshot_id")):
@@ -119,6 +131,8 @@ def build_knife_prediction_context(engine_handoff: dict[str, Any]) -> dict[str, 
         "state_packet_ref": engine_handoff["state_packet_ref"],
         "candidate_snapshot_ref": snapshot["snapshot_id"],
         "candidate_count": len(snapshot["rows"]),
+        "candidate_refs": sorted(seen_candidates),
+        "symptom_facts": [dict(x) for x in symptom_facts],
         "members": members,
         "authority": "Knife",
         "formal_candidate_state_mutated": False,
