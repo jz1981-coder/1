@@ -164,6 +164,13 @@ jobs:
           path: dist/元宝装载件_完整上传包.zip
           if-no-files-found: error
           retention-days: 30
+      - name: Upload answer-isolated replay controller package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: answer-isolated-replay-controller-package
+          path: dist/答案隔离逐段回放控制器.zip
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Validate dimensional comparison fixture
         run: >-
@@ -196,6 +203,11 @@ jobs:
         with:
           name: engine-runtime-gateway-package
           path: engine-runtime-artifact
+      - name: Download validated answer-isolated replay controller package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: answer-isolated-replay-controller-package
+          path: answer-isolated-replay-artifact
 
       - name: Checkout loader branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -243,6 +255,12 @@ jobs:
           unzip -t "$ENGINE_ARTIFACT"
           mkdir -p "loader/Engine运行时执行网关接口包"
           cp -f "$ENGINE_ARTIFACT" "loader/Engine运行时执行网关接口包/Engine运行时执行网关接口包.zip"
+
+          REPLAY_ARTIFACT="answer-isolated-replay-artifact/答案隔离逐段回放控制器.zip"
+          test -f "$REPLAY_ARTIFACT"
+          unzip -t "$REPLAY_ARTIFACT"
+          mkdir -p "loader/答案隔离逐段回放控制器"
+          cp -f "$REPLAY_ARTIFACT" "loader/答案隔离逐段回放控制器/答案隔离逐段回放控制器.zip"
           rm -f -- "loader/元宝装载件/04_引擎使用说明书_v32_AF同步.txt" "loader/元宝装载件/06_引擎状态包与事件接口_v0.1.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.4.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.6.md"
           cp -f "$PACKAGE"/* "loader/元宝装载件/"
           cp -f "$ARTIFACT" "loader/元宝装载件_完整上传包.zip"
