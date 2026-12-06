@@ -32,7 +32,7 @@ class FormalRegistrationStoreTests(unittest.TestCase):
 
     def register(self, **kwargs):
         kwargs.setdefault("case_id", "CASE-01")
-        return self.register(**kwargs)
+        return self.store.register(**kwargs)
 
     def artifact(self, ref, status="create_new", target=None, proj=None):
         claim = {
