@@ -65,8 +65,8 @@
 
 ## 最新提交验证状态（2026-12-07）
 
-- 前一完整 Actions run `47709516825`（run #1194），head commit `ecf14aa1cdcdc174b6397a74b72cdb0b1534ce48`：完整测试套件 569 项通过；答案隔离回放器、Knife runtime、Engine runtime ZIP 导入检查通过；四个工作流产物上传成功，loader 发布 job 成功。
-- 随后对 06 v0.2 的 §16.3.4/§16.3.5 排列作了纯文档顺序修正，当前 Blob SHA 已更新为 `3be32c4f20749e081b00241dfbb50384508903d8`；该启动文件变化必须由后续完整 run 重新验证并重打包，不能把 #1194 的通过结果冒充为对该 SHA 的验证。
+- 完整 Actions run `47709690189`（run #1202），head commit `00166b406ee23ccdec5e8d43c5d87d6d695951e9`：完整测试套件 **569 项通过**；答案隔离回放器、Knife runtime、Engine runtime ZIP 导入检查通过；四个工作流产物上传成功，loader 发布 job 成功。该 run 覆盖 06 v0.2 §16.3.4/§16.3.5 的最终顺序。
+- 之后仅将 C133 v0.2 与独立审计中的 06 Blob SHA 更新为当前值 `3be32c4f20749e081b00241dfbb50384508903d8`；L0/L1/06/07/09 五件启动文件未再变化。下一次 CI 仍会对当前盲测记录做静态回归。
 - Loader ZIP 由工作流按精确 head SHA 自动构建并发布；下载前以最新 Actions run 的 head SHA 和 publish-loader-package 成功状态为准。
 - 这些结果只证明本分支文档契约、回放/变异测试、ZIP 构建/导入和发布流程通过；不证明元宝目标端稳定装载、模型推理行为合格或现场设备诊断正确。
 
