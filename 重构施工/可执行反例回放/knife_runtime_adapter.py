@@ -34,6 +34,8 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
         context, prediction_set, joint_candidate_analyses if joint_candidate_analyses is not None else []
     )
     coverage_review = review_candidate_coverage(
+        candidate_snapshot_ref=context["candidate_snapshot_ref"],
+        state_packet_ref=context["state_packet_ref"],
         candidate_refs=context["candidate_refs"],
         symptom_facts=context["symptom_facts"],
         assessments=coverage_assessments,
