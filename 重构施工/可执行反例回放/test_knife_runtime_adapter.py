@@ -16,7 +16,7 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
     def valid_plan(self):
         return {
             "action_id": "ACT-1", "action_plan_receipt_id": "PLAN-1",
-            "target_identity_snapshot": IDENTITY_A, "knife_prediction_ids": ["P-A"],
+            "target_identity_snapshot": {k: IDENTITY_A[k] for k in ("mechanism_id", "registration_id", "revision_id")}, "knife_prediction_ids": ["P-A"],
             "unknown_to_distinguish": "control voltage behavior during fault",
             "stage": "G4", "atomic_operation": "passive capture",
             "observation_target": "control supply", "physical_quantity": "voltage",
