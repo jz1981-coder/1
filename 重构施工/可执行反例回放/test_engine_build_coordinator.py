@@ -2,10 +2,26 @@ from __future__ import annotations
 import json, tempfile, unittest
 from pathlib import Path
 from engine_build_coordinator import EngineBuildCoordinator, EngineBuildError, EngineStageOrderError, EngineStageRejected
-from runtime_execution_gateway import create_contract_gateway
+from runtime_execution_gateway import create_contract_gateway, RuntimeExecutionGateway
+from formal_registration_store import SQLiteRegistrationStore
 from runtime_event_store import SQLiteRuntimeEventStore
 
 KEY=b"engine-build-test-signing-key-at-least-32-bytes"
+
+def test_verifier(stage_id, input_bytes, output_bytes, context):
+    return {"contract_verified":True,"semantic_verified":False,
+            "semantic_assessment":"not_assessed","rule_refs":[f"test://{stage_id}"],
+            "evidence_refs":[]}
+
+def definition_projection(name):
+    return {
+        "causal_subject":name,
+        "causal_process":"intermittent causal process",
+        "operating_preconditions":["machine operating"],
+        "result_boundary":"reported symptom occurs",
+        "falsifiable_axis":["direct physical measurement"],
+        "counterfactual_prediction":"stable opposite measurement falsifies the claim",
+    }
 
 class EngineBuildCoordinatorTests(unittest.TestCase):
     def _gateway(self, tmp):
@@ -85,6 +101,78 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
                 gateway=self._gateway(tmp),engine_stage_backend=lambda _request:b"{}")
             with self.assertRaises(EngineStageOrderError):
                 coordinator.run_stage(stage_id="formal_registration",task_input={})
+
+    def test_formal_registration_runs_every_eligible_e8_decision_through_sqlite_host_store(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            resolution_ref="host://ENGINE-BUILD-REG/identity-resolution"
+            definitions={cid:definition_projection(cid) for cid in ("CL-1","CL-2")}
+            decisions={
+                cid:{"claim_id":cid,"claim_revision_id":cid+"-R1",
+                     "status":"create_new"}
+                for cid in definitions
+            }
+            def resolver(ref, claim_id=None):
+                if ref!=resolution_ref or claim_id not in definitions:
+                    return {"host_verified":False}
+                return {
+                    "host_verified":True,"resolution_artifact_ref":ref,
+                    "decision":decisions[claim_id],
+                    "claim":{"claim_id":claim_id,"claim_revision_id":claim_id+"-R1",
+                             "definition_projection":definitions[claim_id]},
+                }
+            db=str(Path(tmp)/"registration.sqlite")
+            store=SQLiteRegistrationStore(db,resolver)
+            gateway=RuntimeExecutionGateway(
+                run_id="ENGINE-BUILD-REG",signing_key=KEY,
+                verifier=test_verifier,registration_store=store,
+            )
+            def backend(request):
+                stage=request["stage_id"]
+                if stage=="identity_resolution":
+                    body={"stage_id":stage,"decisions":[decisions["CL-1"],decisions["CL-2"]]}
+                    return json.dumps(body).encode()
+                return json.dumps({"stage_id":stage}).encode()
+            coordinator=EngineBuildCoordinator(gateway=gateway,engine_stage_backend=backend)
+            for stage_id in REQUIRED_BUILD_STEPS[:12]:
+                coordinator.run_stage(stage_id=stage_id,task_input={"fixture_stage":stage_id})
+            receipts=coordinator.register_formal_identities(
+                case_id="CASE-REG",
+                idempotency_key_prefix="build-registration",
+            )
+            self.assertEqual(2,len(receipts))
+            self.assertEqual("verified",receipts[-1].body["contract_status"])
+            self.assertEqual(2,len(store.list_receipts()))
+            registered=gateway._contract_validated_stage_outputs["formal_registration"]["registrations"]
+            self.assertEqual({"CL-1","CL-2"},{x["claim_id"] for x in registered})
+            self.assertEqual("candidate_route_accounting",coordinator.next_stage)
+
+    def test_all_blocked_identity_decisions_produce_explicit_empty_registration_stage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gateway=RuntimeExecutionGateway(
+                run_id="ENGINE-BUILD-EMPTY-REG",signing_key=KEY,
+                verifier=test_verifier,
+            )
+            def backend(request):
+                stage=request["stage_id"]
+                if stage=="identity_resolution":
+                    body={"stage_id":stage,"decisions":[{
+                        "claim_id":"CL-BLOCKED","claim_revision_id":"CL-BLOCKED-R1",
+                        "status":"blocked_unknown"}]}
+                    return json.dumps(body).encode()
+                return json.dumps({"stage_id":stage}).encode()
+            coordinator=EngineBuildCoordinator(gateway=gateway,engine_stage_backend=backend)
+            for stage_id in REQUIRED_BUILD_STEPS[:12]:
+                coordinator.run_stage(stage_id=stage_id,task_input={"fixture_stage":stage_id})
+            receipts=coordinator.register_formal_identities(
+                case_id="CASE-EMPTY",
+                idempotency_key_prefix="empty-registration",
+            )
+            self.assertEqual(1,len(receipts))
+            self.assertEqual("verified",receipts[0].body["contract_status"])
+            output=gateway._contract_validated_stage_outputs["formal_registration"]
+            self.assertEqual([],output["registrations"])
+            self.assertTrue(output["empty_reason"])
+            self.assertEqual("candidate_route_accounting",coordinator.next_stage)
 
     def test_six_candidate_view_rows_fail_without_truncation(self):
         snapshot={"snapshot_id":"CV-6","case_id":"CASE-6","candidate_count":6,"sigma":0.6,
