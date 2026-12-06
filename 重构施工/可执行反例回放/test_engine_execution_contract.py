@@ -91,6 +91,9 @@ class EngineExecutionContractTests(unittest.TestCase):
         self.assertIn("action_context_ref", self.state)
         self.assertIn("action_context_ref", self.knife)
         self.assertIn("不得自行补建候选", self.knife)
+        self.assertIn("05 不属于 Engine 冻结前置", self.core)
+        self.assertIn("05 v1.1 已实际装载", self.knife)
+        self.assertNotIn("05 v1.1 已实际装载并核验；未装载不得进入 Knife", self.core)
 
     def test_knife_has_only_action_authority(self):
         for token in ["G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7"]:
@@ -110,6 +113,9 @@ class EngineExecutionContractTests(unittest.TestCase):
         ]:
             self.assertIn(token, self.state)
         self.assertIn("fired=not_triggered", self.core)
+        self.assertIn("STOP-0", self.core)
+        self.assertIn("三类互斥处置", self.core)
+        self.assertIn("| `engine_run_manifest` |", self.state)
         self.assertIn("不得伪造", self.core)
 
     def test_l0_authority_and_unapproved_gaps_are_preserved(self):
