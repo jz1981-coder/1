@@ -4,6 +4,9 @@ Only host-verified registration-store records and a trusted axis-source resolver
 may populate this handoff. Knife-authored candidate text is never a definition.
 """
 from __future__ import annotations
+import hashlib
+import json
+import re
 from typing import Any, Callable
 
 from knife_prediction_derivation import build_knife_prediction_context, KnifePredictionError
@@ -53,7 +56,7 @@ def build_engine_knife_handoff(*, case_id: str, state_packet_ref: str,
                 raise EngineKnifeHandoffError(f"{rid}: registration must resolve exactly once")
             reg = current[0]
             if (reg.get("mechanism_id") != mid or reg.get("lifecycle_revision_id") != rev
-                    or reg.get("lifecycle_state") != "active"):
+                    or reg.get("case_id") != case_id or reg.get("lifecycle_state") != "active"):
                 raise EngineKnifeHandoffError(f"{rid}: candidate identity is not the current active registration")
             identity_row = registration_store.get_identity(mid)
             if not isinstance(identity_row, dict) or not isinstance(identity_row.get("definition_projection"), dict):
@@ -108,4 +111,98 @@ def build_engine_knife_handoff(*, case_id: str, state_packet_ref: str,
         build_knife_prediction_context(handoff)
     except KnifePredictionError as exc:
         raise EngineKnifeHandoffError(str(exc)) from exc
+    return handoff
+
+
+def _handoff_digest(value: Any) -> str:
+    raw = json.dumps(value, ensure_ascii=False, sort_keys=True,
+                     separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def build_engine_knife_handoff_from_trusted_state(
+    *,
+    state_packet_ref: str,
+    resolve_state_packet: Callable[[str], dict[str, Any]],
+    resolve_candidate_snapshot: Callable[[str], dict[str, Any]],
+    registration_store: Any,
+    resolve_axis_source: AxisSourceResolver,
+    resolve_knowledge_refs: Callable[[dict[str, str]], list[str]],
+) -> dict[str, Any]:
+    """Resolve a host-verified state packet and snapshot before Knife handoff.
+
+    Both resolvers are trusted host adapters. Their results must attest that
+    they were read from the verified, append-only Engine event/artifact store.
+    Never wire model-authored JSON directly to these callbacks.
+    """
+    if not isinstance(state_packet_ref, str) or not state_packet_ref.strip():
+        raise EngineKnifeHandoffError("state_packet_ref required")
+    if not callable(resolve_state_packet) or not callable(resolve_candidate_snapshot):
+        raise TypeError("trusted state-packet and candidate-snapshot resolvers required")
+    try:
+        packet = resolve_state_packet(state_packet_ref)
+    except Exception as exc:
+        raise EngineKnifeHandoffError("trusted state packet resolution failed") from exc
+    if not isinstance(packet, dict) or packet.get("host_verified") is not True:
+        raise EngineKnifeHandoffError("state packet is not host-verified")
+    if (packet.get("state_packet_ref") != state_packet_ref
+            or not isinstance(packet.get("state_packet_artifact_ref"), str)
+            or not packet["state_packet_artifact_ref"].strip()
+            or packet.get("event_store_chain_verified") is not True):
+        raise EngineKnifeHandoffError("state packet provenance/chain verification is incomplete")
+    case_id = packet.get("case_id")
+    snapshot_ref = packet.get("candidate_snapshot_ref")
+    symptom_facts = packet.get("symptom_facts")
+    if not isinstance(case_id, str) or not case_id.strip():
+        raise EngineKnifeHandoffError("trusted state packet case_id missing")
+    if not isinstance(snapshot_ref, str) or not snapshot_ref.strip():
+        raise EngineKnifeHandoffError("trusted state packet candidate_snapshot_ref missing")
+    if not isinstance(symptom_facts, list) or not symptom_facts:
+        raise EngineKnifeHandoffError("trusted state packet symptom_facts missing")
+    try:
+        snapshot_source = resolve_candidate_snapshot(snapshot_ref)
+    except Exception as exc:
+        raise EngineKnifeHandoffError("trusted candidate snapshot resolution failed") from exc
+    if not isinstance(snapshot_source, dict) or snapshot_source.get("host_verified") is not True:
+        raise EngineKnifeHandoffError("candidate snapshot is not host-verified")
+    snapshot = snapshot_source.get("snapshot")
+    snapshot_event_ref = snapshot_source.get("candidate_snapshot_event_ref")
+    snapshot_event_hash = snapshot_source.get("candidate_snapshot_event_hash")
+    if (snapshot_source.get("candidate_snapshot_ref") != snapshot_ref
+            or snapshot_source.get("event_store_chain_verified") is not True
+            or not isinstance(snapshot_event_ref, str) or not snapshot_event_ref.strip()
+            or not isinstance(snapshot_event_hash, str)
+            or re.fullmatch(r"[0-9a-f]{64}", snapshot_event_hash) is None):
+        raise EngineKnifeHandoffError("candidate snapshot event provenance/chain verification is incomplete")
+    if (not isinstance(snapshot, dict) or snapshot.get("snapshot_id") != snapshot_ref
+            or snapshot.get("case_id") != case_id):
+        raise EngineKnifeHandoffError("resolved candidate snapshot identity/case mismatch")
+    from candidate_view_contract import validate_candidate_payload
+    errors = validate_candidate_payload(snapshot, where="trusted_candidate_snapshot")
+    if errors:
+        raise EngineKnifeHandoffError("candidate snapshot contract invalid: " + "; ".join(errors))
+    handoff = build_engine_knife_handoff(
+        case_id=case_id,
+        state_packet_ref=state_packet_ref,
+        candidate_snapshot=snapshot,
+        symptom_facts=symptom_facts,
+        registration_store=registration_store,
+        resolve_axis_source=resolve_axis_source,
+        resolve_knowledge_refs=resolve_knowledge_refs,
+    )
+    fact_ids = [item["fact_id"] for item in symptom_facts]
+    handoff["engine_source_attestation"] = {
+        "verification_status": "host_verified",
+        "state_packet_ref": state_packet_ref,
+        "state_packet_artifact_ref": packet["state_packet_artifact_ref"],
+        "state_packet_event_hash": packet.get("state_packet_event_hash"),
+        "candidate_snapshot_ref": snapshot_ref,
+        "candidate_snapshot_event_ref": snapshot_event_ref,
+        "candidate_snapshot_event_hash": snapshot_event_hash,
+        "event_store_chain_verified": True,
+        "case_id": case_id,
+        "symptom_fact_ids": fact_ids,
+        "symptom_facts_digest": _handoff_digest(symptom_facts),
+        "candidate_snapshot_digest": _handoff_digest(snapshot),
+    }
     return handoff
