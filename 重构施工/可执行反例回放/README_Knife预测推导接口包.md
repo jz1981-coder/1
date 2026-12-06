@@ -5,7 +5,7 @@
 - engine_knife_handoff.py：从可信登记库构建 Engine → Knife 候选输入。
 - knife_prediction_derivation.py：校验 Knife 自主推导的操作性预测。
 - knife_discrimination_analysis.py：按共同物理测量条件比较预测差异。\n- knife_joint_candidate_analysis.py：要求联合候选逐成员预测，并独立说明成员间因果连接、顺序/耦合和单成员不足。
-- knife_candidate_gap_review.py：逐项审查 Engine 输入的症状事实覆盖；存在部分/未解释事实时要求退回 Engine，不创建新候选。\n- knife_plan_contract.py：把预测绑定到 G0–G7 计划，实施安全与权限结构门。
+- knife_candidate_gap_review.py：逐项审查 Engine 输入的症状事实覆盖；存在部分/未解释事实时要求退回 Engine，不创建新候选。\n- knife_joint_candidate_analysis.py：对 jointly_required 候选逐成员检查因果连接、交互顺序、联合结果和单成员不足，不改变 AND 关系或候选状态。\n- knife_plan_contract.py：把预测绑定到 G0–G7 计划，实施安全与权限结构门。
 - knife_runtime_adapter.py：校验完整流水线后提交 Knife 计划。\n- knife_reasoning_orchestrator.py：构建限字段推理请求，调用宿主注入的 Knife 模型后端，再验证并记录计划。
 
 ## 使用边界
