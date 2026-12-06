@@ -123,11 +123,71 @@ def _handoff_digest(value: Any) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def resolve_candidate_snapshot_from_event_store(
+    *,
+    event_store: Any,
+    candidate_snapshot_ref: str,
+    case_id: str,
+) -> dict[str, Any]:
+    """Resolve one Engine candidate snapshot from the verified append-only event store.
+
+    SQLiteRuntimeEventStore.list_events() verifies the event hash chain before
+    returning. Candidate-view replay additionally verifies the D1-D7 event
+    lineage and snapshot payload semantics.
+    """
+    if not callable(getattr(event_store, "list_events", None)):
+        raise TypeError("verified runtime event store with list_events required")
+    if not isinstance(candidate_snapshot_ref, str) or not candidate_snapshot_ref.strip():
+        raise EngineKnifeHandoffError("candidate_snapshot_ref required")
+    if not isinstance(case_id, str) or not case_id.strip():
+        raise EngineKnifeHandoffError("case_id required")
+    try:
+        events = event_store.list_events()
+    except Exception as exc:
+        raise EngineKnifeHandoffError("runtime event store chain verification failed") from exc
+    if not isinstance(events, list) or not events:
+        raise EngineKnifeHandoffError("runtime event store returned no verified events")
+    from candidate_view_contract import validate_candidate_view_events, validate_candidate_payload
+    errors = validate_candidate_view_events(events)
+    if errors:
+        raise EngineKnifeHandoffError("candidate view event lineage invalid: " + "; ".join(errors))
+    matches = [
+        event for event in events
+        if isinstance(event, dict)
+        and event.get("actor_module") == "engine"
+        and event.get("event_type") in {"candidate_view_snapshot_created", "candidate_view_rebuilt"}
+        and isinstance(event.get("payload"), dict)
+        and event["payload"].get("snapshot_id") == candidate_snapshot_ref
+        and event["payload"].get("case_id") == case_id
+    ]
+    if len(matches) != 1:
+        raise EngineKnifeHandoffError("candidate snapshot must resolve to exactly one Engine event in this case")
+    event = matches[0]
+    payload = event["payload"]
+    payload_errors = validate_candidate_payload(payload, where="resolved_candidate_snapshot")
+    if payload_errors:
+        raise EngineKnifeHandoffError("candidate snapshot payload invalid: " + "; ".join(payload_errors))
+    event_hash = event.get("event_hash")
+    event_ref = event.get("event_id")
+    if (not isinstance(event_ref, str) or not event_ref.strip()
+            or not isinstance(event_hash, str) or re.fullmatch(r"[0-9a-f]{64}", event_hash) is None):
+        raise EngineKnifeHandoffError("candidate snapshot event hash/ref missing from verified event store")
+    return {
+        "host_verified": True,
+        "candidate_snapshot_ref": candidate_snapshot_ref,
+        "candidate_snapshot_event_ref": event_ref,
+        "candidate_snapshot_event_hash": event_hash,
+        "event_store_chain_verified": True,
+        "snapshot": payload,
+    }
+
+
 def build_engine_knife_handoff_from_trusted_state(
     *,
     state_packet_ref: str,
     resolve_state_packet: Callable[[str], dict[str, Any]],
-    resolve_candidate_snapshot: Callable[[str], dict[str, Any]],
+    resolve_candidate_snapshot: Callable[[str], dict[str, Any]] | None = None,
+    event_store: Any | None = None,
     registration_store: Any,
     resolve_axis_source: AxisSourceResolver,
     resolve_knowledge_refs: Callable[[dict[str, str]], list[str]],
@@ -140,8 +200,12 @@ def build_engine_knife_handoff_from_trusted_state(
     """
     if not isinstance(state_packet_ref, str) or not state_packet_ref.strip():
         raise EngineKnifeHandoffError("state_packet_ref required")
-    if not callable(resolve_state_packet) or not callable(resolve_candidate_snapshot):
-        raise TypeError("trusted state-packet and candidate-snapshot resolvers required")
+    if not callable(resolve_state_packet):
+        raise TypeError("trusted state-packet resolver required")
+    if resolve_candidate_snapshot is not None and not callable(resolve_candidate_snapshot):
+        raise TypeError("resolve_candidate_snapshot must be callable when provided")
+    if resolve_candidate_snapshot is None and not callable(getattr(event_store, "list_events", None)):
+        raise TypeError("provide a trusted candidate snapshot resolver or verified event_store")
     try:
         packet = resolve_state_packet(state_packet_ref)
     except Exception as exc:
@@ -165,7 +229,12 @@ def build_engine_knife_handoff_from_trusted_state(
     if not isinstance(symptom_facts, list) or not symptom_facts:
         raise EngineKnifeHandoffError("trusted state packet symptom_facts missing")
     try:
-        snapshot_source = resolve_candidate_snapshot(snapshot_ref)
+        if resolve_candidate_snapshot is not None:
+            snapshot_source = resolve_candidate_snapshot(snapshot_ref)
+        else:
+            snapshot_source = resolve_candidate_snapshot_from_event_store(
+                event_store=event_store, candidate_snapshot_ref=snapshot_ref, case_id=case_id
+            )
     except Exception as exc:
         raise EngineKnifeHandoffError("trusted candidate snapshot resolution failed") from exc
     if not isinstance(snapshot_source, dict) or snapshot_source.get("host_verified") is not True:
