@@ -17,6 +17,7 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
             for f in FACTS
         ]
         result = review_candidate_coverage(
+            candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
             candidate_refs=["ROW-A", "ROW-B"], symptom_facts=FACTS,
             assessments=assessments,
         )
@@ -45,6 +46,7 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
     def test_omitted_symptom_fact_fails_closed(self):
         with self.assertRaises(KnifeCandidateGapError):
             review_candidate_coverage(
+                candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
                 candidate_refs=["ROW-A"], symptom_facts=FACTS,
                 assessments=[{"fact_id": "S1", "coverage_status": "covered",
                               "candidate_refs": ["ROW-A"], "basis_refs": ["P"],
