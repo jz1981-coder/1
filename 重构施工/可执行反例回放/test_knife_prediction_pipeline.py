@@ -15,6 +15,7 @@ def definition(identity, axis="control_voltage"):
         "identity_snapshot": {k: identity[k] for k in ("mechanism_id", "registration_id", "revision_id")},
         "definition_source_ref": "DEF-" + identity["registration_id"],
         "axis_sources": {axis: "AXIS-" + identity["registration_id"]},
+        "knowledge_refs": ["KB-REF-1"],
         "definition_projection": {
             "causal_subject": "control circuit",
             "causal_process": "intermittent interruption",
