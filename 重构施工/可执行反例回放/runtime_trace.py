@@ -322,9 +322,35 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
                                 registration_refs.add(child[field])
         elif kind == "candidate_interaction_reviewed":
             cycle_id = payload.get("cycle_id")
+            where = f"runtime_event[{index + 1}]"
+            if not _has_text(cycle_id):
+                errors.append(f"{where}: candidate interaction review requires cycle_id")
+            if payload.get("contract_status") != "verified":
+                errors.append(f"{where}: candidate interaction review must be host-contract-verified")
+            if payload.get("semantic_status") != "not_assessed":
+                errors.append(f"{where}: contract verification must not be presented as semantic verification")
+            for field in ("candidate_pool_ref", "interaction_review_ref"):
+                if not _has_text(payload.get(field)):
+                    errors.append(f"{where}: {field} is required")
+            digest = payload.get("interaction_review_digest")
+            if (not isinstance(digest, str) or len(digest) != 64
+                    or any(ch not in "0123456789abcdef" for ch in digest)):
+                errors.append(f"{where}: interaction_review_digest must be SHA-256 hex")
+            reviewed_rows = payload.get("reviewed_candidate_row_ids")
+            if not _is_text_list(reviewed_rows) or reviewed_rows != sorted(set(reviewed_rows)):
+                errors.append(f"{where}: reviewed_candidate_row_ids must be sorted unique text")
+            pair_count = payload.get("pair_review_count")
+            if (not isinstance(pair_count, int) or isinstance(pair_count, bool)
+                    or pair_count < 0
+                    or (isinstance(reviewed_rows, list)
+                        and pair_count != len(reviewed_rows) * (len(reviewed_rows) - 1) // 2)):
+                errors.append(f"{where}: pair_review_count must cover every pair in the reviewed scope")
+            joint_rows = payload.get("joint_candidate_row_ids")
+            if not _is_text_list(joint_rows) or joint_rows != sorted(set(joint_rows)):
+                errors.append(f"{where}: joint_candidate_row_ids must be sorted unique text")
             if _has_text(cycle_id):
                 if cycle_id in interaction_reviews:
-                    errors.append(f"runtime_event[{index + 1}]: duplicate candidate_interaction_reviewed for cycle")
+                    errors.append(f"{where}: duplicate candidate_interaction_reviewed for cycle")
                 interaction_reviews[cycle_id] = (index, payload)
         elif kind == "state_re_evaluated":
             cycle_id = payload.get("cycle_id")
