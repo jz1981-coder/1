@@ -169,7 +169,7 @@ class KnifePredictionTests(unittest.TestCase):
         result = analyze_knife_discrimination(pset)
         self.assertEqual("not_comparable", result["pairwise_comparisons"][0]["status"])
 
-    def test_plan_must_pass_safety_and_bind_prediction_identity(self):
+    def test_plan_requires_host_verified_authorization_and_ignores_model_safety_claim(self):
         ctx = build_knife_prediction_context(handoff())
         pset = validate_knife_predictions(ctx, [prediction("P-A", "ROW-A", IDENTITY_A, "drop")])
         matrix = analyze_knife_discrimination(pset)
@@ -192,11 +192,17 @@ class KnifePredictionTests(unittest.TestCase):
             "recovery_boundary": "no state change; stop capture and preserve trace",
             "limitations": ["does not identify component"],
         }
-        valid = validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan)
+        host_receipt = {"authorization_status": "host_verified", "model_safety_claim_ignored": True}
+        valid = validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan,
+                                    safety_authorization_receipt=host_receipt)
         self.assertEqual("structurally_valid", valid["plan_contract_status"])
         plan["safety_gate"] = "unknown"
+        valid = validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan,
+                                    safety_authorization_receipt=host_receipt)
+        self.assertEqual("structurally_valid", valid["plan_contract_status"])
         with self.assertRaises(KnifePlanError):
-            validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan)
+            validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan,
+                                safety_authorization_receipt={"authorization_status": "unverified"})
 
     def test_discrimination_plan_must_bind_pair_and_real_axis(self):
         ctx = build_knife_prediction_context(handoff())
@@ -225,7 +231,8 @@ class KnifePredictionTests(unittest.TestCase):
             "recovery_boundary": "passive capture only", "limitations": ["does not identify component"],
         }
         self.assertEqual("structurally_valid", validate_knife_plan(
-            prediction_set=pset, discrimination=matrix, plan=plan)["plan_contract_status"])
+            prediction_set=pset, discrimination=matrix, plan=plan,
+            safety_authorization_receipt={"authorization_status": "host_verified", "model_safety_claim_ignored": True})["plan_contract_status"])
         plan["knife_prediction_ids"] = ["P-A"]
         with self.assertRaises(KnifePlanError):
             validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan)
