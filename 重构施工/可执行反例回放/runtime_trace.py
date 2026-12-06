@@ -29,7 +29,7 @@ ENGINE_EVENTS = {
     "migration_assessed", "counterexample_checked", "migration_decision",
     "mechanism_split", "mechanism_merge", "candidate_view_snapshot_created",
     "candidate_view_rebuilt", "state_re_evaluated",
-    "knowledge_receipt_recorded", "hook_receipt_recorded", "mechanism_evidence_judged",
+    "knowledge_receipt_recorded", "hook_receipt_recorded", "mechanism_evidence_judged", "mechanism_evidence_aggregated",
     *DIAGNOSTIC_CYCLE_EVENTS,
 }
 KNIFE_EVENTS = {"knife_plan", "knife_execution_report"}
@@ -93,6 +93,13 @@ REQUIRED = {
         "judgement_id", "cycle_id", "mechanism_id", "registration_id", "revision_id",
         "reading_ref", "ledger_event_id", "o_matrix_review_event_id", "judgement",
         "reason_code", "matched_prediction", "formal_state_changed", "limitations",
+    },
+    "mechanism_evidence_aggregated": {
+        "aggregation_id", "mechanism_id", "registration_id", "revision_id",
+        "policy_ref", "required_axes", "axis_summaries",
+        "death_confirmation_threshold_met", "judgement", "reading_refs",
+        "ledger_event_ids", "independence_groups", "pending_reading_refs",
+        "formal_state_changed", "limitations",
     },
     "reading_injected": {
         "cycle_id", "reading_event_id", "reading_ref", "source_type",
@@ -629,6 +636,59 @@ def _validate_evidence_judgements(events: list[dict[str, Any]]) -> list[str]:
     return errors
 
 
+
+def _validate_evidence_aggregates(events: list[dict[str, Any]]) -> list[str]:
+    errors: list[str] = []
+    for index, event in enumerate(events, 1):
+        if not isinstance(event, dict) or event.get("event_type") != "mechanism_evidence_aggregated":
+            continue
+        p = event.get("payload", {})
+        where = f"runtime_event[{index}]"
+        if event.get("actor_module") != "engine":
+            errors.append(f"{where}: evidence aggregation must be Engine-owned")
+        if p.get("formal_state_changed") is not False:
+            errors.append(f"{where}: aggregation cannot directly mutate formal state")
+        if p.get("judgement") not in {"证伪", "待核"}:
+            errors.append(f"{where}: aggregate judgement must be 证伪 or 待核")
+        if p.get("death_confirmation_threshold_met") is not (p.get("judgement") == "证伪"):
+            errors.append(f"{where}: threshold flag and aggregate judgement disagree")
+        axes, summaries = p.get("required_axes"), p.get("axis_summaries")
+        if not isinstance(axes, list) or not axes or not isinstance(summaries, dict):
+            errors.append(f"{where}: required_axes and axis_summaries must be explicit")
+        else:
+            if set(axes) != set(summaries):
+                errors.append(f"{where}: axis summaries must cover exactly the required axes")
+            for axis, summary in summaries.items():
+                if not isinstance(summary, dict):
+                    errors.append(f"{where}: each axis summary must be an object")
+                    continue
+                count = summary.get("independent_observation_count")
+                minimum = summary.get("minimum_required")
+                refs = summary.get("reading_refs")
+                groups = summary.get("independence_groups")
+                if (not isinstance(count, int) or isinstance(count, bool) or count < 0
+                        or not isinstance(minimum, int) or isinstance(minimum, bool) or minimum < 1
+                        or not isinstance(refs, list) or len(refs) != count
+                        or not isinstance(groups, list) or len(groups) != count
+                        or summary.get("threshold_met") is not (count >= minimum)):
+                    errors.append(f"{where}: malformed or inconsistent axis summary for {axis!r}")
+            expected = all(
+                isinstance(summaries.get(axis), dict)
+                and summaries[axis].get("threshold_met") is True for axis in axes
+            )
+            if p.get("death_confirmation_threshold_met") is not expected:
+                errors.append(f"{where}: aggregate threshold does not match all required axes")
+        for field in ("reading_refs", "ledger_event_ids", "independence_groups",
+                      "pending_reading_refs", "limitations"):
+            if not isinstance(p.get(field), list):
+                errors.append(f"{where}: {field} must be an explicit list")
+        if not all(_has_text(p.get(k)) for k in (
+            "aggregation_id", "mechanism_id", "registration_id", "revision_id", "policy_ref"
+        )):
+            errors.append(f"{where}: aggregation identity and policy references must be explicit")
+    return errors
+
+
 def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
     rows = list(events)
     errors: list[str] = []
@@ -945,6 +1005,7 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
         errors.extend(validate_candidate_view_events(rows))
         errors.extend(validate_knowledge_hook_receipts(rows))
         errors.extend(_validate_evidence_judgements(rows))
+        errors.extend(_validate_evidence_aggregates(rows))
     return errors
 
 
