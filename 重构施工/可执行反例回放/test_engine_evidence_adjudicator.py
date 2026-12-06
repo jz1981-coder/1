@@ -1,6 +1,7 @@
 import unittest
 
 from engine_evidence_adjudicator import adjudicate_reading, adjudicate_batch
+from runtime_trace import _validate_evidence_judgements
 
 
 IDENTITY = {
@@ -131,6 +132,57 @@ class EngineEvidenceAdjudicatorTests(unittest.TestCase):
         )
         self.assertEqual("待核", result.judgement)
         self.assertEqual("registered_predicate_not_executable", result.reason_code)
+
+
+    def test_judgement_serializes_as_engine_event_without_state_mutation(self):
+        judgement = adjudicate_reading(
+            mechanism=MECHANISM, o_matrix_row=ROW, ledger_observation=OBS
+        )
+        event = judgement.to_engine_event(
+            judgement_id="J-1",
+            cycle_id="CYCLE-1",
+            ledger_event_id="LEDGER-1",
+            o_matrix_review_event_id="O-1",
+        )
+        self.assertEqual("engine", event["actor_module"])
+        self.assertEqual("mechanism_evidence_judged", event["event_type"])
+        self.assertIs(event["payload"]["formal_state_changed"], False)
+        self.assertEqual("成立", event["payload"]["judgement"])
+
+    def test_judgement_event_requires_matching_ledger_and_o_matrix_refs(self):
+        events = [
+            {
+                "event_id": "LEDGER-1",
+                "event_type": "ledger_append",
+                "payload": {"raw_observations": [{"reading_ref": "READ-1"}]},
+            },
+            {
+                "event_id": "O-1",
+                "event_type": "reading_effectiveness_reviewed",
+                "payload": {
+                    "cycle_id": "CYCLE-1",
+                    "reading_ref": "READ-1",
+                    "o_matrix_rows": [{"reading_ref": "READ-1", "mechanism_ref": "R-1"}],
+                },
+            },
+            {
+                "event_id": "J-1",
+                "event_type": "mechanism_evidence_judged",
+                "payload": {
+                    "judgement_id": "J-1", "cycle_id": "CYCLE-1",
+                    "mechanism_id": "M-1", "registration_id": "R-1",
+                    "revision_id": "V-1", "reading_ref": "READ-1",
+                    "ledger_event_id": "LEDGER-1", "o_matrix_review_event_id": "O-1",
+                    "judgement": "成立", "reason_code": "survival_prediction_matched",
+                    "matched_prediction": "survival", "formal_state_changed": False,
+                    "limitations": [],
+                },
+            },
+        ]
+        self.assertEqual([], _validate_evidence_judgements(events))
+        events[2]["payload"]["formal_state_changed"] = True
+        errors = _validate_evidence_judgements(events)
+        self.assertTrue(any("cannot directly mutate formal registration state" in e for e in errors))
 
     def test_batch_never_infers_missing_mechanism(self):
         results = adjudicate_batch(
