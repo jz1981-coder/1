@@ -75,6 +75,9 @@ class RuntimeExecutionGateway:
                     "registration_id": saved.registration_id,
                     "claim_id": saved.claim_id,
                     "claim_revision_id": saved.claim_revision_id,
+                    "case_id": saved.case_id,
+                    "registration_revision_id": saved.registration_revision_id,
+                    "registration_created": saved.registration_created,
                     "resolution_artifact_ref": saved.resolution_artifact_ref,
                     "created_at": saved.created_at,
                 }
@@ -159,9 +162,11 @@ class RuntimeExecutionGateway:
         self._receipts.append(receipt)
         return receipt
 
-    def register_formal_identity(self, *, claim_id: str, idempotency_key: str,
-                                 input_ref: str) -> Receipt:
+    def register_formal_identity(self, *, case_id: str, claim_id: str,
+                                 idempotency_key: str, input_ref: str) -> Receipt:
         """Run registration as a host action, never as model-authored stage output."""
+        if not isinstance(case_id, str) or not case_id.strip():
+            raise RuntimeError("host case_id is required for formal registration")
         if self._registration_store is None:
             raise RuntimeError("trusted registration store is not configured")
         identity_output = self._contract_validated_stage_outputs.get("identity_resolution")
@@ -178,7 +183,7 @@ class RuntimeExecutionGateway:
             raise RuntimeError("blocked identity decision cannot be registered")
         store_receipt = self._registration_store.register(
             resolution_artifact_ref=identity_ref, idempotency_key=idempotency_key,
-            claim_id=claim_id)
+            case_id=case_id, claim_id=claim_id)
         identity_event = None
         if self._identity_event_ledger is not None:
             identity_event = self._identity_event_ledger.append(
@@ -188,6 +193,9 @@ class RuntimeExecutionGateway:
                 payload={
                     "receipt_id": store_receipt.receipt_id,
                     "registration_id": store_receipt.registration_id,
+                    "registration_revision_id": store_receipt.registration_revision_id,
+                    "registration_created": store_receipt.registration_created,
+                    "case_id": store_receipt.case_id,
                     "mechanism_id": store_receipt.mechanism_id,
                     "claim_id": store_receipt.claim_id,
                     "claim_revision_id": store_receipt.claim_revision_id,
@@ -203,6 +211,9 @@ class RuntimeExecutionGateway:
             "action": store_receipt.action,
             "mechanism_id": store_receipt.mechanism_id,
             "registration_id": store_receipt.registration_id,
+            "registration_revision_id": store_receipt.registration_revision_id,
+            "registration_created": store_receipt.registration_created,
+            "case_id": store_receipt.case_id,
             "claim_id": store_receipt.claim_id,
             "claim_revision_id": store_receipt.claim_revision_id,
             "resolution_artifact_ref": store_receipt.resolution_artifact_ref,
@@ -221,7 +232,8 @@ class RuntimeExecutionGateway:
                         "identity_resolution_output_ref": identity_ref}
         return self.capture_stage(
             stage_id="formal_registration",
-            input_bytes=_canonical({"claim_id": claim_id, "idempotency_key": idempotency_key}),
+            input_bytes=_canonical({"case_id": case_id, "claim_id": claim_id,
+                                    "idempotency_key": idempotency_key}),
             output_bytes=_canonical(stage_output), input_ref=input_ref,
             output_ref=f"host://{self.run_id}/formal-registration/{store_receipt.receipt_id}")
 
