@@ -66,6 +66,11 @@ class EngineExecutionContractTests(unittest.TestCase):
             "STOP",
             "六槽",
             "结构资产",
+            "§2 报警码表",
+            "§3 现象词表",
+            "§4 症状词表",
+            "§5 表达模式",
+            "S-G1–S-G15",
             "§12.3",
             "S6",
         ]:
