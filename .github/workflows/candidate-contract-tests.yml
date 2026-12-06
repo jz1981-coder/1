@@ -44,6 +44,23 @@ jobs:
             "07_元宝普通对话运行协议_v0.5.md" \
             "09_统一对话排故引擎执行核心_v0.7.md" \
             "README_上传说明.md"
+      - name: Build Knife prediction runtime interface package
+        run: |
+          zip -j "dist/Knife预测推导运行时接口包.zip" \
+            "重构施工/可执行反例回放/engine_knife_handoff.py" \
+            "重构施工/可执行反例回放/knife_prediction_derivation.py" \
+            "重构施工/可执行反例回放/knife_discrimination_analysis.py" \
+            "重构施工/可执行反例回放/knife_plan_contract.py" \
+            "重构施工/可执行反例回放/knife_runtime_adapter.py" \
+            "重构施工/可执行反例回放/README_Knife预测推导接口包.md"
+      - name: Upload Knife prediction runtime package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: knife-prediction-runtime-package
+          path: dist/Knife预测推导运行时接口包.zip
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload Yuanbao loader package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -71,6 +88,12 @@ jobs:
         with:
           name: yuanbao-loader-package
           path: artifact
+
+      - name: Download validated Knife runtime package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: knife-prediction-runtime-package
+          path: knife-runtime-artifact
 
       - name: Checkout loader branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -107,6 +130,11 @@ jobs:
           if actual != expected:
               raise SystemExit(f"package file set mismatch: missing={expected-actual}, extra={actual-expected}")
           PY
+          KNIFE_ARTIFACT="knife-runtime-artifact/Knife预测推导运行时接口包.zip"
+          test -f "$KNIFE_ARTIFACT"
+          unzip -t "$KNIFE_ARTIFACT"
+          mkdir -p "loader/Knife预测推导运行时接口包"
+          cp -f "$KNIFE_ARTIFACT" "loader/Knife预测推导运行时接口包/Knife预测推导运行时接口包.zip"
           rm -f -- "loader/元宝装载件/04_引擎使用说明书_v32_AF同步.txt" "loader/元宝装载件/06_引擎状态包与事件接口_v0.1.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.4.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.6.md"
           cp -f "$PACKAGE"/* "loader/元宝装载件/"
           cp -f "$ARTIFACT" "loader/元宝装载件_完整上传包.zip"
