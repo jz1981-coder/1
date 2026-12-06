@@ -51,8 +51,9 @@ class LifecycleMaterializerTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def seed(self, *events):
+        offset = len(self.store.list_events())
         for index, event in enumerate(events):
-            self.store.append_batch([event], idempotency_key=f"seed-{index}")
+            self.store.append_batch([event], idempotency_key=f"seed-{offset + index}")
 
     def test_case_scoped_registration_projection_and_restart_recovery(self):
         self.seed(registration(), registration("CASE-B", "M-A", "REG-B", "REV-B"))
@@ -95,6 +96,21 @@ class LifecycleMaterializerTests(unittest.TestCase):
         self.assertEqual(case["registrations"]["REG-A1"]["parent_registration_id"], "REG-A")
         self.assertEqual(case["registrations"]["REG-A2"]["state"], "pending")
         self.assertEqual(len(case["splits"]), 1)
+
+    def test_terminal_registration_can_reenter_only_as_new_pending_instance(self):
+        self.seed(registration())
+        self.commands.transition(
+            case_id="CASE-A", registration_id="REG-A",
+            to_state="dead", cause="own falsification axis confirmed",
+            idempotency_key="kill-reg-a",
+        )
+        new_event = registration("CASE-A", "M-A", "REG-A-NEW", "REV-A-NEW", "pending")
+        self.store.append_batch([new_event], idempotency_key="reregister-after-death")
+        case = self.materializer.rebuild_from_store(self.store)["CASE-A"]
+        self.assertEqual(case["registrations"]["REG-A"]["state"], "dead")
+        self.assertEqual(case["registrations"]["REG-A-NEW"]["state"], "pending")
+        self.assertNotEqual(case["registrations"]["REG-A"]["registration_id"],
+                            case["registrations"]["REG-A-NEW"]["registration_id"])
 
     def test_split_rejects_cross_case_parent(self):
         self.seed(registration("CASE-A", "M-A", "REG-A", "REV-A"),
@@ -148,10 +164,20 @@ class LifecycleMaterializerTests(unittest.TestCase):
         self.assertNotEqual(canonical["registration_id"], "REG-CAN-OLD")
         self.assertEqual(case["aliases"]["M-OLD"], "M-CAN")
 
-    def test_merge_blocks_multiple_active_canonical_instances(self):
-        self.seed(registration("CASE-A", "M-CAN", "REG-C1", "REV-C1"),
-                  registration("CASE-A", "M-CAN", "REG-C2", "REV-C2"),
-                  registration("CASE-A", "M-ALIAS", "REG-ALIAS", "REV-ALIAS"))
+    def test_merge_defensively_blocks_ambiguous_materialized_canonical_state(self):
+        class SyntheticProjection:
+            def rebuild_from_store(self, _store):
+                return {"CASE-A": {
+                    "registrations": {
+                        "REG-C1": {"mechanism_id": "M-CAN", "registration_id": "REG-C1",
+                                   "revision_id": "REV-C1", "state": "pending"},
+                        "REG-C2": {"mechanism_id": "M-CAN", "registration_id": "REG-C2",
+                                   "revision_id": "REV-C2", "state": "pending"},
+                        "REG-ALIAS": {"mechanism_id": "M-ALIAS", "registration_id": "REG-ALIAS",
+                                      "revision_id": "REV-A", "state": "pending"},
+                    }, "aliases": {}, "merges": [], "splits": [], "snapshots": [],
+                }}
+        self.commands.materializer = SyntheticProjection()
         with self.assertRaises(LifecycleMaterializationError):
             self.commands.merge(
                 case_id="CASE-A", canonical_mechanism_id="M-CAN",
