@@ -373,6 +373,48 @@ class Tests(unittest.TestCase):
   output=root("formal_registration",identity_resolution_output_ref="host://identity-resolution",
    registrations=[receipt])
   return context,output,receipt
+ def candidate_pool_fixture(self):
+  registrations=[{"receipt_id":"RCPT-1","mechanism_id":"M-1","registration_id":"REGI-1"},
+   {"receipt_id":"RCPT-2","mechanism_id":"M-2","registration_id":"REGI-2"},
+   {"receipt_id":"RCPT-3","mechanism_id":"M-3","registration_id":"REGI-3"}]
+  routes=[{"route_id":f"ROUTE-{i}","outcome":"candidate_emitted"} for i in range(1,4)]
+  cells=["unit_self_drive","external_continuous_source",
+   "other_source_maintains_display_after_unit_stopped"]
+  rows=[]
+  for i,cell in enumerate(cells,1):
+   rows.append({"candidate_row_id":f"CP-{i}","seat":"main","g1_cell":cell,
+    "layer":"structural","hypothesis":f"candidate hypothesis {i}",
+    "source_statement":f"source for candidate {i}","route_id":f"ROUTE-{i}",
+    "member_registrations":[{"mechanism_id":f"M-{i}","registration_id":f"REGI-{i}"}],
+    "g8_credential":{"kind":"alpha_structure","direction_card_id":f"D{i:02d}",
+     "position_class":"connection_interface","position_subclass":"coupling",
+     "chain":"mechanical","segment":"middle","evidence_refs":ev(210+i)},
+    "positive_support_refs":ev(220+i)})
+  output=root("candidate_pool_generation",formal_registration_output_ref="host://formal",
+   candidate_route_accounting_output_ref="host://routes",main_capacity=5,candidate_rows=rows,
+   g7_credential_receipt={"main":{"status":"complete","candidate_row_ids":["CP-1","CP-2","CP-3"]},
+    "bench":{"status":"complete","candidate_row_ids":[]}})
+  context={"prior_contract_outputs":{
+   "formal_registration":{"registrations":registrations},
+   "candidate_route_accounting":{"routes":routes}},
+   "host_contract_output_refs":{"formal_registration":"host://formal",
+    "candidate_route_accounting":"host://routes"}}
+  return context,output
+ def test_candidate_pool_generation_g1_g8_contract(self):
+  context,output=self.candidate_pool_fixture()
+  self.assertTrue(self.check("candidate_pool_generation",output,context=context))
+  broken=json.loads(json.dumps(output))
+  broken["candidate_rows"][1]["member_registrations"][0]["registration_id"]="MODEL-FORGED"
+  self.assertFalse(self.check("candidate_pool_generation",broken,context=context))
+ def test_candidate_pool_generation_rejects_missing_g1_and_gamma_minting(self):
+  context,output=self.candidate_pool_fixture()
+  broken=json.loads(json.dumps(output))
+  broken["candidate_rows"][1]["g1_cell"]="unit_self_drive"
+  self.assertFalse(self.check("candidate_pool_generation",broken,context=context))
+  broken=json.loads(json.dumps(output))
+  broken["candidate_rows"][0]["g8_credential"]={"kind":"gamma_fact_backfill"}
+  self.assertFalse(self.check("candidate_pool_generation",broken,context=context))
+
  def test_formal_registration_requires_authoritative_store_receipt(self):
   context,output,_=self.registration_fixture()
   self.assertTrue(self.check("formal_registration",output,context=context))
