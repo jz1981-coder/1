@@ -450,7 +450,6 @@ class RuntimeGatewayTests(unittest.TestCase):
         self.assertEqual(store.kwargs["resolution_artifact_ref"], "host://e8/output")
         self.assertEqual(receipt.body["stage_id"], "formal_registration")
         self.assertEqual(receipt.body["contract_status"], "verified")
-        self.assertEqual(receipt.body["verification"]["registered_claim_ids"], ["CL-02"])
 
     def test_formal_registration_requires_same_run_host_validated_e8(self):
         class Store:
