@@ -30,9 +30,20 @@ def analyze_knife_discrimination(prediction_set: dict[str, Any]) -> dict[str, An
             raise KnifeDiscriminationError("prediction IDs must be unique")
         seen.add(pid)
         grouped.setdefault(row["candidate_ref"], []).append(row)
+    candidate_refs = prediction_set.get("candidate_refs")
+    if not isinstance(candidate_refs, list) or len(candidate_refs) != len(set(candidate_refs)):
+        raise KnifeDiscriminationError("candidate_refs must be an explicit unique list")
     comparisons = []
-    for left_ref, right_ref in combinations(sorted(grouped), 2):
+    for left_ref, right_ref in combinations(sorted(candidate_refs), 2):
         diffs, comparable = [], []
+        if not grouped.get(left_ref) or not grouped.get(right_ref):
+            comparisons.append({
+                "left_candidate_ref": left_ref, "right_candidate_ref": right_ref,
+                "comparable_axis_refs": [], "discriminating_axes": [],
+                "status": "blocked_missing_prediction",
+                "formal_candidate_state_changed": False,
+            })
+            continue
         for left in grouped[left_ref]:
             for right in grouped[right_ref]:
                 # Same measurement context is mandatory. Knowledge source and prose
@@ -66,6 +77,7 @@ def analyze_knife_discrimination(prediction_set: dict[str, Any]) -> dict[str, An
         "state_packet_ref": prediction_set["state_packet_ref"],
         "candidate_snapshot_ref": prediction_set["candidate_snapshot_ref"],
         "pairwise_comparisons": comparisons,
+        "uncovered_candidate_members": prediction_set.get("uncovered_candidate_members", []),
         "knife_prediction_set_digest": prediction_set.get("prediction_set_digest"),
         "authority": "Knife",
         "formal_candidate_state_mutated": False,
