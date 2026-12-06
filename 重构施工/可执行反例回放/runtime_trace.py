@@ -223,7 +223,7 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
     actions: dict[str, dict[str, Any]] = {}
     semantic: list[dict[str, Any]] = []
     candidate_view_snapshots: dict[str, dict[str, Any]] = {}
-    latest_candidate_view_snapshot_id: str | None = None
+    latest_candidate_view_snapshot_id: dict[str | None, str] = {}
     merge_aliases: dict[str, str] = {}
 
     for index, event in enumerate(rows, 1):
@@ -359,13 +359,16 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
             if _has_text(canonical) and isinstance(aliases, list):
                 for alias in aliases:
                     if _has_text(alias):
-                        prior = merge_aliases.get(alias)
+                        alias_key = (p.get("case_id"), alias)
+                        prior = merge_aliases.get(alias_key)
                         if prior is not None and prior != canonical:
-                            errors.append(f"{prefix}: alias mechanism_id maps to multiple canonical identities")
-                        merge_aliases[alias] = canonical
+                            errors.append(f"{prefix}: alias mechanism_id maps to multiple canonical identities within case")
+                        merge_aliases[alias_key] = canonical
         if kind in CANDIDATE_VIEW_EVENTS:
             sid = p.get("snapshot_id")
             previous = p.get("previous_snapshot_id")
+            case_id = p.get("case_id")
+            latest_for_case = latest_candidate_view_snapshot_id.get(case_id)
             if not _has_text(sid):
                 errors.append(f"{prefix}: candidate view snapshot_id missing")
             elif sid in candidate_view_snapshots:
@@ -373,13 +376,15 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
             if kind == "candidate_view_snapshot_created":
                 if previous is not None:
                     errors.append(f"{prefix}: initial candidate view snapshot must have null previous_snapshot_id")
-                if candidate_view_snapshots:
-                    errors.append(f"{prefix}: initial candidate view snapshot may only occur once")
+                if any(item.get("case_id") == case_id for item in candidate_view_snapshots.values()):
+                    errors.append(f"{prefix}: initial candidate view snapshot may only occur once per case")
             if kind == "candidate_view_rebuilt":
                 if not _has_text(previous) or previous not in candidate_view_snapshots:
                     errors.append(f"{prefix}: rebuilt view must reference a preceding snapshot")
-                elif previous != latest_candidate_view_snapshot_id:
-                    errors.append(f"{prefix}: rebuilt view must extend the latest snapshot, not fork history")
+                elif candidate_view_snapshots[previous].get("case_id") != case_id:
+                    errors.append(f"{prefix}: rebuilt view cannot reference another case snapshot")
+                elif previous != latest_for_case:
+                    errors.append(f"{prefix}: rebuilt view must extend the latest snapshot for its case, not fork history")
             if not _has_text(p.get("rebuild_reason")) or not _has_text(p.get("source_state_ref")):
                 errors.append(f"{prefix}: candidate view rebuild_reason/source_state_ref missing")
             view_rows = p.get("rows")
