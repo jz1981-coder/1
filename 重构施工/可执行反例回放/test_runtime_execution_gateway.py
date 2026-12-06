@@ -96,7 +96,7 @@ class RuntimeGatewayTests(unittest.TestCase):
                 "five_step_model_rebuild": ["rule://five-step"],
             }
         }
-        artifacts = {"rule://input", "rule://five-step", "evidence://five-step"}
+        artifacts = {"rule://input", "rule://five-step", "evidence://five-step", "host://interface-requirements"}
         gateway = create_contract_gateway(
             run_id="R-STATE-1", signing_key=KEY, inventory=inventory,
             artifact_exists=lambda ref: ref in artifacts,
@@ -166,7 +166,9 @@ class RuntimeGatewayTests(unittest.TestCase):
             stage_id="five_step_model_rebuild", input_bytes=input_bytes,
             output_bytes=json.dumps(valid_output).encode(),
             input_ref="host://five-step/in", output_ref="host://five-step/out",
-            verifier_context=forged_context,
+            verifier_context={**forged_context, "host_interface_requirements":{
+                "requirement_ref":"host://interface-requirements",
+                "required_checks":[{"check_id":"IF-TRIP-01","interface_kind":"power_source_to_load","allow_not_applicable":False}]}},
         )
         self.assertEqual(valid_receipt.body["contract_status"], "verified")
         proof = valid_receipt.body["verification"]
@@ -179,7 +181,9 @@ class RuntimeGatewayTests(unittest.TestCase):
             stage_id="five_step_model_rebuild", input_bytes=input_bytes,
             output_bytes=json.dumps(tampered).encode(),
             input_ref="host://five-step/in-tampered", output_ref="host://five-step/out-tampered",
-            verifier_context=forged_context,
+            verifier_context={**forged_context, "host_interface_requirements":{
+                "requirement_ref":"host://interface-requirements",
+                "required_checks":[{"check_id":"IF-TRIP-01","interface_kind":"power_source_to_load","allow_not_applicable":False}]}},
         )
         self.assertEqual(rejected.body["contract_status"], "unverified")
         self.assertIn("observed state fact_refs", rejected.body["verification"]["reason"])
@@ -191,7 +195,9 @@ class RuntimeGatewayTests(unittest.TestCase):
             output_bytes=json.dumps(tampered_interface).encode(),
             input_ref="host://five-step/interface-tampered-in",
             output_ref="host://five-step/interface-tampered-out",
-            verifier_context=forged_context,
+            verifier_context={**forged_context, "host_interface_requirements":{
+                "requirement_ref":"host://interface-requirements",
+                "required_checks":[{"check_id":"IF-TRIP-01","interface_kind":"power_source_to_load","allow_not_applicable":False}]}},
         )
         self.assertEqual(rejected_interface.body["contract_status"], "unverified")
         self.assertIn("state_interface_checks", rejected_interface.body["verification"]["reason"])
