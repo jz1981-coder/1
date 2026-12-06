@@ -197,6 +197,20 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV", candidate_chang
             "sigma": 0.42,
         },
     )
+    interaction_review = envelope(
+        f"{prefix}-INTERACTION", first_sequence + 4, "engine", "candidate_interaction_reviewed",
+        {
+            "cycle_id": "CYCLE-1",
+            "candidate_pool_ref": "POOL-1",
+            "interaction_review_ref": "INTERACTION-REVIEW-1",
+            "interaction_review_digest": "a" * 64,
+            "reviewed_candidate_row_ids": ["CP-1"],
+            "pair_review_count": 0,
+            "joint_candidate_row_ids": [],
+            "contract_status": "verified",
+            "semantic_status": "not_assessed",
+        },
+    )
     next_view = candidate_view_payload()
     next_view["snapshot_id"] = "CV-1"
     next_view["previous_snapshot_id"] = "CV-0"
@@ -209,7 +223,7 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV", candidate_chang
         next_view if candidate_changed else candidate_view_payload()
     )
     reevaluation = envelope(
-        f"{prefix}-REEVAL-1", first_sequence + 4, "engine", "state_re_evaluated",
+        f"{prefix}-REEVAL-1", first_sequence + 5, "engine", "state_re_evaluated",
         {
             "re_evaluation_id": "RE-1",
             "cycle_id": "CYCLE-1",
@@ -218,14 +232,17 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV", candidate_chang
             "evaluation_reason": "evidence was adjudicated against the current candidate set",
             "semantic_view_projection": reevaluation_projection,
             "evaluation_result": "changed" if candidate_changed else "unchanged",
+            "candidate_pool_ref": "POOL-1",
+            "candidate_interaction_review_ref": "INTERACTION-REVIEW-1",
+            "candidate_interaction_review_digest": "a" * 64,
         },
     )
     snapshot = envelope(
-        f"{prefix}-SNAP-1", first_sequence + 5, "engine", "candidate_view_rebuilt",
+        f"{prefix}-SNAP-1", first_sequence + 6, "engine", "candidate_view_rebuilt",
         next_view,
     ) if candidate_changed else None
     packet = envelope(
-        f"{prefix}-PACKET", first_sequence + 6 if candidate_changed else first_sequence + 5,
+        f"{prefix}-PACKET", first_sequence + 7 if candidate_changed else first_sequence + 6,
         "engine", "state_packet_reissued",
         {
             "cycle_id": "CYCLE-1",
@@ -234,10 +251,13 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV", candidate_chang
             "matrix_snapshot_ref": "MATRIX-1",
             "candidate_view_snapshot_ref": "CV-1" if candidate_changed else "CV-0",
             "candidate_view_changed": candidate_changed,
+            "candidate_pool_ref": "POOL-1",
+            "candidate_interaction_review_ref": "INTERACTION-REVIEW-1",
+            "candidate_interaction_review_digest": "a" * 64,
         },
     )
     seal = envelope(
-        f"{prefix}-SEAL", first_sequence + 7 if candidate_changed else first_sequence + 6, "engine", "seal_and_backup_reviewed",
+        f"{prefix}-SEAL", first_sequence + 8 if candidate_changed else first_sequence + 7, "engine", "seal_and_backup_reviewed",
         {
             "cycle_id": "CYCLE-1",
             "seal_ref": "SEAL-1",
@@ -247,7 +267,7 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV", candidate_chang
         },
     )
     audit = envelope(
-        f"{prefix}-AUDIT", first_sequence + (8 if candidate_changed else 7), "engine", "cycle_audit_completed",
+        f"{prefix}-AUDIT", first_sequence + (9 if candidate_changed else 8), "engine", "cycle_audit_completed",
         {
             "cycle_id": "CYCLE-1",
             "audit_ref": "AUDIT-1",
@@ -259,7 +279,7 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV", candidate_chang
             "limitations": ["O-matrix evidence remains limited by unknown instrument and point"],
         },
     )
-    result = [injected, reviewed, dual, matrix, reevaluation]
+    result = [injected, reviewed, dual, matrix, interaction_review, reevaluation]
     if snapshot is not None:
         result.append(snapshot)
     result.extend([packet, seal, audit])
@@ -287,6 +307,23 @@ class DiagnosticCycleContractTests(unittest.TestCase):
 
     def test_changed_candidate_view_gets_new_snapshot_and_packet_reference(self):
         self.assertEqual([], validate_runtime_events(valid_trace(candidate_changed=True)))
+
+    def test_state_re_evaluation_requires_preceding_interaction_review(self):
+        trace = valid_trace()
+        trace = [event for event in trace if event["event_type"] != "candidate_interaction_reviewed"]
+        self.assertTrue(any(
+            "preceding Engine candidate interaction review" in error
+            for error in validate_runtime_events(trace)
+        ))
+
+    def test_state_packet_must_bind_the_same_interaction_review(self):
+        trace = valid_trace()
+        packet = next(event for event in trace if event["event_type"] == "state_packet_reissued")
+        packet["payload"]["candidate_interaction_review_digest"] = "b" * 64
+        self.assertTrue(any(
+            "differs from state re-evaluation" in error
+            for error in validate_runtime_events(trace)
+        ))
 
     def test_partial_cycle_prefix_can_be_persisted_incrementally(self):
         trace = valid_trace()
