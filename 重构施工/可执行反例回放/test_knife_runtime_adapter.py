@@ -60,6 +60,7 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
             ],
             "coverage_requirement": "entire trigger window",
             "safety_gate": "passed", "recovery_boundary": "passive capture only",
+            "localization_assessment": {"localization_status": "unlocalized", "target_node_ids": [], "target_component_ids": [], "basis_refs": [], "rationale": "host topology is not present in the handoff", "unresolved_boundary": "specific component and physical node remain unknown"},
             "limitations": ["does not locate exact component"],
         }
 
