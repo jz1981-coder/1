@@ -9,6 +9,8 @@ from __future__ import annotations
 import math
 from typing import Any, Iterable
 
+from engine_candidate_interaction_review import validate_joint_candidate_semantics
+
 IDENTITY_KEYS = ("mechanism_id", "registration_id", "revision_id")
 TERMINAL_STATES = {"dead", "死亡", "终态死亡", "superseded", "已拆分", "被替代"}
 PENDING_STATES = {"pending", "待验"}
@@ -180,6 +182,7 @@ def validate_candidate_payload(payload: dict[str, Any], *, where: str = "candida
         elif composition == "jointly_required":
             if len(members) < 2:
                 errors.append(f"{prefix}: jointly_required requires at least two members")
+            errors.extend(validate_joint_candidate_semantics(row, where=prefix))
             joint = row.get("joint_explanation")
             if not isinstance(joint, dict):
                 errors.append(f"{prefix}: jointly_required needs joint_explanation")

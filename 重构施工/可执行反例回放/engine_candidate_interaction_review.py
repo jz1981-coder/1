@@ -19,6 +19,138 @@ def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
+def validate_joint_candidate_semantics(row: Any, *, where: str = "joint_candidate") -> list[str]:
+    """Validate the Engine-owned causal composition record for a jointly-required row.
+
+    This is a structural/evidence-boundary contract, not a semantic truth oracle.
+    """
+    errors: list[str] = []
+    if not isinstance(row, dict):
+        return [f"{where}: row must be an object"]
+    members = row.get("member_registrations")
+    if not isinstance(members, list) or len(members) < 2:
+        return [f"{where}: jointly_required needs at least two member registrations"]
+    by_mechanism: dict[str, dict[str, Any]] = {}
+    by_registration: dict[str, dict[str, Any]] = {}
+    role_types = {
+        "excitation_source", "response_amplifier", "transmission_path",
+        "enabling_condition", "constraint", "unknown",
+    }
+    role_statuses = {"hypothesis", "supported", "unknown"}
+    for index, member in enumerate(members):
+        prefix = f"{where}.member_registrations[{index}]"
+        if not isinstance(member, dict):
+            errors.append(f"{prefix}: member must be an object")
+            continue
+        mechanism_id = member.get("mechanism_id")
+        registration_id = member.get("registration_id")
+        if not _text(mechanism_id) or not _text(registration_id):
+            errors.append(f"{prefix}: mechanism_id and registration_id are required")
+            continue
+        if mechanism_id in by_mechanism or registration_id in by_registration:
+            errors.append(f"{prefix}: mechanism and registration identities must be unique")
+        by_mechanism[mechanism_id] = member
+        by_registration[registration_id] = member
+        for field in ("causal_role", "role_basis_ref", "necessity_basis_ref", "falsification_axis_ref"):
+            if not _text(member.get(field)):
+                errors.append(f"{prefix}: {field} is required")
+        if member.get("causal_role_type") not in role_types:
+            errors.append(f"{prefix}: causal_role_type must be one of {sorted(role_types)}")
+        if member.get("role_status") not in role_statuses:
+            errors.append(f"{prefix}: role_status must be hypothesis/supported/unknown")
+
+    explanation = row.get("joint_explanation")
+    if not isinstance(explanation, dict):
+        return errors + [f"{where}: joint_explanation object is required"]
+    if explanation.get("joint_relation") != "AND":
+        errors.append(f"{where}: joint_relation must be AND")
+    for field in (
+        "full_symptom_coverage", "every_member_necessary",
+        "independently_falsifiable", "alternatives_separated",
+        "not_multisite_same_mechanism",
+    ):
+        if explanation.get(field) is not True:
+            errors.append(f"{where}: {field} must be true")
+    sequence = explanation.get("interaction_sequence")
+    if (not isinstance(sequence, list) or not sequence
+            or any(not _text(item) for item in sequence)):
+        errors.append(f"{where}: interaction_sequence must be a non-empty ordered text list")
+    signature = explanation.get("joint_expected_outcome_signature")
+    if not isinstance(signature, dict) or not signature:
+        errors.append(f"{where}: joint_expected_outcome_signature must be a non-empty object")
+    falsifiers = explanation.get("joint_falsifying_conditions")
+    if (not isinstance(falsifiers, list) or not falsifiers
+            or any(not _text(item) for item in falsifiers)):
+        errors.append(f"{where}: joint_falsifying_conditions must be a non-empty text list")
+
+    insufficiency = explanation.get("single_member_insufficiency")
+    expected_registrations = set(by_registration)
+    if (not isinstance(insufficiency, dict)
+            or set(insufficiency) != expected_registrations
+            or any(not _text(value) for value in insufficiency.values())):
+        errors.append(
+            f"{where}: single_member_insufficiency must explain every exact registration member once"
+        )
+
+    boundary = explanation.get("evidence_boundary")
+    if not isinstance(boundary, dict):
+        errors.append(f"{where}: evidence_boundary object is required")
+        boundary = {}
+    for field in ("direct_support_refs", "counterevidence_refs"):
+        values = boundary.get(field)
+        if (not isinstance(values, list) or any(not _text(value) for value in values)
+                or len(values) != len(set(values))):
+            errors.append(f"{where}.evidence_boundary.{field} must be a unique text-reference list")
+    for field in ("unknowns", "not_established"):
+        values = boundary.get(field)
+        if (not isinstance(values, list) or not values
+                or any(not _text(value) for value in values)):
+            errors.append(f"{where}.evidence_boundary.{field} must explicitly bound unresolved claims")
+
+    links = explanation.get("causal_links")
+    link_types = {"excites", "amplifies", "transmits", "enables", "modulates", "constrains", "couples"}
+    graph: dict[str, set[str]] = {key: set() for key in by_mechanism}
+    linked: set[str] = set()
+    if not isinstance(links, list) or not links:
+        errors.append(f"{where}: causal_links must be a non-empty directed list")
+        links = []
+    for index, link in enumerate(links):
+        prefix = f"{where}.joint_explanation.causal_links[{index}]"
+        if not isinstance(link, dict):
+            errors.append(f"{prefix}: causal link must be an object")
+            continue
+        source, target = link.get("from_mechanism_id"), link.get("to_mechanism_id")
+        if (not _text(source) or not _text(target) or source == target
+                or source not in by_mechanism or target not in by_mechanism):
+            errors.append(f"{prefix}: directed endpoints must be distinct members of this joint row")
+        else:
+            graph[source].add(target)
+            graph[target].add(source)
+            linked.update((source, target))
+        if link.get("link_type") not in link_types:
+            errors.append(f"{prefix}: link_type must be one of {sorted(link_types)}")
+        if not _text(link.get("causal_link_statement")):
+            errors.append(f"{prefix}: causal_link_statement is required")
+        if not _text(link.get("causal_basis_ref")):
+            errors.append(f"{prefix}: causal_basis_ref is required")
+        if link.get("evidence_status") not in role_statuses:
+            errors.append(f"{prefix}: evidence_status must be hypothesis/supported/unknown")
+    if set(by_mechanism) - linked:
+        errors.append(f"{where}: every member must participate in at least one explicit causal link")
+    if by_mechanism:
+        start = next(iter(by_mechanism))
+        reached = {start}
+        stack = [start]
+        while stack:
+            node = stack.pop()
+            for neighbour in graph.get(node, set()) - reached:
+                reached.add(neighbour)
+                stack.append(neighbour)
+        if reached != set(by_mechanism):
+            errors.append(f"{where}: causal_links must connect all members in one causal interaction graph")
+    return errors
+
+
 def validate_candidate_interaction_review(
     candidate_rows: Any,
     interaction_review: Any,
@@ -149,6 +281,7 @@ def validate_candidate_interaction_review(
         errors.append("interaction review with fewer than two single candidates requires empty_reason")
 
     for joint_id, joint in joint_rows.items():
+        errors.extend(validate_joint_candidate_semantics(joint, where=joint_id))
         members = joint.get("member_registrations")
         if not isinstance(members, list) or len(members) < 2:
             errors.append(f"{joint_id}: jointly_required row needs at least two member registrations")

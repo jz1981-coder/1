@@ -4,7 +4,7 @@ import hashlib
 import json
 from typing import Any, Callable
 
-from engine_candidate_interaction_review import validate_candidate_interaction_review
+from engine_candidate_interaction_review import validate_candidate_interaction_review, validate_joint_candidate_semantics
 
 SUBSTEPS={"equipment_boundary","energy_and_material_flow","control_and_signal","mechanical_and_process_structure","symptom_and_timeline"}
 POSITIONS={"power_source","transmission_path","connection_interface","control_node","actuator_end","sensor_node","equipment_body","medium","adjustment_variable"}
@@ -1028,6 +1028,32 @@ class StageContractValidator:
                         e.append(f"{rp}: bench seat requires zero positive support in this round")
             interaction_review=d.get("interaction_review")
             e.extend(validate_candidate_interaction_review(rows,interaction_review))
+            if isinstance(rows,list):
+                for ri,row in enumerate(rows):
+                    if not obj(row) or row.get("composition_type") != "jointly_required":
+                        continue
+                    explanation=row.get("joint_explanation",{})
+                    members=row.get("member_registrations",[])
+                    boundary=explanation.get("evidence_boundary",{}) if obj(explanation) else {}
+                    for mi,member in enumerate(members if isinstance(members,list) else []):
+                        if not obj(member): continue
+                        for field in ("role_basis_ref","necessity_basis_ref","falsification_axis_ref"):
+                            value=member.get(field)
+                            if txt(value):
+                                self.refs([value],f"candidate_rows[{ri}].member_registrations[{mi}].{field}",e)
+                                refs.append(value)
+                    if obj(explanation):
+                        links=explanation.get("causal_links",[])
+                        for li,link in enumerate(links if isinstance(links,list) else []):
+                            if obj(link) and txt(link.get("causal_basis_ref")):
+                                self.refs([link["causal_basis_ref"]],f"candidate_rows[{ri}].joint_explanation.causal_links[{li}]",e)
+                                refs.append(link["causal_basis_ref"])
+                    if obj(boundary):
+                        for field in ("direct_support_refs","counterevidence_refs"):
+                            values=boundary.get(field,[])
+                            if isinstance(values,list) and values:
+                                self.refs(values,f"candidate_rows[{ri}].joint_explanation.evidence_boundary.{field}",e)
+                                refs.extend(values)
             if obj(interaction_review):
                 pair_reviews=interaction_review.get("pair_reviews",[])
                 if isinstance(pair_reviews,list):
