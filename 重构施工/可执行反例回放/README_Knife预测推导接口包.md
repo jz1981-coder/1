@@ -49,3 +49,12 @@
 ## Engine 来源验证
 
 推荐使用 `resolve_candidate_snapshot_from_event_store(event_store, candidate_snapshot_ref, case_id)` 从 SQLiteRuntimeEventStore（或实现同等 hash-chain 保证的宿主事件库）直接解析快照。若使用自定义 resolver，它必须真实读取同一类可信事件库，并返回 `host_verified=true`、event_store_chain_verified=true、快照事件 ID 与 64 位事件哈希。状态包 resolver 也必须返回匹配的 state_packet_ref、artifact ref、事件哈希、case_id、candidate_snapshot_ref 和完整 symptom_facts。单纯在模型输出中填写这些字段不构成可信来源。
+
+
+## 来源和输入隔离补充
+
+- Engine handoff attestation 将 state packet、candidate snapshot、symptom facts 和完整 mechanism_definitions（含正式轴、登记回执及知识引用白名单）分别摘要绑定。该摘要用于检测 handoff 在构建后被修改；它不是数字签名，可信性仍取决于宿主 resolver 和调用边界不接受模型伪造的 attestation。
+- 正式登记状态 `pending / 待验` 是非终态，允许作为候选成员交给 Knife；`dead / superseded / 已拆分` 等终态拒绝。候选行必须仍为 active view row，成员状态必须与当前生命周期投影一致。
+- 送给 Knife 的 symptom facts 只保留 fact_id、description、source_ref、materiality；上下文引用列表只允许非空文本项，任意嵌套对象不转发。
+- 若 Knife 返回 plan=null，编排器会将 predictions、coverage assessments、joint analyses 和阻断理由原样作为未裁定提案返回宿主，供 Engine 复核；不会持久化 plan，也不会将其当作证据。
+- 本包的真实模型 backend、state packet resolver、formal registration store、知识 resolver 和执行器均需由目标宿主注入。本地 mock 测试不能证明宿主已经 loaded/fired/returned。
