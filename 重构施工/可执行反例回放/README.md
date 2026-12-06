@@ -7,10 +7,17 @@
 1. **语义契约判定器**：方向排除、机理重新登记、暂排/捞回及刀权限边界。
 2. **运行事件信封校验器**：事件来源、身份、时间、序号、动作链关联、KB 检索与机理迁移链。
 3. **诊断循环事件校验**：Knife 执行账本读数回流后，按七步校验读数注入、O 矩阵、链/节点双层结算、完整矩阵、状态包重发、封存与轮次审计。
+4. **Engine↔Knife 宿主协调器脚手架**：接收计划/执行报告/账本，向注入的 Engine 裁决回调传递账本事实，并验证/持久化其七步循环结果。
 
 它们是独立契约判定器和人工构造的正反例轨迹夹具，**不是生产引擎、生产检索器、生产 L1 或生产运行时连接器**。CI 通过只证明夹具覆盖的契约规则可执行，不证明生产引擎会产生合规轨迹，也不证明 KB 召回或迁移能力有效。结构/引用契约通过只记为 contract_status=verified；除非另有独立语义验证器明确返回 semantic_verified=true，否则 semantic_status 必须为 not_assessed，不能据此把阶段标记为 completed。
 
 语义轨迹判定逻辑位于 `semantic_contract.py`，由 `runtime_trace.py` 调用；`test_contract_replay.py` 仅承载测试夹具与断言，不再作为运行时校验器的代码依赖。
+
+## Engine↔Knife 诊断循环协调器
+
+`engine_knife_cycle_coordinator.py` 是宿主侧协调器脚手架，不是 Engine 推理器。它追加 Knife 计划、执行报告和账本事实；随后只有在宿主显式注入 Engine 所有的 `engine_cycle_executor` 回调后，才会把账本读数注入循环并接受 Engine 事件。缺少回调时 fail-closed，不产生读数注入或候选状态变化。回调失败或其返回的 Engine 事件不符合契约时，不提交 Engine 循环事件；已持久化的事实/读数前缀保留供审计。成功输出中的 `cycle_status=structurally_committed` 只代表事件结构闭合，`semantic_status=not_verified_by_coordinator` 明确表示协调器没有验证根因判断。
+
+协调器测试使用合成 Engine 回调，验证编排、引用和权限边界，不表示真实 Engine adjudicator 已接入。当前没有生产模型/Agent 适配器、真实 Engine 证据裁决器或目标设备反馈接入。
 
 ## 运行
 
@@ -36,7 +43,7 @@
 
 | actor_module | 允许事件 |
 |---|---|
-| engine | registration_created / registration_transition / mechanism_transition / direction_excluded / temp_exclusion / recall / kb_query_started / migration_assessed / counterexample_checked / migration_decision / mechanism_split / mechanism_merge / candidate_view_snapshot_created / candidate_view_rebuilt / state_re_evaluated / knowledge_receipt_recorded / hook_receipt_recorded |
+| engine | registration_created / registration_transition / mechanism_transition / direction_excluded / temp_exclusion / recall / kb_query_started / migration_assessed / counterexample_checked / migration_decision / mechanism_split / mechanism_merge / candidate_view_snapshot_created / candidate_view_rebuilt / state_re_evaluated / knowledge_receipt_recorded / hook_receipt_recorded / reading_injected / reading_effectiveness_reviewed / dual_layer_reordered / full_matrix_snapshotted / state_packet_reissued / seal_and_backup_reviewed / cycle_audit_completed |
 | knife | knife_plan / knife_execution_report |
 | knife_ledger | ledger_append |
 | l1 | kb_recall_completed |
