@@ -24,6 +24,25 @@ INV={
 ART={f"e://{i}" for i in range(1,500)} | {f"rule://{s}" for s in ("input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting","mechanism_claim_definition","claim_admissibility","mechanism_evidence_assessment","identity_resolution","formal_registration","candidate_pool_generation","candidate_pool_state_update")}
 def ev(i): return [f"e://{i}"]
 def root(s,**kw): return {"stage_id":s,**kw}
+def make_interaction_review(rows, relations=None):
+ relations=relations or {}
+ singles=sorted(x["candidate_row_id"] for x in rows
+  if x.get("seat")=="main" and x.get("composition_type")=="single_mechanism")
+ by_id={x["candidate_row_id"]:x for x in rows if x.get("candidate_row_id")}
+ pairs=[]
+ for i,left in enumerate(singles):
+  for right in singles[i+1:]:
+   pair=(left,right)
+   relation,joint_id=relations.get(pair,("independent",None))
+   basis=sorted(set(by_id[left].get("positive_support_refs",[])+by_id[right].get("positive_support_refs",[])))
+   item={"candidate_row_ids":[left,right],"relation":relation,
+    "rationale":"explicit pairwise causal relationship review",
+    "basis_refs":basis}
+   if joint_id: item["joint_candidate_row_id"]=joint_id
+   pairs.append(item)
+ return {"review_id":"IR-POOL-01","scope_candidate_row_ids":singles,
+  "pair_reviews":pairs,
+  "empty_reason":"fewer than two main single-mechanism candidates" if len(singles)<2 else None}
 class Tests(unittest.TestCase):
  def setUp(self): self.inv=copy.deepcopy(INV); self.v=StageContractValidator(inventory=self.inv,artifact_exists=lambda r:r in ART | {"registry://snapshot-001"})
  def check(self,s,d,raw=b"input",context=None): return self.v.validate(s,raw,json.dumps(d).encode(),context or {})["contract_verified"]
@@ -395,12 +414,14 @@ class Tests(unittest.TestCase):
    rows.append({"candidate_row_id":f"CP-{i}","seat":"main","g1_cell":cell,"row_state":"active",
     "layer":"structural","hypothesis":f"candidate hypothesis {i}",
     "source_statement":f"source for candidate {i}","route_id":f"ROUTE-{i}",
+    "composition_type":"single_mechanism",
     "member_registrations":[{"mechanism_id":f"M-{i}","registration_id":f"REGI-{i}"}],
     "g8_credential":{"kind":"alpha_structure","direction_card_id":f"D{i:02d}",
      "evidence_refs":ev(210+i)},
     "positive_support_refs":ev(220+i)})
   output=root("candidate_pool_generation",formal_registration_output_ref="host://formal",
    candidate_route_accounting_output_ref="host://routes",main_capacity=5,candidate_rows=rows,
+   interaction_review=make_interaction_review(rows),
    g7_credential_receipt={"main":{"status":"complete","candidate_row_ids":["CP-1","CP-2","CP-3"]},
     "bench":{"status":"complete","candidate_row_ids":[]}})
   context={"prior_contract_outputs":{
@@ -415,6 +436,34 @@ class Tests(unittest.TestCase):
   broken=json.loads(json.dumps(output))
   broken["candidate_rows"][1]["member_registrations"][0]["registration_id"]="MODEL-FORGED"
   self.assertFalse(self.check("candidate_pool_generation",broken,context=context))
+ def test_candidate_pool_generation_requires_complete_pair_review(self):
+  context,output=self.candidate_pool_fixture()
+  output["interaction_review"]["pair_reviews"].pop()
+  self.assertFalse(self.check("candidate_pool_generation",output,context=context))
+
+ def test_candidate_pool_generation_accepts_explicit_jointly_required_candidate(self):
+  context,output=self.candidate_pool_fixture()
+  joint={
+   "candidate_row_id":"CP-JOINT","seat":"main","g1_cell":"unit_self_drive",
+   "row_state":"active","layer":"structural",
+   "hypothesis":"M-1 excitation and M-2 structural amplification are jointly required",
+   "source_statement":"joint causal composition from two independently registered mechanisms",
+   "route_id":"ROUTE-JOINT","composition_type":"jointly_required",
+   "member_registrations":[
+    {"mechanism_id":"M-1","registration_id":"REGI-1"},
+    {"mechanism_id":"M-2","registration_id":"REGI-2"}],
+   "joint_explanation":{"joint_relation":"AND"},
+   "g8_credential":{"kind":"alpha_structure","direction_card_id":"D04",
+    "evidence_refs":ev(230)},
+   "positive_support_refs":ev(231)}
+  output["candidate_rows"].append(joint)
+  context["prior_contract_outputs"]["candidate_route_accounting"]["routes"].append(
+   {"route_id":"ROUTE-JOINT","outcome":"candidate_emitted"})
+  output["g7_credential_receipt"]["main"]["candidate_row_ids"].append("CP-JOINT")
+  output["interaction_review"]=make_interaction_review(
+   output["candidate_rows"],{("CP-1","CP-2"):("jointly_required","CP-JOINT")})
+  self.assertTrue(self.check("candidate_pool_generation",output,context=context))
+
  def test_g8_alpha_accepts_each_complete_structural_locator_as_an_alternative(self):
   context,output=self.candidate_pool_fixture()
   # Existing pool fixtures use the direction-card locator only.
@@ -483,6 +532,7 @@ class Tests(unittest.TestCase):
     "mechanism_incompatibility_refs":ev(217),
     "destination":"bench trace","promotion_condition":"new same-direction fact arrives"}})
   output["candidate_rows"].extend([extra_main,bench])
+  output["interaction_review"]=make_interaction_review(output["candidate_rows"])
   output["g7_credential_receipt"]={
    "main":{"status":"complete","candidate_row_ids":["CP-1","CP-2","CP-3","CP-4"]},
    "bench":{"status":"complete","candidate_row_ids":["CP-5"]}}
