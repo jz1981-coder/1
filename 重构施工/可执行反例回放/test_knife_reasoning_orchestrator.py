@@ -35,6 +35,24 @@ def trusted_handoff():
     }
     return h
 
+
+def host_authorization():
+    return {
+        "authorization_id": "AUTH-ORCH", "decision": "authorized",
+        "action_id": "ACT-ORCH",
+        "target_identity_snapshot": {k: IDENTITY_A[k] for k in ("mechanism_id", "registration_id", "revision_id")},
+        "authorized_stage": "G4", "authorized_operation": "passive capture",
+        "asset_state_ref": "ASSET-STATE-ORCH", "hazard_review_ref": "HAZARD-ORCH",
+        "competent_person_ref": "PERSON-ORCH",
+        "issued_at": "2026-01-01T00:00:00+00:00", "expires_at": "2099-01-01T00:00:00+00:00",
+        "issuer_ref": "ISSUER-ORCH", "signature_ref": "SIG-ORCH",
+        "scope_digest": "c" * 64,
+    }
+
+def verify_host_authorization(receipt):
+    return {"verified": True, "authorization_id": receipt["authorization_id"],
+            "scope_digest": receipt["scope_digest"], "verifier_ref": "ORCH-HOST-VERIFIER"}
+
 def plan():
     return {
         "action_id": "ACT-ORCH", "action_plan_receipt_id": "PLAN-ORCH",
@@ -155,6 +173,8 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         result = run_knife_reasoning_cycle(
             coordinator=coordinator, engine_handoff=trusted_handoff(),
             reasoning_backend=backend, idempotency_key="ORCH-1",
+            safety_authorization=host_authorization(),
+            safety_authorization_verifier=verify_host_authorization,
         )
         self.assertIn("request", seen)
         self.assertEqual("plan_recorded", result["orchestration_status"])
