@@ -8,6 +8,7 @@ class KnifeCandidateGapError(ValueError):
 def review_candidate_coverage(*, candidate_snapshot_ref: str, state_packet_ref: str,
                               candidate_refs: list[str], symptom_facts: list[dict[str, Any]],
                               assessments: list[dict[str, Any]],
+                              candidate_prediction_refs: dict[str, list[str]],
                               allowed_basis_refs: list[str] | None = None) -> dict[str, Any]:
     if not isinstance(candidate_snapshot_ref, str) or not candidate_snapshot_ref.strip() or not isinstance(state_packet_ref, str) or not state_packet_ref.strip():
         raise KnifeCandidateGapError("candidate_snapshot_ref and state_packet_ref required")
@@ -30,6 +31,15 @@ def review_candidate_coverage(*, candidate_snapshot_ref: str, state_packet_ref: 
         if fact.get("materiality") not in ("critical", "normal"):
             raise KnifeCandidateGapError(f"{fid}: materiality must be critical or normal")
         facts[fid] = fact
+    if not isinstance(candidate_prediction_refs, dict) or set(candidate_prediction_refs) != set(candidate_refs):
+        raise KnifeCandidateGapError("candidate_prediction_refs must map every current candidate row")
+    normalized_prediction_refs = {}
+    for candidate_ref, prediction_refs in candidate_prediction_refs.items():
+        if (not isinstance(prediction_refs, list) or not prediction_refs
+                or len(prediction_refs) != len(set(prediction_refs))
+                or any(not isinstance(x, str) or not x.strip() for x in prediction_refs)):
+            raise KnifeCandidateGapError(f"{candidate_ref}: candidate prediction references must be non-empty and unique")
+        normalized_prediction_refs[candidate_ref] = set(prediction_refs)
     if not isinstance(assessments, list):
         raise KnifeCandidateGapError("coverage assessments must be an explicit list")
     by_fact = {}
@@ -57,9 +67,23 @@ def review_candidate_coverage(*, candidate_snapshot_ref: str, state_packet_ref: 
         if not isinstance(row.get("reason"), str) or not row["reason"].strip():
             raise KnifeCandidateGapError(f"{fid}: reason required")
         request = row.get("engine_review_request")
+        prediction_basis = set(bases).intersection(
+            {pid for values in normalized_prediction_refs.values() for pid in values}
+        )
         if status == "covered":
             if not refs or request not in (None, ""):
                 raise KnifeCandidateGapError(f"{fid}: covered fact requires candidate refs and no gap request")
+            for candidate_ref in refs:
+                if not prediction_basis.intersection(normalized_prediction_refs[candidate_ref]):
+                    raise KnifeCandidateGapError(
+                        f"{fid}: covered fact must cite at least one validated Knife prediction for candidate {candidate_ref}"
+                    )
+            cited_candidate_refs = {
+                candidate_ref for candidate_ref, prediction_refs in normalized_prediction_refs.items()
+                if prediction_basis.intersection(prediction_refs)
+            }
+            if not cited_candidate_refs.issubset(set(refs)):
+                raise KnifeCandidateGapError(f"{fid}: basis_refs cite predictions from candidates not listed for this fact")
         elif not isinstance(request, str) or not request.strip():
             raise KnifeCandidateGapError(f"{fid}: partial/unexplained/unknown fact requires Engine review request")
         by_fact[fid] = dict(row)
