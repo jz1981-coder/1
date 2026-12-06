@@ -79,7 +79,7 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
             )
 
     def test_coverage_rejects_untrusted_or_unrelated_prediction_basis(self):
-        with self.assertRaisesRegex(KnifeCandidateGapError, "outside the Engine/Knife context"):
+        with self.assertRaisesRegex(KnifeCandidateGapError, "not present in the Engine/Knife context"):
             review_candidate_coverage(
                 candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
                 candidate_refs=["ROW-A"], symptom_facts=[FACTS[0]],
