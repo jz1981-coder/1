@@ -15,6 +15,7 @@ AxisSourceResolver = Callable[[dict[str, str], str], str]
 
 def build_engine_knife_handoff(*, case_id: str, state_packet_ref: str,
                                candidate_snapshot: dict[str, Any],
+                               symptom_facts: list[dict[str, Any]],
                                registration_store: Any,
                                resolve_axis_source: AxisSourceResolver,
                                resolve_knowledge_refs: Callable[[dict[str, str]], list[str]]) -> dict[str, Any]:
@@ -100,6 +101,7 @@ def build_engine_knife_handoff(*, case_id: str, state_packet_ref: str,
     handoff = {
         "case_id": case_id, "state_packet_ref": state_packet_ref,
         "candidate_snapshot": candidate_snapshot,
+        "symptom_facts": symptom_facts,
         "mechanism_definitions": definitions,
     }
     try:
