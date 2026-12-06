@@ -56,6 +56,8 @@ def build_knife_reasoning_request(engine_handoff: dict[str, Any]) -> dict[str, A
         ],
         "required_response": {
             "knife_predictions": "list of structured Knife predictions",
+            "coverage_assessments": "one coverage assessment for every symptom fact",
+            "joint_candidate_analyses": "one causal relationship analysis for every jointly_required candidate; empty list otherwise",
             "plan": "one structured Knife plan; null only when no safe executable plan exists",
             "blocked_reason": "non-empty text when plan is null; otherwise null",
         },
@@ -70,7 +72,7 @@ def run_knife_reasoning_cycle(*, coordinator: Any,
     request = build_knife_reasoning_request(engine_handoff)
     request_digest = hashlib.sha256(_canonical(request).encode("utf-8")).hexdigest()
     response = reasoning_backend(request)
-    if not isinstance(response, dict) or set(response) != {"knife_predictions", "plan", "blocked_reason"}:
+    if not isinstance(response, dict) or set(response) != {"knife_predictions", "coverage_assessments", "joint_candidate_analyses", "plan", "blocked_reason"}:
         raise KnifeReasoningOrchestrationError(
             "backend response must contain exactly knife_predictions, plan and blocked_reason"
         )
@@ -91,10 +93,16 @@ def run_knife_reasoning_cycle(*, coordinator: Any,
         raise KnifeReasoningOrchestrationError("blocked_reason must be null when a plan is submitted")
     if not isinstance(response["knife_predictions"], list):
         raise KnifeReasoningOrchestrationError("knife_predictions must be an explicit list")
+    if not isinstance(response["coverage_assessments"], list):
+        raise KnifeReasoningOrchestrationError("coverage_assessments must be an explicit list")
+    if not isinstance(response["joint_candidate_analyses"], list):
+        raise KnifeReasoningOrchestrationError("joint_candidate_analyses must be an explicit list")
     result = submit_knife_plan(
         coordinator=coordinator,
         engine_handoff=engine_handoff,
         knife_predictions=response["knife_predictions"],
+        coverage_assessments=response["coverage_assessments"],
+        joint_candidate_analyses=response["joint_candidate_analyses"],
         plan=response["plan"],
         idempotency_key=idempotency_key,
     )
