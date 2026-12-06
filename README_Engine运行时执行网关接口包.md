@@ -79,3 +79,15 @@ The `candidate_pool_generation` stage now requires an explicit `interaction_revi
 - This review does not auto-create joint candidates. Engine remains the owner of candidate creation and composition; Knife can independently inspect and predict an already-created joint candidate but cannot mint one.
 
 The first version scopes pair coverage to main single-mechanism rows. More complex multi-source or non-pairwise interactions require an explicit group-level extension rather than inferred closure from one pair.
+
+## Evidence-cycle interaction re-review
+
+Every Engine evidence cycle must now emit one `candidate_interaction_reviewed` event after the full matrix snapshot and before `state_re_evaluated`. The event carries:
+- candidate-pool and interaction-review artifact refs;
+- SHA-256 digest of the reviewed candidate pool plus pair-review artifact;
+- sorted reviewed candidate row IDs, pair count, and jointly-required row IDs;
+- `contract_status=verified` and `semantic_status=not_assessed`.
+
+The re-evaluation and reissued state packet must bind the same pool ref, review ref, and digest. The event builder in `engine_candidate_interaction_review.py` validates the pair-review contract before emitting the event. The cycle coordinator fails closed if the event is missing, duplicated, out of order, or not bound to the re-evaluation and packet.
+
+This is a structural gate. It proves that the Engine produced and host-validated an explicit interaction review for the cycle; it does not prove the semantic correctness of a claimed interaction.
