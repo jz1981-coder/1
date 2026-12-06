@@ -2,7 +2,7 @@ import json, unittest
 from stage_contracts import StageContractValidator, SUBSTEPS, POSITIONS, SEGMENTS
 
 INV={
- "direction_cards":{f"D{i:02d}":[f"D{i:02d}-E1",f"D{i:02d}-E2"] for i in range(1,15)},
+ "direction_cards":[f"D{i:02d}" for i in range(1,15)],
  "morphology_hook_ids":["M1","M2"],"sg_ids":["SG1","SG2"],"stop_rule_ids":["S1","S2"],
  "chain_ids":["signal","power","fluid","enable","mechanical"],
  "rule_refs":{s:[f"rule://{s}"] for s in ["input_normalization","five_step_model_rebuild","direction_scan_pass_1","direction_scan_pass_2","morphology_scan","sg_scan","structure_coverage","stop_condition_review","candidate_route_accounting"]}
@@ -12,7 +12,7 @@ def ev(i): return [f"e://{i}"]
 def root(s,**kw): return {"stage_id":s,**kw}
 class Tests(unittest.TestCase):
  def setUp(self): self.v=StageContractValidator(inventory=INV,artifact_exists=lambda r:r in ART)
- def check(self,s,d,raw=b"input"): return self.v.validate(s,raw,json.dumps(d).encode())["verified"]
+ def check(self,s,d,raw=b"input",context=None): return self.v.validate(s,raw,json.dumps(d).encode(),context or {})["verified"]
  def test_input_quote_must_be_literal_in_captured_input(self):
   d=root("input_normalization",facts=[{"fact_id":"F1","raw_quote":"pump shakes","normalized_fact":"vibration","source_ref":"e://1"}])
   self.assertTrue(self.check("input_normalization",d,b"pump shakes"))
@@ -21,19 +21,44 @@ class Tests(unittest.TestCase):
   items=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)]
   self.assertTrue(self.check("five_step_model_rebuild",root("five_step_model_rebuild",substeps=items)))
   self.assertFalse(self.check("five_step_model_rebuild",root("five_step_model_rebuild",substeps=items[:-1])))
- def direction(self,stage):
+ def first_pass(self,results=None):
+  results=results or {}
   items=[]
   for i in range(1,15):
-   cid=f"D{i:02d}"; x={"item_id":cid,"result":"no_hit","evidence_refs":ev(i)}
-   if stage.endswith("pass_2"): x["element_checks"]=[{"element_id":f"{cid}-E{j}","result":"no_hit","evidence_refs":ev(30+i+j)} for j in (1,2)]
-   items.append(x)
-  return root(stage,items=items)
- def test_both_direction_passes_cover_all_fourteen(self):
-  for s in ("direction_scan_pass_1","direction_scan_pass_2"):
-   d=self.direction(s); self.assertTrue(self.check(s,d)); d["items"].pop(); self.assertFalse(self.check(s,d))
- def test_second_pass_covers_each_card_element(self):
-  d=self.direction("direction_scan_pass_2"); d["items"][0]["element_checks"].pop()
-  self.assertFalse(self.check("direction_scan_pass_2",d))
+   cid=f"D{i:02d}"; items.append({"item_id":cid,"result":results.get(cid,"no_hit"),"evidence_refs":ev(i)})
+  return root("direction_scan_pass_1",items=items)
+ def second_pass(self,prior,candidates):
+  return root("direction_scan_pass_2",candidate_direction_ids=candidates,
+   items=[{"item_id":cid,"result":"pending","basis_kind":"structural_relation",
+    "reason":"candidate direction retained for causal/structural review","evidence_refs":ev(50+i)}
+    for i,cid in enumerate(candidates)])
+ def test_first_pass_covers_all_fourteen(self):
+  d=self.first_pass(); self.assertTrue(self.check("direction_scan_pass_1",d)); d["items"].pop()
+  self.assertFalse(self.check("direction_scan_pass_1",d))
+ def test_second_pass_covers_all_and_only_first_pass_candidates(self):
+  prior=self.first_pass({"D02":"hit","D08":"pending","D14":"hit"})
+  context={"prior_verified_outputs":{"direction_scan_pass_1":prior}}
+  d=self.second_pass(prior,["D02","D08","D14"])
+  self.assertTrue(self.check("direction_scan_pass_2",d,context=context))
+  d["items"].pop()
+  self.assertFalse(self.check("direction_scan_pass_2",d,context=context))
+ def test_second_pass_does_not_expand_into_all_card_fragments(self):
+  prior=self.first_pass({"D04":"hit"})
+  context={"prior_verified_outputs":{"direction_scan_pass_1":prior}}
+  d=self.second_pass(prior,["D04"])
+  self.assertTrue(self.check("direction_scan_pass_2",d,context=context))
+  self.assertNotIn("element_checks",d["items"][0])
+ def test_second_pass_rejects_omitted_or_invented_candidate_directions(self):
+  prior=self.first_pass({"D03":"hit","D09":"pending"})
+  context={"prior_verified_outputs":{"direction_scan_pass_1":prior}}
+  self.assertFalse(self.check("direction_scan_pass_2",self.second_pass(prior,["D03"]),context=context))
+  self.assertFalse(self.check("direction_scan_pass_2",self.second_pass(prior,["D03","D09","D11"]),context=context))
+ def test_second_pass_allows_empty_candidate_scope(self):
+  prior=self.first_pass()
+  context={"prior_verified_outputs":{"direction_scan_pass_1":prior}}
+  self.assertTrue(self.check("direction_scan_pass_2",self.second_pass(prior,[]),context=context))
+ def test_second_pass_requires_host_verified_first_pass_context(self):
+  self.assertFalse(self.check("direction_scan_pass_2",self.second_pass({},[])))
  def test_sg_and_morphology_full_inventory(self):
   for s,ids in (("sg_scan",INV["sg_ids"]),("morphology_scan",INV["morphology_hook_ids"])):
    d=root(s,items=[{"item_id":x,"result":"no_hit","evidence_refs":ev(60+i)} for i,x in enumerate(ids)])

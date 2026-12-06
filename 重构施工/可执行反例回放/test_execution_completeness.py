@@ -9,8 +9,12 @@ def valid_manifest():
         item = {"step_id":step,"status":"completed","rule_refs":["L0:test"],
                 "input_refs":["input:1"],"evidence_refs":["evidence:"+step],
                 "output_ref":"output:"+step}
-        if step.startswith("direction_scan"):
+        if step=="direction_scan_pass_1":
             item["covered_card_ids"]=[f"D{i:02d}" for i in range(1,15)]
+        if step=="direction_scan_pass_2":
+            item["candidate_direction_ids"]=["D02","D08"]
+            item["first_pass_output_ref"]="output:direction_scan_pass_1"
+            item["scope_rationale"]="all retained directions from first pass reviewed"
         if step=="five_step_model_rebuild":
             item["completed_substeps"]=["equipment_boundary","energy_and_material_flow",
                 "control_and_signal","mechanical_and_process_structure","symptom_and_timeline"]
@@ -31,9 +35,23 @@ class ExecutionCompletenessTests(unittest.TestCase):
     def test_missing_direction_pass_blocks_empty_pool(self):
         m=valid_manifest(); m["execution_coverage"]=[x for x in m["execution_coverage"] if x["step_id"]!="direction_scan_pass_2"]
         self.assertTrue(any("required step missing" in e for e in validate_candidate_finalization(m,self.empty_payload())))
-    def test_direction_scan_requires_fourteen_distinct_cards(self):
+    def test_only_first_direction_pass_requires_fourteen_cards(self):
         m=valid_manifest(); next(x for x in m["execution_coverage"] if x["step_id"]=="direction_scan_pass_1")["covered_card_ids"]=["D01"]*14
         self.assertTrue(any("14 distinct" in e for e in validate_candidate_finalization(m,self.empty_payload())))
+    def test_second_direction_pass_is_scoped_to_candidate_directions(self):
+        m=valid_manifest()
+        second=next(x for x in m["execution_coverage"] if x["step_id"]=="direction_scan_pass_2")
+        second["candidate_direction_ids"]=["D02","D02"]
+        self.assertTrue(any("unique list" in e for e in validate_candidate_finalization(m,self.empty_payload())))
+    def test_second_direction_pass_can_have_no_candidates(self):
+        m=valid_manifest()
+        second=next(x for x in m["execution_coverage"] if x["step_id"]=="direction_scan_pass_2")
+        second["candidate_direction_ids"]=[]
+        self.assertEqual([],validate_candidate_finalization(m,self.empty_payload()))
+    def test_morphology_scan_may_be_not_triggered_with_receipt(self):
+        m=valid_manifest(); x=next(x for x in m["execution_coverage"] if x["step_id"]=="morphology_scan")
+        x.update(status="not_triggered",trigger_evaluation_ref="trigger:morphology",rationale="no morphology cue in supplied facts",evidence_refs=["evidence:morphology"])
+        self.assertEqual([],validate_execution_completeness(m))
     def test_five_step_rebuild_requires_all_substeps(self):
         m=valid_manifest(); next(x for x in m["execution_coverage"] if x["step_id"]=="five_step_model_rebuild").pop("completed_substeps")
         self.assertTrue(any("five named substeps" in e for e in validate_candidate_finalization(m,self.empty_payload())))

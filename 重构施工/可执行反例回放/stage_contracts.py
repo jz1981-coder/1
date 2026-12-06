@@ -34,10 +34,11 @@ class StageContractValidator:
             self.refs(x.get("evidence_refs"),where+"."+k,errors)
         if set(found)!=set(expected): errors.append(f"{where}: inventory mismatch missing={sorted(set(expected)-set(found))} extra={sorted(set(found)-set(expected))}")
         return found
-    def validate(self,stage_id,input_bytes,output_bytes):
+    def validate(self,stage_id,input_bytes,output_bytes,context=None):
         try: d=json.loads(output_bytes.decode("utf-8"))
         except Exception: return {"verified":False,"reason":"output must be UTF-8 JSON"}
         if not obj(d) or d.get("stage_id")!=stage_id: return {"verified":False,"reason":"root object/stage_id mismatch"}
+        context=context or {}
         e=[]; refs=[]; rules=self.inv.get("rule_refs",{}).get(stage_id,[])
         if stage_id=="input_normalization":
             facts=d.get("facts")
@@ -69,26 +70,48 @@ class StageContractValidator:
                     self.refs(x.get("evidence_refs"),sid,e)
                     if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
                 if ids!=SUBSTEPS: e.append("five-step inventory mismatch")
-        elif stage_id in ("direction_scan_pass_1","direction_scan_pass_2"):
+        elif stage_id == "direction_scan_pass_1":
             cards=self.inv.get("direction_cards")
-            if not obj(cards) or len(cards)!=14: e.append("host direction_cards inventory must contain exactly 14"); cards={}
+            if not isinstance(cards,list) or len(cards)!=14 or not unique_list(cards):
+                e.append("host direction_cards inventory must contain exactly 14 unique card IDs")
+                cards=[]
             found=self.indexed(d,set(cards),stage_id,e)
-            for cid,x in found.items():
+            for x in found.values():
                 if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
-                if stage_id.endswith("pass_2"):
-                    checks=x.get("element_checks")
-                    expected=set(cards.get(cid,[]))
-                    if not isinstance(checks,list): e.append(f"{cid}: element_checks missing"); continue
-                    got=set()
-                    for c in checks:
-                        if not obj(c) or not txt(c.get("element_id")): e.append(f"{cid}: malformed element check"); continue
-                        eid=c["element_id"]
-                        if eid in got: e.append(f"{cid}: duplicate element {eid}")
-                        got.add(eid)
-                        if c.get("result") not in RESULTS: e.append(f"{cid}.{eid}: invalid result")
-                        self.refs(c.get("evidence_refs"),f"{cid}.{eid}",e)
-                        if isinstance(c.get("evidence_refs"),list): refs.extend(c["evidence_refs"])
-                    if got!=expected: e.append(f"{cid}: element inventory mismatch")
+        elif stage_id == "direction_scan_pass_2":
+            # Pass 2 is scoped to every direction retained by the verified pass 1,
+            # not to every fragment/sub-item on all 14 cards.
+            cards=self.inv.get("direction_cards")
+            if not isinstance(cards,list) or len(cards)!=14 or not unique_list(cards):
+                e.append("host direction_cards inventory must contain exactly 14 unique card IDs")
+                cards=[]
+            prior=context.get("prior_verified_outputs",{}).get("direction_scan_pass_1")
+            prior_items=prior.get("items") if obj(prior) else None
+            if not isinstance(prior_items,list):
+                e.append("verified direction_scan_pass_1 output required in host context")
+                prior_items=[]
+            prior_index={}
+            for x in prior_items:
+                if not obj(x) or not txt(x.get("item_id")) or x["item_id"] in prior_index:
+                    e.append("prior direction pass contains malformed/duplicate item")
+                    continue
+                prior_index[x["item_id"]]=x
+            if set(prior_index)!=set(cards):
+                e.append("prior direction pass must contain the complete 14-card closed set")
+            expected_candidates={cid for cid,x in prior_index.items() if x.get("result") in ("hit","pending")}
+            candidate_ids=d.get("candidate_direction_ids")
+            if not unique_list(candidate_ids):
+                e.append("candidate_direction_ids must be a unique list (empty is permitted)")
+                candidate_ids=[]
+            if set(candidate_ids)!=expected_candidates:
+                e.append("candidate_direction_ids must equal all hit/pending directions from verified pass 1")
+            found=self.indexed(d,set(candidate_ids),stage_id,e)
+            for cid,x in found.items():
+                if not txt(x.get("reason")):
+                    e.append(f"{cid}: second-pass reasoning record missing")
+                if x.get("basis_kind") not in ("symptom_pattern","structural_relation","causal_constraint","scenario_anchor","mixed","insufficient_information"):
+                    e.append(f"{cid}: invalid basis_kind")
+                if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
         elif stage_id in ("morphology_scan","sg_scan","stop_condition_review"):
             key={"morphology_scan":"morphology_hook_ids","sg_scan":"sg_ids","stop_condition_review":"stop_rule_ids"}[stage_id]
             expected=self.inv.get(key,[])

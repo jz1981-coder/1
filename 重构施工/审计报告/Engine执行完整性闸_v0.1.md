@@ -17,10 +17,10 @@
 - stop_condition_review
 - candidate_route_accounting
 
-两遍方向扫描分别记录，每遍列出 14 个不同方向卡 ID；五步模型重建列出五个子步骤；结构覆盖列出九个不同位置。
+第一遍方向扫描列出 14 个不同方向卡 ID；第二遍只列出第一遍命中/待核的全部候选方向，必须引用第一遍输出并说明覆盖范围，不重复列出全部 14 卡，更不要求枚举卡内所有原文片段。五步模型重建列出五个子步骤；结构覆盖列出九个不同位置。形态扫描允许经触发核对后记为 not_triggered，并提供触发评估、理由和证据引用。
 
 ## 状态语义
-completed 必须有 rule_refs、input_refs、evidence_refs、output_ref。not_triggered 必须有 trigger_evaluation_ref、rationale、evidence_refs。not_applicable 必须有 rule_ref、rationale。blocked、not_started、in_progress、unverified 均不能通过最终化闸门。
+completed 必须有 rule_refs、input_refs、evidence_refs、output_ref。SG 与形态扫描可在触发评估后记为 not_triggered，必须有 trigger_evaluation_ref、rationale、evidence_refs。not_applicable 必须有 rule_ref、rationale。blocked、not_started、in_progress、unverified 均不能通过最终化闸门。
 
 候选生成路线逐条登记。ruled_out 必须引用排除/证伪依据；blocked 路径阻止结算。没有路线记录不能结算。
 

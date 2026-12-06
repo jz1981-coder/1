@@ -68,15 +68,23 @@ def validate_execution_completeness(manifest: Any, *,
         if step not in indexed:
             errors.append(f"required step missing: {step}"); continue
         status = indexed[step].get("status")
-        allowed = ("completed", "not_triggered") if step == "sg_scan" else ("completed",)
+        allowed = ("completed", "not_triggered") if step in ("sg_scan", "morphology_scan") else ("completed",)
         if status not in allowed:
             errors.append(f"{step}: status {status!r} does not permit finalization")
-    for step in ("direction_scan_pass_1", "direction_scan_pass_2"):
-        item = indexed.get(step, {})
-        if item.get("status") == "completed":
-            cards = item.get("covered_card_ids")
-            if not isinstance(cards, list) or len(cards) != 14 or len(set(cards)) != 14:
-                errors.append(f"{step}: must identify 14 distinct covered_card_ids")
+    first_pass = indexed.get("direction_scan_pass_1", {})
+    if first_pass.get("status") == "completed":
+        cards = first_pass.get("covered_card_ids")
+        if not isinstance(cards, list) or len(cards) != 14 or len(set(cards)) != 14:
+            errors.append("direction_scan_pass_1: must identify 14 distinct covered_card_ids")
+    second_pass = indexed.get("direction_scan_pass_2", {})
+    if second_pass.get("status") == "completed":
+        candidates = second_pass.get("candidate_direction_ids")
+        if not isinstance(candidates, list) or len(candidates) > 14 or len(candidates) != len(set(candidates)):
+            errors.append("direction_scan_pass_2: candidate_direction_ids must be a unique list of at most 14 IDs")
+        if not _text(second_pass.get("first_pass_output_ref")):
+            errors.append("direction_scan_pass_2: first_pass_output_ref missing")
+        if not _text(second_pass.get("scope_rationale")):
+            errors.append("direction_scan_pass_2: scope_rationale missing")
     model = indexed.get("five_step_model_rebuild", {})
     if model.get("status") == "completed":
         expected = {"equipment_boundary", "energy_and_material_flow", "control_and_signal",
