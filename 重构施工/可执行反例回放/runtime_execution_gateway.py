@@ -52,6 +52,8 @@ class RuntimeExecutionGateway:
         self._key = signing_key
         self._verifier = verifier
         self._receipts: list[Receipt] = []
+        # Only host-verified stage outputs may satisfy downstream stage dependencies.
+        self._verified_stage_outputs: dict[str, dict[str, Any]] = {}
         self._sequence = 0
 
     def capture_stage(self, *, stage_id: str, input_bytes: bytes,
@@ -72,12 +74,24 @@ class RuntimeExecutionGateway:
         self._sequence += 1
         verification: dict[str, Any] = {"verified": False, "reason": "no_trusted_verifier"}
         if self._verifier is not None:
-            candidate = self._verifier(stage_id, input_bytes, output_bytes,
-                                       verifier_context or {})
+            context = dict(verifier_context or {})
+            if stage_id == "direction_scan_pass_2":
+                # Never accept a model/caller-supplied pass-1 result as verified.
+                # The dependency is populated only from bytes captured and verified
+                # by this gateway in the current run.
+                prior = dict(context.get("prior_verified_outputs", {}))
+                prior["direction_scan_pass_1"] = self._verified_stage_outputs.get(
+                    "direction_scan_pass_1"
+                )
+                context["prior_verified_outputs"] = prior
+            candidate = self._verifier(stage_id, input_bytes, output_bytes, context)
             if not isinstance(candidate, dict):
                 raise TypeError("trusted verifier must return an object")
             verification = candidate
         verified = verification.get("verified") is True
+        if verified and stage_id == "direction_scan_pass_1":
+            # Preserve the exact parsed output whose bytes passed host validation.
+            self._verified_stage_outputs[stage_id] = json.loads(output_bytes.decode("utf-8"))
         body = {
             "receipt_id": f"{self.run_id}:stage:{self._sequence}",
             "run_id": self.run_id,

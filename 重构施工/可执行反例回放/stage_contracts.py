@@ -179,4 +179,6 @@ class StageContractValidator:
 
 def make_contract_verifier(*,inventory,artifact_exists):
     validator=StageContractValidator(inventory=inventory,artifact_exists=artifact_exists)
-    return lambda stage_id,input_bytes,output_bytes,context: validator.validate(stage_id,input_bytes,output_bytes)
+    return lambda stage_id,input_bytes,output_bytes,context: validator.validate(
+        stage_id, input_bytes, output_bytes, context
+    )

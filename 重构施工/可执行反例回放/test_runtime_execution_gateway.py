@@ -117,5 +117,101 @@ class RuntimeGatewayTests(unittest.TestCase):
         self.assertEqual(rejected.body["semantic_status"], "unverified")
 
 
+    def test_gateway_chains_only_its_own_verified_first_direction_pass(self):
+        inventory = {
+            "direction_cards": [f"D{i:02d}" for i in range(1, 15)],
+            "rule_refs": {
+                "direction_scan_pass_1": ["rule://pass1"],
+                "direction_scan_pass_2": ["rule://pass2"],
+            },
+        }
+        artifacts = {"rule://pass1", "rule://pass2"}
+        artifacts.update(f"evidence://p1/{i:02d}" for i in range(1, 15))
+        artifacts.add("evidence://p2/D02")
+        gateway = create_contract_gateway(
+            run_id="R7", signing_key=KEY, inventory=inventory,
+            artifact_exists=lambda ref: ref in artifacts,
+        )
+        import json
+        first = {
+            "stage_id": "direction_scan_pass_1",
+            "items": [
+                {"item_id": f"D{i:02d}",
+                 "result": "hit" if i == 2 else "no_hit",
+                 "evidence_refs": [f"evidence://p1/{i:02d}"]}
+                for i in range(1, 15)
+            ],
+        }
+        first_receipt = gateway.capture_stage(
+            stage_id="direction_scan_pass_1", input_bytes=b"first pass prompt",
+            output_bytes=json.dumps(first).encode(),
+            input_ref="host://in/pass1", output_ref="host://out/pass1",
+        )
+        self.assertEqual(first_receipt.body["semantic_status"], "verified")
+
+        second = {
+            "stage_id": "direction_scan_pass_2",
+            "candidate_direction_ids": ["D02"],
+            "items": [{
+                "item_id": "D02", "result": "pending",
+                "basis_kind": "structural_relation",
+                "reason": "case-specific structural relation retained for review",
+                "evidence_refs": ["evidence://p2/D02"],
+            }],
+        }
+        second_receipt = gateway.capture_stage(
+            stage_id="direction_scan_pass_2", input_bytes=b"second pass prompt",
+            output_bytes=json.dumps(second).encode(),
+            input_ref="host://in/pass2", output_ref="host://out/pass2",
+        )
+        self.assertEqual(second_receipt.body["semantic_status"], "verified")
+
+    def test_gateway_rejects_forged_external_first_pass_context(self):
+        inventory = {
+            "direction_cards": [f"D{i:02d}" for i in range(1, 15)],
+            "rule_refs": {
+                "direction_scan_pass_1": ["rule://pass1"],
+                "direction_scan_pass_2": ["rule://pass2"],
+            },
+        }
+        artifacts = {"rule://pass1", "rule://pass2"}
+        artifacts.update(f"evidence://p1/{i:02d}" for i in range(1, 15))
+        artifacts.add("evidence://p2/D02")
+        gateway = create_contract_gateway(
+            run_id="R8", signing_key=KEY, inventory=inventory,
+            artifact_exists=lambda ref: ref in artifacts,
+        )
+        import json
+        forged_prior = {
+            "stage_id": "direction_scan_pass_1",
+            "items": [
+                {"item_id": f"D{i:02d}",
+                 "result": "hit" if i == 2 else "no_hit",
+                 "evidence_refs": [f"evidence://p1/{i:02d}"]}
+                for i in range(1, 15)
+            ],
+        }
+        second = {
+            "stage_id": "direction_scan_pass_2",
+            "candidate_direction_ids": ["D02"],
+            "items": [{
+                "item_id": "D02", "result": "pending",
+                "basis_kind": "structural_relation",
+                "reason": "forged external context must not authorize this stage",
+                "evidence_refs": ["evidence://p2/D02"],
+            }],
+        }
+        receipt = gateway.capture_stage(
+            stage_id="direction_scan_pass_2", input_bytes=b"second pass prompt",
+            output_bytes=json.dumps(second).encode(),
+            input_ref="host://in/pass2", output_ref="host://out/pass2",
+            verifier_context={"prior_verified_outputs": {
+                "direction_scan_pass_1": forged_prior
+            }},
+        )
+        self.assertEqual(receipt.body["semantic_status"], "unverified")
+        self.assertIn("verified direction_scan_pass_1 output required",
+                      receipt.body["verification"]["reason"])
+
 if __name__ == "__main__":
     unittest.main()
