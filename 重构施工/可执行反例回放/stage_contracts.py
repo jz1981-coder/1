@@ -260,9 +260,15 @@ class StageContractValidator:
                 if not isinstance(gaps,list) or any(not txt(x) for x in gaps):
                     e.append("state_transition_model.coverage_gaps must be an explicit list of text")
                 canonical_model=json.dumps(model,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode("utf-8")
+                canonical_interface_requirements=json.dumps(
+                    host_interface_requirements,ensure_ascii=False,sort_keys=True,separators=(",",":")
+                ).encode("utf-8") if obj(host_interface_requirements) else b""
                 proof_fields={"state_ids":sorted(state_index),"transition_ids":sorted(seen_transition_ids),
                               "input_fact_output_ref":input_ref,
-                              "state_transition_model_digest":hashlib.sha256(canonical_model).hexdigest()}
+                              "state_transition_model_digest":hashlib.sha256(canonical_model).hexdigest(),
+                              "interface_requirement_ref":host_interface_requirements.get("requirement_ref") if obj(host_interface_requirements) else None,
+                              "interface_requirements_digest":hashlib.sha256(canonical_interface_requirements).hexdigest() if canonical_interface_requirements else None,
+                              "required_interface_check_ids":sorted(required_interface_index)}
         elif stage_id == "direction_scan_pass_1":
             cards=self.inv.get("direction_cards")
             if not isinstance(cards,list) or len(cards)!=14 or not unique_list(cards):
