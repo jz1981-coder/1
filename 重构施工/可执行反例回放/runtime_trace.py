@@ -287,6 +287,7 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
     registration_refs: set[str] = set()
     reevaluations: dict[str, tuple[int, dict[str, Any], str | None]] = {}
     interaction_reviews: dict[str, tuple[int, dict[str, Any]]] = {}
+    diagnostic_cycle_ids: set[str] = set()
 
     for index, event in enumerate(events):
         if not isinstance(event, dict):
@@ -295,6 +296,8 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
         payload = event.get("payload")
         if not isinstance(payload, dict):
             continue
+        if kind == "reading_injected" and _has_text(payload.get("cycle_id")):
+            diagnostic_cycle_ids.add(payload["cycle_id"])
         if kind == "ledger_append" and _has_text(event.get("event_id")):
             ledger_events[event["event_id"]] = event
         elif kind == "knife_plan":
@@ -353,22 +356,23 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
         elif kind == "state_re_evaluated":
             cycle_id = payload.get("cycle_id")
             if _has_text(cycle_id):
-                review = interaction_reviews.get(cycle_id)
-                if review is None or review[0] >= index:
-                    errors.append(
-                        f"runtime_event[{index + 1}]: state re-evaluation requires a preceding Engine candidate interaction review"
-                    )
-                else:
-                    review_payload = review[1]
-                    for event_field, review_field in (
-                        ("candidate_pool_ref", "candidate_pool_ref"),
-                        ("candidate_interaction_review_ref", "interaction_review_ref"),
-                        ("candidate_interaction_review_digest", "interaction_review_digest"),
-                    ):
-                        if payload.get(event_field) != review_payload.get(review_field):
-                            errors.append(
-                                f"runtime_event[{index + 1}]: {event_field} differs from preceding interaction review"
-                            )
+                if cycle_id in diagnostic_cycle_ids:
+                    review = interaction_reviews.get(cycle_id)
+                    if review is None or review[0] >= index:
+                        errors.append(
+                            f"runtime_event[{index + 1}]: state re-evaluation requires a preceding Engine candidate interaction review"
+                        )
+                    else:
+                        review_payload = review[1]
+                        for event_field, review_field in (
+                            ("candidate_pool_ref", "candidate_pool_ref"),
+                            ("candidate_interaction_review_ref", "interaction_review_ref"),
+                            ("candidate_interaction_review_digest", "interaction_review_digest"),
+                        ):
+                            if payload.get(event_field) != review_payload.get(review_field):
+                                errors.append(
+                                    f"runtime_event[{index + 1}]: {event_field} differs from preceding interaction review"
+                                )
                 next_event = events[index + 1] if index + 1 < len(events) else None
                 snapshot_ref = None
                 if isinstance(next_event, dict) and next_event.get("event_type") in CANDIDATE_VIEW_EVENTS:
