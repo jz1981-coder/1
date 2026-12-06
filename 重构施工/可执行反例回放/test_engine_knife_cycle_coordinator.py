@@ -38,6 +38,22 @@ def make_coordinator(temp_dir, executor=None):
 
 
 class EngineKnifeCycleCoordinatorTests(unittest.TestCase):
+    def test_candidate_evidence_matrix_is_exposed_as_read_only_engine_projection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            coordinator, _ledger = make_coordinator(temp)
+            result = coordinator.project_candidate_evidence_matrix(
+                candidate_view_snapshot_ref="CV-0"
+            )
+            self.assertEqual("CV-0", result["candidate_snapshot_ref"])
+            self.assertEqual(1, result["candidate_count"])
+            self.assertFalse(result["formal_state_changed"])
+            self.assertEqual("保留，继续区分",
+                             result["candidate_evidence"][0]["candidate_status"])
+            self.assertFalse(any(
+                event["event_type"] in {"registration_transition", "candidate_view_rebuilt"}
+                for event in coordinator.list_events()
+            ))
+
     def test_missing_engine_adjudicator_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:
             coordinator, ledger = make_coordinator(temp)
