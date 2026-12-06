@@ -10,6 +10,7 @@ import re
 from typing import Any, Callable
 
 from knife_prediction_derivation import build_knife_prediction_context, KnifePredictionError
+from candidate_view_contract import TERMINAL_STATES
 
 class EngineKnifeHandoffError(ValueError):
     pass
@@ -56,9 +57,12 @@ def build_engine_knife_handoff(*, case_id: str, state_packet_ref: str,
             if len(current) != 1:
                 raise EngineKnifeHandoffError(f"{rid}: registration must resolve exactly once")
             reg = current[0]
+            lifecycle_state = reg.get("lifecycle_state")
             if (reg.get("mechanism_id") != mid or reg.get("lifecycle_revision_id") != rev
-                    or reg.get("case_id") != case_id or reg.get("lifecycle_state") != "active"):
-                raise EngineKnifeHandoffError(f"{rid}: candidate identity is not the current active registration")
+                    or reg.get("case_id") != case_id
+                    or not isinstance(lifecycle_state, str) or not lifecycle_state.strip()
+                    or lifecycle_state in TERMINAL_STATES):
+                raise EngineKnifeHandoffError(f"{rid}: candidate identity is not the current non-terminal registration")
             snapshot_registration_state = member.get("registration_state")
             if snapshot_registration_state is not None and snapshot_registration_state != reg.get("lifecycle_state"):
                 raise EngineKnifeHandoffError(f"{rid}: candidate snapshot registration state is stale against the current lifecycle projection")
