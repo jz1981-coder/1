@@ -120,6 +120,27 @@ class RuntimeEventStoreTests(unittest.TestCase):
         with self.assertRaises(RuntimeEventIdempotencyConflict):
             self.store.append_batch([different], idempotency_key="same")
 
+    def test_verified_event_records_pair_immutable_event_with_storage_hash(self):
+        self.store.append_batch([registration_event()], idempotency_key="register")
+        self.store.append_batch(candidate_view_batch(), idempotency_key="view-1")
+        records = self.store.list_verified_event_records()
+        self.assertEqual(3, len(records))
+        self.assertEqual(
+            self.store.list_events(),
+            [item["event"] for item in records],
+        )
+        self.assertTrue(all(len(item["event_hash"]) == 64 for item in records))
+        self.assertTrue(all(len(item["previous_hash"]) == 64 for item in records))
+        self.assertEqual(records[0]["previous_hash"], self.store.GENESIS)
+
+    def test_verified_event_records_fail_closed_on_corrupt_hash_chain(self):
+        self.store.append_batch([registration_event()], idempotency_key="register")
+        with sqlite3.connect(self.db) as db:
+            db.execute("DROP TRIGGER runtime_event_no_update")
+            db.execute("UPDATE runtime_event SET event_hash=? WHERE sequence=1", ("f" * 64,))
+        with self.assertRaises(RuntimeEventStoreError):
+            self.store.list_verified_event_records()
+
     def test_restart_recovers_full_validated_stream(self):
         self.store.append_batch([registration_event()], idempotency_key="register")
         self.store.append_batch(candidate_view_batch(), idempotency_key="view-1")
