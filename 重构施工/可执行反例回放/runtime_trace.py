@@ -686,6 +686,34 @@ def _validate_evidence_aggregates(events: list[dict[str, Any]]) -> list[str]:
             "aggregation_id", "mechanism_id", "registration_id", "revision_id", "policy_ref"
         )):
             errors.append(f"{where}: aggregation identity and policy references must be explicit")
+    event_by_id = {
+        e.get("event_id"): e for e in events
+        if isinstance(e, dict) and _has_text(e.get("event_id"))
+    }
+    for index, event in enumerate(events, 1):
+        if not isinstance(event, dict) or event.get("event_type") != "registration_transition":
+            continue
+        p = event.get("payload", {})
+        if p.get("cause") != "cross_round_own_axis_confirmation":
+            continue
+        where = f"runtime_event[{index}]"
+        aggregate = event_by_id.get(p.get("aggregation_event_id"))
+        if aggregate is None or aggregate.get("event_type") != "mechanism_evidence_aggregated":
+            errors.append(f"{where}: cross-round death transition requires a stored evidence aggregation")
+            continue
+        ap = aggregate.get("payload", {})
+        snap = event.get("identity_snapshot", {})
+        if (ap.get("registration_id") != p.get("registration_id")
+                or ap.get("mechanism_id") != snap.get("mechanism_id")
+                or ap.get("revision_id") != p.get("from_revision_id")):
+            errors.append(f"{where}: aggregate identity must match the prior registration revision")
+        if ap.get("death_confirmation_threshold_met") is not True:
+            errors.append(f"{where}: aggregate death threshold is not met")
+        if (not set(ap.get("reading_refs", []) + ap.get("ledger_event_ids", []) + [p.get("aggregation_event_id")])
+                .issubset(set(p.get("evidence_refs", [])))):
+            errors.append(f"{where}: transition evidence_refs omit aggregate source evidence")
+        if set(ap.get("required_axes", [])) != set(p.get("covered_axes", [])):
+            errors.append(f"{where}: transition covered_axes differ from aggregate policy axes")
     return errors
 
 
