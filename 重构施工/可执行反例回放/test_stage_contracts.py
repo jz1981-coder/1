@@ -35,8 +35,25 @@ class Tests(unittest.TestCase):
      "trigger":"reported trip/stop event","status":"observed","fact_refs":[fact_id],
      "rationale":"the reported event supports the transition"},
    ],
+   "interface_review_scope":"review state correspondence across relevant physical, sensing, logic, output, and actuator interfaces",
+   "state_interface_checks":[{
+    "check_id":"IF-OPERATING-STOP",
+    "interface_kind":"power_source_to_load",
+    "from_state_id":"operating",
+    "to_state_id":"stopped",
+    "consistency_status":"unknown",
+    "needed_evidence":["supply voltage under load","actual load current"],
+    "rationale":"the symptom does not establish the electrical state at the load",
+   }],
    "coverage_gaps":[],
   }
+ def test_five_step_requires_explicit_interface_review(self):
+  model=self.state_transition_model()
+  model.pop("state_interface_checks")
+  d=root("five_step_model_rebuild",
+         substeps=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)],
+         state_transition_model=model)
+  self.assertFalse(self.check("five_step_model_rebuild",d,context=self.input_context()))
  def test_five_step_exact_set(self):
   items=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)]
   d=root("five_step_model_rebuild",substeps=items,state_transition_model=self.state_transition_model())
