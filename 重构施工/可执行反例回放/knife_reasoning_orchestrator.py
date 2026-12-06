@@ -128,7 +128,9 @@ def build_knife_reasoning_request(engine_handoff: dict[str, Any]) -> dict[str, A
 def run_knife_reasoning_cycle(*, coordinator: Any,
                               engine_handoff: dict[str, Any],
                               reasoning_backend: Callable[[dict[str, Any]], dict[str, Any]],
-                              idempotency_key: str) -> dict[str, Any]:
+                              idempotency_key: str,
+                              safety_authorization: dict[str, Any] | None = None,
+                              safety_authorization_verifier: Any | None = None) -> dict[str, Any]:
     if not callable(reasoning_backend):
         raise TypeError("host-injected reasoning_backend callable required")
     request = build_knife_reasoning_request(engine_handoff)
@@ -180,6 +182,8 @@ def run_knife_reasoning_cycle(*, coordinator: Any,
         joint_candidate_analyses=response["joint_candidate_analyses"],
         plan=response["plan"],
         idempotency_key=idempotency_key,
+        safety_authorization=safety_authorization,
+        safety_authorization_verifier=safety_authorization_verifier,
     )
     return {
         "orchestration_status": "plan_recorded",
