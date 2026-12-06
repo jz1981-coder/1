@@ -82,6 +82,68 @@ class ComponentLocalizationTests(unittest.TestCase):
                 assessment=item, topology_snapshot=TOPOLOGY, allowed_basis_refs=ALLOWED,
             )
 
+
+    def test_joint_members_must_each_be_localized_against_engine_role(self):
+        roles = {
+            "R-A": {"causal_role": "excitation source", "causal_role_type": "excitation_source"},
+            "R-C": {"causal_role": "response amplifier", "causal_role_type": "response_amplifier"},
+        }
+        item = assessment("unlocalized")
+        item["member_localizations"] = [
+            {"registration_id": "R-A", **roles["R-A"], **assessment()},
+            {"registration_id": "R-C", **roles["R-C"], **assessment()},
+        ]
+        receipt = validate_component_localization(
+            assessment=item, topology_snapshot=None, allowed_basis_refs=ALLOWED,
+            required_member_roles=roles,
+        )
+        self.assertEqual(2, len(receipt["member_localizations"]))
+        self.assertFalse(any(member["field_verified"] for member in receipt["member_localizations"]))
+
+    def test_joint_member_localization_cannot_omit_a_member_or_change_its_role(self):
+        roles = {
+            "R-A": {"causal_role": "excitation source", "causal_role_type": "excitation_source"},
+            "R-C": {"causal_role": "response amplifier", "causal_role_type": "response_amplifier"},
+        }
+        item = assessment("unlocalized")
+        item["member_localizations"] = [
+            {"registration_id": "R-A", **roles["R-A"], **assessment()},
+        ]
+        with self.assertRaises(KnifeLocalizationError):
+            validate_component_localization(
+                assessment=item, topology_snapshot=None, allowed_basis_refs=ALLOWED,
+                required_member_roles=roles,
+            )
+        item["member_localizations"].append({
+            "registration_id": "R-C", "causal_role": "invented source",
+            "causal_role_type": "excitation_source", **assessment(),
+        })
+        with self.assertRaises(KnifeLocalizationError):
+            validate_component_localization(
+                assessment=item, topology_snapshot=None, allowed_basis_refs=ALLOWED,
+                required_member_roles=roles,
+            )
+
+    def test_joint_member_incorrect_component_mapping_is_rejected(self):
+        roles = {
+            "R-A": {"causal_role": "excitation source", "causal_role_type": "excitation_source"},
+        }
+        item = assessment("unlocalized")
+        member = {
+            "registration_id": "R-A", **roles["R-A"],
+            "localization_status": "component_hypothesis",
+            "target_node_ids": ["NODE-BRG"], "target_component_ids": ["BASE-FRAME"],
+            "basis_refs": ["ASSET-DRAWING-1"],
+            "rationale": "deliberately incorrect component mapping",
+            "unresolved_boundary": "mapping requires correction",
+        }
+        item["member_localizations"] = [member]
+        with self.assertRaises(KnifeLocalizationError):
+            validate_component_localization(
+                assessment=item, topology_snapshot=TOPOLOGY, allowed_basis_refs=ALLOWED,
+                required_member_roles=roles,
+            )
+
     def test_zone_hypothesis_cannot_claim_exact_component(self):
         item = assessment("zone_hypothesis")
         item.update({

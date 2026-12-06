@@ -91,3 +91,17 @@ Every Engine evidence cycle must now emit one `candidate_interaction_reviewed` e
 The re-evaluation and reissued state packet must bind the same pool ref, review ref, and digest. The event builder in `engine_candidate_interaction_review.py` validates the pair-review contract before emitting the event. The cycle coordinator fails closed if the event is missing, duplicated, out of order, or not bound to the re-evaluation and packet.
 
 This is a structural gate. It proves that the Engine produced and host-validated an explicit interaction review for the cycle; it does not prove the semantic correctness of a claimed interaction.
+
+
+## 联合候选因果角色与证据边界强约束（2026-12-06）
+
+Engine 生成 `jointly_required` 候选时，不再只提交 `AND` 与成员列表。每个成员必须具有：
+- `causal_role` 与受控类型 `causal_role_type`（激振源、响应放大、传递路径、使能条件、约束或未知）；
+- `role_basis_ref`、`necessity_basis_ref`、`falsification_axis_ref`；
+- `role_status`（hypothesis / supported / unknown）。
+
+联合解释还必须提交有向、带类型的 `causal_links`，逐步的 `interaction_sequence`、结构化 `joint_expected_outcome_signature`、`joint_falsifying_conditions`，以及按每个 registration ID 精确列出的 `single_member_insufficiency`。所有成员须处于同一个显式因果连接图中。
+
+`evidence_boundary` 必须区分直接支持引用、反向证据引用、未知事项与明确尚未成立的结论。没有原始记录、拓扑或测量时，必须将它们保留为未知；结构校验不把 hypothesis 升为 established。
+
+Knife 独立消费这些角色生成成员预测和区分对照；不能创建、改写或淘汰 Engine 候选。D1-D7 候选快照也复用联合因果结构校验，防止候选池与最终视图不一致。
