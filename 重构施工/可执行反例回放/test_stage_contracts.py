@@ -49,19 +49,19 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("direction_scan_pass_2",d,context=context))
  def test_second_pass_does_not_expand_into_all_card_fragments(self):
   prior=self.first_pass({"D04":"hit"})
-  context={"prior_verified_outputs":{"direction_scan_pass_1":prior},"host_verified_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
+  context={"prior_contract_outputs":{"direction_scan_pass_1":prior},"host_contract_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
   d=self.second_pass(prior,["D04"])
   self.assertTrue(self.check("direction_scan_pass_2",d,context=context))
   self.assertNotIn("element_checks",d["items"][0])
   self.assertEqual(d["items"][0]["scenario_scan"]["scope"],"scenario_long_phrases_proprietary_descriptions_specific_failure_scenarios")
  def test_second_pass_rejects_omitted_or_invented_candidate_directions(self):
   prior=self.first_pass({"D03":"hit","D09":"pending"})
-  context={"prior_verified_outputs":{"direction_scan_pass_1":prior},"host_verified_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
+  context={"prior_contract_outputs":{"direction_scan_pass_1":prior},"host_contract_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
   self.assertFalse(self.check("direction_scan_pass_2",self.second_pass(prior,["D03"]),context=context))
   self.assertFalse(self.check("direction_scan_pass_2",self.second_pass(prior,["D03","D09","D11"]),context=context))
  def test_second_pass_allows_empty_candidate_scope(self):
   prior=self.first_pass()
-  context={"prior_verified_outputs":{"direction_scan_pass_1":prior},"host_verified_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
+  context={"prior_contract_outputs":{"direction_scan_pass_1":prior},"host_contract_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
   self.assertTrue(self.check("direction_scan_pass_2",self.second_pass(prior,[]),context=context))
 
  def test_second_pass_requires_scenario_scan_receipt(self):

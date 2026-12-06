@@ -209,7 +209,7 @@ class StageContractValidator:
                     if x.get("outcome")=="ruled_out":
                         self.refs(x.get("falsification_refs"),rid+".falsification",e)
                         if isinstance(x.get("falsification_refs"),list): refs.extend(x["falsification_refs"])
-        else: return {"verified":False,"reason":f"no deterministic contract for {stage_id}"}
+        else: return {"contract_verified":False,"semantic_verified":False,"semantic_assessment":"not_assessed","reason":f"no deterministic contract for {stage_id}"}
         if not rules or not all(txt(x) for x in rules): e.append(f"host rule_refs missing for {stage_id}")
         else:
             for rule_ref in rules:
