@@ -5,6 +5,14 @@ INV={
  "direction_cards":[f"D{i:02d}" for i in range(1,15)],
  "morphology_hook_ids":["M1","M2"],"sg_ids":["SG1","SG2"],"stop_rule_ids":["S1","S2"],
  "chain_ids":["signal","power","fluid","enable","mechanical"],
+ "beta_search_areas":[
+  "报警码/故障字及厂商码义",
+  "设备类型固有结构分岔、拓扑与支路",
+  "同机理异器件的方法同构与失效模式",
+  "安全提醒、保护限制与执行规程",
+  "厂商参数、版本差异及数值判据来源",
+  "库内未覆盖的方向族、持续源或并联系统"
+ ],
  "identity_registry_snapshot":{"snapshot_ref":"registry://snapshot-001","catalog_version":"test-registry-v1","identities":[{
   "mechanism_id":"SYN-M-001","mechanism_definition_revision_id":"SYN-M-001-R1",
   "definition_projection":{"causal_subject":"relay coil","causal_process":"intermittent winding open circuit",
@@ -389,8 +397,7 @@ class Tests(unittest.TestCase):
     "source_statement":f"source for candidate {i}","route_id":f"ROUTE-{i}",
     "member_registrations":[{"mechanism_id":f"M-{i}","registration_id":f"REGI-{i}"}],
     "g8_credential":{"kind":"alpha_structure","direction_card_id":f"D{i:02d}",
-     "position_class":"connection_interface","position_subclass":"coupling",
-     "chain":"mechanical","segment":"middle","evidence_refs":ev(210+i)},
+     "evidence_refs":ev(210+i)},
     "positive_support_refs":ev(220+i)})
   output=root("candidate_pool_generation",formal_registration_output_ref="host://formal",
    candidate_route_accounting_output_ref="host://routes",main_capacity=5,candidate_rows=rows,
@@ -408,6 +415,47 @@ class Tests(unittest.TestCase):
   broken=json.loads(json.dumps(output))
   broken["candidate_rows"][1]["member_registrations"][0]["registration_id"]="MODEL-FORGED"
   self.assertFalse(self.check("candidate_pool_generation",broken,context=context))
+ def test_g8_alpha_accepts_each_complete_structural_locator_as_an_alternative(self):
+  context,output=self.candidate_pool_fixture()
+  # Existing pool fixtures use the direction-card locator only.
+  self.assertTrue(self.check("candidate_pool_generation",output,context=context))
+  # The chain+segment locator is an independent legal alpha form.
+  output2=json.loads(json.dumps(output))
+  output2["candidate_rows"][0]["g8_credential"]={
+   "kind":"alpha_structure","chain":"mechanical","segment":"middle",
+   "evidence_refs":ev(210)}
+  self.assertTrue(self.check("candidate_pool_generation",output2,context=context))
+  # Position class+subclass is legal only with a host-pinned Appendix 7 inventory.
+  self.v.inv["position_subclasses"]={
+   "connection_interface":["端子/压接","插接件","汇接层","敷设与屏蔽","紧固连接"]}
+  output3=json.loads(json.dumps(output))
+  output3["candidate_rows"][0]["g8_credential"]={
+   "kind":"alpha_structure","position_class":"connection_interface",
+   "position_subclass":"插接件","evidence_refs":ev(210)}
+  self.assertTrue(self.check("candidate_pool_generation",output3,context=context))
+
+ def test_g8_alpha_rejects_partial_or_mixed_structural_coordinates(self):
+  context,output=self.candidate_pool_fixture()
+  output["candidate_rows"][0]["g8_credential"]={
+   "kind":"alpha_structure","position_class":"connection_interface",
+   "evidence_refs":ev(210)}
+  self.assertFalse(self.check("candidate_pool_generation",output,context=context))
+  output["candidate_rows"][0]["g8_credential"]={
+   "kind":"alpha_structure","direction_card_id":"D01",
+   "chain":"mechanical","segment":"middle","evidence_refs":ev(210)}
+  self.assertFalse(self.check("candidate_pool_generation",output,context=context))
+
+ def test_g8_beta_search_area_must_be_one_of_six_l0_areas(self):
+  context,output=self.candidate_pool_fixture()
+  output["candidate_rows"][0]["g8_credential"]={
+   "kind":"beta_retrieval","search_area":"报警码/故障字及厂商码义",
+   "query_original":"Siemens 802D 20002","retrieved_at":"2026-12-06T12:00:00Z",
+   "source_level":"S2","evidence_refs":ev(210)}
+  output["candidate_rows"][0]["independent_case_basis_refs"]=ev(230)
+  self.assertTrue(self.check("candidate_pool_generation",output,context=context))
+  output["candidate_rows"][0]["g8_credential"]["search_area"]="random web search"
+  self.assertFalse(self.check("candidate_pool_generation",output,context=context))
+
  def test_candidate_pool_allows_repeated_g1_cell_and_bench_rows_without_displacing_main_cells(self):
   context,output=self.candidate_pool_fixture()
   registrations=context["prior_contract_outputs"]["formal_registration"]["registrations"]
@@ -418,8 +466,7 @@ class Tests(unittest.TestCase):
    "source_statement":"separate source in the same G1 cell","route_id":"ROUTE-4",
    "member_registrations":[{"mechanism_id":"M-4","registration_id":"REGI-4"}],
    "g8_credential":{"kind":"alpha_structure","direction_card_id":"D04",
-    "position_class":"connection_interface","position_subclass":"coupling",
-    "chain":"mechanical","segment":"middle","evidence_refs":ev(214)},
+    "evidence_refs":ev(214)},
    "positive_support_refs":ev(224)})
   bench=json.loads(json.dumps(output["candidate_rows"][2]))
   bench.update({
@@ -430,8 +477,7 @@ class Tests(unittest.TestCase):
    "route_id":"ROUTE-5",
    "member_registrations":[{"mechanism_id":"M-5","registration_id":"REGI-5"}],
    "g8_credential":{"kind":"alpha_structure","direction_card_id":"D05",
-    "position_class":"sensor_node","position_subclass":"feedback",
-    "chain":"signal","segment":"receiver","evidence_refs":ev(215)},
+    "evidence_refs":ev(215)},
    "positive_support_refs":[],
    "bench_demotion":{"exclusion_enumeration_refs":ev(216),
     "mechanism_incompatibility_refs":ev(217),

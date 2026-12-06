@@ -951,13 +951,48 @@ class StageContractValidator:
                     e.append(f"{rp}: G8 credential object required"); credential={}
                 kind=credential.get("kind")
                 if kind=="alpha_structure":
-                    for key in ("direction_card_id","position_class","position_subclass","chain","segment"):
-                        if not txt(credential.get(key)): e.append(f"{rp}: alpha credential missing {key}")
+                    # L0 G8 alpha is an OR of three complete coordinates,
+                    # never a demand to fill every coordinate family:
+                    # direction card OR position class+subclass OR chain+segment.
+                    alternatives = {
+                        "direction_card": {"direction_card_id"},
+                        "position_subclass": {"position_class", "position_subclass"},
+                        "chain_segment": {"chain", "segment"},
+                    }
+                    locator_fields=set().union(*alternatives.values())
+                    present={key for key in locator_fields if txt(credential.get(key))}
+                    matching=[name for name,fields in alternatives.items() if present==fields]
+                    if len(matching)!=1:
+                        e.append(
+                            f"{rp}: alpha must use exactly one complete G8 structural coordinate "
+                            "(direction_card_id OR position_class+position_subclass OR chain+segment)"
+                        )
+                    elif matching[0]=="direction_card":
+                        cards=self.inv.get("direction_cards",[])
+                        if not isinstance(cards,list) or credential.get("direction_card_id") not in cards:
+                            e.append(f"{rp}: alpha direction_card_id is not in the host-pinned direction-card inventory")
+                    elif matching[0]=="position_subclass":
+                        position_class=credential.get("position_class")
+                        if position_class not in POSITIONS:
+                            e.append(f"{rp}: alpha position_class is not one of the nine canonical position classes")
+                        subclass_map=self.inv.get("position_subclasses",{})
+                        allowed=subclass_map.get(position_class,[]) if obj(subclass_map) else []
+                        if not isinstance(allowed,list) or credential.get("position_subclass") not in allowed:
+                            e.append(f"{rp}: alpha position_subclass is not in the host-pinned L1 Appendix 7 subclass inventory for this class")
+                    elif matching[0]=="chain_segment":
+                        chain_ids=self.inv.get("chain_ids",[])
+                        if not isinstance(chain_ids,list) or credential.get("chain") not in chain_ids:
+                            e.append(f"{rp}: alpha chain is not in the host-pinned five-chain inventory")
+                        if credential.get("segment") not in SEGMENTS:
+                            e.append(f"{rp}: alpha segment is not source/middle/receiver/symptom_exit")
                     self.refs(credential.get("evidence_refs"),rp+".alpha",e)
                     if isinstance(credential.get("evidence_refs"),list): refs.extend(credential["evidence_refs"])
                 elif kind=="beta_retrieval":
                     for key in ("search_area","query_original","retrieved_at"):
                         if not txt(credential.get(key)): e.append(f"{rp}: beta credential missing {key}")
+                    allowed_areas=self.inv.get("beta_search_areas",[])
+                    if not isinstance(allowed_areas,list) or credential.get("search_area") not in allowed_areas:
+                        e.append(f"{rp}: beta search_area must match one of the six host-pinned L0 §0.9.10 areas")
                     if credential.get("source_level") not in ("S1","S2","S3","S4"):
                         e.append(f"{rp}: beta source_level must be S1-S4")
                     self.refs(credential.get("evidence_refs"),rp+".beta",e)
