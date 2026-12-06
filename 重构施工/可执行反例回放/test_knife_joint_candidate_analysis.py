@@ -148,6 +148,57 @@ class KnifeJointCandidateAnalysisTests(unittest.TestCase):
         with self.assertRaises(KnifeJointAnalysisError):
             analyze_joint_candidate_relationships(ctx, pset, [item])
 
+    def test_joint_analysis_can_cite_engine_handoff_symptom_role_and_causal_refs(self):
+        h = joint_handoff()
+        row = h["candidate_snapshot"]["rows"][0]
+        row["joint_explanation"]["causal_links"] = [{
+            "from_mechanism_id": "M-A", "to_mechanism_id": "M-C",
+            "link_type": "amplifies", "causal_link_statement": "Engine-owned causal link",
+            "causal_basis_ref": "CAUSE-ENGINE-1", "evidence_status": "hypothesis",
+        }]
+        row["joint_explanation"]["evidence_boundary"]["direct_support_refs"] = ["ENGINE-SUPPORT-1"]
+        row["joint_explanation"]["evidence_boundary"]["counterevidence_refs"] = ["ENGINE-COUNTER-1"]
+        ctx = build_knife_prediction_context(h)
+        pset = validate_knife_predictions(ctx, [
+            prediction("P-A", "ROW-A", IDENTITY_A, "drop"),
+            prediction("P-C", "ROW-A", IDENTITY_C, "stable"),
+        ])
+        item = joint_analysis()
+        item["basis_refs"].extend([
+            "SYMPTOM-1", "ROLE-R-A", "NEC-R-A", "AXIS-R-A",
+            "ROLE-R-C", "NEC-R-C", "AXIS-R-C",
+            "CAUSE-ENGINE-1", "ENGINE-SUPPORT-1", "ENGINE-COUNTER-1",
+        ])
+        result = analyze_joint_candidate_relationships(ctx, pset, [item])
+        self.assertEqual("structurally_valid", result["contract_status"])
+
+    def test_derived_joint_analysis_rejects_partial_or_unobservable_member_predictions(self):
+        h = joint_handoff()
+        ctx = build_knife_prediction_context(h)
+        p1 = prediction("P-A", "ROW-A", IDENTITY_A, "drop")
+        p2 = prediction("P-C", "ROW-A", IDENTITY_C, "stable")
+        p1["prediction_status"] = "partial"
+        p1["observability_status"] = "unknown"
+        pset = validate_knife_predictions(ctx, [p1, p2])
+        with self.assertRaisesRegex(KnifeJointAnalysisError, "derived and observable"):
+            analyze_joint_candidate_relationships(ctx, pset, [joint_analysis()])
+
+    def test_partial_joint_analysis_preserves_unknown_observability(self):
+        h = joint_handoff()
+        ctx = build_knife_prediction_context(h)
+        p1 = prediction("P-A", "ROW-A", IDENTITY_A, "drop")
+        p2 = prediction("P-C", "ROW-A", IDENTITY_C, "stable")
+        p1["prediction_status"] = "partial"
+        p1["observability_status"] = "unknown"
+        p2["prediction_status"] = "partial"
+        p2["observability_status"] = "unknown"
+        pset = validate_knife_predictions(ctx, [p1, p2])
+        item = joint_analysis()
+        item["analysis_status"] = "partial"
+        result = analyze_joint_candidate_relationships(ctx, pset, [item])
+        self.assertEqual("partial", result["joint_analyses"][0]["analysis_status"])
+        self.assertEqual("not_assessed_by_contract", result["physical_validity_status"])
+
     def test_derived_joint_analysis_requires_prediction_for_every_member(self):
         h = joint_handoff()
         ctx = build_knife_prediction_context(h)

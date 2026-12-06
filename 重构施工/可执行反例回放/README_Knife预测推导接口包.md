@@ -106,3 +106,10 @@ Knife 联合分析现在要求：
 - 任何定位结果都不是现场验证。
 
 宿主状态包可提供 `asset_topology_snapshot`。Engine 交接器只从已验证的状态包转交拓扑快照，并在来源证明中记录摘要；不得把模型生成的拓扑作为可信输入。没有拓扑时不推断具体轴承座等部件。
+
+
+## 案例回放发现后的联合分析门控补充（2026-12-06）
+
+- Knife 联合分析的可信引用范围包含 Engine handoff 中的症状来源、成员角色/必要性/证伪依据、联合因果链接依据，以及联合解释内直接支持/反向证据引用。Knife 不能引用 handoff 外的模型自造来源。
+- `analysis_status=derived` 现在要求每个联合成员都有 `prediction_status=derived` 且 `observability_status=observable` 的预测；仅有结构化差异或 partial/unknown 预测只能得到 `partial`，不能作为现场计划依据。
+- 此门控只防止状态过度升级，不证明物理机理正确；`derived` 仍表示通过结构/可观测性合同，不等于设备根因成立。

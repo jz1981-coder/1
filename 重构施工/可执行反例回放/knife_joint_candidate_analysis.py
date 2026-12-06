@@ -39,10 +39,34 @@ def analyze_joint_candidate_relationships(context: dict[str, Any],
     ):
         raise KnifeJointAnalysisError("unknown candidate composition_type")
     allowed_basis_refs = {p.get("knife_prediction_id") for p in prediction_set["knife_predictions"]}
+    # Preserve Engine-owned evidence/causal provenance through the sealed handoff.
+    # Knife joint analysis may cite the sources used for member roles, causal links,
+    # and the case facts that the Engine passed into this same handoff.
+    for fact in context.get("symptom_facts", []):
+        if isinstance(fact, dict) and isinstance(fact.get("source_ref"), str):
+            allowed_basis_refs.add(fact["source_ref"])
     for member in context["members"]:
         allowed_basis_refs.add(member.get("definition_source_ref"))
         allowed_basis_refs.update(member.get("axis_sources", {}).values())
         allowed_basis_refs.update(member.get("knowledge_refs", []))
+        for field in ("role_basis_ref", "necessity_basis_ref", "falsification_axis_ref"):
+            value = member.get(field)
+            if isinstance(value, str) and value.strip():
+                allowed_basis_refs.add(value)
+        joint = member.get("joint_explanation")
+        if isinstance(joint, dict):
+            for link in joint.get("causal_links", []):
+                if isinstance(link, dict) and isinstance(link.get("causal_basis_ref"), str):
+                    allowed_basis_refs.add(link["causal_basis_ref"])
+            boundary = joint.get("evidence_boundary", {})
+            if isinstance(boundary, dict):
+                for field in ("direct_support_refs", "counterevidence_refs"):
+                    refs = boundary.get(field, [])
+                    if isinstance(refs, list):
+                        allowed_basis_refs.update(
+                            ref for ref in refs if isinstance(ref, str) and ref.strip()
+                        )
+    allowed_basis_refs.discard(None)
     by_ref: dict[str, dict[str, Any]] = {}
     seen_ids = set()
     for index, item in enumerate(analyses):
@@ -94,6 +118,17 @@ def analyze_joint_candidate_relationships(context: dict[str, Any],
         predicted_members = {p["identity_snapshot"]["registration_id"] for p in candidate_predictions}
         if item["analysis_status"] == "derived" and predicted_members != set(expected_members):
             raise KnifeJointAnalysisError("derived joint analysis requires a prediction for every member")
+        if item["analysis_status"] == "derived":
+            insufficient_predictions = [
+                p["knife_prediction_id"] for p in candidate_predictions
+                if p.get("prediction_status") != "derived"
+                or p.get("observability_status") != "observable"
+            ]
+            if insufficient_predictions:
+                raise KnifeJointAnalysisError(
+                    "derived joint analysis requires every member prediction to be derived and observable; "
+                    f"insufficient={sorted(insufficient_predictions)}"
+                )
         contrasts = item.get("member_prediction_contrasts")
         if not isinstance(contrasts, list):
             raise KnifeJointAnalysisError("member_prediction_contrasts must be an explicit list")
