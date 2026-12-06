@@ -330,6 +330,143 @@ class EngineKnifeCycleCoordinator:
             idempotency_key=idempotency_key,
         )
 
+    def reissue_unchanged_candidate_state_packet(
+        self,
+        *,
+        cycle_id: str,
+        previous_state_packet_ref: str,
+        matrix_snapshot_ref: str,
+        candidate_view_snapshot_ref: str,
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        """Close a cycle without inventing candidate promotion or demotion.
+
+        Requires a complete dual-layer matrix and an O-matrix review plus
+        Engine judgement for every injected reading. The existing candidate
+        snapshot is retained in the next packet; unresolved candidates survive.
+        """
+        for name, value in (
+            ("cycle_id", cycle_id),
+            ("previous_state_packet_ref", previous_state_packet_ref),
+            ("matrix_snapshot_ref", matrix_snapshot_ref),
+            ("candidate_view_snapshot_ref", candidate_view_snapshot_ref),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} is required")
+
+        events = self._store.list_events()
+        matrices = [
+            event for event in events
+            if event.get("event_type") == "full_matrix_snapshotted"
+            and event.get("payload", {}).get("cycle_id") == cycle_id
+        ]
+        if len(matrices) != 1 or matrices[0]["payload"].get("matrix_snapshot_ref") != matrix_snapshot_ref:
+            raise CycleCoordinationError("cycle must resolve to exactly one matching full matrix snapshot")
+
+        injections = [
+            event for event in events
+            if event.get("event_type") == "reading_injected"
+            and event.get("payload", {}).get("cycle_id") == cycle_id
+        ]
+        reviews = {
+            event.get("payload", {}).get("reading_event_id")
+            for event in events
+            if event.get("event_type") == "reading_effectiveness_reviewed"
+            and event.get("payload", {}).get("cycle_id") == cycle_id
+        }
+        judgements = {
+            event.get("payload", {}).get("reading_ref")
+            for event in events
+            if event.get("event_type") == "mechanism_evidence_judged"
+            and event.get("payload", {}).get("cycle_id") == cycle_id
+        }
+        if not injections or any(
+            item.get("payload", {}).get("reading_event_id") not in reviews
+            or item.get("payload", {}).get("reading_ref") not in judgements
+            for item in injections
+        ):
+            raise CycleCoordinationError("every injected reading needs an O-matrix review and Engine judgement")
+
+        snapshots = [
+            event for event in events
+            if event.get("event_type") in {"candidate_view_snapshot_created", "candidate_view_rebuilt"}
+            and event.get("payload", {}).get("snapshot_id") == candidate_view_snapshot_ref
+        ]
+        if len(snapshots) != 1:
+            raise CycleCoordinationError("candidate view reference must resolve to exactly one snapshot")
+        snapshot = snapshots[0]["payload"]
+        matrix_case = matrices[0].get("payload", {}).get("case_id")
+        if matrix_case is not None and snapshot.get("case_id") != matrix_case:
+            raise CycleCoordinationError("candidate snapshot and matrix case mismatch")
+        if any(
+            event.get("event_type") == "state_packet_reissued"
+            and event.get("payload", {}).get("cycle_id") == cycle_id
+            for event in events
+        ) or any(
+            event.get("event_type") == "state_re_evaluated"
+            and event.get("payload", {}).get("cycle_id") == cycle_id
+            for event in events
+        ):
+            raise CycleCoordinationError("cycle already has a state reevaluation or packet")
+        from candidate_view_contract import build_semantic_view_projection
+
+        seed = json.dumps(
+            [cycle_id, previous_state_packet_ref, matrix_snapshot_ref,
+             candidate_view_snapshot_ref], ensure_ascii=False, separators=(",", ":")
+        )
+        digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()[:20].upper()
+        re_id = "RE-" + digest
+        state_ref = "STATE-" + digest
+        packet_ref = "STATE-PACKET-" + digest
+        ledger_refs = sorted({
+            item.get("payload", {}).get("ledger_event_id") for item in injections
+            if isinstance(item.get("payload", {}).get("ledger_event_id"), str)
+        })
+        limitations = [
+            "candidate view intentionally unchanged; this builder does not infer candidate promotion or demotion",
+            "unresolved candidates remain in the packet for the next Knife action",
+            "packet completion is structural and does not establish physical root cause",
+        ]
+        proposed = [
+            {"actor_module": "engine", "event_type": "state_re_evaluated", "payload": {
+                "re_evaluation_id": re_id, "cycle_id": cycle_id,
+                "diagnostic_state_ref": state_ref,
+                "base_snapshot_id": candidate_view_snapshot_ref,
+                "evaluation_reason": "cycle evidence recorded; no candidate disposition change authorized",
+                "semantic_view_projection": build_semantic_view_projection(snapshot),
+                "evaluation_result": "unchanged",
+            }},
+            {"actor_module": "engine", "event_type": "state_packet_reissued", "payload": {
+                "cycle_id": cycle_id, "previous_state_packet_ref": previous_state_packet_ref,
+                "state_packet_ref": packet_ref, "matrix_snapshot_ref": matrix_snapshot_ref,
+                "candidate_view_snapshot_ref": candidate_view_snapshot_ref,
+                "candidate_view_changed": False,
+            }},
+            {"actor_module": "engine", "event_type": "seal_and_backup_reviewed", "payload": {
+                "cycle_id": cycle_id, "seal_ref": "SEAL-" + digest,
+                "backup_ref": "BACKUP-" + digest, "reconsideration_refs": [],
+                "review_status": "reviewed",
+            }},
+            {"actor_module": "engine", "event_type": "cycle_audit_completed", "payload": {
+                "cycle_id": cycle_id, "audit_ref": "AUDIT-" + digest,
+                "ledger_event_refs": ledger_refs,
+                "state_event_refs": [matrix_snapshot_ref, packet_ref, candidate_view_snapshot_ref],
+                "cycle_status": "completed_unchanged_candidate_view",
+                "limitations": limitations,
+            }},
+        ]
+        stored = self._store.append_batch(proposed, idempotency_key=idempotency_key)
+        return {
+            "cycle_id": cycle_id, "state_packet_ref": packet_ref,
+            "candidate_view_snapshot_ref": candidate_view_snapshot_ref,
+            "candidate_view_changed": False,
+            "candidate_count": snapshot.get("candidate_count"),
+            "engine_event_ids": [item["event_id"] for item in stored],
+            "cycle_status": "structurally_committed",
+            "semantic_status": "candidate_disposition_unchanged",
+            "limitations": limitations,
+        }
+
     def record_evidence_judgements(
         self,
         events: list[dict[str, Any]],
