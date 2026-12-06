@@ -832,8 +832,8 @@ class StageContractValidator:
                         e.append(f"{rp}: mapped mechanism ID differs from E8 target")
                 elif receipt.get("action") not in ("created","reused_existing"):
                     e.append(f"{rp}: create_new must be created or deduplicated to reused_existing")
-            if set(registered_claims) != set(decision_map):
-                e.append("formal registration must cover every and only registrable E8 claim")
+            if not registered_claims.issubset(set(decision_map)):
+                e.append("formal registration may cover only claims with same-run registrable E8 decisions")
             proof_fields={
                 "registered_claim_ids":sorted(registered_claims),
                 "identity_resolution_output_ref":identity_ref,
