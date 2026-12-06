@@ -45,14 +45,14 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
     def test_manifest_blob_shas_match_the_exact_upload_bytes(self) -> None:
         manifest = {}
         for line in self.readme.splitlines():
-            match = re.match(r"^\\| `([^`]+)` \\| `([0-9a-f]{40})` \\|$", line)
+            match = re.match(r"^\| `([^`]+)` \| `([0-9a-f]{40})` \|$", line)
             if match:
                 manifest[match.group(1)] = match.group(2)
         self.assertEqual(UPLOAD_FILES, set(manifest))
         for filename in sorted(UPLOAD_FILES):
             data = (ROOT / filename).read_bytes()
             git_blob = hashlib.sha1(
-                f"blob {len(data)}\\0".encode("utf-8") + data
+                f"blob {len(data)}\0".encode("utf-8") + data
             ).hexdigest()
             with self.subTest(filename=filename):
                 self.assertEqual(manifest[filename], git_blob)
