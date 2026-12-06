@@ -403,7 +403,7 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
             if (_has_text(reading_event_id) and reading_event_id not in state["injected"]
                     and _has_text(reading_ref)):
                 state["injected"][reading_event_id] = {
-                    "reading_ref": reading_ref, "source_record_ref": source_ref,
+                    "reading_ref": reading_ref, "ledger_event_id": ledger_event_id,
                     "action_id": payload.get("action_id"),
                 }
 
@@ -547,8 +547,8 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
             if not _is_text_list(ledger_refs) or not _is_text_list(state_refs):
                 errors.append(f"{where}: ledger_event_refs/state_event_refs must be explicit text lists")
             expected_ledger_refs = {
-                reading["source_record_ref"] for reading in state["injected"].values()
-                if _has_text(reading.get("source_record_ref"))
+                reading["ledger_event_id"] for reading in state["injected"].values()
+                if _has_text(reading.get("ledger_event_id"))
             }
             if isinstance(ledger_refs, list) and not expected_ledger_refs.issubset(set(ledger_refs)):
                 errors.append(f"{where}: audit omits one or more ledger sources used by this cycle")
