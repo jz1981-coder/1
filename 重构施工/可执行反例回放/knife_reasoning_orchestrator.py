@@ -35,7 +35,7 @@ def build_knife_reasoning_request(engine_handoff: dict[str, Any]) -> dict[str, A
         "state_packet_ref", "state_packet_artifact_ref", "state_packet_event_hash",
         "candidate_snapshot_ref", "candidate_snapshot_event_ref",
         "candidate_snapshot_event_hash", "case_id", "symptom_fact_ids",
-        "symptom_facts_digest", "candidate_snapshot_digest",
+        "symptom_facts_digest", "candidate_snapshot_digest", "mechanism_definitions_digest",
     )
     if any(not isinstance(attestation.get(key), (str, list)) for key in required_attestation):
         raise KnifeReasoningOrchestrationError("Engine source attestation is incomplete")
@@ -55,8 +55,10 @@ def build_knife_reasoning_request(engine_handoff: dict[str, Any]) -> dict[str, A
         raise KnifeReasoningOrchestrationError("Engine source attestation does not match this handoff")
     expected_symptom_digest = hashlib.sha256(_canonical(context["symptom_facts"]).encode("utf-8")).hexdigest()
     expected_snapshot_digest = hashlib.sha256(_canonical(engine_handoff["candidate_snapshot"]).encode("utf-8")).hexdigest()
+    expected_definitions_digest = hashlib.sha256(_canonical(engine_handoff.get("mechanism_definitions")).encode("utf-8")).hexdigest()
     if (attestation.get("symptom_facts_digest") != expected_symptom_digest
-            or attestation.get("candidate_snapshot_digest") != expected_snapshot_digest):
+            or attestation.get("candidate_snapshot_digest") != expected_snapshot_digest
+            or attestation.get("mechanism_definitions_digest") != expected_definitions_digest):
         raise KnifeReasoningOrchestrationError("Engine attestation digest mismatch")
     case_context = {}
     for key in CASE_CONTEXT_FIELDS:
@@ -78,6 +80,7 @@ def build_knife_reasoning_request(engine_handoff: dict[str, Any]) -> dict[str, A
             "state_packet_event_hash": attestation["state_packet_event_hash"],
             "candidate_snapshot_event_ref": attestation["candidate_snapshot_event_ref"],
             "candidate_snapshot_event_hash": attestation["candidate_snapshot_event_hash"],
+            "mechanism_definitions_digest": attestation["mechanism_definitions_digest"],
             "event_store_chain_verified": True,
         },
         "candidate_members": context["members"],
