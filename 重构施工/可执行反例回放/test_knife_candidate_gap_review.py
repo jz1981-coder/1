@@ -35,6 +35,7 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
              "basis_refs": ["PRED-A", "PRED-C"], "reason": "local resistance is represented"},
         ]
         result = review_candidate_coverage(
+            candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
             candidate_refs=["ROW-A", "ROW-B", "ROW-C", "ROW-D"],
             symptom_facts=FACTS, assessments=assessments,
         )
@@ -56,6 +57,7 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
     def test_unknown_candidate_reference_rejected(self):
         with self.assertRaises(KnifeCandidateGapError):
             review_candidate_coverage(
+                candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
                 candidate_refs=["ROW-A"], symptom_facts=[FACTS[0]],
                 assessments=[{"fact_id": "S1", "coverage_status": "covered",
                               "candidate_refs": ["NEW-ROW"], "basis_refs": ["P"],
