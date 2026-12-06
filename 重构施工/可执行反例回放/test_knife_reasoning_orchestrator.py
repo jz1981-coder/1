@@ -52,8 +52,11 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         def backend(request):
             seen["request"] = request
             return {
-                "knife_predictions": [prediction("P-A", "ROW-A", IDENTITY_A, "drop")],
-                "coverage_assessments": [{"fact_id": "S-1", "coverage_status": "covered", "candidate_refs": ["ROW-A", "ROW-B"], "basis_refs": ["P-A"], "reason": "explicit symptom coverage"}],
+                "knife_predictions": [
+                    prediction("P-A", "ROW-A", IDENTITY_A, "drop"),
+                    prediction("P-B", "ROW-B", {"mechanism_id": "M-B", "registration_id": "R-B", "revision_id": "V-B"}, "stable"),
+                ],
+                "coverage_assessments": [{"fact_id": "S-1", "coverage_status": "covered", "candidate_refs": ["ROW-A", "ROW-B"], "basis_refs": ["P-A", "P-B"], "reason": "explicit symptom coverage"}],
                 "joint_candidate_analyses": [], "plan": plan(), "blocked_reason": None,
             }
         result = run_knife_reasoning_cycle(
