@@ -159,7 +159,7 @@ class Tests(unittest.TestCase):
          state_transition_model=model)
   result=self.v.validate("five_step_model_rebuild",b"input",json.dumps(d).encode(),self.input_context(required_checks=requirements))
   self.assertTrue(result["contract_verified"],result.get("reason"))
-  self.assertEqual(result["verification_class"],"structure_and_reference_only")
+  self.assertEqual(result["validation_class"],"structure_and_reference_only")
   self.assertEqual(result["interface_requirement_ref"],"host://interface-requirements")
   self.assertEqual(result["required_interface_check_ids"],["IF-AIRFLOW-THERMAL","IF-FAN-AIRFLOW","IF-FAN-POWER"])
   self.assertTrue(result["interface_requirements_digest"])
