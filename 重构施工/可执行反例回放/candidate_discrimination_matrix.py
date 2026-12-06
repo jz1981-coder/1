@@ -1,4 +1,7 @@
-"""Engine-owned, fail-closed comparison of registered candidate predictions.
+"""LEGACY Engine-side comparison of historical registered candidate predictions.
+
+Do not use this projection for new Knife planning; new planning must use
+knife_prediction_derivation.py and knife_discrimination_analysis.py.
 
 This module compares explicit, pre-registered predictions only. It does not
 invent predictions from explanation text, choose field actions, or mutate
@@ -207,6 +210,8 @@ def build_candidate_discrimination_matrix(
             ],
         },
         "formal_state_changed": False,
+        "legacy_interface": True,
+        "planning_authority": "deprecated_for_new_knife_plans",
         "limitations": [
             "only explicit registered_predictions are compared; explanation_claim text is never parsed into predictions",
             "different expected_outcome labels are a declared semantic distinction, not proof that a safe physical test exists",
