@@ -19,6 +19,7 @@ from candidate_view_contract import (
 )
 from runtime_event_store import SQLiteRuntimeEventStore
 from runtime_trace import validate_runtime_events
+from formal_registration_store import canonical_projection, RegistrationError, RegistryConflict
 
 
 class LifecycleMaterializationError(ValueError):
@@ -199,6 +200,12 @@ class IdentityLifecycleMaterializer:
                             raise LifecycleMaterializationError(f"{where}: child cannot inherit parent score/evidence")
                         if not _text(child.get("child_claim")) or not _text(child.get("falsification_axis_ref")):
                             raise LifecycleMaterializationError(f"{where}: child claim and independent falsification axis are required")
+                        try:
+                            _definition_bytes, definition_digest = canonical_projection(child.get("definition_projection"))
+                        except RegistrationError as exc:
+                            raise LifecycleMaterializationError(f"{where}: child definition projection invalid: {exc}") from exc
+                        if child.get("definition_digest") != definition_digest:
+                            raise LifecycleMaterializationError(f"{where}: child definition digest mismatch")
                         case["registrations"][rid] = {
                             "mechanism_id": mid, "registration_id": rid, "revision_id": rev,
                             "case_id": case["case_id"], "state": child["state"],
@@ -208,6 +215,8 @@ class IdentityLifecycleMaterializer:
                             "parent_registration_id": parent_rid,
                             "child_claim": child["child_claim"],
                             "falsification_axis_ref": child["falsification_axis_ref"],
+                            "definition_projection": child["definition_projection"],
+                            "definition_digest": definition_digest,
                             "history": [{
                                 "event_id": event["event_id"], "sequence": event["sequence"],
                                 "revision_id": rev, "state": child["state"], "event_type": kind,
@@ -447,15 +456,31 @@ class IdentityLifecycleCommands:
         if not _text(mapping_record_ref) or not isinstance(evidence_mapping, list):
             raise LifecycleMaterializationError("split mapping record and explicit evidence mapping list required")
         prepared_children = []
-        for child in children:
+        for index, child in enumerate(children, 1):
             if not isinstance(child, dict):
                 raise LifecycleMaterializationError("each child must be an object")
-            prepared = dict(child)
-            prepared["case_id"] = case_id
-            prepared["parent_mechanism_id"] = parent["mechanism_id"]
-            prepared["parent_registration_id"] = parent_registration_id
-            prepared.setdefault("inherited_score", False)
-            prepared.setdefault("automatic_evidence_copy", False)
+            try:
+                definition_bytes, definition_digest = canonical_projection(child.get("definition_projection"))
+            except RegistrationError as exc:
+                raise LifecycleMaterializationError(f"child definition projection invalid: {exc}") from exc
+            seed = hashlib.sha256(
+                (case_id + "|" + idempotency_key + "|" + str(index) + "|" + definition_digest).encode()
+            ).hexdigest().upper()
+            prepared = {
+                "mechanism_id": "MECH-SPLIT-" + seed[:24],
+                "registration_id": "REGI-SPLIT-" + seed[24:48],
+                "revision_id": "REV-SPLIT-" + seed[48:64],
+                "definition_projection": child["definition_projection"],
+                "definition_digest": definition_digest,
+                "child_claim": child.get("child_claim"),
+                "falsification_axis_ref": child.get("falsification_axis_ref"),
+                "state": "pending",
+                "case_id": case_id,
+                "parent_mechanism_id": parent["mechanism_id"],
+                "parent_registration_id": parent_registration_id,
+                "inherited_score": False,
+                "automatic_evidence_copy": False,
+            }
             prepared_children.append(prepared)
         child_registration_ids = {item.get("registration_id") for item in prepared_children}
         for mapping in evidence_mapping:
