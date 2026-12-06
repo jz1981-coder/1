@@ -358,6 +358,31 @@ class EngineKnifeCycleCoordinator:
             events=events,
         )
 
+    def project_candidate_discrimination_matrix(
+        self,
+        *,
+        candidate_view_snapshot_ref: str,
+    ) -> dict[str, Any]:
+        """Compare only registered candidate predictions; read-only Engine output."""
+        evidence = self.project_candidate_evidence_matrix(
+            candidate_view_snapshot_ref=candidate_view_snapshot_ref
+        )
+        events = self._store.list_events()
+        snapshots = [
+            event for event in events
+            if event.get("event_type") in {"candidate_view_snapshot_created", "candidate_view_rebuilt"}
+            and event.get("payload", {}).get("snapshot_id") == candidate_view_snapshot_ref
+        ]
+        if len(snapshots) != 1:
+            raise CycleCoordinationError(
+                "candidate_view_snapshot_ref must resolve to exactly one stored candidate snapshot"
+            )
+        from candidate_discrimination_matrix import build_candidate_discrimination_matrix
+        return build_candidate_discrimination_matrix(
+            candidate_snapshot=snapshots[0]["payload"],
+            candidate_evidence_matrix=evidence,
+        )
+
     def reissue_unchanged_candidate_state_packet(
         self,
         *,
