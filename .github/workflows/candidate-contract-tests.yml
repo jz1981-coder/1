@@ -53,7 +53,6 @@ jobs:
             "重构施工/可执行反例回放/knife_joint_candidate_analysis.py" \
             "重构施工/可执行反例回放/knife_plan_contract.py" \
             "重构施工/可执行反例回放/knife_candidate_gap_review.py" \
-            "重构施工/可执行反例回放/knife_joint_candidate_analysis.py" \
             "重构施工/可执行反例回放/knife_runtime_adapter.py" \
             "重构施工/可执行反例回放/knife_reasoning_orchestrator.py" \
             "重构施工/可执行反例回放/README_Knife预测推导接口包.md"
