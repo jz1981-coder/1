@@ -77,6 +77,30 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
             )
         self.assertEqual([], invoked)
 
+    def test_tampered_symptom_digest_rejects_handoff_before_backend(self):
+        h = trusted_handoff()
+        h["symptom_facts"][0]["description"] = "tampered symptom"
+        invoked = []
+        with self.assertRaisesRegex(KnifeReasoningOrchestrationError, "attestation digest mismatch"):
+            run_knife_reasoning_cycle(
+                coordinator=FakeCoordinator(), engine_handoff=h,
+                reasoning_backend=lambda request: invoked.append(request) or {},
+                idempotency_key="ORCH-TAMPERED-FACT",
+            )
+        self.assertEqual([], invoked)
+
+    def test_tampered_candidate_snapshot_rejects_handoff_before_backend(self):
+        h = trusted_handoff()
+        h["candidate_snapshot"]["rows"][0]["explanation_claim"] = "tampered candidate"
+        invoked = []
+        with self.assertRaisesRegex(KnifeReasoningOrchestrationError, "attestation digest mismatch"):
+            run_knife_reasoning_cycle(
+                coordinator=FakeCoordinator(), engine_handoff=h,
+                reasoning_backend=lambda request: invoked.append(request) or {},
+                idempotency_key="ORCH-TAMPERED-SNAPSHOT",
+            )
+        self.assertEqual([], invoked)
+
     def test_backend_is_invoked_and_valid_plan_is_recorded(self):
         coordinator = FakeCoordinator()
         seen = {}
