@@ -118,6 +118,7 @@ class KnifeJointCandidateAnalysisTests(unittest.TestCase):
         first = prediction("P-A", "ROW-A", IDENTITY_A, "drop")
         second = prediction("P-C", "ROW-A", IDENTITY_C, "stable")
         second["expected_outcome_signature"] = dict(first["expected_outcome_signature"])
+        second["falsifying_outcome_signature"] = {"pattern": "other_valid_falsifier", "window": "fault"}
         pset = validate_knife_predictions(ctx, [first, second])
         with self.assertRaises(KnifeJointAnalysisError):
             analyze_joint_candidate_relationships(ctx, pset, [joint_analysis()])
