@@ -14,6 +14,14 @@ class FakeCoordinator:
         return {"event_id": "KNIFE-EVENT-1", "idempotency_key": idempotency_key}
 
 class KnifeRuntimeAdapterTests(unittest.TestCase):
+    def coverage_assessments(self):
+        return [{
+            "fact_id": "S-1", "coverage_status": "covered",
+            "candidate_refs": ["ROW-A", "ROW-B"],
+            "basis_refs": ["P-A", "P-B"],
+            "reason": "both candidate members have explicit, testable predictions",
+        }]
+
     def valid_plan(self):
         return {
             "action_id": "ACT-1", "action_plan_receipt_id": "PLAN-1",
@@ -44,6 +52,7 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
                 prediction("P-A", "ROW-A", IDENTITY_A, "drop"),
                 prediction("P-B", "ROW-B", IDENTITY_B, "stable"),
             ],
+            coverage_assessments=self.coverage_assessments(),
             plan=self.valid_plan(), idempotency_key="PLAN-IDEMPOTENCY-1",
         )
         self.assertIsNotNone(coordinator.payload)
@@ -64,11 +73,33 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
                 prediction("P-A", "ROW-A", IDENTITY_A, "drop"),
                 prediction("P-B", "ROW-B", IDENTITY_B, "stable"),
             ],
+            coverage_assessments=self.coverage_assessments(),
             plan=self.valid_plan(),
             idempotency_key="COORDINATOR-PLAN-1",
         )
         self.assertIn("knife_prediction_set", saved)
         self.assertEqual("E-1", result["stored_event"]["event_id"])
+
+    def test_candidate_coverage_gap_blocks_plan_before_persistence(self):
+        coordinator = FakeCoordinator()
+        gap = [{
+            "fact_id": "S-1", "coverage_status": "partial",
+            "candidate_refs": ["ROW-A", "ROW-B"],
+            "basis_refs": ["P-A", "P-B"],
+            "reason": "a material symptom dimension is not covered",
+            "engine_review_request": "Engine must review missing drive/actuator mechanism scope",
+        }]
+        with self.assertRaises(KnifeSubmissionError):
+            submit_knife_plan(
+                coordinator=coordinator, engine_handoff=handoff(),
+                knife_predictions=[
+                    prediction("P-A", "ROW-A", IDENTITY_A, "drop"),
+                    prediction("P-B", "ROW-B", IDENTITY_B, "stable"),
+                ],
+                coverage_assessments=gap,
+                plan=self.valid_plan(), idempotency_key="GAP-BLOCK-1",
+            )
+        self.assertIsNone(coordinator.payload)
 
     def test_invalid_plan_is_not_persisted(self):
         coordinator = FakeCoordinator()
