@@ -452,7 +452,7 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
                         if not _has_text(alias) or merge_aliases.get((case_id, alias)) != canonical:
                             errors.append(f"{row_prefix}: alias does not map to row canonical identity")
                         if alias in member_mids:
-                            errors.append(f"{row_prefix}: canonical and alias cannot both be active members")
+                            errors.append(f"{row_prefix}: alias mechanism_id cannot be an active view member; canonical and alias cannot both be active members")
                 if _has_text(canonical) and canonical not in member_mids:
                     errors.append(f"{row_prefix}: canonical_mechanism_id is not represented by an active member")
             if _has_text(sid) and sid not in candidate_view_snapshots:
