@@ -28,7 +28,7 @@ ENGINE_EVENTS = {
     "direction_excluded", "temp_exclusion", "recall", "kb_query_started",
     "migration_assessed", "counterexample_checked", "migration_decision",
     "mechanism_split", "mechanism_merge", "candidate_view_snapshot_created",
-    "candidate_view_rebuilt", "state_re_evaluated",
+    "candidate_view_rebuilt", "candidate_interaction_reviewed", "state_re_evaluated",
     "knowledge_receipt_recorded", "hook_receipt_recorded", "mechanism_evidence_judged", "mechanism_evidence_aggregated",
     *DIAGNOSTIC_CYCLE_EVENTS,
 }
@@ -70,8 +70,14 @@ REQUIRED = {
                                          "source_state_ref", "re_evaluation_id", "candidate_count", "sigma", "rows"},
     "candidate_view_rebuilt": {"snapshot_id", "previous_snapshot_id", "rebuild_reason",
                                "source_state_ref", "re_evaluation_id", "candidate_count", "sigma", "rows"},
+    "candidate_interaction_reviewed": {"cycle_id", "candidate_pool_ref", "interaction_review_ref",
+                                      "interaction_review_digest", "reviewed_candidate_row_ids",
+                                      "pair_review_count", "joint_candidate_row_ids",
+                                      "contract_status", "semantic_status"},
     "state_re_evaluated": {"re_evaluation_id", "cycle_id", "diagnostic_state_ref", "base_snapshot_id",
-                           "evaluation_reason", "semantic_view_projection", "evaluation_result"},
+                           "evaluation_reason", "semantic_view_projection", "evaluation_result",
+                           "candidate_pool_ref", "candidate_interaction_review_ref",
+                           "candidate_interaction_review_digest"},
     "source_snapshot_captured": {"source_id", "content_hash", "capture_method"},
     "knowledge_receipt_recorded": {
         "receipt_id", "source_type", "source_file", "declared_version", "asset_section",
@@ -282,6 +288,7 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
     report_events: dict[str, dict[str, Any]] = {}
     registration_refs: set[str] = set()
     reevaluations: dict[str, tuple[int, dict[str, Any], str | None]] = {}
+    interaction_reviews: dict[str, tuple[int, dict[str, Any]]] = {}
 
     for index, event in enumerate(events):
         if not isinstance(event, dict):
@@ -313,9 +320,31 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
                         for field in ("registration_id", "mechanism_id"):
                             if _has_text(child.get(field)):
                                 registration_refs.add(child[field])
+        elif kind == "candidate_interaction_reviewed":
+            cycle_id = payload.get("cycle_id")
+            if _has_text(cycle_id):
+                if cycle_id in interaction_reviews:
+                    errors.append(f"runtime_event[{index + 1}]: duplicate candidate_interaction_reviewed for cycle")
+                interaction_reviews[cycle_id] = (index, payload)
         elif kind == "state_re_evaluated":
             cycle_id = payload.get("cycle_id")
             if _has_text(cycle_id):
+                review = interaction_reviews.get(cycle_id)
+                if review is None or review[0] >= index:
+                    errors.append(
+                        f"runtime_event[{index + 1}]: state re-evaluation requires a preceding Engine candidate interaction review"
+                    )
+                else:
+                    review_payload = review[1]
+                    for event_field, review_field in (
+                        ("candidate_pool_ref", "candidate_pool_ref"),
+                        ("candidate_interaction_review_ref", "interaction_review_ref"),
+                        ("candidate_interaction_review_digest", "interaction_review_digest"),
+                    ):
+                        if payload.get(event_field) != review_payload.get(review_field):
+                            errors.append(
+                                f"runtime_event[{index + 1}]: {event_field} differs from preceding interaction review"
+                            )
                 next_event = events[index + 1] if index + 1 < len(events) else None
                 snapshot_ref = None
                 if isinstance(next_event, dict) and next_event.get("event_type") in CANDIDATE_VIEW_EVENTS:
@@ -524,6 +553,12 @@ def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
                 errors.append(f"{where}: state packet requires a preceding state_re_evaluated event for the same cycle")
             else:
                 _, reevaluation_payload, new_candidate_snapshot_ref = reevaluation
+                for event_field in (
+                    "candidate_pool_ref", "candidate_interaction_review_ref",
+                    "candidate_interaction_review_digest",
+                ):
+                    if payload.get(event_field) != reevaluation_payload.get(event_field):
+                        errors.append(f"{where}: {event_field} differs from state re-evaluation")
                 expected_changed = reevaluation_payload.get("evaluation_result") == "changed"
                 if candidate_changed is not expected_changed:
                     errors.append(f"{where}: candidate_view_changed disagrees with state_re_evaluated result")
