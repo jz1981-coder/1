@@ -11,6 +11,7 @@ from knife_prediction_derivation import (
 )
 from knife_discrimination_analysis import analyze_knife_discrimination
 from knife_plan_contract import validate_knife_plan
+from knife_joint_candidate_analysis import analyze_joint_candidate_relationships
 from knife_candidate_gap_review import review_candidate_coverage
 
 class KnifeSubmissionError(ValueError):
