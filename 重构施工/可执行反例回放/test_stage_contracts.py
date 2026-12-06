@@ -382,7 +382,7 @@ class Tests(unittest.TestCase):
    "other_source_maintains_display_after_unit_stopped"]
   rows=[]
   for i,cell in enumerate(cells,1):
-   rows.append({"candidate_row_id":f"CP-{i}","seat":"main","g1_cell":cell,
+   rows.append({"candidate_row_id":f"CP-{i}","seat":"main","g1_cell":cell,"row_state":"active",
     "layer":"structural","hypothesis":f"candidate hypothesis {i}",
     "source_statement":f"source for candidate {i}","route_id":f"ROUTE-{i}",
     "member_registrations":[{"mechanism_id":f"M-{i}","registration_id":f"REGI-{i}"}],
@@ -414,6 +414,31 @@ class Tests(unittest.TestCase):
   broken=json.loads(json.dumps(output))
   broken["candidate_rows"][0]["g8_credential"]={"kind":"gamma_fact_backfill"}
   self.assertFalse(self.check("candidate_pool_generation",broken,context=context))
+
+ def test_candidate_pool_state_update_is_gamma_only_and_existing_row_only(self):
+  context,pool=self.candidate_pool_fixture()
+  context["prior_contract_outputs"]["input_normalization"]={"facts":[
+   {"fact_id":"F-01","raw_quote":"measured current increased","normalized_fact":"current increased",
+    "source_ref":"e://240"}]}
+  context["host_contract_output_refs"]["input_normalization"]="host://input"
+  update={"event_id":"EV-01","candidate_row_id":"CP-1","from_state":"active",
+   "to_state":"strengthened","state_change_reason":"new same-run measurement supports the row",
+   "fact_id":"F-01","round_id":"R1","event_ref":"e://241",
+   "evidence_refs":ev(242),"g8_credential":{"kind":"gamma_fact_backfill",
+    "fact_id":"F-01","round_id":"R1","existing_candidate_row_id":"CP-1"}}
+  output=root("candidate_pool_state_update",base_candidate_pool_output_ref="host://pool",
+   updates=[update])
+  context["prior_contract_outputs"]["candidate_pool_generation"]=pool
+  context["host_contract_output_refs"]["candidate_pool_generation"]="host://pool"
+  self.assertTrue(self.check("candidate_pool_state_update",output,context=context))
+  forged=json.loads(json.dumps(output))
+  forged["updates"][0]["candidate_row_id"]="CP-NEW"
+  forged["updates"][0]["g8_credential"]["existing_candidate_row_id"]="CP-NEW"
+  self.assertFalse(self.check("candidate_pool_state_update",forged,context=context))
+  forged=json.loads(json.dumps(output))
+  forged["updates"][0]["fact_id"]="MODEL-FACT"
+  forged["updates"][0]["g8_credential"]["fact_id"]="MODEL-FACT"
+  self.assertFalse(self.check("candidate_pool_state_update",forged,context=context))
 
  def test_formal_registration_requires_authoritative_store_receipt(self):
   context,output,_=self.registration_fixture()
