@@ -305,3 +305,5 @@ jobs:
 # Rebuild loader archive after recording the latest successful 569-test run.
 
 # Revalidate after final ordering fix in the state-interface source ledger.
+
+# Final CI pass after refreshing C133 audit SHA references.
