@@ -38,6 +38,11 @@ def analyze_joint_candidate_relationships(context: dict[str, Any],
         for members in grouped.values() for m in members
     ):
         raise KnifeJointAnalysisError("unknown candidate composition_type")
+    allowed_basis_refs = {p.get("knife_prediction_id") for p in prediction_set["knife_predictions"]}
+    for member in context["members"]:
+        allowed_basis_refs.add(member.get("definition_source_ref"))
+        allowed_basis_refs.update(member.get("axis_sources", {}).values())
+        allowed_basis_refs.update(member.get("knowledge_refs", []))
     by_ref: dict[str, dict[str, Any]] = {}
     seen_ids = set()
     for index, item in enumerate(analyses):
@@ -74,10 +79,12 @@ def analyze_joint_candidate_relationships(context: dict[str, Any],
             not isinstance(v, str) or not v.strip() for v in insufficiency.values()
         ):
             raise KnifeJointAnalysisError("each member needs an explicit single-member insufficiency statement")
-        if not isinstance(item.get("basis_refs"), list) or not item["basis_refs"] or any(
+        if not isinstance(item.get("basis_refs"), list) or not item["basis_refs"] or len(item["basis_refs"]) != len(set(item["basis_refs"])) or any(
             not isinstance(x, str) or not x.strip() for x in item["basis_refs"]
         ):
-            raise KnifeJointAnalysisError("basis_refs must be non-empty traceable references")
+            raise KnifeJointAnalysisError("basis_refs must be non-empty unique traceable references")
+        if not set(item["basis_refs"]).issubset(allowed_basis_refs):
+            raise KnifeJointAnalysisError("joint analysis basis_refs contain references outside trusted Engine/Knife context")
         if item.get("analysis_status") not in ("derived", "partial", "blocked", "needs_engine_review"):
             raise KnifeJointAnalysisError("invalid joint analysis status")
         predicted_members = {
