@@ -299,3 +299,5 @@ jobs:
 # Source provenance contract tests are included in the full unittest discovery suite.
 
 # Re-run after C133 answer-isolation assertion wording was corrected.
+
+# Rebuild loader archive with the latest verified run metadata in README.
