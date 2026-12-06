@@ -18,6 +18,10 @@ def validate_knife_plan(*, prediction_set: dict[str, Any],
         raise KnifePlanError("validated Knife prediction set required")
     if not isinstance(discrimination, dict) or discrimination.get("authority") != "Knife":
         raise KnifePlanError("Knife discrimination analysis required")
+    if (discrimination.get("knife_prediction_set_digest") != prediction_set.get("prediction_set_digest")
+            or discrimination.get("candidate_snapshot_ref") != prediction_set.get("candidate_snapshot_ref")
+            or discrimination.get("formal_candidate_state_mutated") is not False):
+        raise KnifePlanError("discrimination analysis does not match this immutable prediction set")
     if not isinstance(plan, dict):
         raise KnifePlanError("plan must be an object")
     forbidden = sorted(FORBIDDEN_FIELDS & set(plan))
