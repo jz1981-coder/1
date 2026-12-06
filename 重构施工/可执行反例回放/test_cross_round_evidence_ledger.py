@@ -115,6 +115,7 @@ class CrossRoundEvidenceLedgerTests(unittest.TestCase):
         # Keep the second ledger internally linked to its own injection; the
         # duplicate action/source identity still prevents a second vote.
         events[4]["payload"]["action_id"] = "ACTION-1"
+        events[4]["payload"]["raw_observations"][0]["independence_group"] = "SOURCE-GROUP-1"
         events[4]["payload"]["target_identity_snapshot"] = IDENTITY
         result = aggregate_cross_round_evidence(
             events=events, mechanism_identity=IDENTITY,
