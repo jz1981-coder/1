@@ -102,6 +102,43 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
             )
         self.assertIsNone(coordinator.payload)
 
+    def test_joint_candidate_plan_requires_and_records_joint_analysis(self):
+        from test_knife_joint_candidate_analysis import joint_handoff, joint_analysis, IDENTITY_C
+        h = joint_handoff()
+        coordinator = FakeCoordinator()
+        coverage = [{
+            "fact_id": "S-1", "coverage_status": "covered",
+            "candidate_refs": ["ROW-A", "ROW-B"],
+            "basis_refs": ["P-A", "P-C", "P-B"],
+            "reason": "candidate members and symptom coverage reviewed",
+        }]
+        predictions = [
+            prediction("P-A", "ROW-A", IDENTITY_A, "drop"),
+            prediction("P-C", "ROW-A", IDENTITY_C, "stable"),
+            prediction("P-B", "ROW-B", IDENTITY_B, "stable"),
+        ]
+        plan = self.valid_plan()
+        plan["knife_prediction_ids"] = ["P-A", "P-C"]
+        plan["discrimination_mode"] = "single_candidate_validation"
+        plan["discrimination_axis_keys"] = []
+        with self.assertRaises(Exception):
+            submit_knife_plan(
+                coordinator=coordinator, engine_handoff=h,
+                knife_predictions=predictions, coverage_assessments=coverage,
+                joint_candidate_analyses=[], plan=plan, idempotency_key="JOINT-MISSING",
+            )
+        self.assertIsNone(coordinator.payload)
+        result = submit_knife_plan(
+            coordinator=coordinator, engine_handoff=h,
+            knife_predictions=predictions, coverage_assessments=coverage,
+            joint_candidate_analyses=[joint_analysis()], plan=plan,
+            idempotency_key="JOINT-VALID",
+        )
+        self.assertIsNotNone(coordinator.payload)
+        self.assertEqual("structurally_valid",
+                         coordinator.payload["knife_joint_candidate_analysis"]["contract_status"])
+        self.assertEqual("not_performed", result["engine_adjudication"])
+
     def test_invalid_plan_is_not_persisted(self):
         coordinator = FakeCoordinator()
         plan = self.valid_plan()
