@@ -66,3 +66,23 @@
 ## 包件校验
 
 CI 在构建后将 ZIP 解压到独立临时目录，并执行包内各模块的 Python import smoke test。该测试证明 ZIP 的模块依赖可导入，不证明模型服务、真实 Engine state-packet resolver、知识库或现场执行器已接通。
+
+
+## 宿主安全授权与部件定位边界（2026-12-06）
+
+Knife 计划中的 `safety_gate` 文本不再构成授权依据。运行时适配器现在要求调用方提供独立的 `safety_authorization` 回执和可信的 `safety_authorization_verifier`。宿主验证器必须校验签名/授权记录，并确认授权编号、动作 ID、目标身份快照、阶段、原子操作、设备状态、风险审查、人员能力、签发/到期时间及范围摘要。验证器返回的授权 ID 和范围摘要必须与提交回执一致；缺少回执、验证器或任一范围不匹配，Knife 计划不得写入账本。
+
+模型提交的 `safety_gate: passed` 即使存在也会被忽略。合成测试中的 verifier 仅为测试替身，不是可用于生产的安全授权服务。生产环境必须接入真实的许可/作业票、人员资质、设备状态和风险控制系统。
+
+Knife 计划必须包含 `localization_assessment`：
+- `unlocalized`：没有可信设备拓扑时的默认状态，禁止命名具体节点/部件；
+- `zone_hypothesis`：仅能引用宿主拓扑中存在的节点；
+- `component_hypothesis`：必须映射到宿主拓扑中真实存在的 component_id，并引用每个目标节点的来源记录。
+
+任何定位结果都只标记为假设，不会自动升级为现场验证。没有设备拓扑、节点来源或部件映射时，必须停留在 `unlocalized`，不得臆造轴承座、支架、底座等具体部件。
+
+新增模块：
+- `knife_action_authorization.py`：宿主授权回执范围绑定与可信 verifier 强制门；
+- `knife_component_localization.py`：宿主资产拓扑约束下的部件定位校验。
+
+边界：这些模块验证授权/定位记录的结构与绑定关系，不验证现场风险评估本身是否充分，也不替代现场负责人、设备隔离和作业许可流程。
