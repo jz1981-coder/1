@@ -11,11 +11,11 @@ STARTUP_FILES = {
     "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
     "03_L1_v2.44_AF同步注.txt",
     "06_引擎状态包与事件接口_v0.2.md",
-    "07_元宝普通对话运行协议_v0.5.md",
-    "09_统一对话排故引擎执行核心_v0.7.md",
+    "07_元宝普通对话运行协议_v0.6.md",
+    "09_统一对话排故引擎执行核心_v0.8.md",
 }
 CONDITIONAL_FILES = {"05_刀法_七阶段方法论.md"}
-OPTIONAL_FILES = {"04_引擎使用说明书_v33.md"}
+OPTIONAL_FILES = {"04_引擎使用说明书_v34.md"}
 UPLOAD_FILES = STARTUP_FILES | CONDITIONAL_FILES | OPTIONAL_FILES
 
 
@@ -29,11 +29,11 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         cls.readme = read("README_上传说明.md")
         cls.l0 = read("02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt")
         cls.l1 = read("03_L1_v2.44_AF同步注.txt")
-        cls.manual = read("04_引擎使用说明书_v33.md")
+        cls.manual = read("04_引擎使用说明书_v34.md")
         cls.knife = read("05_刀法_七阶段方法论.md")
         cls.interface = read("06_引擎状态包与事件接口_v0.2.md")
-        cls.protocol = read("07_元宝普通对话运行协议_v0.5.md")
-        cls.core = read("09_统一对话排故引擎执行核心_v0.7.md")
+        cls.protocol = read("07_元宝普通对话运行协议_v0.6.md")
+        cls.core = read("09_统一对话排故引擎执行核心_v0.8.md")
         cls.mapping = read("重构施工/刀法三库经验映射表_C_v0.1.md")
         cls.blind_prompts = read("重构施工/刀法盲测题包_T01-T15_v0.1.md")
         cls.blind_rubric = read("重构施工/刀法盲测评分规程_T01-T15_v0.1.md")
@@ -166,6 +166,9 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         self.assertNotIn("cf581401ef6ddee6aeeebb750f92fd2d9f4d8076", self.l1)
         self.assertIn("同一对话", self.protocol)
         self.assertIn("同一对话", self.core)
+        self.assertIn("元宝 AI", self.protocol)
+        self.assertIn("不新增 OpenAI API", self.readme)
+        self.assertIn("PROJECT_ARCHITECTURE_BASELINE.md", self.readme)
 
 
 if __name__ == "__main__":
