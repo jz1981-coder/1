@@ -244,7 +244,7 @@ class RuntimeGatewayTests(unittest.TestCase):
         second = {"stage_id": "direction_scan_pass_2", "candidate_direction_ids": ["D02"],
             "first_pass_output_ref": "host://out/p1", "scope_rationale": "only D02 hit in verified pass 1",
             "items": [{"item_id": "D02", "result": "pending", "basis_kind": "structural_relation",
-                "reason": "case structure", "evidence_refs": ["evidence://p2/D02"]}]}
+                "reason": "case structure", "scenario_scan": {"review_status": "reviewed", "scope": "scenario_long_phrases_proprietary_descriptions_specific_failure_scenarios", "matched_scenarios": [], "unmatched_summary": "no direct phrase match"}, "evidence_refs": ["evidence://p2/D02"]}]}
         gateway.capture_stage(stage_id="direction_scan_pass_2", input_bytes=b"p2",
             output_bytes=json.dumps(second).encode(), input_ref="host://in/p2", output_ref="host://out/p2")
         manifest = gateway.build_manifest()

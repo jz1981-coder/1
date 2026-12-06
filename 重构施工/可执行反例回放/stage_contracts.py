@@ -36,8 +36,8 @@ class StageContractValidator:
         return found
     def validate(self,stage_id,input_bytes,output_bytes,context=None):
         try: d=json.loads(output_bytes.decode("utf-8"))
-        except Exception: return {"verified":False,"reason":"output must be UTF-8 JSON"}
-        if not obj(d) or d.get("stage_id")!=stage_id: return {"verified":False,"reason":"root object/stage_id mismatch"}
+        except Exception: return {"contract_verified":False,"semantic_verified":False,"semantic_assessment":"not_assessed","reason":"output must be UTF-8 JSON"}
+        if not obj(d) or d.get("stage_id")!=stage_id: return {"contract_verified":False,"semantic_verified":False,"semantic_assessment":"not_assessed","reason":"root object/stage_id mismatch"}
         context=context or {}
         e=[]; refs=[]; rules=self.inv.get("rule_refs",{}).get(stage_id,[])
         if stage_id=="input_normalization":
