@@ -114,6 +114,41 @@ class SQLiteIdentityEventLedger:
         db = self._connect()
         try:
             db.execute("BEGIN IMMEDIATE")
+            # Never extend a corrupted chain; preserve it for forensic review.
+            existing = db.execute(
+                "SELECT * FROM identity_event ORDER BY sequence"
+            ).fetchall()
+            expected_sequence = 1
+            previous_hash = self.GENESIS
+            for existing_row in existing:
+                existing_event = self._to_event(existing_row)
+                if existing_event.sequence != expected_sequence:
+                    raise EventLedgerError("existing identity event sequence is discontinuous")
+                if existing_event.previous_hash != previous_hash:
+                    raise EventLedgerError("existing identity event previous_hash is invalid")
+                existing_body = {
+                    "event_id": existing_event.event_id,
+                    "sequence": existing_event.sequence,
+                    "event_type": existing_event.event_type,
+                    "target_ref": existing_event.target_ref,
+                    "idempotency_key": existing_event.idempotency_key,
+                    "request_digest": existing_event.request_digest,
+                    "payload": existing_event.payload,
+                    "occurred_at": existing_event.occurred_at,
+                    "previous_hash": existing_event.previous_hash,
+                }
+                if hashlib.sha256(_canonical(existing_body)).hexdigest() != existing_event.event_hash:
+                    raise EventLedgerError("existing identity event hash is invalid")
+                expected_request = {
+                    "event_type": existing_event.event_type,
+                    "target_ref": existing_event.target_ref,
+                    "payload": existing_event.payload,
+                }
+                if hashlib.sha256(_canonical(expected_request)).hexdigest() != existing_event.request_digest:
+                    raise EventLedgerError("existing identity event request digest is invalid")
+                expected_sequence += 1
+                previous_hash = existing_event.event_hash
+
             prior = db.execute(
                 "SELECT * FROM identity_event WHERE idempotency_key=?",
                 (idempotency_key,),
