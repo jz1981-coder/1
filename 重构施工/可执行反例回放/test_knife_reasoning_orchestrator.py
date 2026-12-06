@@ -40,6 +40,7 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         h["supporting_fact_refs"] = ["FACT-1"]
         request = build_knife_reasoning_request(h)
         self.assertEqual(["FACT-1"], request["case_context"]["supporting_fact_refs"])
+        self.assertEqual("machine stalls", request["case_context"]["symptom_facts"][0]["description"])
         self.assertNotIn("answer_key", request)
         self.assertNotIn("registered_predictions", str(request["candidate_members"]))
         self.assertNotIn("answer_key", str(request["candidate_members"]))
