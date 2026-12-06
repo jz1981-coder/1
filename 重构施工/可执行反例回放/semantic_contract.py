@@ -43,7 +43,9 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
             if rev in revisions:
                 errors.append(f"{prefix}: revision_id reused: {rev}")
             revisions.add(rev)
-            prior = [r for r in registrations.values() if r["mechanism_id"] == mid]
+            case_id = event.get("case_id")
+            prior = [r for r in registrations.values()
+                     if r["mechanism_id"] == mid and r.get("case_id") == case_id]
             if prior:
                 if any(old["state"] not in TERMINAL_STATES for old in prior):
                     errors.append(f"{prefix}: re-registration while prior instance is not terminal")
@@ -51,7 +53,8 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                     errors.append(f"{prefix}: re-registration must start pending")
                 if event.get("inherited_state") or event.get("inherited_score"):
                     errors.append(f"{prefix}: new registration inherited old state/score")
-            registrations[rid] = {"mechanism_id": mid, "revision_id": rev, "state": event.get("state")}
+            registrations[rid] = {"mechanism_id": mid, "revision_id": rev,
+                                  "state": event.get("state"), "case_id": case_id}
 
         elif kind == "mechanism_split":
             parent_mid = event.get("parent_mechanism_id")
