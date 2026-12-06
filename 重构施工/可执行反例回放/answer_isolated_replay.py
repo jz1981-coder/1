@@ -223,7 +223,7 @@ class AnswerIsolatedReplay:
     def record_knife_decision(self, decision: dict[str, Any]) -> dict[str, Any]:
         if self._phase != "await_knife_decision" or self._current_stage is None:
             raise ReplayProtocolError(
-                "Knife decision must follow the Engine's adjudication of the current evidence"
+                "Engine adjudication is required before the Knife decision"
             )
         if not isinstance(decision, dict):
             raise ReplayProtocolError("Knife decision must be an object")
@@ -305,7 +305,7 @@ class AnswerIsolatedReplay:
             body = {key: value for key, value in event.items() if key != "event_hash"}
             if (body.get("sequence") != sequence
                     or body.get("previous_hash") != previous
-                    or not isinstance(body.get("event_hash"), str)):
+                    or not isinstance(event.get("event_hash"), str)):
                 return False
             expected = hashlib.sha256(_canonical(body)).hexdigest()
             if event["event_hash"] != expected:
