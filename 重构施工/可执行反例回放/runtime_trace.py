@@ -601,10 +601,11 @@ def _validate_evidence_judgements(events: list[dict[str, Any]]) -> list[str]:
             errors.append(f"{where}: ledger_event_id must resolve to a ledger_append event")
         else:
             observations = ledger.get("payload", {}).get("raw_observations", [])
-            if not any(
-                (isinstance(item, dict) and item.get("reading_ref") == payload.get("reading_ref"))
-                for item in observations if isinstance(observations, list)
-            ):
+            found = isinstance(observations, list) and any(
+                isinstance(item, dict) and item.get("reading_ref") == payload.get("reading_ref")
+                for item in observations
+            )
+            if not found:
                 errors.append(f"{where}: reading_ref is absent from referenced ledger observations")
         review = event_by_id.get(payload.get("o_matrix_review_event_id"))
         if review is None or review.get("event_type") != "reading_effectiveness_reviewed":
