@@ -562,7 +562,7 @@ class IdentityLifecycleCommands:
             events.append({
                 "actor_module": "engine",
                 "event_type": "candidate_view_snapshot_created" if base_id is None else "candidate_view_rebuilt",
-                "payload": projection_payload,
+                "payload": {**projection_payload, "case_id": case_id},
             })
         result = self.store.append_batch(events, idempotency_key=idempotency_key)
         self.materializer.rebuild_from_store(self.store)
