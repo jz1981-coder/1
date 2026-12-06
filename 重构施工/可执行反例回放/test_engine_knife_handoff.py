@@ -14,8 +14,8 @@ class FakeRegistrationStore:
         }
     def list_registrations(self):
         return [
-            {"registration_id": "R-A", "mechanism_id": "M-A", "lifecycle_revision_id": "V-A", "lifecycle_state": "active"},
-            {"registration_id": "R-B", "mechanism_id": "M-B", "lifecycle_revision_id": "V-B", "lifecycle_state": "active"},
+            {"registration_id": "R-A", "mechanism_id": "M-A", "lifecycle_revision_id": "V-A", "lifecycle_state": "active", "case_id": "CASE-1"},
+            {"registration_id": "R-B", "mechanism_id": "M-B", "lifecycle_revision_id": "V-B", "lifecycle_state": "active", "case_id": "CASE-1"},
         ]
     def list_receipts(self):
         return [
