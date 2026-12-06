@@ -61,3 +61,8 @@
 - 送给 Knife 的 symptom facts 只保留 fact_id、description、source_ref、materiality；上下文引用列表只允许非空文本项，任意嵌套对象不转发。
 - 若 Knife 返回 plan=null，编排器会将 predictions、coverage assessments、joint analyses 和阻断理由原样作为未裁定提案返回宿主，供 Engine 复核；不会持久化 plan，也不会将其当作证据。
 - 本包的真实模型 backend、state packet resolver、formal registration store、知识 resolver 和执行器均需由目标宿主注入。本地 mock 测试不能证明宿主已经 loaded/fired/returned。
+
+
+## 包件校验
+
+CI 在构建后将 ZIP 解压到独立临时目录，并执行包内各模块的 Python import smoke test。该测试证明 ZIP 的模块依赖可导入，不证明模型服务、真实 Engine state-packet resolver、知识库或现场执行器已接通。
