@@ -220,6 +220,30 @@ class EngineKnifeCycleCoordinator:
             "semantic_status": "not_verified_by_coordinator",
         }
 
+    def record_evidence_judgements(
+        self,
+        events: list[dict[str, Any]],
+        *,
+        idempotency_key: str,
+    ) -> list[dict[str, Any]]:
+        """Persist Engine-owned observation judgements as immutable events.
+
+        Events must be produced by the deterministic evidence adjudicator and
+        must not claim a formal registration-state mutation. The event store
+        validates ledger/O-matrix provenance before committing the batch.
+        """
+        if not isinstance(events, list) or not events:
+            raise ValueError("evidence judgement events must be a non-empty list")
+        for index, event in enumerate(events, 1):
+            if not isinstance(event, dict):
+                raise TypeError(f"evidence judgement event {index} must be an object")
+            if event.get("actor_module") != "engine" or event.get("event_type") != "mechanism_evidence_judged":
+                raise ValueError(f"event {index} is not an Engine-owned evidence judgement")
+            payload = event.get("payload")
+            if not isinstance(payload, dict) or payload.get("formal_state_changed") is not False:
+                raise ValueError(f"event {index} cannot mutate formal registration state")
+        return self._store.append_batch(events, idempotency_key=idempotency_key)
+
     def list_events(self) -> list[dict[str, Any]]:
         return self._store.list_events()
 
