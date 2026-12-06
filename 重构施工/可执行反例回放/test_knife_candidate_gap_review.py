@@ -67,6 +67,7 @@ class KnifeCandidateGapReviewTests(unittest.TestCase):
     def test_knife_cannot_create_candidate_or_mutate_state(self):
         with self.assertRaises(KnifeCandidateGapError):
             review_candidate_coverage(
+                candidate_snapshot_ref="CV-1", state_packet_ref="STATE-1",
                 candidate_refs=["ROW-A"], symptom_facts=[FACTS[0]],
                 assessments=[{"fact_id": "S1", "coverage_status": "unexplained",
                               "candidate_refs": [], "basis_refs": ["P"],
