@@ -35,7 +35,7 @@ class SourceProvenanceContractTests(unittest.TestCase):
     def test_l1_contains_traceable_burner_asset_and_scope_limits(self):
         text = L1.read_text(encoding="utf-8")
         for token in ("ENG-COMB-01", "11.16.3", "TD-00-2-0700-0-008",
-                      "950063-R2", "Second Edition, 2007",
+                      "950063-R2", "32-00049-01", "32M-92007-01", "Second Edition, 2007",
                       "不能把“离子电流低”直接等同于"):
             self.assertIn(token, text)
 
