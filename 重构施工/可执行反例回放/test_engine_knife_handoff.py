@@ -136,6 +136,14 @@ class EngineKnifeHandoffTests(unittest.TestCase):
             "state_packet_event_hash": "a" * 64,
             "event_store_chain_verified": True, "case_id": "CASE-1",
             "candidate_snapshot_ref": "CV-0",
+            "asset_topology_snapshot": {
+                "snapshot_id": "HOST-TOPOLOGY-1",
+                "nodes": [{
+                    "node_id": "NODE-BEARING-1",
+                    "component_id": "COMP-BEARING-1",
+                    "source_ref": "ASSET-DRAWING-1",
+                }],
+            },
             "symptom_facts": [{
                 "fact_id": "S-1", "description": "chain stalls at station 3",
                 "source_ref": "SYMPTOM-1", "materiality": "critical",
@@ -160,6 +168,8 @@ class EngineKnifeHandoffTests(unittest.TestCase):
         self.assertEqual("CV-0", attestation["candidate_snapshot_ref"])
         self.assertEqual("STATE-1", attestation["state_packet_ref"])
         self.assertTrue(attestation["event_store_chain_verified"])
+        self.assertEqual(packet["asset_topology_snapshot"], result["asset_topology_snapshot"])
+        self.assertEqual(64, len(attestation["asset_topology_snapshot_digest"]))
         self.assertEqual("active", result["candidate_snapshot"]["rows"][0]["member_registrations"][0]["registration_state"])
 
     def test_candidate_snapshot_resolves_from_hash_verified_engine_event_stream(self):
