@@ -65,9 +65,9 @@
 
 ## 最新提交验证状态（2026-12-07）
 
-- 完整 Actions run `47709690189`（run #1202），head commit `00166b406ee23ccdec5e8d43c5d87d6d695951e9`：完整测试套件 **569 项通过**；答案隔离回放器、Knife runtime、Engine runtime ZIP 导入检查通过；四个工作流产物上传成功，loader 发布 job 成功。该 run 覆盖 06 v0.2 §16.3.4/§16.3.5 的最终顺序。
-- 之后仅将 C133 v0.2 与独立审计中的 06 Blob SHA 更新为当前值 `3be32c4f20749e081b00241dfbb50384508903d8`；L0/L1/06/07/09 五件启动文件未再变化。下一次 CI 仍会对当前盲测记录做静态回归。
-- Loader ZIP 由工作流按精确 head SHA 自动构建并发布；下载前以最新 Actions run 的 head SHA 和 publish-loader-package 成功状态为准。
+- 最新完整 Actions run `47709807611`（run #1208），head commit `93b924e67771f4f0319c3beeba96b56b66731d35`：完整测试套件 **569 项通过**；答案隔离回放器、Knife runtime、Engine runtime ZIP 导入检查通过；Engine/Knife/Yuanbao loader/答案隔离控制器四个工作流产物上传成功；loader 发布 job 完成成功。
+- 该 run 覆盖当前 L0 v2.45CA、L1 ENG-COMB-01 v0.2、06 v0.2 §16.3.4/§16.3.5 最终顺序、09 v0.8 来源门槛、C133 v0.2 盲测封存及独立 STOP 审计。
+- 最新元宝装载 ZIP 已由 run #1208 发布到“装载件”分支根目录的 `元宝装载件_完整上传包.zip`；下载前以最新 Actions run 的 head SHA 和 publish-loader-package 成功状态为准。
 - 这些结果只证明本分支文档契约、回放/变异测试、ZIP 构建/导入和发布流程通过；不证明元宝目标端稳定装载、模型推理行为合格或现场设备诊断正确。
 
 ## 仓库内审计与回放资产（不上传元宝）
