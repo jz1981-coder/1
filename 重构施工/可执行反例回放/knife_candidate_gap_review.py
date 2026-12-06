@@ -1,0 +1,84 @@
+"""Knife-owned candidate coverage challenge; never creates formal candidates."""
+from __future__ import annotations
+from typing import Any
+
+class KnifeCandidateGapError(ValueError):
+    pass
+
+def review_candidate_coverage(*, candidate_refs: list[str],
+                              symptom_facts: list[dict[str, Any]],
+                              assessments: list[dict[str, Any]]) -> dict[str, Any]:
+    if not isinstance(candidate_refs, list) or not candidate_refs or any(
+        not isinstance(x, str) or not x.strip() for x in candidate_refs
+    ) or len(candidate_refs) != len(set(candidate_refs)):
+        raise KnifeCandidateGapError("candidate_refs must be non-empty unique references")
+    if not isinstance(symptom_facts, list) or not symptom_facts:
+        raise KnifeCandidateGapError("Engine symptom_facts must be explicit and non-empty")
+    facts = {}
+    for fact in symptom_facts:
+        if not isinstance(fact, dict):
+            raise KnifeCandidateGapError("symptom fact must be an object")
+        fid = fact.get("fact_id")
+        if not isinstance(fid, str) or not fid.strip() or fid in facts:
+            raise KnifeCandidateGapError("symptom fact IDs must be unique and non-empty")
+        if not all(isinstance(fact.get(k), str) and fact[k].strip()
+                   for k in ("description", "source_ref")):
+            raise KnifeCandidateGapError(f"{fid}: description and source_ref required")
+        if fact.get("materiality") not in ("critical", "normal"):
+            raise KnifeCandidateGapError(f"{fid}: materiality must be critical or normal")
+        facts[fid] = fact
+    if not isinstance(assessments, list):
+        raise KnifeCandidateGapError("coverage assessments must be an explicit list")
+    by_fact = {}
+    forbidden = {"new_candidate", "proposed_new_mechanism", "candidate_state",
+                 "registration_transition", "death_decision", "kill_decision"}
+    for row in assessments:
+        if not isinstance(row, dict):
+            raise KnifeCandidateGapError("coverage assessment must be an object")
+        if forbidden.intersection(row):
+            raise KnifeCandidateGapError("Knife coverage review cannot create candidates or mutate Engine state")
+        fid = row.get("fact_id")
+        if fid not in facts or fid in by_fact:
+            raise KnifeCandidateGapError("coverage assessment fact_id missing, unknown, or duplicated")
+        status = row.get("coverage_status")
+        if status not in ("covered", "partial", "unexplained", "unknown"):
+            raise KnifeCandidateGapError(f"{fid}: invalid coverage_status")
+        refs = row.get("candidate_refs")
+        if not isinstance(refs, list) or len(refs) != len(set(refs)) or any(x not in candidate_refs for x in refs):
+            raise KnifeCandidateGapError(f"{fid}: candidate_refs must resolve to current candidate rows")
+        bases = row.get("basis_refs")
+        if not isinstance(bases, list) or not bases or any(not isinstance(x, str) or not x.strip() for x in bases):
+            raise KnifeCandidateGapError(f"{fid}: basis_refs must be non-empty")
+        if not isinstance(row.get("reason"), str) or not row["reason"].strip():
+            raise KnifeCandidateGapError(f"{fid}: reason required")
+        request = row.get("engine_review_request")
+        if status == "covered":
+            if not refs or request not in (None, ""):
+                raise KnifeCandidateGapError(f"{fid}: covered fact requires candidate refs and no gap request")
+        elif not isinstance(request, str) or not request.strip():
+            raise KnifeCandidateGapError(f"{fid}: partial/unexplained/unknown fact requires Engine review request")
+        by_fact[fid] = dict(row)
+    missing = sorted(set(facts) - set(by_fact))
+    if missing:
+        raise KnifeCandidateGapError(f"coverage review omitted symptom facts: {missing}")
+    gaps = [
+        {"fact_id": fid, "description": facts[fid]["description"],
+         "coverage_status": row["coverage_status"],
+         "candidate_refs": row["candidate_refs"],
+         "engine_review_request": row.get("engine_review_request")}
+        for fid, row in by_fact.items() if row["coverage_status"] != "covered"
+    ]
+    return {
+        "candidate_snapshot_ref": None,
+        "fact_count": len(facts),
+        "covered_fact_count": sum(1 for x in by_fact.values() if x["coverage_status"] == "covered"),
+        "coverage_gaps": gaps,
+        "review_status": "candidate_coverage_sufficient" if not gaps else "engine_review_required",
+        "authority": "Knife",
+        "formal_candidate_created": False,
+        "formal_candidate_state_mutated": False,
+        "limitations": [
+            "Knife reports coverage gaps but cannot create or register a new Engine candidate",
+            "coverage assessment is a structured Knife interpretation, not a physical evidence adjudication",
+        ],
+    }
