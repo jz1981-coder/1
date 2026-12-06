@@ -201,6 +201,13 @@ def validate_trace(trace: dict[str, Any]) -> list[str]:
                 errors.append(f"{prefix}: terminal registration was revived in place")
             if event.get("cause") == "direction_exclusion" and new_state in TERMINAL_STATES:
                 errors.append(f"{prefix}: direction exclusion directly killed a mechanism")
+            if new_state in {"dead", "死亡", "终态死亡"}:
+                if event.get("own_axis_evidence") is not True:
+                    errors.append(f"{prefix}: registration death lacks mechanism-specific evidence")
+                if not isinstance(event.get("evidence_refs"), list) or not event["evidence_refs"]:
+                    errors.append(f"{prefix}: registration death lacks explicit evidence_refs")
+                if not isinstance(event.get("covered_axes"), list) or not event["covered_axes"]:
+                    errors.append(f"{prefix}: registration death lacks explicit covered_axes")
             if new_rev:
                 if new_rev == current["revision_id"] or new_rev in revisions:
                     errors.append(f"{prefix}: state/content change reused revision_id")
