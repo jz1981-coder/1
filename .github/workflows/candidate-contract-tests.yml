@@ -76,6 +76,7 @@ jobs:
               "重构施工/可执行反例回放/runtime_event_store.py",
               "重构施工/可执行反例回放/runtime_trace.py",
               "重构施工/可执行反例回放/candidate_view_contract.py",
+              "重构施工/可执行反例回放/engine_candidate_interaction_review.py",
               "重构施工/可执行反例回放/execution_completeness.py",
               "重构施工/可执行反例回放/knife_prediction_derivation.py",
               "重构施工/可执行反例回放/knife_action_authorization.py",
@@ -126,6 +127,7 @@ jobs:
           unzip -q "dist/Knife预测推导运行时接口包.zip" -d "$PACKAGE_DIR"
           PYTHONPATH="$PACKAGE_DIR" python - <<'PY'
           import candidate_view_contract
+          import engine_candidate_interaction_review
           import engine_knife_handoff
           import execution_completeness
           import formal_registration_store
