@@ -133,7 +133,7 @@ class Tests(unittest.TestCase):
     "needed_evidence":["internal temperature trend"],"rationale":"no temperature evidence is present in the initial symptom"},
   ])
   model["transitions"].extend([
-   {"transition_id":"T-FAN","from_state_id":"drive_running","to_state_id":"cooling_fan_rotation",
+   {"transition_id":"T-FAN","from_state_id":"operating","to_state_id":"cooling_fan_rotation",
     "trigger":"during operation","status":"unknown","needed_evidence":["fan rotation observation"],
     "rationale":"fan state is not given"},
    {"transition_id":"T-AIRFLOW","from_state_id":"cooling_fan_rotation","to_state_id":"cooling_airflow",
@@ -146,7 +146,7 @@ class Tests(unittest.TestCase):
    {"check_id":"IF-AIRFLOW-THERMAL","interface_kind":"other","allow_not_applicable":False},
   ]
   model["state_interface_checks"]=[
-   {"check_id":"IF-FAN-POWER","interface_kind":"power_source_to_load","from_state_id":"drive_running","to_state_id":"cooling_fan_rotation",
+   {"check_id":"IF-FAN-POWER","interface_kind":"power_source_to_load","from_state_id":"operating","to_state_id":"cooling_fan_rotation",
     "consistency_status":"unknown","needed_evidence":["fan supply voltage/current and fan terminal state"],"rationale":"fan power path is not observed"},
    {"check_id":"IF-FAN-AIRFLOW","interface_kind":"other","from_state_id":"cooling_fan_rotation","to_state_id":"cooling_airflow",
     "consistency_status":"unknown","needed_evidence":["fan rotation and airflow evidence"],"rationale":"fan rotation does not prove airflow"},
