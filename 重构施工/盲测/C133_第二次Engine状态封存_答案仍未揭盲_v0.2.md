@@ -3,7 +3,7 @@
 > 测试性质：ChatGPT 代理回放；不是元宝目标端实测，不是现场验证。
 > 答案隔离：只使用已封存 v0.1 中记录的案例表一症状行与题面；没有读取案例表二真因、过程、处置内容，也没有读取后续答案。
 > 本文件是 v0.2 新一轮 Engine 重建，不覆盖 v0.1 原始封存；不生成 Knife 首刀。
-> 依据身份：L0 候选文件 `02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt` Blob SHA `79991953d58af78053608232df8515f1473589b0`（含 v2.45CA）；L1 `03_L1_v2.44_AF同步注.txt` Blob SHA `31d89d1c71293a08dd7e79a3dfddb22c580e0646`（§11.16 ENG-COMB-01 v0.2）；06 Blob SHA `05fe3df67eeea7a316d34dde5536a2778e0c469b`；09 Blob SHA `cbed343b531684871887a0e2338fe7dbcd7d0a2d`。
+> 依据身份：L0 候选文件 `02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt` Blob SHA `79991953d58af78053608232df8515f1473589b0`（含 v2.45CA）；L1 `03_L1_v2.44_AF同步注.txt` Blob SHA `31d89d1c71293a08dd7e79a3dfddb22c580e0646`（§11.16 ENG-COMB-01 v0.2）；06 Blob SHA `3be32c4f20749e081b00241dfbb50384508903d8`；09 Blob SHA `cbed343b531684871887a0e2338fe7dbcd7d0a2d`。
 
 ## 1. 本轮题面与事实边界
 
