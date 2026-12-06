@@ -3,7 +3,8 @@
 This module only coordinates receipts and immutable event references. It does
 not infer mechanisms, judge evidence, promote candidates, or decide root cause.
 A trusted Engine-owned adjudicator must be injected by the host. Without one,
-the coordinator fails closed after collecting execution facts.
+the coordinator fails closed before reading injection; previously committed
+Knife facts remain in the append-only ledger for audit.
 """
 from __future__ import annotations
 
@@ -98,10 +99,12 @@ class EngineKnifeCycleCoordinator:
     ) -> dict[str, Any]:
         """Inject ledger-backed readings, then call the Engine-owned adjudicator.
 
-        Reading events are committed first. The Engine result is validated and
-        committed as one atomic batch. If the adjudicator is missing, raises,
-        or returns an invalid/incomplete event bundle, no Engine cycle result
-        is persisted; the reading-injection prefix remains auditable.
+        Reading events are committed only after an Engine adjudicator has been
+        configured. The Engine result is validated and committed as one atomic
+        batch. If the adjudicator is missing, no reading-injection event is
+        created. If it raises or returns an invalid/incomplete event bundle,
+        no Engine cycle result is persisted; the committed reading prefix and
+        prior ledger facts remain auditable.
         """
         if not cycle_id.strip() or not previous_state_packet_ref.strip():
             raise ValueError("cycle_id and previous_state_packet_ref are required")
