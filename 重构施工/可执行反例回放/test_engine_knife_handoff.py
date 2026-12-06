@@ -1,9 +1,12 @@
 import unittest
+import tempfile
+from pathlib import Path
 from types import SimpleNamespace
 
-from engine_knife_handoff import (build_engine_knife_handoff, build_engine_knife_handoff_from_trusted_state, EngineKnifeHandoffError)
+from engine_knife_handoff import (build_engine_knife_handoff, build_engine_knife_handoff_from_trusted_state, resolve_candidate_snapshot_from_event_store, EngineKnifeHandoffError)
 from test_knife_prediction_pipeline import handoff
-from test_diagnostic_cycle_contract import candidate_view_payload
+from test_diagnostic_cycle_contract import candidate_view_payload, registration_event, initial_view_events
+from runtime_event_store import SQLiteRuntimeEventStore
 
 class FakeRegistrationStore:
     def __init__(self):
@@ -123,6 +126,30 @@ class EngineKnifeHandoffTests(unittest.TestCase):
         self.assertEqual("STATE-1", attestation["state_packet_ref"])
         self.assertTrue(attestation["event_store_chain_verified"])
         self.assertEqual("active", result["candidate_snapshot"]["rows"][0]["member_registrations"][0]["registration_state"])
+
+    def test_candidate_snapshot_resolves_from_hash_verified_engine_event_stream(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteRuntimeEventStore(Path(temp) / "runtime.sqlite")
+            registration = registration_event()
+            registration["payload"]["case_id"] = "CASE-1"
+            store.append_batch([registration], idempotency_key="REGISTRATION")
+            view_events = initial_view_events()
+            for event in view_events:
+                event["payload"]["case_id"] = "CASE-1"
+                if event["event_type"] == "candidate_view_snapshot_created":
+                    event["payload"]["case_id"] = "CASE-1"
+            store.append_batch(view_events, idempotency_key="INITIAL-VIEW")
+            resolved = resolve_candidate_snapshot_from_event_store(
+                event_store=store, candidate_snapshot_ref="CV-0", case_id="CASE-1"
+            )
+            self.assertTrue(resolved["host_verified"])
+            self.assertTrue(resolved["event_store_chain_verified"])
+            self.assertEqual("CV-0", resolved["snapshot"]["snapshot_id"])
+            self.assertEqual("CV-0", resolved["candidate_snapshot_ref"])
+            with self.assertRaisesRegex(EngineKnifeHandoffError, "exactly one Engine event"):
+                resolve_candidate_snapshot_from_event_store(
+                    event_store=store, candidate_snapshot_ref="MISSING", case_id="CASE-1"
+                )
 
     def test_trusted_state_builder_rejects_unverified_or_mismatched_source(self):
         with self.assertRaisesRegex(EngineKnifeHandoffError, "not host-verified"):
