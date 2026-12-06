@@ -11,6 +11,7 @@ from knife_prediction_derivation import (
 )
 from knife_discrimination_analysis import analyze_knife_discrimination
 from knife_plan_contract import validate_knife_plan
+from knife_action_authorization import validate_host_action_authorization
 from knife_joint_candidate_analysis import analyze_joint_candidate_relationships
 from knife_candidate_gap_review import review_candidate_coverage
 
@@ -21,6 +22,8 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
                       knife_predictions: list[dict[str, Any]],
                       coverage_assessments: list[dict[str, Any]],
                       plan: dict[str, Any], idempotency_key: str,
+                      safety_authorization: dict[str, Any] | None = None,
+                      safety_authorization_verifier: Any | None = None,
                       joint_candidate_analyses: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Validate a complete Knife plan before the coordinator persists it."""
     if not callable(getattr(coordinator, "record_knife_plan", None)):
@@ -60,10 +63,15 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
     )
     if coverage_review["review_status"] != "candidate_coverage_sufficient":
         raise KnifeSubmissionError("Engine candidate review required before Knife may submit a field plan")
+    authorization_receipt = validate_host_action_authorization(
+        plan=plan, authorization=safety_authorization,
+        verifier=safety_authorization_verifier,
+    )
     plan_receipt = validate_knife_plan(
         prediction_set=prediction_set,
         discrimination=discrimination,
         plan=plan,
+        safety_authorization_receipt=authorization_receipt,
     )
     # Preserve the submitted plan verbatim except for append-only audit receipts.
     payload = dict(plan)
@@ -72,6 +80,7 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
     payload["knife_candidate_coverage_review"] = coverage_review
     payload["knife_joint_candidate_analysis"] = joint_analysis
     payload["knife_plan_contract_receipt"] = plan_receipt
+    payload["host_safety_authorization_receipt"] = authorization_receipt
     payload["engine_handoff_ref"] = context["state_packet_ref"]
     stored = coordinator.record_knife_plan(payload, idempotency_key=idempotency_key)
     return {
@@ -81,6 +90,7 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
         "coverage_review": coverage_review,
         "joint_candidate_analysis": joint_analysis,
         "plan_contract_receipt": plan_receipt,
+        "host_safety_authorization_receipt": authorization_receipt,
         "formal_candidate_state_mutated": False,
         "engine_adjudication": "not_performed",
     }
