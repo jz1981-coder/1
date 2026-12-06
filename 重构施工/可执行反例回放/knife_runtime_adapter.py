@@ -54,10 +54,28 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
         if p["knife_prediction_id"] in selected_ids
     }
     joint_by_candidate = {x["candidate_ref"]: x for x in joint_analysis["joint_analyses"]}
+    selected_prediction_ids = set(plan.get("knife_prediction_ids", [])) if isinstance(plan, dict) else set()
+    required_member_roles = {}
     for candidate_ref in selected_candidate_refs:
         joint = joint_by_candidate.get(candidate_ref)
         if joint is not None and joint.get("analysis_status") != "derived":
             raise KnifeSubmissionError("jointly_required candidate relationship is not fully derived; return to Engine/Knife review")
+        if joint is not None:
+            selected_members = {
+                p["identity_snapshot"]["registration_id"]
+                for p in prediction_set["knife_predictions"]
+                if p.get("candidate_ref") == candidate_ref
+                and p["knife_prediction_id"] in selected_prediction_ids
+            }
+            if selected_members != set(joint["member_registration_ids"]):
+                raise KnifeSubmissionError("a jointly_required field plan must select every member prediction")
+            for member in context["members"]:
+                if member.get("candidate_ref") == candidate_ref:
+                    rid = member["identity_snapshot"]["registration_id"]
+                    required_member_roles[rid] = {
+                        "causal_role": member.get("causal_role"),
+                        "causal_role_type": member.get("causal_role_type"),
+                    }
     coverage_review = review_candidate_coverage(
         candidate_snapshot_ref=context["candidate_snapshot_ref"],
         state_packet_ref=context["state_packet_ref"],
@@ -73,6 +91,7 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
         assessment=plan.get("localization_assessment"),
         topology_snapshot=topology_snapshot,
         allowed_basis_refs=sorted(allowed_coverage_refs),
+        required_member_roles=required_member_roles,
     )
     authorization_receipt = validate_host_action_authorization(
         plan=plan, authorization=safety_authorization,

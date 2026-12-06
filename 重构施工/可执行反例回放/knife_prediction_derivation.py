@@ -117,7 +117,7 @@ def build_knife_prediction_context(engine_handoff: dict[str, Any]) -> dict[str, 
             knowledge_refs = definition.get("knowledge_refs")
             if not _unique_texts(knowledge_refs):
                 raise KnifePredictionError(f"{rid}: trusted knowledge_refs must be non-empty unique references")
-            members.append({
+            member_context = {
                 "candidate_ref": candidate_ref,
                 "composition_type": row.get("composition_type"),
                 "identity_snapshot": identity,
@@ -125,7 +125,25 @@ def build_knife_prediction_context(engine_handoff: dict[str, Any]) -> dict[str, 
                 "definition_source_ref": definition["definition_source_ref"],
                 "axis_sources": dict(axis_sources),
                 "knowledge_refs": list(knowledge_refs),
-            })
+            }
+            if row.get("composition_type") == "jointly_required":
+                joint = row.get("joint_explanation")
+                if not isinstance(joint, dict):
+                    raise KnifePredictionError(f"{candidate_ref}: Engine joint_explanation is missing")
+                for field in ("causal_role", "causal_role_type", "role_basis_ref",
+                              "role_status", "necessity_basis_ref", "falsification_axis_ref"):
+                    if not _text(member.get(field)):
+                        raise KnifePredictionError(f"{rid}: Engine joint member {field} is missing")
+                member_context.update({
+                    "causal_role": member["causal_role"],
+                    "causal_role_type": member["causal_role_type"],
+                    "role_basis_ref": member["role_basis_ref"],
+                    "role_status": member["role_status"],
+                    "necessity_basis_ref": member["necessity_basis_ref"],
+                    "falsification_axis_ref": member["falsification_axis_ref"],
+                    "joint_explanation": dict(joint),
+                })
+            members.append(member_context)
     return {
         "case_id": engine_handoff["case_id"],
         "state_packet_ref": engine_handoff["state_packet_ref"],

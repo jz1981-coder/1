@@ -9,7 +9,7 @@ REQUIRED_FIELDS = (
     "joint_analysis_id", "candidate_ref", "member_registration_ids",
     "causal_link", "interaction_sequence", "shared_preconditions",
     "joint_expected_outcome_signature", "single_member_insufficiency",
-    "falsifying_joint_result", "basis_refs", "analysis_status",
+    "falsifying_joint_result", "basis_refs", "member_prediction_contrasts", "analysis_status",
 )
 
 def analyze_joint_candidate_relationships(context: dict[str, Any],
@@ -88,13 +88,89 @@ def analyze_joint_candidate_relationships(context: dict[str, Any],
             raise KnifeJointAnalysisError(f"joint analysis basis_refs contain references outside trusted Engine/Knife context: {unknown_refs}")
         if item.get("analysis_status") not in ("derived", "partial", "blocked", "needs_engine_review"):
             raise KnifeJointAnalysisError("invalid joint analysis status")
-        predicted_members = {
-            p["identity_snapshot"]["registration_id"]
-            for p in prediction_set["knife_predictions"] if p.get("candidate_ref") == ref
-        }
+        candidate_predictions = [
+            p for p in prediction_set["knife_predictions"] if p.get("candidate_ref") == ref
+        ]
+        predicted_members = {p["identity_snapshot"]["registration_id"] for p in candidate_predictions}
         if item["analysis_status"] == "derived" and predicted_members != set(expected_members):
             raise KnifeJointAnalysisError("derived joint analysis requires a prediction for every member")
-        by_ref[ref] = dict(item)
+        contrasts = item.get("member_prediction_contrasts")
+        if not isinstance(contrasts, list):
+            raise KnifeJointAnalysisError("member_prediction_contrasts must be an explicit list")
+        prediction_by_id = {p["knife_prediction_id"]: p for p in candidate_predictions}
+        selected_pairs: dict[tuple[str, str], dict[str, Any]] = {}
+        required_pairs = {
+            tuple(sorted(pair))
+            for i, left in enumerate(expected_members)
+            for right in expected_members[i + 1:]
+        }
+        allowed_distinguishing_fields = {
+            "physical_quantity", "measurement_point_or_node", "trigger_window",
+            "machine_state", "expected_outcome_signature", "falsifying_outcome_signature",
+        }
+        for ci, contrast in enumerate(contrasts):
+            if not isinstance(contrast, dict):
+                raise KnifeJointAnalysisError(f"member_prediction_contrasts[{ci}] must be an object")
+            pair_ids = contrast.get("member_registration_ids")
+            prediction_ids = contrast.get("knife_prediction_ids")
+            if (not isinstance(pair_ids, list) or len(pair_ids) != 2
+                    or any(not isinstance(x, str) or not x.strip() for x in pair_ids)
+                    or pair_ids != sorted(set(pair_ids))):
+                raise KnifeJointAnalysisError("each member prediction contrast needs two sorted unique registration IDs")
+            pair_key = tuple(pair_ids)
+            if pair_key not in required_pairs or pair_key in selected_pairs:
+                raise KnifeJointAnalysisError("member prediction contrast is duplicate or outside the joint member pair set")
+            if (not isinstance(prediction_ids, list) or len(prediction_ids) != 2
+                    or any(not isinstance(x, str) or x not in prediction_by_id for x in prediction_ids)
+                    or len(set(prediction_ids)) != 2):
+                raise KnifeJointAnalysisError("each member prediction contrast must reference two known candidate-member predictions")
+            linked = {
+                prediction_by_id[prediction_ids[0]]["identity_snapshot"]["registration_id"],
+                prediction_by_id[prediction_ids[1]]["identity_snapshot"]["registration_id"],
+            }
+            if linked != set(pair_ids):
+                raise KnifeJointAnalysisError("contrast prediction IDs do not bind the named member pair")
+            ordered_predictions = [
+                next(prediction_by_id[pid] for pid in prediction_ids
+                     if prediction_by_id[pid]["identity_snapshot"]["registration_id"] == rid)
+                for rid in pair_ids
+            ]
+            fields = contrast.get("distinguishing_fields")
+            if (not isinstance(fields, list) or not fields
+                    or len(fields) != len(set(fields))
+                    or any(field not in allowed_distinguishing_fields for field in fields)):
+                raise KnifeJointAnalysisError("distinguishing_fields must name observable prediction fields")
+            actual_differences = {
+                field for field in allowed_distinguishing_fields
+                if ordered_predictions[0].get(field) != ordered_predictions[1].get(field)
+            }
+            if not set(fields).issubset(actual_differences):
+                raise KnifeJointAnalysisError("claimed distinguishing fields do not differ in the referenced member predictions")
+            if not isinstance(contrast.get("explanation"), str) or not contrast["explanation"].strip():
+                raise KnifeJointAnalysisError("member prediction contrast needs an explicit causal explanation")
+            basis = contrast.get("basis_refs")
+            if (not isinstance(basis, list) or not basis
+                    or len(basis) != len(set(basis))
+                    or any(not isinstance(x, str) or not x.strip() for x in basis)
+                    or not set(prediction_ids).issubset(set(basis))):
+                raise KnifeJointAnalysisError("contrast basis_refs must cite both referenced Knife predictions")
+            selected_pairs[pair_key] = dict(contrast)
+        if item["analysis_status"] == "derived" and set(selected_pairs) != required_pairs:
+            raise KnifeJointAnalysisError("derived joint analysis requires a discriminating contrast for every member pair")
+        role_rows = []
+        for member in grouped[ref]:
+            role_rows.append({
+                "registration_id": member["identity_snapshot"]["registration_id"],
+                "causal_role": member.get("causal_role"),
+                "causal_role_type": member.get("causal_role_type"),
+                "role_status": member.get("role_status"),
+                "role_basis_ref": member.get("role_basis_ref"),
+                "necessity_basis_ref": member.get("necessity_basis_ref"),
+                "falsification_axis_ref": member.get("falsification_axis_ref"),
+            })
+        enriched = dict(item)
+        enriched["member_roles_from_engine"] = role_rows
+        by_ref[ref] = enriched
     missing_refs = sorted(joint_refs - set(by_ref))
     if missing_refs:
         raise KnifeJointAnalysisError(f"joint candidate analyses missing: {missing_refs}")

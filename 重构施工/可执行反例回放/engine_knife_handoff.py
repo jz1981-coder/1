@@ -283,6 +283,13 @@ def build_engine_knife_handoff_from_trusted_state(
         resolve_axis_source=resolve_axis_source,
         resolve_knowledge_refs=resolve_knowledge_refs,
     )
+    topology = packet.get("asset_topology_snapshot")
+    if topology is not None:
+        if (not isinstance(topology, dict) or not isinstance(topology.get("snapshot_id"), str)
+                or not topology["snapshot_id"].strip()
+                or not isinstance(topology.get("nodes"), list)):
+            raise EngineKnifeHandoffError("host state packet asset_topology_snapshot is malformed")
+        handoff["asset_topology_snapshot"] = topology
     fact_ids = [item["fact_id"] for item in symptom_facts]
     handoff["engine_source_attestation"] = {
         "verification_status": "host_verified",
@@ -298,5 +305,8 @@ def build_engine_knife_handoff_from_trusted_state(
         "symptom_facts_digest": _handoff_digest(symptom_facts),
         "candidate_snapshot_digest": _handoff_digest(snapshot),
         "mechanism_definitions_digest": _handoff_digest(handoff["mechanism_definitions"]),
+        "asset_topology_snapshot_digest": (
+            _handoff_digest(topology) if topology is not None else None
+        ),
     }
     return handoff
