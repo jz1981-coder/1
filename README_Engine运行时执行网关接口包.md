@@ -105,3 +105,17 @@ Engine 生成 `jointly_required` 候选时，不再只提交 `AND` 与成员列�
 `evidence_boundary` 必须区分直接支持引用、反向证据引用、未知事项与明确尚未成立的结论。没有原始记录、拓扑或测量时，必须将它们保留为未知；结构校验不把 hypothesis 升为 established。
 
 Knife 独立消费这些角色生成成员预测和区分对照；不能创建、改写或淘汰 Engine 候选。D1-D7 候选快照也复用联合因果结构校验，防止候选池与最终视图不一致。
+
+
+## Host-pinned state-interface coverage (2026-12-07)
+
+The `five_step_model_rebuild` contract now requires a host-supplied `host_interface_requirements` object in verifier context:
+- `requirement_ref` must resolve through the host artifact resolver.
+- `required_checks` is a non-empty, host-pinned list of unique check IDs and their allowed `interface_kind`.
+- Model output must cover that inventory exactly: missing or extra checks, duplicate IDs, or mismatched interface kinds are rejected.
+- `not_applicable` is rejected unless the corresponding host requirement explicitly sets `allow_not_applicable=true`.
+- The host requirement reference and exact interface check IDs are included in the verifier context/proof chain. The model cannot declare its own checklist complete.
+
+The host must inject this requirement set through the coordinator's `host_interface_requirements` constructor argument, or through the direct gateway `verifier_context`. If the host has no trusted equipment/interface map for the case, it must not fabricate one: the stage remains unverified and the Engine build stops before downstream stages.
+
+C684 regression scope: fan supply-to-load, fan-to-airflow, and airflow-to-thermal-state checks remain explicit and unknown until evidence is supplied. This is a structural completeness/provenance guard, not a semantic check that the chosen interface map is physically complete or that a given interface is consistent.
