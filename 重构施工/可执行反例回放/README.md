@@ -17,15 +17,18 @@
 
 新建的 Knife-owned 路径为：
 
-0. `engine_knife_handoff.py`：Engine 侧从可信登记库核验候选成员当前身份/版本、登记状态、定义投影和唯一登记来源；正式判读轴的来源必须由宿主提供可信 resolver，不从模型文字或候选说明中推测。
-1. `knife_prediction_derivation.py`：从 Engine 冻结状态包和可信登记定义构建只读上下文；校验 Knife 独立提交的操作性预测、机理身份、正式判读轴来源、工况前提、知识引用、预期/反事实结构化结果。
-2. `knife_discrimination_analysis.py`：只在相同测量轴、测点、物理量、工况、触发窗口、覆盖和测量方法下比较结构化物理结果；自然语言不同不算物理区分。
-3. `knife_plan_contract.py`：把预测绑定到现有 G0–G7 计划，要求安全门通过、身份一致、结果分支覆盖支持/反对/无效，不允许写 Engine 候选状态。
-6. `knife_runtime_adapter.py` 与协调器 `submit_knife_prediction_plan`：先校验症状覆盖，再校验预测、差异和计划；任一关键症状未覆盖时阻断计划提交，并把覆盖审查、预测集、差异分析和计划契约回执一并封存。
+0. engine_knife_handoff.py：Engine 侧从可信登记库核验当前 registration、revision、定义投影和登记来源；并要求宿主为每条正式判读轴、每个机理的知识依据提供可信 resolver。
+1. knife_prediction_derivation.py：Knife 独立提交操作性预测；校验身份版本、正式判读轴来源、知识引用白名单、工况前提、正向/反事实结构化结果和覆盖要求。
+2. knife_discrimination_analysis.py：只在相同轴语义、测点、物理量、工况、触发窗口、覆盖和测量方法下比较结构化物理结果；自然语言不同不算物理区分。
+3. knife_candidate_gap_review.py：逐项核对 Engine 输入的症状事实是否被候选覆盖；部分/未解释/未知项要求退回 Engine，不允许 Knife 创建候选。
+4. knife_joint_candidate_analysis.py：对 jointly_required 候选逐成员检查因果连接、交互顺序、联合结果和单成员不足；不允许 Knife 改写 AND 关系。
+5. knife_plan_contract.py：把预测绑定到现有 G0–G7 计划，要求安全门通过、身份一致、区分模式和结果分支完整，不允许写 Engine 候选状态。
+6. knife_runtime_adapter.py 与协调器 submit_knife_prediction_plan：先校验症状覆盖、成员联合关系、预测、差异和计划；任一关键项失败时不记录计划。
+7. knife_reasoning_orchestrator.py：只向宿主注入的模型后端发送 allowlist 上下文，要求严格结构化响应；模型可以返回 blocked_no_plan，不强迫生成现场动作。
 
-旧 `candidate_discrimination_matrix.py` 和协调器 `project_candidate_discrimination_matrix` 仅保留历史兼容，标记为 legacy；不得作为新 Knife 规划的预测来源。旧 `registered_predictions` 字段不会被新 Knife 路径读取或迁移。
+旧 candidate_discrimination_matrix.py 和协调器 project_candidate_discrimination_matrix 仅保留历史兼容，标记为 legacy；不得作为新 Knife 规划的预测来源。旧 registered_predictions 字段不会被新 Knife 路径读取或迁移。
 
-这些模块验证结构、身份、来源引用和权限边界；它们不证明模型推导的物理因果正确，不证明知识来源真实可用，不执行现场动作，也不替 Engine 判定成立/证伪/待核。缺失正式判读轴来源、知识引用、测点、工况或安全条件时必须阻断，不得生成猜测值。
+这些模块验证结构、身份、来源引用和权限边界；它们不证明模型推导的物理因果正确，不证明来源真实可用，不执行现场动作，也不替 Engine 判定成立/证伪/待核。缺失正式判读轴来源、知识引用、测点、工况或安全条件时必须阻断，不得生成猜测值。
 
 ## Engine↔Knife 诊断循环协调器
 
