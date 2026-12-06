@@ -121,6 +121,7 @@ class IdentityLifecycleMaterializer:
                         "state": payload["state"],
                         "created_event_id": event["event_id"],
                         "created_sequence": event["sequence"],
+                        "last_event_id": event["event_id"], "last_sequence": event["sequence"],
                         "parent_mechanism_id": payload.get("parent_mechanism_id"),
                         "parent_registration_id": payload.get("parent_registration_id"),
                         "history": [{
@@ -142,6 +143,8 @@ class IdentityLifecycleMaterializer:
                         raise LifecycleMaterializationError(f"{where}: mechanism_id cannot change within registration")
                     current["revision_id"] = payload["revision_id"]
                     current["state"] = payload["to_state"]
+                    current["last_event_id"] = event["event_id"]
+                    current["last_sequence"] = event["sequence"]
                     current["history"].append({
                         "event_id": event["event_id"], "sequence": event["sequence"],
                         "revision_id": payload["revision_id"], "state": payload["to_state"],
@@ -167,6 +170,8 @@ class IdentityLifecycleMaterializer:
                         raise LifecycleMaterializationError(f"{where}: split requires at least two independently testable children")
                     parent["revision_id"] = payload["parent_new_revision_id"]
                     parent["state"] = "superseded"
+                    parent["last_event_id"] = event["event_id"]
+                    parent["last_sequence"] = event["sequence"]
                     parent["history"].append({
                         "event_id": event["event_id"], "sequence": event["sequence"],
                         "revision_id": parent["revision_id"], "state": "superseded",
@@ -195,6 +200,7 @@ class IdentityLifecycleMaterializer:
                             "mechanism_id": mid, "registration_id": rid, "revision_id": rev,
                             "case_id": case["case_id"], "state": child["state"],
                             "created_event_id": event["event_id"], "created_sequence": event["sequence"],
+                            "last_event_id": event["event_id"], "last_sequence": event["sequence"],
                             "parent_mechanism_id": parent["mechanism_id"],
                             "parent_registration_id": parent_rid,
                             "child_claim": child["child_claim"],
