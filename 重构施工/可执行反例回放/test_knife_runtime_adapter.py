@@ -168,7 +168,7 @@ class KnifeRuntimeAdapterTests(unittest.TestCase):
     def test_invalid_plan_is_not_persisted(self):
         coordinator = FakeCoordinator()
         plan = self.valid_plan()
-        plan["safety_gate"] = "unknown"
+        plan["safety_gate"] = "passed"  # a model-authored pass claim must not authorize persistence
         with self.assertRaises(Exception):
             submit_knife_plan(
                 coordinator=coordinator, engine_handoff=handoff(),
