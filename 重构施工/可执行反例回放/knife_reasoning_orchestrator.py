@@ -61,12 +61,31 @@ def build_knife_reasoning_request(engine_handoff: dict[str, Any]) -> dict[str, A
             or attestation.get("mechanism_definitions_digest") != expected_definitions_digest):
         raise KnifeReasoningOrchestrationError("Engine attestation digest mismatch")
     case_context = {}
+    text_list_fields = set(CASE_CONTEXT_FIELDS) - {"symptom_facts"}
     for key in CASE_CONTEXT_FIELDS:
         value = engine_handoff.get(key)
-        if value is not None:
-            if not isinstance(value, list):
-                raise KnifeReasoningOrchestrationError(f"{key} must be an explicit list")
-            case_context[key] = list(value)
+        if value is None:
+            continue
+        if not isinstance(value, list):
+            raise KnifeReasoningOrchestrationError(f"{key} must be an explicit list")
+        if key == "symptom_facts":
+            safe_facts = []
+            for index, fact in enumerate(value):
+                if not isinstance(fact, dict):
+                    raise KnifeReasoningOrchestrationError(f"symptom_facts[{index}] must be an object")
+                safe_facts.append({
+                    "fact_id": fact["fact_id"],
+                    "description": fact["description"],
+                    "source_ref": fact["source_ref"],
+                    "materiality": fact["materiality"],
+                })
+            case_context[key] = safe_facts
+            continue
+        if any(not isinstance(item, str) or not item.strip() for item in value):
+            raise KnifeReasoningOrchestrationError(
+                f"{key} must contain only non-empty text references/constraints"
+            )
+        case_context[key] = list(value)
     return {
         "request_version": "knife_reasoning_request_v0.1",
         "authority": "Knife",
