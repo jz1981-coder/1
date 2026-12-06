@@ -175,6 +175,7 @@ class KnifePredictionTests(unittest.TestCase):
             "action_id": "ACT-1", "action_plan_receipt_id": "PLAN-1",
             "target_identity_snapshot": {k: IDENTITY_A[k] for k in ("mechanism_id", "registration_id", "revision_id")}, "knife_prediction_ids": ["P-A"],
             "unknown_to_distinguish": "whether control voltage interrupts during fault",
+            "discrimination_mode": "single_candidate_validation", "discrimination_axis_keys": [],
             "stage": "G4", "atomic_operation": "passive capture at documented test point",
             "observation_target": "control supply", "physical_quantity": "voltage",
             "measurement_point_or_node": "documented test point", "trigger_window": "fault window",
@@ -191,6 +192,42 @@ class KnifePredictionTests(unittest.TestCase):
         valid = validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan)
         self.assertEqual("structurally_valid", valid["plan_contract_status"])
         plan["safety_gate"] = "unknown"
+        with self.assertRaises(KnifePlanError):
+            validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan)
+
+    def test_discrimination_plan_must_bind_pair_and_real_axis(self):
+        ctx = build_knife_prediction_context(handoff())
+        pset = validate_knife_predictions(ctx, [
+            prediction("P-A", "ROW-A", IDENTITY_A, "drop"),
+            prediction("P-B", "ROW-B", IDENTITY_B, "stable"),
+        ])
+        matrix = analyze_knife_discrimination(pset)
+        plan = {
+            "action_id": "ACT-D", "action_plan_receipt_id": "PLAN-D",
+            "target_identity_snapshot": {k: IDENTITY_A[k] for k in ("mechanism_id", "registration_id", "revision_id")},
+            "knife_prediction_ids": ["P-A", "P-B"],
+            "unknown_to_distinguish": "which candidate predicts a voltage drop during the fault",
+            "discrimination_mode": "distinguish_candidates", "discrimination_axis_keys": ["control_voltage"],
+            "stage": "G4", "atomic_operation": "passive voltage capture",
+            "observation_target": "control supply", "physical_quantity": "voltage",
+            "measurement_point_or_node": "documented test point", "trigger_window": "fault window",
+            "machine_state": "running", "instrument_and_quality": "rated isolated recorder",
+            "threshold_source": "manufacturer specification ref",
+            "result_branches": [
+                {"branch_type": "supports_prediction", "description": "drop coincides"},
+                {"branch_type": "contradicts_prediction", "description": "stable throughout valid window"},
+                {"branch_type": "invalid_or_unresolved", "description": "window not captured"},
+            ],
+            "coverage_requirement": "entire trigger window", "safety_gate": "passed",
+            "recovery_boundary": "passive capture only", "limitations": ["does not identify component"],
+        }
+        self.assertEqual("structurally_valid", validate_knife_plan(
+            prediction_set=pset, discrimination=matrix, plan=plan)["plan_contract_status"])
+        plan["knife_prediction_ids"] = ["P-A"]
+        with self.assertRaises(KnifePlanError):
+            validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan)
+        plan["knife_prediction_ids"] = ["P-A", "P-B"]
+        plan["discrimination_axis_keys"] = ["made_up_axis"]
         with self.assertRaises(KnifePlanError):
             validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan)
 
