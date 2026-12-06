@@ -16,7 +16,7 @@ class FakeCoordinator:
 def plan():
     return {
         "action_id": "ACT-ORCH", "action_plan_receipt_id": "PLAN-ORCH",
-        "target_identity_snapshot": dict(IDENTITY_A), "knife_prediction_ids": ["P-A"],
+        "target_identity_snapshot": {k: IDENTITY_A[k] for k in ("mechanism_id", "registration_id", "revision_id")}, "knife_prediction_ids": ["P-A"],
         "unknown_to_distinguish": "whether control voltage interrupts during the fault",
         "discrimination_mode": "single_candidate_validation", "discrimination_axis_keys": [],
         "stage": "G4", "atomic_operation": "passive capture",
