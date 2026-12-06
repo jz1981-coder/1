@@ -21,7 +21,7 @@ def _canonical(value: Any) -> str:
 # Explicit allowlist: hidden answer keys, editorial notes and arbitrary handoff
 # fields are never forwarded to the reasoning backend.
 CASE_CONTEXT_FIELDS = (
-    "supporting_fact_refs", "counter_fact_refs", "unknowns",
+    "symptom_facts", "supporting_fact_refs", "counter_fact_refs", "unknowns",
     "knowledge_refs", "prior_action_refs", "safety_constraints",
     "operating_state_facts", "known_observation_refs",
 )
