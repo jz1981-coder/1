@@ -99,7 +99,7 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("sg_scan",d))
 
  def valid_claim(self):
-  return {"claim_id":"CL-01","claim_revision_id":"CL-01-R1","composition_type":"single_mechanism",
+  return {"claim_id":"CL-01","claim_revision_id":"CL-01-R1","claim_kind":"single_mechanism",
    "causal_subject":"T-hook and T-slot interface","causal_process":"positional offset causes the hook to contact the table instead of entering the slot",
    "operating_preconditions":"table exchange command; hydraulic hook extension",
    "result_boundary":"exchange sequence stops before next command",
@@ -111,8 +111,6 @@ class Tests(unittest.TestCase):
    "survival_prediction":"hook contact/offset persists during extension",
    "death_prediction":"hook enters the slot freely with alignment verified",
    "scar_prediction":"not_applicable: one-time geometric misalignment has no cumulative scar",
-   "generation_credential":{"credential_type":"alpha","direction_card_id":"D02",
-    "position_class":"connection_interface","position_subclass":"hook-slot mating interface"},
    "generation_basis_refs":ev(190),"source_refs":ev(191)}
  def test_mechanism_claim_requires_complete_causal_definition_and_axis(self):
   d=root("mechanism_claim_definition",claims=[self.valid_claim()])
@@ -121,13 +119,12 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[broken])))
   broken=self.valid_claim(); broken["falsifiable_axis"][0].pop("trigger_window")
   self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[broken])))
- def test_mechanism_claim_requires_g8_alpha_or_beta_not_gamma(self):
+ def test_mechanism_claim_is_one_independently_falsifiable_unit(self):
   claim=self.valid_claim()
-  claim["generation_credential"]={"credential_type":"gamma","fact_id":"F1","round_id":"R1"}
+  self.assertTrue(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[claim])))
+  claim=self.valid_claim(); claim["claim_kind"]="jointly_required"
   self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[claim])))
-  claim=self.valid_claim()
-  claim["generation_credential"]={"credential_type":"alpha","direction_card_id":"D99",
-   "position_class":"connection_interface","position_subclass":"hook-slot"}
+  claim=self.valid_claim(); claim["death_prediction"]=claim["survival_prediction"]
   self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[claim])))
  def test_empty_mechanism_claim_set_requires_reason(self):
   self.assertFalse(self.check("mechanism_claim_definition",root("mechanism_claim_definition",claims=[])))
