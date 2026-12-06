@@ -152,7 +152,8 @@ class RuntimeExecutionGateway:
         if matches[0].get("status") not in ("map_existing", "create_new"):
             raise RuntimeError("blocked identity decision cannot be registered")
         store_receipt = self._registration_store.register(
-            resolution_artifact_ref=identity_ref, idempotency_key=idempotency_key)
+            resolution_artifact_ref=identity_ref, idempotency_key=idempotency_key,
+            claim_id=claim_id)
         receipt_body = {
             "receipt_id": store_receipt.receipt_id,
             "idempotency_key": store_receipt.idempotency_key,
