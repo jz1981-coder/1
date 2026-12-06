@@ -44,15 +44,17 @@ def make_interaction_review(rows, relations=None):
   "pair_reviews":pairs,
   "empty_reason":"fewer than two main single-mechanism candidates" if len(singles)<2 else None}
 class Tests(unittest.TestCase):
- def setUp(self): self.inv=copy.deepcopy(INV); self.v=StageContractValidator(inventory=self.inv,artifact_exists=lambda r:r in ART | {"registry://snapshot-001"})
+ def setUp(self): self.inv=copy.deepcopy(INV); self.v=StageContractValidator(inventory=self.inv,artifact_exists=lambda r:r in ART | {"registry://snapshot-001","host://interface-requirements"})
  def check(self,s,d,raw=b"input",context=None): return self.v.validate(s,raw,json.dumps(d).encode(),context or {})["contract_verified"]
  def test_input_quote_must_be_literal_in_captured_input(self):
   d=root("input_normalization",facts=[{"fact_id":"F1","raw_quote":"pump shakes","normalized_fact":"vibration","source_ref":"e://1"}])
   self.assertTrue(self.check("input_normalization",d,b"pump shakes"))
   self.assertFalse(self.check("input_normalization",d,b"pump hums"))
- def input_context(self, fact_id="F1"):
+ def input_context(self, fact_id="F1", required_checks=None):
+  required_checks=required_checks or [{"check_id":"IF-OPERATING-STOP","interface_kind":"power_source_to_load","allow_not_applicable":False}]
   return {"prior_contract_outputs":{"input_normalization":{"facts":[{"fact_id":fact_id,"normalized_fact":"high temperature trip and stop"}]}},
-          "host_contract_output_refs":{"input_normalization":"host://input-normalization"}}
+          "host_contract_output_refs":{"input_normalization":"host://input-normalization"},
+          "host_interface_requirements":{"requirement_ref":"host://interface-requirements","required_checks":required_checks}}
  def state_transition_model(self, fact_id="F1"):
   return {
    "input_fact_output_ref":"host://input-normalization",
@@ -124,17 +126,63 @@ class Tests(unittest.TestCase):
   model=self.state_transition_model()
   model["states"].extend([
    {"state_id":"cooling_fan_rotation","state_label":"cooling fan rotation","status":"unknown",
-    "needed_evidence":["fan rotation observation","airflow or obstruction inspection"],
-    "rationale":"thermal trip alone does not prove fan failure"},
-   {"state_id":"fan_supply_path","state_label":"cooling fan supply path","status":"unknown",
-    "needed_evidence":["fan supply voltage under the relevant state","series current-limiting component condition"],
-    "rationale":"the symptom does not establish the fan supply state"},
+    "needed_evidence":["fan rotation observation"],"rationale":"symptom alone does not prove fan failure"},
+   {"state_id":"cooling_airflow","state_label":"cooling airflow","status":"unknown",
+    "needed_evidence":["airflow or obstruction inspection"],"rationale":"fan electrical state does not prove airflow"},
+   {"state_id":"internal_temperature","state_label":"internal temperature","status":"unknown",
+    "needed_evidence":["internal temperature trend"],"rationale":"no temperature evidence is present in the initial symptom"},
   ])
-  model["coverage_gaps"]=["fan operation","fan supply path"]
+  model["transitions"].extend([
+   {"transition_id":"T-FAN","from_state_id":"drive_running","to_state_id":"cooling_fan_rotation",
+    "trigger":"during operation","status":"unknown","needed_evidence":["fan rotation observation"],
+    "rationale":"fan state is not given"},
+   {"transition_id":"T-AIRFLOW","from_state_id":"cooling_fan_rotation","to_state_id":"cooling_airflow",
+    "trigger":"during operation","status":"unknown","needed_evidence":["airflow inspection"],
+    "rationale":"airflow is not given"},
+  ])
+  requirements=[
+   {"check_id":"IF-FAN-POWER","interface_kind":"power_source_to_load","allow_not_applicable":False},
+   {"check_id":"IF-FAN-AIRFLOW","interface_kind":"other","allow_not_applicable":False},
+   {"check_id":"IF-AIRFLOW-THERMAL","interface_kind":"other","allow_not_applicable":False},
+  ]
+  model["state_interface_checks"]=[
+   {"check_id":"IF-FAN-POWER","interface_kind":"power_source_to_load","from_state_id":"drive_running","to_state_id":"cooling_fan_rotation",
+    "consistency_status":"unknown","needed_evidence":["fan supply voltage/current and fan terminal state"],"rationale":"fan power path is not observed"},
+   {"check_id":"IF-FAN-AIRFLOW","interface_kind":"other","from_state_id":"cooling_fan_rotation","to_state_id":"cooling_airflow",
+    "consistency_status":"unknown","needed_evidence":["fan rotation and airflow evidence"],"rationale":"fan rotation does not prove airflow"},
+   {"check_id":"IF-AIRFLOW-THERMAL","interface_kind":"other","from_state_id":"cooling_airflow","to_state_id":"internal_temperature",
+    "consistency_status":"unknown","needed_evidence":["airflow and internal temperature trend"],"rationale":"thermal effect is not measured"},
+  ]
+  model["coverage_gaps"]=["fan operation","fan supply path","airflow","internal temperature"]
   d=root("five_step_model_rebuild",
          substeps=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)],
          state_transition_model=model)
-  self.assertTrue(self.check("five_step_model_rebuild",d,context=self.input_context()))
+  self.assertTrue(self.check("five_step_model_rebuild",d,context=self.input_context(required_checks=requirements)))
+ def test_interface_checks_must_cover_host_pinned_inventory(self):
+  model=self.state_transition_model()
+  model["state_interface_checks"]=model["state_interface_checks"][:0]
+  d=root("five_step_model_rebuild",
+         substeps=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)],
+         state_transition_model=model)
+  self.assertFalse(self.check("five_step_model_rebuild",d,context=self.input_context()))
+ def test_not_applicable_interface_requires_host_waiver(self):
+  model=self.state_transition_model()
+  check=model["state_interface_checks"][0]
+  check["consistency_status"]="not_applicable"
+  check["not_applicable_reason"]="not relevant"
+  check.pop("needed_evidence",None)
+  d=root("five_step_model_rebuild",
+         substeps=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)],
+         state_transition_model=model)
+  self.assertFalse(self.check("five_step_model_rebuild",d,context=self.input_context()))
+ def test_missing_host_interface_requirements_fail_closed(self):
+  model=self.state_transition_model()
+  d=root("five_step_model_rebuild",
+         substeps=[{"substep_id":x,"model_statement":x,"evidence_refs":ev(i+1)} for i,x in enumerate(SUBSTEPS)],
+         state_transition_model=model)
+  context=self.input_context()
+  context.pop("host_interface_requirements")
+  self.assertFalse(self.check("five_step_model_rebuild",d,context=context))
  def test_observed_transition_cannot_reference_unknown_fact(self):
   model=self.state_transition_model()
   model["transitions"][0]["fact_refs"]=["F-MISSING"]
