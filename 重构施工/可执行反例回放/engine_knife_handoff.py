@@ -16,7 +16,8 @@ AxisSourceResolver = Callable[[dict[str, str], str], str]
 def build_engine_knife_handoff(*, case_id: str, state_packet_ref: str,
                                candidate_snapshot: dict[str, Any],
                                registration_store: Any,
-                               resolve_axis_source: AxisSourceResolver) -> dict[str, Any]:
+                               resolve_axis_source: AxisSourceResolver,
+                               resolve_knowledge_refs: Callable[[dict[str, str]], list[str]]) -> dict[str, Any]:
     if not isinstance(case_id, str) or not case_id.strip():
         raise EngineKnifeHandoffError("case_id required")
     if not isinstance(state_packet_ref, str) or not state_packet_ref.strip():
@@ -27,6 +28,8 @@ def build_engine_knife_handoff(*, case_id: str, state_packet_ref: str,
         raise TypeError("trusted registration store interface required")
     if not callable(resolve_axis_source):
         raise TypeError("trusted axis source resolver required")
+    if not callable(resolve_knowledge_refs):
+        raise TypeError("trusted knowledge reference resolver required")
     if not isinstance(candidate_snapshot, dict) or candidate_snapshot.get("case_id") != case_id:
         raise EngineKnifeHandoffError("candidate snapshot case mismatch")
     registrations = registration_store.list_registrations()
@@ -79,11 +82,20 @@ def build_engine_knife_handoff(*, case_id: str, state_packet_ref: str,
                 if not isinstance(ref, str) or not ref.strip():
                     raise EngineKnifeHandoffError(f"{rid}: formal axis source reference missing")
                 axis_sources[axis] = ref
+            try:
+                knowledge_refs = resolve_knowledge_refs(identity)
+            except Exception as exc:
+                raise EngineKnifeHandoffError(f"{rid}: knowledge source resolution failed") from exc
+            if (not isinstance(knowledge_refs, list) or not knowledge_refs
+                    or any(not isinstance(x, str) or not x.strip() for x in knowledge_refs)
+                    or len(knowledge_refs) != len(set(knowledge_refs))):
+                raise EngineKnifeHandoffError(f"{rid}: trusted knowledge references missing or ambiguous")
             definitions[rid] = {
                 "identity_snapshot": identity,
                 "definition_projection": projection,
                 "definition_source_ref": next(iter(source_refs)),
                 "axis_sources": axis_sources,
+                "knowledge_refs": knowledge_refs,
             }
     handoff = {
         "case_id": case_id, "state_packet_ref": state_packet_ref,
