@@ -69,7 +69,7 @@ class CandidateEvidenceMatrixTests(unittest.TestCase):
     def test_single_observation_contradiction_is_only_a_clue_not_candidate_death(self):
         events = judged("READ-1")
         result = build_candidate_evidence_matrix(
-            candidate_snapshot=candidate_snapshot(), events=events,
+            candidate_snapshot=candidate_snapshot=candidate_snapshot(), events=events,
         )
         row = result["candidate_evidence"][0]
         self.assertEqual("保留，继续区分", row["candidate_status"])
@@ -87,7 +87,7 @@ class CandidateEvidenceMatrixTests(unittest.TestCase):
     def test_joint_candidate_does_not_die_when_one_member_has_one_contradiction(self):
         events = judged("READ-1", mid="M-A", rid="R-A", rev="V-A")
         result = build_candidate_evidence_matrix(
-            candidate_snapshot=candidate_snapshot("jointly_required"), events=events,
+            candidate_snapshot=candidate_snapshot=candidate_snapshot("jointly_required"), events=events,
         )
         row = result["candidate_evidence"][0]
         self.assertEqual("保留，继续区分", row["candidate_status"])
