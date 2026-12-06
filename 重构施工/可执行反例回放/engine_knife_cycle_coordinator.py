@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any, Callable, Iterable
 
 from runtime_event_store import SQLiteRuntimeEventStore
+from engine_evidence_adjudicator import adjudicate_cycle_evidence as build_cycle_evidence_judgements
 
 
 class CycleCoordinationError(RuntimeError):
@@ -219,6 +220,29 @@ class EngineKnifeCycleCoordinator:
             "cycle_status": "structurally_committed",
             "semantic_status": "not_verified_by_coordinator",
         }
+
+    def adjudicate_and_record_cycle_evidence(
+        self,
+        *,
+        cycle_id: str,
+        sealed_mechanisms: dict[str, dict[str, Any]],
+        idempotency_key: str,
+    ) -> list[dict[str, Any]]:
+        """Run the deterministic Engine predicate adjudicator on a recorded cycle.
+
+        Definitions must be loaded from the sealed Engine state packet by the
+        trusted host. Knife cannot supply or overwrite them. This command
+        persists observation-level judgements only; formal lifecycle changes
+        still require the separate own-axis evidence and transition contract.
+        """
+        events = build_cycle_evidence_judgements(
+            events=self._store.list_events(),
+            cycle_id=cycle_id,
+            mechanisms=sealed_mechanisms,
+        )
+        return self.record_evidence_judgements(
+            events, idempotency_key=idempotency_key
+        )
 
     def record_evidence_judgements(
         self,
