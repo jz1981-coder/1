@@ -139,6 +139,14 @@ class EngineKnifeHandoffTests(unittest.TestCase):
                 if event["event_type"] == "candidate_view_snapshot_created":
                     event["payload"]["case_id"] = "CASE-1"
             store.append_batch(view_events, idempotency_key="INITIAL-VIEW")
+            verified_records = store.list_verified_event_records()
+            snapshot_records = [
+                item for item in verified_records
+                if item["event"].get("event_type") == "candidate_view_snapshot_created"
+            ]
+            self.assertEqual(1, len(snapshot_records))
+            self.assertIsInstance(snapshot_records[0]["event"].get("event_id"), str)
+            self.assertEqual(64, len(snapshot_records[0]["event_hash"]))
             resolved = resolve_candidate_snapshot_from_event_store(
                 event_store=store, candidate_snapshot_ref="CV-0", case_id="CASE-1"
             )
