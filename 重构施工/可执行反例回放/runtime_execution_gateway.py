@@ -14,7 +14,7 @@ import hmac
 import json
 from typing import Any, Callable, Iterable
 
-from execution_completeness import (
+from stage_contracts import make_contract_verifier\n\nfrom execution_completeness import (
     REQUIRED_BUILD_STEPS,
     validate_candidate_finalization,
 )
@@ -177,3 +177,19 @@ def verify_receipt_chain(receipts: Iterable[Receipt], signing_key: bytes) -> lis
         else:
             seen.add(rid)
     return errors
+
+
+def create_contract_gateway(*, run_id: str, signing_key: bytes,
+                            inventory: dict[str, Any],
+                            artifact_exists: Callable[[str], bool]) -> RuntimeExecutionGateway:
+    """Create a gateway whose stage verifier uses host-pinned stage contracts.
+
+    The inventory and artifact resolver must be supplied by the host, not the
+    model. Passing model-provided inventories defeats the trust boundary.
+    """
+    verifier = make_contract_verifier(
+        inventory=inventory, artifact_exists=artifact_exists
+    )
+    return RuntimeExecutionGateway(
+        run_id=run_id, signing_key=signing_key, verifier=verifier
+    )
