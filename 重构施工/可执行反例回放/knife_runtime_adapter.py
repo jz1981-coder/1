@@ -20,7 +20,7 @@ class KnifeSubmissionError(ValueError):
 def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
                       knife_predictions: list[dict[str, Any]],
                       coverage_assessments: list[dict[str, Any]],
-                      plan: dict[str, Any], idempotency_key: str) -> dict[str, Any]:
+                      plan: dict[str, Any], idempotency_key: str,\n                      joint_candidate_analyses: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Validate a complete Knife plan before the coordinator persists it."""
     if not callable(getattr(coordinator, "record_knife_plan", None)):
         raise TypeError("coordinator must expose record_knife_plan")
@@ -29,6 +29,9 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
     context = build_knife_prediction_context(engine_handoff)
     prediction_set = validate_knife_predictions(context, knife_predictions)
     discrimination = analyze_knife_discrimination(prediction_set)
+    joint_analysis = analyze_joint_candidate_relationships(
+        context, prediction_set, joint_candidate_analyses if joint_candidate_analyses is not None else []
+    )
     coverage_review = review_candidate_coverage(
         candidate_refs=context["candidate_refs"],
         symptom_facts=context["symptom_facts"],
@@ -45,7 +48,7 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
     payload = dict(plan)
     payload["knife_prediction_set"] = prediction_set
     payload["knife_discrimination_analysis"] = discrimination
-    payload["knife_candidate_coverage_review"] = coverage_review
+    payload["knife_candidate_coverage_review"] = coverage_review\n    payload["knife_joint_candidate_analysis"] = joint_analysis
     payload["knife_plan_contract_receipt"] = plan_receipt
     payload["engine_handoff_ref"] = context["state_packet_ref"]
     stored = coordinator.record_knife_plan(payload, idempotency_key=idempotency_key)
@@ -53,7 +56,7 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
         "stored_event": stored,
         "prediction_set_digest": prediction_set["prediction_set_digest"],
         "discrimination": discrimination,
-        "coverage_review": coverage_review,
+        "coverage_review": coverage_review,\n        "joint_candidate_analysis": joint_analysis,
         "plan_contract_receipt": plan_receipt,
         "formal_candidate_state_mutated": False,
         "engine_adjudication": "not_performed",
