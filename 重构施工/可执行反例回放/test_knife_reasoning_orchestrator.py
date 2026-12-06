@@ -129,13 +129,17 @@ class KnifeReasoningOrchestratorTests(unittest.TestCase):
         result = run_knife_reasoning_cycle(
             coordinator=coordinator, engine_handoff=trusted_handoff(),
             reasoning_backend=lambda request: {
-                "knife_predictions": [], "coverage_assessments": [], "joint_candidate_analyses": [], "plan": None,
+                "knife_predictions": [{"knife_prediction_id": "P-PARTIAL", "prediction_status": "partial"}], "coverage_assessments": [{"fact_id": "S-1", "coverage_status": "partial", "engine_review_request": "Engine review"}], "joint_candidate_analyses": [], "plan": None,
                 "blocked_reason": "no safe observable discriminating action",
             },
             idempotency_key="ORCH-BLOCKED",
         )
         self.assertEqual("blocked_no_plan", result["orchestration_status"])
         self.assertFalse(result["plan_recorded"])
+        self.assertTrue(result["engine_review_required"])
+        self.assertEqual("P-PARTIAL", result["knife_predictions"][0]["knife_prediction_id"])
+        self.assertEqual("partial", result["coverage_assessments"][0]["coverage_status"])
+        self.assertIsNotNone(result["backend_output_digest"])
         self.assertIsNone(coordinator.payload)
 
     def test_malformed_backend_output_is_rejected_before_recording(self):
