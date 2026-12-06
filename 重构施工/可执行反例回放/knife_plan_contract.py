@@ -50,6 +50,10 @@ def validate_knife_plan(*, prediction_set: dict[str, Any],
     known = {p["knife_prediction_id"]: p for p in prediction_set["knife_predictions"]}
     if any(pid not in known for pid in plan["knife_prediction_ids"]):
         raise KnifePlanError("plan references unknown Knife prediction")
+    for pid in plan["knife_prediction_ids"]:
+        prediction = known[pid]
+        if prediction.get("prediction_status") != "derived" or prediction.get("observability_status") != "observable":
+            raise KnifePlanError("plan may only consume derived, observable Knife predictions")
     target = plan.get("target_identity_snapshot")
     if not isinstance(target, dict) or not all(isinstance(target.get(k), str) and target[k].strip()
                                                for k in ("mechanism_id", "registration_id", "revision_id")):
@@ -62,6 +66,9 @@ def validate_knife_plan(*, prediction_set: dict[str, Any],
     labels = {b.get("branch_type") for b in branches if isinstance(b, dict)}
     if not {"supports_prediction", "contradicts_prediction", "invalid_or_unresolved"}.issubset(labels):
         raise KnifePlanError("result branches omit support/contrary/invalid outcomes")
+    if any(not isinstance(b.get("description"), str) or not b["description"].strip()
+           for b in branches if isinstance(b, dict)):
+        raise KnifePlanError("each result branch needs an explicit description")
     if not isinstance(plan.get("limitations"), list) or any(not isinstance(x, str) or not x.strip() for x in plan["limitations"]):
         raise KnifePlanError("limitations must be explicit text list")
     return {
