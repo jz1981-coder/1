@@ -8,6 +8,8 @@ joint candidate row with the exact member set.
 from __future__ import annotations
 
 from itertools import combinations
+import hashlib
+import json
 from typing import Any
 
 RELATIONS = {"independent", "alternative", "jointly_required", "unknown"}
@@ -187,3 +189,49 @@ def validate_candidate_interaction_review(
             errors.append(f"{joint_id}: joint candidate row has no supporting pair-review references")
 
     return errors
+
+
+def build_candidate_interaction_review_event(
+    *,
+    cycle_id: str,
+    candidate_pool_ref: str,
+    interaction_review_ref: str,
+    candidate_rows: list[dict[str, Any]],
+    interaction_review: dict[str, Any],
+) -> dict[str, Any]:
+    """Build a digest-bound Engine event only after the pair-review contract passes."""
+    for field, value in (
+        ("cycle_id", cycle_id),
+        ("candidate_pool_ref", candidate_pool_ref),
+        ("interaction_review_ref", interaction_review_ref),
+    ):
+        if not _text(value):
+            raise ValueError(f"{field} is required")
+    errors = validate_candidate_interaction_review(candidate_rows, interaction_review)
+    if errors:
+        raise ValueError("candidate interaction review rejected: " + "; ".join(errors))
+    canonical = json.dumps(
+        {"candidate_rows": candidate_rows, "interaction_review": interaction_review},
+        ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")
+    digest = hashlib.sha256(canonical).hexdigest()
+    joint_ids = sorted({
+        item["joint_candidate_row_id"]
+        for item in interaction_review["pair_reviews"]
+        if item.get("relation") == "jointly_required"
+    })
+    return {
+        "actor_module": "engine",
+        "event_type": "candidate_interaction_reviewed",
+        "payload": {
+            "cycle_id": cycle_id,
+            "candidate_pool_ref": candidate_pool_ref,
+            "interaction_review_ref": interaction_review_ref,
+            "interaction_review_digest": digest,
+            "reviewed_candidate_row_ids": list(interaction_review["scope_candidate_row_ids"]),
+            "pair_review_count": len(interaction_review["pair_reviews"]),
+            "joint_candidate_row_ids": joint_ids,
+            "contract_status": "verified",
+            "semantic_status": "not_assessed",
+        },
+    }
