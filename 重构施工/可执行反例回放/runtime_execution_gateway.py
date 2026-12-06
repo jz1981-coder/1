@@ -1,0 +1,179 @@
+"""Host-side receipt gateway prototype for Engine execution.
+
+The gateway captures model I/O at a trusted adapter boundary, signs receipts,
+and derives manifests only from verified receipts. It does not itself prove
+semantic correctness: without a trusted deterministic stage verifier, every
+stage remains unverified and candidate finalization fails closed.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import hmac
+import json
+from typing import Any, Callable, Iterable
+
+from execution_completeness import (
+    REQUIRED_BUILD_STEPS,
+    validate_candidate_finalization,
+)
+
+Verifier = Callable[[str, bytes, bytes, dict[str, Any]], dict[str, Any]]
+
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":")).encode("utf-8")
+
+
+def _sha256(value: bytes) -> str:
+    return hashlib.sha256(value).hexdigest()
+
+
+@dataclass(frozen=True)
+class Receipt:
+    body: dict[str, Any]
+    signature: str
+
+
+class RuntimeExecutionGateway:
+    """A minimal trusted-boundary prototype; secret must never enter model context."""
+
+    def __init__(self, *, run_id: str, signing_key: bytes,
+                 verifier: Verifier | None = None) -> None:
+        if not isinstance(run_id, str) or not run_id.strip():
+            raise ValueError("run_id must be non-empty")
+        if not isinstance(signing_key, bytes) or len(signing_key) < 32:
+            raise ValueError("signing_key must contain at least 32 bytes")
+        self.run_id = run_id
+        self._key = signing_key
+        self._verifier = verifier
+        self._receipts: list[Receipt] = []
+        self._sequence = 0
+
+    def capture_stage(self, *, stage_id: str, input_bytes: bytes,
+                      output_bytes: bytes, input_ref: str, output_ref: str,
+                      verifier_context: dict[str, Any] | None = None) -> Receipt:
+        """Capture exact host-observed request/response bytes.
+
+        A stage is semantically completed only when the trusted verifier returns
+        verified=True plus the required evidence. Merely receiving model text is
+        recorded as captured_unverified.
+        """
+        if stage_id not in REQUIRED_BUILD_STEPS:
+            raise ValueError(f"unknown stage_id: {stage_id}")
+        if not isinstance(input_bytes, bytes) or not isinstance(output_bytes, bytes):
+            raise TypeError("input_bytes and output_bytes must be exact captured bytes")
+        if not input_ref or not output_ref:
+            raise ValueError("host artifact references are required")
+        self._sequence += 1
+        verification: dict[str, Any] = {"verified": False, "reason": "no_trusted_verifier"}
+        if self._verifier is not None:
+            candidate = self._verifier(stage_id, input_bytes, output_bytes,
+                                       verifier_context or {})
+            if not isinstance(candidate, dict):
+                raise TypeError("trusted verifier must return an object")
+            verification = candidate
+        verified = verification.get("verified") is True
+        body = {
+            "receipt_id": f"{self.run_id}:stage:{self._sequence}",
+            "run_id": self.run_id,
+            "sequence": self._sequence,
+            "captured_at": datetime.now(timezone.utc).isoformat(),
+            "stage_id": stage_id,
+            "input_ref": input_ref,
+            "output_ref": output_ref,
+            "input_sha256": _sha256(input_bytes),
+            "output_sha256": _sha256(output_bytes),
+            "capture_status": "captured",
+            "semantic_status": "verified" if verified else "unverified",
+            "verification": verification,
+        }
+        signature = hmac.new(self._key, _canonical(body), hashlib.sha256).hexdigest()
+        receipt = Receipt(body=body, signature=signature)
+        self._receipts.append(receipt)
+        return receipt
+
+    def verify_receipt(self, receipt: Receipt) -> bool:
+        if not isinstance(receipt, Receipt):
+            return False
+        expected = hmac.new(self._key, _canonical(receipt.body), hashlib.sha256).hexdigest()
+        return hmac.compare_digest(expected, receipt.signature)
+
+    def build_manifest(self) -> dict[str, Any]:
+        """Derive execution coverage from gateway receipts, never from model JSON."""
+        coverage_by_step: dict[str, dict[str, Any]] = {}
+        for receipt in self._receipts:
+            if not self.verify_receipt(receipt):
+                raise ValueError("receipt signature invalid")
+            body = receipt.body
+            verified = body.get("semantic_status") == "verified"
+            proof = body.get("verification", {})
+            if verified:
+                coverage_by_step[body["stage_id"]] = {
+                    "step_id": body["stage_id"],
+                    "status": "completed",
+                    "rule_refs": proof.get("rule_refs", []),
+                    "input_refs": [body["input_ref"]],
+                    "evidence_refs": proof.get("evidence_refs", []),
+                    "output_ref": body["output_ref"],
+                    **{k: v for k, v in proof.items()
+                       if k not in {"verified", "rule_refs", "evidence_refs"}},
+                }
+            else:
+                coverage_by_step[body["stage_id"]] = {
+                    "step_id": body["stage_id"],
+                    "status": "unverified",
+                    "limitation": proof.get("reason", "semantic verification unavailable"),
+                }
+        coverage = [
+            coverage_by_step.get(step, {
+                "step_id": step, "status": "not_started",
+                "limitation": "no host-captured stage receipt",
+            })
+            for step in REQUIRED_BUILD_STEPS
+        ]
+        return {
+            "run_id": self.run_id,
+            "receipt_refs": [r.body["receipt_id"] for r in self._receipts],
+            "execution_coverage": coverage,
+            "candidate_route_accounting": [],
+            "candidate_pipeline": {"candidate_generation_status": "not_started"},
+        }
+
+    def finalize_candidates(self, candidate_payload: dict[str, Any],
+                            candidate_routes: list[dict[str, Any]],
+                            candidate_generation_status: str) -> list[str]:
+        manifest = self.build_manifest()
+        manifest["candidate_route_accounting"] = candidate_routes
+        manifest["candidate_pipeline"] = {
+            "candidate_generation_status": candidate_generation_status
+        }
+        return validate_candidate_finalization(manifest, candidate_payload)
+
+
+def verify_receipt_chain(receipts: Iterable[Receipt], signing_key: bytes) -> list[str]:
+    """Independent audit helper for exported receipts."""
+    errors: list[str] = []
+    previous = 0
+    seen: set[str] = set()
+    for index, receipt in enumerate(receipts, 1):
+        if not isinstance(receipt, Receipt):
+            errors.append(f"receipt[{index}] malformed")
+            continue
+        body = receipt.body
+        expected = hmac.new(signing_key, _canonical(body), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, receipt.signature):
+            errors.append(f"receipt[{index}] signature invalid")
+        seq = body.get("sequence")
+        if not isinstance(seq, int) or isinstance(seq, bool) or seq != previous + 1:
+            errors.append(f"receipt[{index}] sequence gap or duplicate")
+        else:
+            previous = seq
+        rid = body.get("receipt_id")
+        if not isinstance(rid, str) or rid in seen:
+            errors.append(f"receipt[{index}] receipt_id missing or duplicated")
+        else:
+            seen.add(rid)
+    return errors
