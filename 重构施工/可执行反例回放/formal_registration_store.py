@@ -379,6 +379,38 @@ class SQLiteRegistrationStore:
                 mid, rev, state = item.get("mechanism_id"), item.get("revision_id"), item.get("state")
                 if not all(isinstance(v, str) and v.strip() for v in (rid, mid, rev, state)):
                     raise RegistrationError("lifecycle projection row is missing identity/state")
+                definition = item.get("definition_projection")
+                if definition is not None:
+                    definition_bytes, definition_digest = canonical_projection(definition)
+                    if item.get("definition_digest") != definition_digest:
+                        raise RegistrationError("lifecycle definition digest mismatch")
+                    existing_identity = db.execute(
+                        "SELECT definition_digest FROM mechanism_identity WHERE mechanism_id=?", (mid,)
+                    ).fetchone()
+                    digest_owner = db.execute(
+                        "SELECT mechanism_id FROM mechanism_identity WHERE definition_digest=?", (definition_digest,)
+                    ).fetchone()
+                    if existing_identity and existing_identity["definition_digest"] != definition_digest:
+                        raise RegistryConflict("split child mechanism_id conflicts with stored definition")
+                    if digest_owner and digest_owner["mechanism_id"] != mid:
+                        raise RegistryConflict("split child definition duplicates another canonical mechanism identity")
+                    db.execute(
+                        """INSERT OR IGNORE INTO mechanism_identity
+                           (mechanism_id,definition_digest,definition_projection_json,status,created_at)
+                           VALUES (?,?,?,'active',?)""",
+                        (mid, definition_digest, definition_bytes.decode("utf-8"),
+                         datetime.now(timezone.utc).isoformat()),
+                    )
+                identity_exists = db.execute(
+                    "SELECT 1 FROM mechanism_identity WHERE mechanism_id=?", (mid,)
+                ).fetchone()
+                if identity_exists:
+                    db.execute(
+                        """INSERT OR IGNORE INTO mechanism_registration
+                           (registration_id,mechanism_id,case_id,revision_id,state,created_at)
+                           VALUES (?,?,?,?, 'active',?)""",
+                        (rid, mid, case_id, rev, datetime.now(timezone.utc).isoformat()),
+                    )
                 db.execute("""
                     INSERT INTO registration_lifecycle_state
                     (registration_id,mechanism_id,case_id,revision_id,state,last_event_id,last_sequence)
@@ -391,7 +423,8 @@ class SQLiteRegistrationStore:
                       last_event_id=excluded.last_event_id,
                       last_sequence=excluded.last_sequence
                 """, (rid, mid, case_id, rev, state,
-                      item.get("created_event_id"), item.get("created_sequence")))
+                      item.get("last_event_id", item.get("created_event_id")),
+                      item.get("last_sequence", item.get("created_sequence")))
             db.execute("COMMIT")
         except Exception:
             if db.in_transaction:
