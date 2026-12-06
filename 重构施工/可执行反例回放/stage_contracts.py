@@ -173,6 +173,52 @@ class StageContractValidator:
                     else:
                         if not txt(edge.get("not_applicable_reason")):
                             e.append(f"{where}: not_applicable_reason missing")
+                # Reconcile adjacent states across physical, sensing, logic, electrical-output, and actuator interfaces.
+                # A PLC output image is not proof of voltage/current at the module terminal or actuator movement.
+                interface_scope=model.get("interface_review_scope")
+                if not txt(interface_scope):
+                    e.append("state_transition_model.interface_review_scope missing")
+                interface_checks=model.get("state_interface_checks")
+                if not isinstance(interface_checks,list):
+                    e.append("state_transition_model.state_interface_checks must be an explicit list")
+                    interface_checks=[]
+                if not interface_checks and not txt(model.get("interface_review_empty_reason")):
+                    e.append("empty state_interface_checks requires interface_review_empty_reason")
+                allowed_interface_kinds={
+                    "physical_to_sensor_feedback","sensor_to_plc_input",
+                    "plc_logic_to_output_command","output_module_to_terminal",
+                    "terminal_to_actuator","actuator_to_physical_effect",
+                    "power_source_to_load","interlock_chain","other"
+                }
+                seen_interface_checks=set()
+                for ii,check in enumerate(interface_checks):
+                    where=f"state_transition_model.state_interface_checks[{ii}]"
+                    if not obj(check) or not txt(check.get("check_id")):
+                        e.append(f"{where}: check_id missing"); continue
+                    check_id=check["check_id"]
+                    if check_id in seen_interface_checks:
+                        e.append(f"{where}: duplicate check_id")
+                    seen_interface_checks.add(check_id)
+                    if check.get("interface_kind") not in allowed_interface_kinds:
+                        e.append(f"{where}: invalid interface_kind")
+                    source=check.get("from_state_id"); target=check.get("to_state_id")
+                    if source not in state_index or target not in state_index:
+                        e.append(f"{where}: from/to state must reference declared state IDs")
+                    if source == target:
+                        e.append(f"{where}: interface endpoints must differ")
+                    if not txt(check.get("rationale")):
+                        e.append(f"{where}: rationale missing")
+                    consistency=check.get("consistency_status")
+                    if consistency not in ("consistent","inconsistent","unknown","not_applicable"):
+                        e.append(f"{where}: invalid consistency_status")
+                    elif consistency in ("consistent","inconsistent"):
+                        self.refs(check.get("evidence_refs"),where,e)
+                        if isinstance(check.get("evidence_refs"),list): refs.extend(check["evidence_refs"])
+                    elif consistency=="unknown":
+                        if not unique_list(check.get("needed_evidence")) or not check.get("needed_evidence"):
+                            e.append(f"{where}: unknown interface requires needed_evidence")
+                    elif not txt(check.get("not_applicable_reason")):
+                        e.append(f"{where}: not_applicable_reason missing")
                 gaps=model.get("coverage_gaps")
                 if not isinstance(gaps,list) or any(not txt(x) for x in gaps):
                     e.append("state_transition_model.coverage_gaps must be an explicit list of text")
