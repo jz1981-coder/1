@@ -30,6 +30,7 @@ class EngineKnifeHandoffTests(unittest.TestCase):
         result = build_engine_knife_handoff(
             case_id="CASE-1", state_packet_ref="STATE-1",
             candidate_snapshot=h["candidate_snapshot"],
+            symptom_facts=[{"fact_id": "S1", "description": "machine stalls", "source_ref": "SYM-1", "materiality": "critical"}],
             registration_store=FakeRegistrationStore(),
             resolve_axis_source=lambda identity, axis: "AXIS-SOURCE-" + identity["registration_id"],
             resolve_knowledge_refs=lambda identity: ["KB-" + identity["registration_id"]],
