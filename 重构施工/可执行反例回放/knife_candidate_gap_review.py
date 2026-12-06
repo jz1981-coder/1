@@ -35,7 +35,7 @@ def review_candidate_coverage(*, candidate_snapshot_ref: str, state_packet_ref: 
         raise KnifeCandidateGapError("candidate_prediction_refs must map every current candidate row")
     normalized_prediction_refs = {}
     for candidate_ref, prediction_refs in candidate_prediction_refs.items():
-        if (not isinstance(prediction_refs, list) or not prediction_refs
+        if (not isinstance(prediction_refs, list)
                 or len(prediction_refs) != len(set(prediction_refs))
                 or any(not isinstance(x, str) or not x.strip() for x in prediction_refs)):
             raise KnifeCandidateGapError(f"{candidate_ref}: candidate prediction references must be non-empty and unique")
