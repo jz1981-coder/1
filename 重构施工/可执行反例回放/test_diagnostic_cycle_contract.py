@@ -103,6 +103,7 @@ def action_events(first_sequence=4, prefix="EV"):
         f"{prefix}-PLAN", first_sequence, "knife", "knife_plan",
         {
             "action_id": "ACTION-1",
+            "action_plan_receipt_id": "PLAN-RECEIPT-1",
             "target_identity_snapshot": dict(IDENTITY),
             "unknown_to_distinguish": "whether the reading reflects the targeted mechanism",
         },
@@ -111,6 +112,7 @@ def action_events(first_sequence=4, prefix="EV"):
         f"{prefix}-REPORT", first_sequence + 1, "knife", "knife_execution_report",
         {
             "action_id": "ACTION-1",
+            "action_plan_receipt_id": "PLAN-RECEIPT-1",
             "target_identity_snapshot": dict(IDENTITY),
             "raw_observations": copy.deepcopy(observation),
             "execution_status": "executed",
@@ -120,6 +122,7 @@ def action_events(first_sequence=4, prefix="EV"):
         f"{prefix}-LEDGER", first_sequence + 2, "knife_ledger", "ledger_append",
         {
             "action_id": "ACTION-1",
+            "action_plan_receipt_id": "PLAN-RECEIPT-1",
             "target_identity_snapshot": dict(IDENTITY),
             "raw_observations": copy.deepcopy(observation),
         },
@@ -137,8 +140,9 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV", candidate_chang
             "reading_event_id": reading_id,
             "reading_ref": reading_ref,
             "source_type": "knife_ledger",
-            "source_record_ref": ledger_event_id,
+            "ledger_event_id": ledger_event_id,
             "action_id": "ACTION-1",
+            "action_plan_receipt_id": "PLAN-RECEIPT-1",
             "target_identity_snapshot": dict(IDENTITY),
             "reported_by": "authorized_technician",
             "reported_at": "unknown",
@@ -312,9 +316,30 @@ class DiagnosticCycleContractTests(unittest.TestCase):
     def test_reading_must_reference_same_action_ledger_and_observation(self):
         trace = valid_trace()
         injected = next(e for e in trace if e["event_type"] == "reading_injected")
-        injected["payload"]["source_record_ref"] = "MISSING-LEDGER"
+        injected["payload"]["ledger_event_id"] = "MISSING-LEDGER"
         errors = validate_runtime_events(trace)
         self.assertTrue(any("preceding ledger_append" in error for error in errors))
+
+    def test_plan_execution_ledger_and_reading_share_plan_receipt_id(self):
+        trace = valid_trace()
+        ledger = next(e for e in trace if e["event_type"] == "ledger_append")
+        ledger["payload"]["action_plan_receipt_id"] = "OTHER-PLAN"
+        errors = validate_runtime_events(trace)
+        self.assertTrue(any("action_plan_receipt_id differs" in error for error in errors))
+
+    def test_knife_plan_cannot_submit_engine_owned_candidate_disposition(self):
+        trace = valid_trace()
+        plan = next(e for e in trace if e["event_type"] == "knife_plan")
+        plan["payload"]["candidate_status"] = "dead"
+        errors = validate_runtime_events(trace)
+        self.assertTrue(any("Knife plan contains Engine-owned" in error for error in errors))
+
+    def test_knife_ledger_cannot_submit_engine_owned_candidate_disposition(self):
+        trace = valid_trace()
+        ledger = next(e for e in trace if e["event_type"] == "ledger_append")
+        ledger["payload"]["death_decision"] = "dead"
+        errors = validate_runtime_events(trace)
+        self.assertTrue(any("Knife ledger contains Engine-owned" in error for error in errors))
 
     def test_o_matrix_requires_measurement_provenance_fields(self):
         trace = valid_trace()
