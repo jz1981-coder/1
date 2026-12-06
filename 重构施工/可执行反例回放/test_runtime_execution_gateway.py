@@ -402,5 +402,26 @@ class RuntimeGatewayTests(unittest.TestCase):
         row = gateway.build_manifest()["execution_coverage"][0]
         self.assertEqual(row["status"], "unverified")
 
+    def test_formal_registration_is_host_only_and_fails_closed_without_store(self):
+        gateway = RuntimeExecutionGateway(run_id="R-FORMAL-1", signing_key=KEY)
+        with self.assertRaises(RuntimeError):
+            gateway.register_formal_identity(
+                claim_id="CL-01", idempotency_key="idem-1",
+                input_ref="host://registration/input",
+            )
+
+    def test_formal_registration_requires_same_run_host_validated_e8(self):
+        class Store:
+            def register(self, **kwargs):
+                raise AssertionError("store must not be called before E8 validation")
+        gateway = RuntimeExecutionGateway(
+            run_id="R-FORMAL-2", signing_key=KEY, registration_store=Store()
+        )
+        with self.assertRaises(RuntimeError):
+            gateway.register_formal_identity(
+                claim_id="CL-01", idempotency_key="idem-1",
+                input_ref="host://registration/input",
+            )
+
 if __name__ == "__main__":
     unittest.main()
