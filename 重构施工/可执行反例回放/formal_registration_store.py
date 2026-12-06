@@ -74,7 +74,7 @@ class SQLiteRegistrationStore:
     """
 
     def __init__(self, database_path: str | Path,
-                 resolve_host_artifact: Callable[[str], dict[str, Any]]) -> None:
+                 resolve_host_artifact: Callable[[str, str | None], dict[str, Any]]) -> None:
         if not callable(resolve_host_artifact):
             raise TypeError("trusted host artifact resolver is required")
         self.path = str(database_path)
@@ -117,7 +117,7 @@ class SQLiteRegistrationStore:
         return db
 
     def register(self, *, resolution_artifact_ref: str,
-                 idempotency_key: str) -> RegistrationReceipt:
+                 idempotency_key: str, claim_id: str | None = None) -> RegistrationReceipt:
         if not isinstance(resolution_artifact_ref, str) or not resolution_artifact_ref.strip():
             raise RegistrationError("host resolution artifact ref is required")
         if not isinstance(idempotency_key, str) or not idempotency_key.strip():
@@ -125,13 +125,19 @@ class SQLiteRegistrationStore:
 
         # Resolve only through trusted host adapter. Caller cannot supply a decision,
         # mechanism ID, projection, or receipt body.
-        resolved = self.resolve_host_artifact(resolution_artifact_ref)
+        resolved = self.resolve_host_artifact(resolution_artifact_ref, claim_id)
         if not isinstance(resolved, dict) or resolved.get("host_verified") is not True:
             raise RegistrationError("resolution artifact is not host-verified")
         decision = resolved.get("decision")
         claim = resolved.get("claim")
         if not isinstance(decision, dict) or not isinstance(claim, dict):
             raise RegistrationError("verified decision and claim are required")
+        if claim_id is not None and (not isinstance(claim_id, str) or not claim_id.strip()):
+            raise RegistrationError("claim_id must be non-empty text")
+        if claim_id is not None and claim.get("claim_id") != claim_id:
+            raise RegistrationError("host resolver returned a different claim_id")
+        if decision.get("claim_id") != claim.get("claim_id"):
+            raise RegistrationError("host resolver decision/claim mismatch")
         status = decision.get("status")
         if status not in ("map_existing", "create_new"):
             raise RegistrationError("only map_existing/create_new decisions can be registered")
