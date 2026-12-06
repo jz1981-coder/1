@@ -78,6 +78,7 @@ class EngineKnifeCycleCoordinator:
         *,
         engine_handoff: dict[str, Any],
         knife_predictions: list[dict[str, Any]],
+        coverage_assessments: list[dict[str, Any]],
         plan: dict[str, Any],
         idempotency_key: str,
     ) -> dict[str, Any]:
@@ -91,6 +92,7 @@ class EngineKnifeCycleCoordinator:
             coordinator=self,
             engine_handoff=engine_handoff,
             knife_predictions=knife_predictions,
+            coverage_assessments=coverage_assessments,
             plan=plan,
             idempotency_key=idempotency_key,
         )
