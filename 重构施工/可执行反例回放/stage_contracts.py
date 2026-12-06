@@ -52,7 +52,7 @@ class StageContractValidator:
                     for k in ("raw_quote","normalized_fact","source_ref"):
                         if not txt(x.get(k)): e.append(f"facts[{i}] {k} missing")
                     if txt(x.get("raw_quote")) and x["raw_quote"].encode() not in input_bytes: e.append(f"facts[{i}] raw_quote not in captured input")
-                    if txt(x.get("source_ref")): refs.append(x["source_ref"])
+                    if txt(x.get("source_ref")):\n                        if not self.exists(x["source_ref"]): e.append(f"facts[{i}] unresolved source_ref")\n                        refs.append(x["source_ref"])
         elif stage_id=="five_step_model_rebuild":
             items=d.get("substeps")
             if not isinstance(items,list): e.append("substeps must be list")
@@ -136,14 +136,14 @@ class StageContractValidator:
                     ids.add(rid)
                     if x.get("outcome") not in ("candidate_emitted","ruled_out"): e.append(f"{rid}: invalid outcome")
                     if not txt(x.get("basis_ref")): e.append(f"{rid}: basis_ref missing")
-                    else: refs.append(x["basis_ref"])
+                    else:\n                        if not self.exists(x["basis_ref"]): e.append(f"{rid}: unresolved basis_ref")\n                        refs.append(x["basis_ref"])
                     self.refs(x.get("evidence_refs"),rid,e)
                     if isinstance(x.get("evidence_refs"),list): refs.extend(x["evidence_refs"])
                     if x.get("outcome")=="ruled_out":
                         self.refs(x.get("falsification_refs"),rid+".falsification",e)
                         if isinstance(x.get("falsification_refs"),list): refs.extend(x["falsification_refs"])
         else: return {"verified":False,"reason":f"no deterministic contract for {stage_id}"}
-        if not rules or not all(txt(x) for x in rules): e.append(f"host rule_refs missing for {stage_id}")
+        if not rules or not all(txt(x) for x in rules): e.append(f"host rule_refs missing for {stage_id}")\n        else:\n            for rule_ref in rules:\n                if not self.exists(rule_ref): e.append(f"unresolved host rule_ref {rule_ref}")
         if e: return {"verified":False,"reason":"; ".join(e)}
         return {"verified":True,"rule_refs":list(rules),"evidence_refs":sorted(set(refs)),"validation_class":"structure_and_reference_only","semantic_truth":"not_assessed"}
 
