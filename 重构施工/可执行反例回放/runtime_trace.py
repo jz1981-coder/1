@@ -12,6 +12,17 @@ from typing import Any, Iterable
 IDENTITY_KEYS = ("mechanism_id", "registration_id", "revision_id")
 ACTORS = {"engine", "knife", "knife_ledger", "l1", "runtime_adapter"}
 
+DIAGNOSTIC_CYCLE_EVENTS = {
+    "reading_injected", "reading_effectiveness_reviewed", "dual_layer_reordered",
+    "full_matrix_snapshotted", "state_packet_reissued",
+    "seal_and_backup_reviewed", "cycle_audit_completed",
+}
+CYCLE_EVENT_ORDER = (
+    "reading_injected", "reading_effectiveness_reviewed", "dual_layer_reordered",
+    "full_matrix_snapshotted", "state_packet_reissued",
+    "seal_and_backup_reviewed", "cycle_audit_completed",
+)
+
 ENGINE_EVENTS = {
     "registration_created", "registration_transition", "mechanism_transition",
     "direction_excluded", "temp_exclusion", "recall", "kb_query_started",
@@ -19,6 +30,7 @@ ENGINE_EVENTS = {
     "mechanism_split", "mechanism_merge", "candidate_view_snapshot_created",
     "candidate_view_rebuilt", "state_re_evaluated",
     "knowledge_receipt_recorded", "hook_receipt_recorded",
+    *DIAGNOSTIC_CYCLE_EVENTS,
 }
 KNIFE_EVENTS = {"knife_plan", "knife_execution_report"}
 LEDGER_EVENTS = {"ledger_append"}
@@ -76,6 +88,33 @@ REQUIRED = {
         "trigger_type", "triggering_fact_refs", "observed_input_ref", "matched_pattern",
         "matched_location", "runtime_environment", "output_ref", "lifecycle",
         "verification_method", "verification_rationale", "source_provenance",
+    },
+    "reading_injected": {
+        "cycle_id", "reading_event_id", "reading_ref", "source_type",
+        "source_record_ref", "action_id", "target_identity_snapshot",
+        "reported_by", "reported_at", "observed_at",
+    },
+    "reading_effectiveness_reviewed": {
+        "cycle_id", "reading_event_id", "reading_ref", "o_matrix_rows",
+    },
+    "dual_layer_reordered": {
+        "cycle_id", "chain_ledger_ref", "node_ledger_ref", "review_order",
+    },
+    "full_matrix_snapshotted": {
+        "cycle_id", "matrix_snapshot_ref", "chain_ledger_ref", "node_ledger_ref",
+        "death_row_refs", "death_cause_refs", "current_sequence_ref",
+        "candidate_count", "sigma",
+    },
+    "state_packet_reissued": {
+        "cycle_id", "previous_state_packet_ref", "state_packet_ref",
+        "matrix_snapshot_ref", "candidate_view_snapshot_ref", "candidate_view_changed",
+    },
+    "seal_and_backup_reviewed": {
+        "cycle_id", "seal_ref", "backup_ref", "reconsideration_refs", "review_status",
+    },
+    "cycle_audit_completed": {
+        "cycle_id", "audit_ref", "ledger_event_refs", "state_event_refs",
+        "cycle_status", "limitations",
     },
 }
 
@@ -209,6 +248,286 @@ def _validate_migrations(events: list[dict[str, Any]]) -> list[str]:
         if not any(e.get("event_type") == "migration_decision"
                    and e.get("payload", {}).get("migration_id") == mid for e in events):
             errors.append(f"migration {mid}: missing explicit final decision")
+    return errors
+
+
+
+def _is_text_list(value: Any, *, allow_empty: bool = True) -> bool:
+    return (isinstance(value, list)
+            and (allow_empty or bool(value))
+            and all(_has_text(item) for item in value))
+
+
+def _validate_diagnostic_cycles(events: list[dict[str, Any]]) -> list[str]:
+    """Validate the seven-step Engine diagnostic cycle and its evidence links.
+
+    This is a structural/event-order contract. It does not adjudicate physical
+    causation, measurement truth, or the semantic correctness of Engine output.
+    """
+    errors: list[str] = []
+    ledger_events: dict[str, dict[str, Any]] = {}
+    registration_refs: set[str] = set()
+    reevaluations: dict[str, tuple[int, dict[str, Any], str | None]] = {}
+
+    for index, event in enumerate(events):
+        if not isinstance(event, dict):
+            continue
+        kind = event.get("event_type")
+        payload = event.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        if kind == "ledger_append" and _has_text(event.get("event_id")):
+            ledger_events[event["event_id"]] = event
+        elif kind == "registration_created":
+            if _has_text(payload.get("registration_id")):
+                registration_refs.add(payload["registration_id"])
+            if _has_text(payload.get("mechanism_id")):
+                registration_refs.add(payload["mechanism_id"])
+        elif kind == "mechanism_split":
+            children = payload.get("children")
+            if isinstance(children, list):
+                for child in children:
+                    if isinstance(child, dict):
+                        for field in ("registration_id", "mechanism_id"):
+                            if _has_text(child.get(field)):
+                                registration_refs.add(child[field])
+        elif kind == "state_re_evaluated":
+            cycle_id = payload.get("cycle_id")
+            if _has_text(cycle_id):
+                next_event = events[index + 1] if index + 1 < len(events) else None
+                snapshot_ref = None
+                if isinstance(next_event, dict) and next_event.get("event_type") in CANDIDATE_VIEW_EVENTS:
+                    next_payload = next_event.get("payload")
+                    if isinstance(next_payload, dict):
+                        snapshot_ref = next_payload.get("snapshot_id")
+                reevaluations[cycle_id] = (index, payload, snapshot_ref)
+
+    cycle_states: dict[str, dict[str, Any]] = {}
+    seen_reading_event_ids: set[str] = set()
+
+    for index, event in enumerate(events):
+        if not isinstance(event, dict) or event.get("event_type") not in DIAGNOSTIC_CYCLE_EVENTS:
+            continue
+        kind = event.get("event_type")
+        payload = event.get("payload", {})
+        where = f"runtime_event[{index + 1}]"
+        cycle_id = payload.get("cycle_id")
+        if not _has_text(cycle_id):
+            errors.append(f"{where}: diagnostic cycle event requires non-empty cycle_id")
+            continue
+        state = cycle_states.setdefault(cycle_id, {
+            "stage": 0, "injected": {}, "reviewed": set(),
+            "dual": None, "matrix": None, "packet": None,
+            "seal": None, "completed": False,
+        })
+        if state["completed"]:
+            errors.append(f"{where}: cycle {cycle_id} has events after cycle_audit_completed")
+            continue
+        stage = state["stage"]
+
+        if kind == "reading_injected":
+            if stage != 0:
+                errors.append(f"{where}: all reading_injected events must precede effectiveness reviews")
+            reading_event_id = payload.get("reading_event_id")
+            reading_ref = payload.get("reading_ref")
+            if not _has_text(reading_event_id) or reading_event_id in seen_reading_event_ids:
+                errors.append(f"{where}: reading_event_id missing or duplicated")
+            else:
+                seen_reading_event_ids.add(reading_event_id)
+            if not _has_text(reading_ref):
+                errors.append(f"{where}: reading_ref missing")
+            if payload.get("source_type") != "knife_ledger":
+                errors.append(f"{where}: v0.1 cycle contract only accepts execution readings sourced from knife_ledger")
+            source_ref = payload.get("source_record_ref")
+            ledger = ledger_events.get(source_ref)
+            if ledger is None:
+                errors.append(f"{where}: source_record_ref must resolve to a preceding ledger_append event")
+            else:
+                if ledger.get("sequence", 0) >= event.get("sequence", 0):
+                    errors.append(f"{where}: reading must not precede its ledger source")
+                ledger_payload = ledger.get("payload", {})
+                if ledger_payload.get("action_id") != payload.get("action_id"):
+                    errors.append(f"{where}: action_id differs from the referenced ledger event")
+                if ledger_payload.get("target_identity_snapshot") != payload.get("target_identity_snapshot"):
+                    errors.append(f"{where}: target identity differs from the referenced ledger event")
+                observations = ledger_payload.get("raw_observations", [])
+                found_ref = any(
+                    (isinstance(item, dict) and item.get("reading_ref") == reading_ref)
+                    or item == reading_ref
+                    for item in observations
+                ) if isinstance(observations, list) else False
+                if not found_ref:
+                    errors.append(f"{where}: reading_ref is absent from the referenced ledger observations")
+            if not _identity(payload.get("target_identity_snapshot")):
+                errors.append(f"{where}: target_identity_snapshot requires mechanism/registration/revision IDs")
+            if (_has_text(reading_event_id) and reading_event_id not in state["injected"]
+                    and _has_text(reading_ref)):
+                state["injected"][reading_event_id] = {
+                    "reading_ref": reading_ref, "source_record_ref": source_ref,
+                    "action_id": payload.get("action_id"),
+                }
+
+        elif kind == "reading_effectiveness_reviewed":
+            if stage not in (0, 1):
+                errors.append(f"{where}: reading effectiveness review is out of order")
+            state["stage"] = 1
+            reading_event_id = payload.get("reading_event_id")
+            injected = state["injected"].get(reading_event_id)
+            if injected is None:
+                errors.append(f"{where}: effectiveness review has no preceding reading_injected event")
+            elif reading_event_id in state["reviewed"]:
+                errors.append(f"{where}: reading_event_id reviewed more than once")
+            else:
+                state["reviewed"].add(reading_event_id)
+                if payload.get("reading_ref") != injected["reading_ref"]:
+                    errors.append(f"{where}: reviewed reading_ref differs from injected reading")
+            matrix_rows = payload.get("o_matrix_rows")
+            if not isinstance(matrix_rows, list) or not matrix_rows:
+                errors.append(f"{where}: o_matrix_rows must be a non-empty explicit list")
+                continue
+            required_row_fields = {
+                "reading_ref", "mechanism_ref", "expected_under_mechanism",
+                "observed_raw_ref", "effectiveness_grade", "instrument",
+                "measurement_point", "timing", "device_state", "trigger_window_match",
+                "comparability", "topology_check_ref", "arithmetic_consistency_ref",
+                "exclusion_eligibility", "limitations",
+            }
+            for row_no, row in enumerate(matrix_rows, 1):
+                row_where = f"{where}.o_matrix_rows[{row_no}]"
+                if not isinstance(row, dict):
+                    errors.append(f"{row_where}: row must be an object")
+                    continue
+                missing = required_row_fields - row.keys()
+                if missing:
+                    errors.append(f"{row_where}: missing fields {sorted(missing)}")
+                for field in required_row_fields - {"exclusion_eligibility", "limitations"}:
+                    if not _has_text(row.get(field)):
+                        errors.append(f"{row_where}: {field} must be explicit text (use unknown/not_applicable when unresolved)")
+                if row.get("reading_ref") != payload.get("reading_ref"):
+                    errors.append(f"{row_where}: row reading_ref differs from reviewed reading")
+                if _has_text(row.get("mechanism_ref")) and row["mechanism_ref"] not in registration_refs:
+                    errors.append(f"{row_where}: mechanism_ref does not resolve to a registered mechanism/registration")
+                if not isinstance(row.get("exclusion_eligibility"), bool):
+                    errors.append(f"{row_where}: exclusion_eligibility must be an explicit boolean")
+                if not _is_text_list(row.get("limitations")):
+                    errors.append(f"{row_where}: limitations must be an explicit list of text")
+            if stage == 0:
+                state["stage"] = 1
+
+        elif kind == "dual_layer_reordered":
+            if stage != 1 or not state["injected"] or state["reviewed"] != set(state["injected"]):
+                errors.append(f"{where}: dual_layer_reordered requires every injected reading to have one effectiveness review")
+            if not _has_text_list(payload.get("review_order"), allow_empty=False) or payload.get("review_order") != ["chain", "node"]:
+                errors.append(f"{where}: review_order must explicitly be ['chain','node']")
+            if not _has_text(payload.get("chain_ledger_ref")) or not _has_text(payload.get("node_ledger_ref")):
+                errors.append(f"{where}: both chain_ledger_ref and node_ledger_ref are required")
+            state["stage"] = max(stage, 2)
+            state["dual"] = {
+                "chain_ledger_ref": payload.get("chain_ledger_ref"),
+                "node_ledger_ref": payload.get("node_ledger_ref"),
+            }
+
+        elif kind == "full_matrix_snapshotted":
+            if stage != 2 or state["dual"] is None:
+                errors.append(f"{where}: full matrix snapshot requires preceding dual-layer reorder")
+            if state["matrix"] is not None:
+                errors.append(f"{where}: duplicate full_matrix_snapshotted for cycle")
+            if state["dual"] is not None:
+                for field in ("chain_ledger_ref", "node_ledger_ref"):
+                    if payload.get(field) != state["dual"].get(field):
+                        errors.append(f"{where}: {field} differs from dual-layer ledger reference")
+            if not _has_text(payload.get("matrix_snapshot_ref")) or not _has_text(payload.get("current_sequence_ref")):
+                errors.append(f"{where}: matrix_snapshot_ref/current_sequence_ref missing")
+            for field in ("death_row_refs", "death_cause_refs"):
+                if not _is_text_list(payload.get(field)):
+                    errors.append(f"{where}: {field} must be an explicit text list")
+            count = payload.get("candidate_count")
+            sigma = payload.get("sigma")
+            if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+                errors.append(f"{where}: candidate_count must be a non-negative integer")
+            if not isinstance(sigma, (int, float)) or isinstance(sigma, bool):
+                errors.append(f"{where}: sigma must be numeric")
+            state["stage"] = max(stage, 3)
+            state["matrix"] = {
+                "matrix_snapshot_ref": payload.get("matrix_snapshot_ref"),
+                "chain_ledger_ref": payload.get("chain_ledger_ref"),
+                "node_ledger_ref": payload.get("node_ledger_ref"),
+            }
+
+        elif kind == "state_packet_reissued":
+            if stage != 3 or state["matrix"] is None:
+                errors.append(f"{where}: state_packet_reissued requires a full matrix snapshot")
+            matrix_ref = payload.get("matrix_snapshot_ref")
+            if state["matrix"] is not None and matrix_ref != state["matrix"]["matrix_snapshot_ref"]:
+                errors.append(f"{where}: state packet matrix_snapshot_ref mismatch")
+            previous_ref, new_ref = payload.get("previous_state_packet_ref"), payload.get("state_packet_ref")
+            if not _has_text(previous_ref) or not _has_text(new_ref) or previous_ref == new_ref:
+                errors.append(f"{where}: state packet must have distinct previous and new packet refs")
+            candidate_changed = payload.get("candidate_view_changed")
+            candidate_ref = payload.get("candidate_view_snapshot_ref")
+            if not isinstance(candidate_changed, bool) or not _has_text(candidate_ref):
+                errors.append(f"{where}: candidate_view_changed and candidate_view_snapshot_ref must be explicit")
+            reevaluation = reevaluations.get(cycle_id)
+            if reevaluation is None or reevaluation[0] >= index:
+                errors.append(f"{where}: state packet requires a preceding state_re_evaluated event for the same cycle")
+            else:
+                _, reevaluation_payload, new_candidate_snapshot_ref = reevaluation
+                expected_changed = reevaluation_payload.get("evaluation_result") == "changed"
+                if candidate_changed is not expected_changed:
+                    errors.append(f"{where}: candidate_view_changed disagrees with state_re_evaluated result")
+                if candidate_changed is True:
+                    if not _has_text(new_candidate_snapshot_ref) or candidate_ref != new_candidate_snapshot_ref:
+                        errors.append(f"{where}: changed candidate view must reference the snapshot created by this re-evaluation")
+                elif candidate_ref != reevaluation_payload.get("base_snapshot_id"):
+                    errors.append(f"{where}: unchanged candidate view must retain the re-evaluation base snapshot")
+            state["stage"] = max(stage, 4)
+            state["packet"] = {
+                "state_packet_ref": new_ref,
+                "matrix_snapshot_ref": matrix_ref,
+                "candidate_view_snapshot_ref": candidate_ref,
+            }
+
+        elif kind == "seal_and_backup_reviewed":
+            if stage != 4 or state["packet"] is None:
+                errors.append(f"{where}: seal/backup review requires a reissued state packet")
+            if not _has_text(payload.get("seal_ref")) or not _has_text(payload.get("backup_ref")):
+                errors.append(f"{where}: seal_ref and backup_ref are required")
+            if not _is_text_list(payload.get("reconsideration_refs")):
+                errors.append(f"{where}: reconsideration_refs must be an explicit text list")
+            if not _has_text(payload.get("review_status")):
+                errors.append(f"{where}: review_status missing")
+            state["stage"] = max(stage, 5)
+            state["seal"] = True
+
+        elif kind == "cycle_audit_completed":
+            if stage != 5 or not state["seal"]:
+                errors.append(f"{where}: cycle audit requires completed seal/backup review")
+            ledger_refs = payload.get("ledger_event_refs")
+            state_refs = payload.get("state_event_refs")
+            if not _is_text_list(ledger_refs) or not _is_text_list(state_refs):
+                errors.append(f"{where}: ledger_event_refs/state_event_refs must be explicit text lists")
+            expected_ledger_refs = {
+                reading["source_record_ref"] for reading in state["injected"].values()
+                if _has_text(reading.get("source_record_ref"))
+            }
+            if isinstance(ledger_refs, list) and not expected_ledger_refs.issubset(set(ledger_refs)):
+                errors.append(f"{where}: audit omits one or more ledger sources used by this cycle")
+            required_state_refs = set()
+            if state["matrix"] is not None and _has_text(state["matrix"].get("matrix_snapshot_ref")):
+                required_state_refs.add(state["matrix"]["matrix_snapshot_ref"])
+            if state["packet"] is not None:
+                for field in ("state_packet_ref", "candidate_view_snapshot_ref"):
+                    if _has_text(state["packet"].get(field)):
+                        required_state_refs.add(state["packet"][field])
+            if isinstance(state_refs, list) and not required_state_refs.issubset(set(state_refs)):
+                errors.append(f"{where}: audit omits matrix/state packet/candidate snapshot reference")
+            if not _has_text(payload.get("audit_ref")) or not _has_text(payload.get("cycle_status")):
+                errors.append(f"{where}: audit_ref/cycle_status missing")
+            if not _is_text_list(payload.get("limitations")):
+                errors.append(f"{where}: limitations must be an explicit text list")
+            state["stage"] = 6
+            state["completed"] = True
+
     return errors
 
 
@@ -517,6 +836,8 @@ def validate_runtime_events(events: Iterable[dict[str, Any]]) -> list[str]:
             if slot["ledger"].get("raw_observations") != slot["report"].get("raw_observations"):
                 errors.append(f"action {aid}: ledger raw observations differ from execution report")
 
+    if not errors:
+        errors.extend(_validate_diagnostic_cycles(rows))
     if not errors:
         from semantic_contract import validate_trace
         from candidate_view_contract import validate_candidate_view_events
