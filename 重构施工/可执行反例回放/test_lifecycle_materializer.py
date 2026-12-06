@@ -113,6 +113,28 @@ class LifecycleMaterializerTests(unittest.TestCase):
         self.assertNotEqual(case["registrations"]["REG-A"]["registration_id"],
                             case["registrations"]["REG-A-NEW"]["registration_id"])
 
+    def test_death_requires_own_axis_evidence_and_terminal_instance_cannot_revive(self):
+        self.seed(registration())
+        with self.assertRaises(LifecycleMaterializationError):
+            self.commands.transition(
+                case_id="CASE-A", registration_id="REG-A",
+                to_state="dead", cause="own_axis_evidence",
+                idempotency_key="death-without-evidence",
+            )
+        self.commands.transition(
+            case_id="CASE-A", registration_id="REG-A",
+            to_state="dead", cause="own_axis_evidence",
+            own_axis_evidence=True, evidence_refs=["OBS-DEATH"],
+            covered_axes=["pressure decay under startup load"],
+            idempotency_key="valid-death",
+        )
+        with self.assertRaises(LifecycleMaterializationError):
+            self.commands.transition(
+                case_id="CASE-A", registration_id="REG-A",
+                to_state="pending", cause="new observation",
+                idempotency_key="revive-dead-registration",
+            )
+
     def test_split_rejects_cross_case_parent(self):
         self.seed(registration("CASE-A", "M-A", "REG-A", "REV-A"),
                   registration("CASE-B", "M-B", "REG-B", "REV-B"))
