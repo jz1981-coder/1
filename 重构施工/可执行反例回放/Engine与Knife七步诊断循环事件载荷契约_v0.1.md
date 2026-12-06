@@ -121,4 +121,16 @@ v0.1 的执行读数来源仅接受 `source_type="knife_ledger"`。此时 `ledge
 - 手机端钩子已加载/触发/返回；
 - 生产服务、宿主捕获、设备控制或现场安全已验证。
 
-当前状态是**事件结构契约已增加**，不等于生产诊断循环执行器已完成。
+## 5. 宿主协调器脚手架
+
+`engine_knife_cycle_coordinator.py` 提供以下结构化交接：
+1. 追加 Knife `knife_plan`、`knife_execution_report` 与 `ledger_append`，保留同一动作计划回执 ID；
+2. 将账本读数包装为 Engine 所有的 `reading_injected` 事件；
+3. 将完整事件快照交给宿主注入的 Engine-owned `engine_cycle_executor`；
+4. 只接受七步循环允许的 Engine 事件，并要求状态包重发延续传入的上一版状态包；
+5. 通过 SQLite 事件存储校验并原子追加 Engine 循环事件；
+6. 返回新状态包引用及结构/语义状态区分。
+
+缺少 Engine 回调时，协调器在读数注入前停止；回调异常或返回无效/不完整事件时，不提交 Engine 循环结果。协调器不会自己推断证据效力或改变候选状态。
+
+目前测试使用合成 Engine 回调，仅证明宿主编排接口与事件结构可工作；**真实 Engine-owned adjudicator、模型/Agent 适配器、现场作业回执和下一轮 Knife 实际调用仍未接入**。因此当前状态是**七步事件结构契约已增加，宿主协调器脚手架已实现，生产诊断闭环仍未完成**。
