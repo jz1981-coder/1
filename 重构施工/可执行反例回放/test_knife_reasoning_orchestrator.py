@@ -52,7 +52,9 @@ def plan():
             {"branch_type": "invalid_or_unresolved", "description": "window not captured"},
         ],
         "coverage_requirement": "entire fault window", "safety_gate": "passed",
-        "recovery_boundary": "passive capture only", "limitations": ["does not identify exact component"],
+        "recovery_boundary": "passive capture only",
+        "localization_assessment": {"localization_status": "unlocalized", "target_node_ids": [], "target_component_ids": [], "basis_refs": [], "rationale": "host topology is not present in the handoff", "unresolved_boundary": "specific component and physical node remain unknown"},
+        "limitations": ["does not identify exact component"],
     }
 
 class KnifeReasoningOrchestratorTests(unittest.TestCase):
