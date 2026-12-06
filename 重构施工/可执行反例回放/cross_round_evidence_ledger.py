@@ -79,7 +79,7 @@ def aggregate_cross_round_evidence(
         if (ledger is None or ledger.get("event_type") != "ledger_append"
                 or p.get("ledger_event_id") != injection.get("ledger_event_id")
                 or review is None or review.get("event_type") != "reading_effectiveness_reviewed"
-                or review.get("payload", {}).get("cycle_id") != p.get("cycle_id"):
+                or review.get("payload", {}).get("cycle_id") != p.get("cycle_id")):
             pending_refs.append(reading_ref)
             continue
         lp = ledger.get("payload", {})
