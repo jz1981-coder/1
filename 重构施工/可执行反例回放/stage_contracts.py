@@ -556,6 +556,218 @@ class StageContractValidator:
                 e.append("empty assessment set requires empty_reason")
             proof_fields={"assessed_claim_ids":sorted(assessment_map),"claim_definition_output_ref":claim_ref}
             if not assessment_map: proof_fields["empty_reason"]=d.get("empty_reason")
+        elif stage_id=="identity_resolution":
+            prior=context.get("prior_contract_outputs",{})
+            claim_output=prior.get("mechanism_claim_definition")
+            claim_ref=context.get("host_contract_output_refs",{}).get("mechanism_claim_definition")
+            admissibility=prior.get("claim_admissibility")
+            admissibility_ref=context.get("host_contract_output_refs",{}).get("claim_admissibility")
+            evidence_assessment=prior.get("mechanism_evidence_assessment")
+            evidence_ref=context.get("host_contract_output_refs",{}).get("mechanism_evidence_assessment")
+            if not obj(claim_output) or not txt(claim_ref):
+                e.append("host contract-validated mechanism_claim_definition output required")
+                claims=[]
+            else: claims=claim_output.get("claims",[])
+            if not obj(admissibility) or not txt(admissibility_ref):
+                e.append("host contract-validated claim_admissibility output required")
+                admissible_ids=set()
+            else: admissible_ids=set(admissibility.get("admissible_claim_ids",[]))
+            if not obj(evidence_assessment) or not txt(evidence_ref):
+                e.append("host contract-validated mechanism_evidence_assessment output required")
+                assessed_ids=set()
+            else: assessed_ids=set(evidence_assessment.get("assessed_claim_ids",[]))
+            if d.get("claim_definition_output_ref") != claim_ref:
+                e.append("claim_definition_output_ref must equal host-validated claim definition ref")
+            if d.get("claim_admissibility_output_ref") != admissibility_ref:
+                e.append("claim_admissibility_output_ref must equal host-validated admissibility ref")
+            if d.get("case_evidence_assessment_output_ref") != evidence_ref:
+                e.append("case_evidence_assessment_output_ref must equal host-validated E7 ref")
+            if assessed_ids != admissible_ids:
+                e.append("host E7 assessed claim set must equal host-admissible claim set")
+            claim_map={x.get("claim_id"):x for x in claims
+                       if obj(x) and txt(x.get("claim_id")) and x.get("claim_id") in admissible_ids}
+            registry=self.inv.get("identity_registry_snapshot")
+            if not obj(registry) or not txt(registry.get("snapshot_ref")) or not txt(registry.get("catalog_version")) or not isinstance(registry.get("identities"),list):
+                e.append("host-pinned identity_registry_snapshot with snapshot_ref/catalog_version/identities required")
+                registry={}
+            snapshot_ref=registry.get("snapshot_ref")
+            if txt(snapshot_ref) and not self.exists(snapshot_ref):
+                e.append("unresolved host identity registry snapshot_ref")
+            identity_map={}
+            dimensions=("causal_subject","causal_process","operating_preconditions","result_boundary","falsifiable_axis","counterfactual_prediction")
+            for ii,identity in enumerate(registry.get("identities",[]) if isinstance(registry.get("identities"),list) else []):
+                ip=f"identity_registry_snapshot.identities[{ii}]"
+                if not obj(identity) or not txt(identity.get("mechanism_id")) or not txt(identity.get("mechanism_definition_revision_id")):
+                    e.append(f"{ip}: stable mechanism/revision IDs required"); continue
+                mid=identity["mechanism_id"]
+                if mid in identity_map: e.append(f"{ip}: duplicate mechanism_id")
+                identity_map[mid]=identity
+                projection=identity.get("definition_projection")
+                if not obj(projection) or any(not txt(projection.get(k)) for k in ("causal_subject","causal_process","result_boundary","counterfactual_prediction")) or any(not isinstance(projection.get(k),list) or not projection.get(k) or not all(txt(v) for v in projection.get(k,[])) for k in ("operating_preconditions","falsifiable_axis")):
+                    e.append(f"{ip}: complete six-dimension definition_projection required")
+            decisions=d.get("decisions")
+            if not isinstance(decisions,list):
+                e.append("decisions must be a list"); decisions=[]
+            decision_map={}
+            for di,decision in enumerate(decisions):
+                dp=f"decisions[{di}]"
+                if not obj(decision) or not txt(decision.get("claim_id")):
+                    e.append(f"{dp}: claim_id missing"); continue
+                cid=decision["claim_id"]
+                if cid in decision_map: e.append(f"{dp}: duplicate claim_id")
+                decision_map[cid]=decision
+                claim=claim_map.get(cid)
+                if claim is None:
+                    e.append(f"{dp}: claim_id is not in the host-admissible claim set"); continue
+                if decision.get("claim_revision_id") != claim.get("claim_revision_id"):
+                    e.append(f"{dp}: claim_revision_id mismatch")
+                status=decision.get("status")
+                if status not in ("map_existing","create_new","blocked_unknown"):
+                    e.append(f"{dp}: invalid identity decision status")
+                if not txt(decision.get("reason")):
+                    e.append(f"{dp}: reason missing")
+                coverage=decision.get("coverage")
+                if not obj(coverage):
+                    e.append(f"{dp}: coverage object missing"); coverage={}
+                if coverage.get("registry_snapshot_ref") != snapshot_ref or coverage.get("catalog_version") != registry.get("catalog_version"):
+                    e.append(f"{dp}: coverage must bind the host-pinned registry snapshot/version")
+                expected_ids=set(identity_map)
+                compared=coverage.get("compared_identity_refs")
+                if not unique_list(compared) or set(compared)!=expected_ids:
+                    e.append(f"{dp}: compared_identity_refs must exactly cover host registry identities")
+                coverage_status=coverage.get("coverage_status")
+                if coverage_status not in ("complete_within_snapshot","incomplete"):
+                    e.append(f"{dp}: invalid coverage_status")
+                coverage_refs=coverage.get("coverage_evidence_refs")
+                self.refs(coverage_refs,dp+".coverage",e)
+                if isinstance(coverage_refs,list): refs.extend(coverage_refs)
+                unresolved=coverage.get("unresolved_identity_refs",[])
+                if not isinstance(unresolved,list) or any(not txt(x) for x in unresolved):
+                    e.append(f"{dp}: unresolved_identity_refs must be a list of identity IDs")
+                comparisons=decision.get("comparisons")
+                if not isinstance(comparisons,list): e.append(f"{dp}: comparisons must be a list"); comparisons=[]
+                comparison_map={}
+                evidence_index={}
+                for ci,comp in enumerate(comparisons):
+                    cp=f"{dp}.comparisons[{ci}]"
+                    if not obj(comp) or not txt(comp.get("mechanism_id")):
+                        e.append(f"{cp}: mechanism_id missing"); continue
+                    mid=comp["mechanism_id"]
+                    if mid in comparison_map: e.append(f"{cp}: duplicate comparison identity")
+                    comparison_map[mid]=comp
+                    identity=identity_map.get(mid)
+                    if identity is None:
+                        e.append(f"{cp}: identity not present in host registry snapshot"); continue
+                    if comp.get("mechanism_definition_revision_id") != identity.get("mechanism_definition_revision_id"):
+                        e.append(f"{cp}: mechanism definition revision mismatch")
+                    if comp.get("definition_projection") != identity.get("definition_projection"):
+                        e.append(f"{cp}: compared definition projection differs from host registry snapshot")
+                    reviews=comp.get("dimension_reviews")
+                    if not isinstance(reviews,list): e.append(f"{cp}: dimension_reviews must be a list"); reviews=[]
+                    review_map={}
+                    for ri,review in enumerate(reviews):
+                        rp=f"{cp}.dimension_reviews[{ri}]"
+                        if not obj(review) or review.get("dimension") not in dimensions:
+                            e.append(f"{rp}: invalid dimension"); continue
+                        dim=review["dimension"]
+                        if dim in review_map: e.append(f"{rp}: duplicate dimension")
+                        review_map[dim]=review
+                        if review.get("result") not in ("equivalent","different","unknown"):
+                            e.append(f"{rp}: invalid dimensional result")
+                        if not txt(review.get("rationale")):
+                            e.append(f"{rp}: rationale missing")
+                        self.refs(review.get("evidence_refs"),rp,e)
+                        if isinstance(review.get("evidence_refs"),list): refs.extend(review["evidence_refs"])
+                    if set(review_map)!=set(dimensions):
+                        e.append(f"{cp}: six-dimension comparison coverage mismatch")
+                    evidence_items=comp.get("comparison_evidence")
+                    if not isinstance(evidence_items,list): e.append(f"{cp}: comparison_evidence must be a list"); evidence_items=[]
+                    for ei,item in enumerate(evidence_items):
+                        ep=f"{cp}.comparison_evidence[{ei}]"
+                        if not obj(item) or not txt(item.get("evidence_ref")):
+                            e.append(f"{ep}: evidence_ref missing"); continue
+                        eref=item["evidence_ref"]
+                        if eref in evidence_index: e.append(f"{ep}: duplicate evidence_ref")
+                        evidence_index[eref]=item
+                        if not self.exists(eref): e.append(f"{ep}: unresolved evidence_ref")
+                        else: refs.append(eref)
+                        if item.get("evidence_kind") not in ("causal_equivalence","positive_distinction","unresolved_relation"):
+                            e.append(f"{ep}: invalid evidence_kind")
+                        if not txt(item.get("statement")) or not txt(item.get("provenance")):
+                            e.append(f"{ep}: statement/provenance missing")
+                        if item.get("claim_ref") != {"claim_id":cid,"claim_revision_id":claim.get("claim_revision_id")}:
+                            e.append(f"{ep}: claim_ref does not bind exact candidate revision")
+                        endpoints=item.get("compared_endpoints")
+                        expected_endpoints={f"claim_revision:{claim.get('claim_revision_id')}",f"identity:{mid}"}
+                        if not isinstance(endpoints,list) or set(endpoints)!=expected_endpoints:
+                            e.append(f"{ep}: compared_endpoints must bind exact claim revision and identity")
+                        revs=item.get("mechanism_definition_revision_refs")
+                        expected_revs=[{"mechanism_id":mid,"mechanism_definition_revision_id":identity.get("mechanism_definition_revision_id")}]
+                        if revs != expected_revs:
+                            e.append(f"{ep}: mechanism_definition_revision_refs mismatch")
+                    for dim,review in review_map.items():
+                        for eref in review.get("evidence_refs",[]) if isinstance(review.get("evidence_refs"),list) else []:
+                            item=evidence_index.get(eref)
+                            expected_kind={"equivalent":"causal_equivalence","different":"positive_distinction","unknown":"unresolved_relation"}.get(review.get("result"))
+                            if item is None or item.get("evidence_kind")!=expected_kind:
+                                e.append(f"{cp}.{dim}: evidence kind does not support declared dimensional result")
+                if set(comparison_map)!=expected_ids:
+                    e.append(f"{dp}: comparison identities must exactly match host registry snapshot")
+                relations={}
+                for mid,comp in comparison_map.items():
+                    rels={x.get("result") for x in comp.get("dimension_reviews",[]) if obj(x)}
+                    relations[mid]=rels
+                evidence_refs=decision.get("evidence_refs")
+                if not unique_list(evidence_refs) or not evidence_refs:
+                    e.append(f"{dp}: evidence_refs must be a non-empty unique list")
+                else:
+                    all_comp_refs={r for comp in comparison_map.values() for r in comp.get("comparison_evidence",[]) if isinstance(r,str)}
+                    for mid,comp in comparison_map.items():
+                        all_comp_refs.update(x.get("evidence_ref") for x in comp.get("comparison_evidence",[]) if obj(x) and txt(x.get("evidence_ref")))
+                    required_refs=all_comp_refs | set(coverage_refs or [])
+                    if set(evidence_refs)!=required_refs:
+                        e.append(f"{dp}: evidence_refs must equal all comparison and coverage evidence refs")
+                    for ref in evidence_refs:
+                        if not self.exists(ref): e.append(f"{dp}: unresolved decision evidence_ref {ref}")
+                        else: refs.append(ref)
+                all_equivalent=[mid for mid,rels in relations.items() if rels=={"equivalent"}]
+                has_unknown=any("unknown" in rels for rels in relations.values())
+                has_different=all("different" in rels or "equivalent" in rels for rels in relations.values())
+                target=decision.get("target_mechanism_id")
+                if status=="map_existing":
+                    if coverage_status!="complete_within_snapshot" or unresolved:
+                        e.append(f"{dp}: map_existing requires complete comparison coverage")
+                    if len(all_equivalent)!=1 or has_unknown or not has_different:
+                        e.append(f"{dp}: map_existing requires exactly one equivalent identity and no unresolved comparisons")
+                    if target != (all_equivalent[0] if len(all_equivalent)==1 else None):
+                        e.append(f"{dp}: target_mechanism_id must equal the unique equivalent canonical identity")
+                    if not any(item.get("evidence_kind")=="causal_equivalence" for comp in comparison_map.values() for item in comp.get("comparison_evidence",[]) if obj(item)):
+                        e.append(f"{dp}: map_existing requires positive causal_equivalence evidence")
+                elif status=="create_new":
+                    if not identity_map:
+                        e.append(f"{dp}: zero-hit registry cannot independently authorize create_new")
+                    if coverage_status!="complete_within_snapshot" or unresolved:
+                        e.append(f"{dp}: create_new requires complete comparison coverage")
+                    if has_unknown or not has_different or all_equivalent:
+                        e.append(f"{dp}: create_new requires positive distinction from every compared identity")
+                    for mid,comp in comparison_map.items():
+                        if not any(item.get("evidence_kind")=="positive_distinction" for item in comp.get("comparison_evidence",[]) if obj(item)):
+                            e.append(f"{dp}: missing positive_distinction evidence for {mid}")
+                    if target not in (None,""):
+                        e.append(f"{dp}: create_new must not mint or assign a mechanism_id before formal registration")
+                else:
+                    if target not in (None,""):
+                        e.append(f"{dp}: blocked_unknown must not create a target mechanism_id")
+                    if not (coverage_status=="incomplete" or has_unknown or unresolved):
+                        e.append(f"{dp}: blocked_unknown requires an unresolved dimension or coverage gap")
+                    if not any(item.get("evidence_kind")=="unresolved_relation" for comp in comparison_map.values() for item in comp.get("comparison_evidence",[]) if obj(item)):
+                        e.append(f"{dp}: blocked_unknown requires unresolved_relation evidence")
+            if set(decision_map)!=set(claim_map):
+                e.append(f"identity decision coverage mismatch missing={sorted(set(claim_map)-set(decision_map))} extra={sorted(set(decision_map)-set(claim_map))}")
+            if not claim_map and not txt(d.get("empty_reason")):
+                e.append("empty identity decision set requires empty_reason")
+            proof_fields={"resolved_claim_ids":sorted(decision_map),"identity_registry_snapshot_ref":snapshot_ref}
+            if not decision_map: proof_fields["empty_reason"]=d.get("empty_reason")
         elif stage_id=="candidate_route_accounting":
             routes=d.get("routes")
             if not isinstance(routes,list) or not routes: e.append("routes must be non-empty list")
