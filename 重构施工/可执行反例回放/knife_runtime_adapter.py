@@ -12,6 +12,7 @@ from knife_prediction_derivation import (
 from knife_discrimination_analysis import analyze_knife_discrimination
 from knife_plan_contract import validate_knife_plan
 from knife_action_authorization import validate_host_action_authorization
+from knife_component_localization import validate_component_localization
 from knife_joint_candidate_analysis import analyze_joint_candidate_relationships
 from knife_candidate_gap_review import review_candidate_coverage
 
@@ -42,6 +43,11 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
         candidate_prediction_refs[prediction["candidate_ref"]].append(prediction["knife_prediction_id"])
     allowed_coverage_refs.update(f["source_ref"] for f in context["symptom_facts"])
     allowed_coverage_refs.update(ref for member in context["members"] for ref in member["knowledge_refs"])
+    topology_snapshot = engine_handoff.get("asset_topology_snapshot")
+    if isinstance(topology_snapshot, dict):
+        for node in topology_snapshot.get("nodes", []):
+            if isinstance(node, dict) and isinstance(node.get("source_ref"), str):
+                allowed_coverage_refs.add(node["source_ref"])
     selected_ids = set(plan.get("knife_prediction_ids", [])) if isinstance(plan, dict) else set()
     selected_candidate_refs = {
         p["candidate_ref"] for p in prediction_set["knife_predictions"]
@@ -63,6 +69,11 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
     )
     if coverage_review["review_status"] != "candidate_coverage_sufficient":
         raise KnifeSubmissionError("Engine candidate review required before Knife may submit a field plan")
+    localization_receipt = validate_component_localization(
+        assessment=plan.get("localization_assessment"),
+        topology_snapshot=topology_snapshot,
+        allowed_basis_refs=sorted(allowed_coverage_refs),
+    )
     authorization_receipt = validate_host_action_authorization(
         plan=plan, authorization=safety_authorization,
         verifier=safety_authorization_verifier,
@@ -81,6 +92,7 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
     payload["knife_joint_candidate_analysis"] = joint_analysis
     payload["knife_plan_contract_receipt"] = plan_receipt
     payload["host_safety_authorization_receipt"] = authorization_receipt
+    payload["knife_component_localization_receipt"] = localization_receipt
     payload["engine_handoff_ref"] = context["state_packet_ref"]
     stored = coordinator.record_knife_plan(payload, idempotency_key=idempotency_key)
     return {
@@ -91,6 +103,7 @@ def submit_knife_plan(*, coordinator: Any, engine_handoff: dict[str, Any],
         "joint_candidate_analysis": joint_analysis,
         "plan_contract_receipt": plan_receipt,
         "host_safety_authorization_receipt": authorization_receipt,
+        "component_localization_receipt": localization_receipt,
         "formal_candidate_state_mutated": False,
         "engine_adjudication": "not_performed",
     }
