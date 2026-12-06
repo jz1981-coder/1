@@ -136,39 +136,47 @@ def resolve_candidate_snapshot_from_event_store(
     returning. Candidate-view replay additionally verifies the D1-D7 event
     lineage and snapshot payload semantics.
     """
-    if not callable(getattr(event_store, "list_events", None)):
-        raise TypeError("verified runtime event store with list_events required")
+    if not callable(getattr(event_store, "list_verified_event_records", None)):
+        raise TypeError("verified runtime event store with list_verified_event_records required")
     if not isinstance(candidate_snapshot_ref, str) or not candidate_snapshot_ref.strip():
         raise EngineKnifeHandoffError("candidate_snapshot_ref required")
     if not isinstance(case_id, str) or not case_id.strip():
         raise EngineKnifeHandoffError("case_id required")
     try:
-        events = event_store.list_events()
+        records = event_store.list_verified_event_records()
     except Exception as exc:
         raise EngineKnifeHandoffError("runtime event store chain verification failed") from exc
-    if not isinstance(events, list) or not events:
-        raise EngineKnifeHandoffError("runtime event store returned no verified events")
+    if not isinstance(records, list) or not records:
+        raise EngineKnifeHandoffError("runtime event store returned no verified event records")
+    if any(
+        not isinstance(record, dict) or not isinstance(record.get("event"), dict)
+        or not isinstance(record.get("event_hash"), str)
+        or re.fullmatch(r"[0-9a-f]{64}", record["event_hash"]) is None
+        for record in records
+    ):
+        raise EngineKnifeHandoffError("runtime event store returned malformed verified hash records")
+    events = [record["event"] for record in records]
     from candidate_view_contract import validate_candidate_view_events, validate_candidate_payload
     errors = validate_candidate_view_events(events)
     if errors:
         raise EngineKnifeHandoffError("candidate view event lineage invalid: " + "; ".join(errors))
     matches = [
-        event for event in events
-        if isinstance(event, dict)
-        and event.get("actor_module") == "engine"
-        and event.get("event_type") in {"candidate_view_snapshot_created", "candidate_view_rebuilt"}
-        and isinstance(event.get("payload"), dict)
-        and event["payload"].get("snapshot_id") == candidate_snapshot_ref
-        and event["payload"].get("case_id") == case_id
+        record for record in records
+        if record["event"].get("actor_module") == "engine"
+        and record["event"].get("event_type") in {"candidate_view_snapshot_created", "candidate_view_rebuilt"}
+        and isinstance(record["event"].get("payload"), dict)
+        and record["event"]["payload"].get("snapshot_id") == candidate_snapshot_ref
+        and record["event"]["payload"].get("case_id") == case_id
     ]
     if len(matches) != 1:
         raise EngineKnifeHandoffError("candidate snapshot must resolve to exactly one Engine event in this case")
-    event = matches[0]
+    record = matches[0]
+    event = record["event"]
     payload = event["payload"]
     payload_errors = validate_candidate_payload(payload, where="resolved_candidate_snapshot")
     if payload_errors:
         raise EngineKnifeHandoffError("candidate snapshot payload invalid: " + "; ".join(payload_errors))
-    event_hash = event.get("event_hash")
+    event_hash = record.get("event_hash")
     event_ref = event.get("event_id")
     if (not isinstance(event_ref, str) or not event_ref.strip()
             or not isinstance(event_hash, str) or re.fullmatch(r"[0-9a-f]{64}", event_hash) is None):
