@@ -252,7 +252,10 @@ class KnifePredictionTests(unittest.TestCase):
         matrix = analyze_knife_discrimination(pset)
         plan = {"candidate_state": "dead"}
         with self.assertRaises(KnifePlanError):
-            validate_knife_plan(prediction_set=pset, discrimination=matrix, plan=plan)
+            validate_knife_plan(
+                prediction_set=pset, discrimination=matrix, plan=plan,
+                safety_authorization_receipt={"authorization_status": "host_verified", "model_safety_claim_ignored": True},
+            )
 
 if __name__ == "__main__":
     unittest.main()
