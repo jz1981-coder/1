@@ -67,3 +67,15 @@ These are structural/provenance checks only. A valid credential does not prove t
 - Candidate-view commit is optional and explicit. Without a committed D1-D7 view, Knife handoff remains blocked. A successful structural build alone does not open Knife.
 
 The coordinator does not decide whether the host's task-input provider is answer-isolated. Blind-test harnesses must pass only the symptom-stage material allowed by the sealed protocol; answer rows, final causes, and future process fragments must remain outside the provider and backend context until the prescribed reveal point.
+
+## Candidate interaction review (Engine-owned)
+
+The `candidate_pool_generation` stage now requires an explicit `interaction_review`:
+- Every pair of main `single_mechanism` candidate rows must be reviewed exactly once.
+- The relation must be explicit: `independent`, `alternative`, `jointly_required`, or `unknown`. Missing pairs fail closed.
+- A `jointly_required` pair must reference a corresponding Engine candidate row with `composition_type=jointly_required`; the joint row must contain the reviewed members.
+- Multi-member AND groups require every member pair to point to the same joint candidate row. The D1-D7 candidate-view contract continues to enforce the full AND explanation, member necessity, causal links, and falsification fields.
+- Pair-review basis references are resolved by the host. An `unknown` relation is allowed only as an explicit unknown with rationale; it is not silently treated as independent.
+- This review does not auto-create joint candidates. Engine remains the owner of candidate creation and composition; Knife can independently inspect and predict an already-created joint candidate but cannot mint one.
+
+The first version scopes pair coverage to main single-mechanism rows. More complex multi-source or non-pairwise interactions require an explicit group-level extension rather than inferred closure from one pair.
