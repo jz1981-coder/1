@@ -226,3 +226,110 @@ def adjudicate_batch(
         ).to_dict()
         results.append(result)
     return results
+
+
+def adjudicate_cycle_evidence(
+    *,
+    events: list[dict[str, Any]],
+    cycle_id: str,
+    mechanisms: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Build provenance-bound Engine judgement events from one recorded cycle.
+
+    The mechanism definitions must come from the caller's sealed Engine state
+    packet. This function does not accept Knife-authored definitions and does
+    not perform lifecycle transitions. Every O-matrix row is bound back to
+    the exact injected reading, action receipt, ledger event and target
+    identity before its registered predicates are evaluated.
+    """
+    import hashlib
+
+    if not isinstance(cycle_id, str) or not cycle_id.strip():
+        raise ValueError("cycle_id must be non-empty text")
+    if not isinstance(mechanisms, dict) or not mechanisms:
+        raise ValueError("sealed Engine mechanism definitions are required")
+    if not isinstance(events, list):
+        raise TypeError("events must be a list")
+
+    by_id = {
+        event.get("event_id"): event for event in events
+        if isinstance(event, dict) and isinstance(event.get("event_id"), str)
+    }
+    injections = {
+        event.get("payload", {}).get("reading_event_id"): event
+        for event in events
+        if isinstance(event, dict)
+        and event.get("event_type") == "reading_injected"
+        and isinstance(event.get("payload"), dict)
+        and event["payload"].get("cycle_id") == cycle_id
+    }
+    results: list[dict[str, Any]] = []
+    for review in events:
+        if (not isinstance(review, dict)
+                or review.get("event_type") != "reading_effectiveness_reviewed"):
+            continue
+        review_payload = review.get("payload", {})
+        if review_payload.get("cycle_id") != cycle_id:
+            continue
+        reading_event_id = review_payload.get("reading_event_id")
+        injection = injections.get(reading_event_id)
+        if injection is None:
+            raise ValueError("O-matrix review has no same-cycle reading_injected event")
+        injected = injection["payload"]
+        ledger = by_id.get(injected.get("ledger_event_id"))
+        if ledger is None or ledger.get("event_type") != "ledger_append":
+            raise ValueError("injected reading does not resolve to its ledger_append")
+        ledger_payload = ledger.get("payload", {})
+        if (ledger_payload.get("action_id") != injected.get("action_id")
+                or ledger_payload.get("action_plan_receipt_id") != injected.get("action_plan_receipt_id")
+                or ledger_payload.get("target_identity_snapshot") != injected.get("target_identity_snapshot")):
+            raise ValueError("reading, ledger and action receipt provenance do not match")
+        raw_observations = ledger_payload.get("raw_observations")
+        if not isinstance(raw_observations, list):
+            raise ValueError("ledger raw_observations must be a list")
+        reading_ref = injected.get("reading_ref")
+        observation_matches = [
+            item for item in raw_observations
+            if isinstance(item, dict) and item.get("reading_ref") == reading_ref
+        ]
+        if len(observation_matches) != 1:
+            raise ValueError("reading_ref must resolve to exactly one raw ledger observation")
+        rows = review_payload.get("o_matrix_rows")
+        if not isinstance(rows, list) or not rows:
+            raise ValueError("O-matrix review must contain explicit rows")
+        for row in rows:
+            if not isinstance(row, dict) or row.get("reading_ref") != reading_ref:
+                raise ValueError("O-matrix row reading_ref does not match injected reading")
+            mechanism_ref = row.get("mechanism_ref")
+            mechanism = mechanisms.get(mechanism_ref)
+            if not isinstance(mechanism, dict):
+                raise ValueError(f"sealed Engine mechanism definition missing: {mechanism_ref!r}")
+            identity = mechanism.get("identity_snapshot")
+            if not isinstance(identity, dict):
+                raise ValueError("sealed mechanism identity_snapshot is incomplete")
+            if any(injected.get("target_identity_snapshot", {}).get(key) != identity.get(key)
+                   for key in ("mechanism_id", "registration_id", "revision_id")):
+                raise ValueError("Knife action target identity does not match sealed Engine mechanism")
+            if mechanism_ref not in {identity.get("mechanism_id"), identity.get("registration_id")}:
+                raise ValueError("mechanism_ref does not identify the sealed mechanism")
+            judgement = adjudicate_reading(
+                mechanism=mechanism,
+                o_matrix_row=row,
+                ledger_observation=observation_matches[0],
+            )
+            judgement_key = "|".join((
+                cycle_id, identity["registration_id"], reading_ref,
+                str(review.get("event_id")),
+            ))
+            judgement_id = "JDG-" + hashlib.sha256(
+                judgement_key.encode("utf-8")
+            ).hexdigest()[:20].upper()
+            results.append(judgement.to_engine_event(
+                judgement_id=judgement_id,
+                cycle_id=cycle_id,
+                ledger_event_id=ledger["event_id"],
+                o_matrix_review_event_id=review["event_id"],
+            ))
+    if not results:
+        raise ValueError("no adjudicable O-matrix rows found for this cycle")
+    return results
