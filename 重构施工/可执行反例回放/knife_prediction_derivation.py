@@ -14,7 +14,7 @@ PROJECTION_FIELDS = ("causal_subject", "causal_process", "operating_precondition
                      "result_boundary", "falsifiable_axis", "counterfactual_prediction")
 PREDICTION_FIELDS = (
     "knife_prediction_id", "candidate_ref", "identity_snapshot",
-    "source_engine_axis_ref", "knowledge_basis_refs", "operating_preconditions",
+    "source_engine_axis_ref", "axis_semantics_key", "knowledge_basis_refs", "operating_preconditions",
     "observation_target", "physical_quantity", "measurement_point_or_node",
     "trigger_window", "machine_state", "expected_if_mechanism_true",
     "expected_outcome_signature", "falsifying_result",
@@ -160,6 +160,8 @@ def validate_knife_predictions(context: dict[str, Any], predictions: Any) -> dic
         valid_axis_refs = set(member["axis_sources"].values())
         if axis not in valid_axis_refs:
             errors.append(f"{where}: source axis ref is not an Engine formal axis source")
+        if p.get("axis_semantics_key") not in member["definition_projection"]["falsifiable_axis"]:
+            errors.append(f"{where}: axis_semantics_key must match a formal Engine falsifiable axis")
         if not _unique_texts(p.get("knowledge_basis_refs")):
             errors.append(f"{where}: knowledge_basis_refs must be non-empty unique refs")
         if not _unique_texts(p.get("operating_preconditions")):
