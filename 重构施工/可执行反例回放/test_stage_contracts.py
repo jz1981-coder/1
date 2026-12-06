@@ -45,7 +45,7 @@ class Tests(unittest.TestCase):
   self.assertFalse(self.check("direction_scan_pass_2",d,context=context))
  def test_second_pass_does_not_expand_into_all_card_fragments(self):
   prior=self.first_pass({"D04":"hit"})
-  context={"prior_verified_outputs":{"direction_scan_pass_1":prior}}
+  context={"prior_verified_outputs":{"direction_scan_pass_1":prior},"host_verified_output_refs":{"direction_scan_pass_1":"host://first-pass"}}
   d=self.second_pass(prior,["D04"])
   self.assertTrue(self.check("direction_scan_pass_2",d,context=context))
   self.assertNotIn("element_checks",d["items"][0])

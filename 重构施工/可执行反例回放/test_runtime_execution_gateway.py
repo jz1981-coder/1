@@ -152,6 +152,8 @@ class RuntimeGatewayTests(unittest.TestCase):
         second = {
             "stage_id": "direction_scan_pass_2",
             "candidate_direction_ids": ["D02"],
+            "first_pass_output_ref": "host://out/pass1",
+            "scope_rationale": "D02 was the only retained direction from the verified first pass",
             "items": [{
                 "item_id": "D02", "result": "pending",
                 "basis_kind": "structural_relation",
