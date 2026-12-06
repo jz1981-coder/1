@@ -102,6 +102,7 @@ class LifecycleMaterializerTests(unittest.TestCase):
         self.commands.transition(
             case_id="CASE-A", registration_id="REG-A",
             to_state="dead", cause="own falsification axis confirmed",
+            own_axis_evidence=True, evidence_refs=["OBS-1"], covered_axes=["pressure decay at startup"],
             idempotency_key="kill-reg-a",
         )
         new_event = registration("CASE-A", "M-A", "REG-A-NEW", "REV-A-NEW", "pending")
