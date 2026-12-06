@@ -73,7 +73,7 @@ class EngineExecutionContractTests(unittest.TestCase):
             self.assertIn(token, self.core)
         self.assertIn("L0", self.core)
         self.assertIn("06/07", self.core)
-        self.assertIn("不把清单填写", self.core)
+        self.assertIn("清单填写当作", self.core)
 
     def test_candidate_view_d1_d7_is_wired(self):
         for token in [

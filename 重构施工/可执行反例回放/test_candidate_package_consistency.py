@@ -167,7 +167,7 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         self.assertIn("同一对话", self.protocol)
         self.assertIn("同一对话", self.core)
         self.assertIn("元宝 AI", self.protocol)
-        self.assertIn("不新增 OpenAI API", self.readme)
+        self.assertIn("不得改造成 OpenAI API", self.readme)
         self.assertIn("PROJECT_ARCHITECTURE_BASELINE.md", self.readme)
 
 
