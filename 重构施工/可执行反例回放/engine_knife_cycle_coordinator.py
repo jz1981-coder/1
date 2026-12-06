@@ -9,9 +9,12 @@ Knife facts remain in the append-only ledger for audit.
 from __future__ import annotations
 
 from typing import Any, Callable, Iterable
+import hashlib
+import json
 
 from runtime_event_store import SQLiteRuntimeEventStore
 from engine_evidence_adjudicator import adjudicate_cycle_evidence as build_cycle_evidence_judgements
+from cross_round_evidence_ledger import aggregate_cross_round_evidence
 
 
 class CycleCoordinationError(RuntimeError):
@@ -242,6 +245,89 @@ class EngineKnifeCycleCoordinator:
         )
         return self.record_evidence_judgements(
             events, idempotency_key=idempotency_key
+        )
+
+    def aggregate_cross_round_evidence(
+        self,
+        *,
+        mechanism_identity: dict[str, str],
+        death_confirmation_policy: dict[str, Any],
+        idempotency_key: str,
+    ) -> dict[str, Any]:
+        """Accumulate independent, axis-specific judgements across cycles."""
+        projection = aggregate_cross_round_evidence(
+            events=self._store.list_events(),
+            mechanism_identity=mechanism_identity,
+            death_confirmation_policy=death_confirmation_policy,
+        )
+        canonical = json.dumps(projection, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        aggregation_id = "AGG-" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:20].upper()
+        identity = projection["mechanism_identity"]
+        payload = {
+            "aggregation_id": aggregation_id,
+            **identity,
+            **{k: v for k, v in projection.items() if k != "mechanism_identity"},
+        }
+        stored = self._store.append_batch(
+            [{"actor_module": "engine", "event_type": "mechanism_evidence_aggregated",
+              "payload": payload}],
+            idempotency_key=idempotency_key,
+        )
+        return stored[0]
+
+    def confirm_registration_death_from_aggregate(
+        self,
+        *,
+        lifecycle_commands: Any,
+        case_id: str,
+        registration_id: str,
+        aggregation_event_id: str,
+        mechanism_identity: dict[str, str],
+        death_confirmation_policy: dict[str, Any],
+        idempotency_key: str,
+    ) -> list[dict[str, Any]]:
+        """Explicitly apply a formal death transition after re-verifying the aggregate.
+
+        This is a separate Engine command. It recomputes the aggregate from the
+        immutable evidence stream rather than trusting a caller-supplied count.
+        """
+        if not callable(getattr(lifecycle_commands, "transition", None)):
+            raise TypeError("lifecycle_commands must expose the Engine lifecycle transition")
+        events = self._store.list_events()
+        aggregate_event = next((e for e in events if e.get("event_id") == aggregation_event_id), None)
+        if aggregate_event is None or aggregate_event.get("event_type") != "mechanism_evidence_aggregated":
+            raise CycleCoordinationError("aggregation_event_id does not resolve to a stored Engine aggregation")
+        p = aggregate_event.get("payload", {})
+        if (p.get("registration_id") != registration_id
+                or any(p.get(k) != mechanism_identity.get(k) for k in (
+                    "mechanism_id", "registration_id", "revision_id"
+                ))):
+            raise CycleCoordinationError("aggregate identity does not match requested registration")
+        fresh = aggregate_cross_round_evidence(
+            events=events,
+            mechanism_identity=mechanism_identity,
+            death_confirmation_policy=death_confirmation_policy,
+        )
+        comparable = {k: v for k, v in p.items() if k not in {"aggregation_id"}}
+        expected = {
+            **mechanism_identity,
+            **{k: v for k, v in fresh.items() if k != "mechanism_identity"},
+        }
+        if comparable != expected or fresh.get("death_confirmation_threshold_met") is not True:
+            raise CycleCoordinationError("fresh cross-round evidence does not meet the sealed death policy")
+        evidence_refs = sorted(set(
+            fresh["reading_refs"] + fresh["ledger_event_ids"] + [aggregation_event_id]
+        ))
+        return lifecycle_commands.transition(
+            case_id=case_id,
+            registration_id=registration_id,
+            to_state="dead",
+            cause="cross_round_own_axis_confirmation",
+            own_axis_evidence=True,
+            evidence_refs=evidence_refs,
+            covered_axes=fresh["required_axes"],
+            aggregation_event_id=aggregation_event_id,
+            idempotency_key=idempotency_key,
         )
 
     def record_evidence_judgements(
