@@ -179,7 +179,11 @@ class EngineBuildCoordinator:
             "registration_receipt_ids": [
                 x.body["receipt_id"] for x in registration_receipts
             ],
-            "candidate_view_status": self._candidate_view_status,
+            "candidate_view_status": (
+                "candidate_view_pending"
+                if self._candidate_view_status == "not_committed"
+                else self._candidate_view_status
+            ),
             "knife_handoff_status": "blocked_until_candidate_view_commit",
             "manifest": self.gateway.build_manifest(),
         }

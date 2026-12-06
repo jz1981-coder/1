@@ -87,7 +87,11 @@ class EngineBuildCoordinatorTests(unittest.TestCase):
 
     def test_run_build_pipeline_drives_all_stages_and_keeps_registration_host_owned(self):
         with tempfile.TemporaryDirectory() as tmp:
-            gateway=self._gateway(tmp)
+            gateway=RuntimeExecutionGateway(
+                run_id="ENGINE-PIPELINE-TEST",signing_key=KEY,
+                verifier=test_verifier,
+                runtime_event_store=SQLiteRuntimeEventStore(str(Path(tmp)/"pipeline.sqlite")),
+            )
             backend_calls=[]
             provider_calls=[]
             def backend(request):
