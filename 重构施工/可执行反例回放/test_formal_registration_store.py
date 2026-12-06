@@ -137,6 +137,31 @@ class FormalRegistrationStoreTests(unittest.TestCase):
         self.assertEqual(mapped.case_id, "CASE-02")
         self.assertEqual(len(self.store.list_registrations()), 2)
 
+    def test_verified_terminal_lifecycle_projection_allows_new_registration_instance(self):
+        self.artifact("host://create")
+        old = self.register(resolution_artifact_ref="host://create",
+                            idempotency_key="create-old")
+        self.store.sync_lifecycle_case("CASE-01", {
+            old.registration_id: {
+                "mechanism_id": old.mechanism_id,
+                "registration_id": old.registration_id,
+                "revision_id": "REV-DEAD-1",
+                "state": "dead",
+                "created_event_id": "EVENT-DEAD-1",
+                "created_sequence": 2,
+            }
+        })
+        self.artifact("host://reenter", status="map_existing",
+                      target=old.mechanism_id)
+        new = self.register(resolution_artifact_ref="host://reenter",
+                            idempotency_key="create-new-instance")
+        self.assertTrue(new.registration_created)
+        self.assertEqual(new.mechanism_id, old.mechanism_id)
+        self.assertNotEqual(new.registration_id, old.registration_id)
+        lifecycle = {x["registration_id"]: x for x in self.store.list_registrations()}
+        self.assertEqual(lifecycle[old.registration_id]["lifecycle_state"], "dead")
+        self.assertEqual(lifecycle[new.registration_id]["lifecycle_state"], "pending")
+
     def test_create_new_cannot_silently_reuse_identical_definition(self):
         self.artifact("host://first")
         self.register(resolution_artifact_ref="host://first", idempotency_key="first")
