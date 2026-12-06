@@ -92,6 +92,7 @@ jobs:
               "重构施工/可执行反例回放/runtime_execution_gateway.py",
               "重构施工/可执行反例回放/durable_stage_receipt_store.py",
               "重构施工/可执行反例回放/stage_contracts.py",
+              "重构施工/可执行反例回放/engine_candidate_interaction_review.py",
               "重构施工/可执行反例回放/execution_completeness.py",
               "重构施工/可执行反例回放/formal_registration_store.py",
               "重构施工/可执行反例回放/identity_event_ledger.py",
@@ -146,6 +147,7 @@ jobs:
           import candidate_view_contract
           import durable_stage_receipt_store
           import engine_build_coordinator
+          import engine_candidate_interaction_review
           import execution_completeness
           import formal_registration_store
           import identity_event_ledger
