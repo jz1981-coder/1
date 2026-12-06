@@ -127,7 +127,7 @@ def action_events(first_sequence=4, prefix="EV"):
     return [plan, report, ledger]
 
 
-def cycle_events(ledger_event_id, first_sequence=7, prefix="EV"):
+def cycle_events(ledger_event_id, first_sequence=7, prefix="EV", candidate_changed=False):
     reading_id = "READING-1"
     reading_ref = "RAW-1"
     injected = envelope(
@@ -193,7 +193,17 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV"):
             "sigma": 0.42,
         },
     )
-    reevaluation_projection = build_semantic_view_projection(candidate_view_payload())
+    next_view = candidate_view_payload()
+    next_view["snapshot_id"] = "CV-1"
+    next_view["previous_snapshot_id"] = "CV-0"
+    next_view["re_evaluation_id"] = "RE-1"
+    next_view["rebuild_reason"] = "candidate status changed after evidence adjudication"
+    next_view["source_state_ref"] = "STATE-1"
+    next_view["sigma"] = 0.31
+    next_view["rows"][0]["view_row_id"] = "CV-1-ROW-1"
+    reevaluation_projection = build_semantic_view_projection(
+        next_view if candidate_changed else candidate_view_payload()
+    )
     reevaluation = envelope(
         f"{prefix}-REEVAL-1", first_sequence + 4, "engine", "state_re_evaluated",
         {
@@ -201,24 +211,29 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV"):
             "cycle_id": "CYCLE-1",
             "diagnostic_state_ref": "STATE-1",
             "base_snapshot_id": "CV-0",
-            "evaluation_reason": "the limited reading does not justify a candidate state change",
+            "evaluation_reason": "evidence was adjudicated against the current candidate set",
             "semantic_view_projection": reevaluation_projection,
-            "evaluation_result": "unchanged",
+            "evaluation_result": "changed" if candidate_changed else "unchanged",
         },
     )
+    snapshot = envelope(
+        f"{prefix}-SNAP-1", first_sequence + 5, "engine", "candidate_view_rebuilt",
+        next_view,
+    ) if candidate_changed else None
     packet = envelope(
-        f"{prefix}-PACKET", first_sequence + 5, "engine", "state_packet_reissued",
+        f"{prefix}-PACKET", first_sequence + 6 if candidate_changed else first_sequence + 5,
+        "engine", "state_packet_reissued",
         {
             "cycle_id": "CYCLE-1",
             "previous_state_packet_ref": "STATE-PACKET-0",
             "state_packet_ref": "STATE-PACKET-1",
             "matrix_snapshot_ref": "MATRIX-1",
-            "candidate_view_snapshot_ref": "CV-0",
-            "candidate_view_changed": False,
+            "candidate_view_snapshot_ref": "CV-1" if candidate_changed else "CV-0",
+            "candidate_view_changed": candidate_changed,
         },
     )
     seal = envelope(
-        f"{prefix}-SEAL", first_sequence + 6, "engine", "seal_and_backup_reviewed",
+        f"{prefix}-SEAL", first_sequence + 7 if candidate_changed else first_sequence + 6, "engine", "seal_and_backup_reviewed",
         {
             "cycle_id": "CYCLE-1",
             "seal_ref": "SEAL-1",
@@ -228,25 +243,31 @@ def cycle_events(ledger_event_id, first_sequence=7, prefix="EV"):
         },
     )
     audit = envelope(
-        f"{prefix}-AUDIT", first_sequence + 7, "engine", "cycle_audit_completed",
+        f"{prefix}-AUDIT", first_sequence + (8 if candidate_changed else 7), "engine", "cycle_audit_completed",
         {
             "cycle_id": "CYCLE-1",
             "audit_ref": "AUDIT-1",
             "ledger_event_refs": [ledger_event_id],
-            "state_event_refs": ["MATRIX-1", "STATE-PACKET-1", "CV-0"],
+            "state_event_refs": [
+                "MATRIX-1", "STATE-PACKET-1", "CV-1" if candidate_changed else "CV-0"
+            ],
             "cycle_status": "completed",
             "limitations": ["O-matrix evidence remains limited by unknown instrument and point"],
         },
     )
-    return [injected, reviewed, dual, matrix, reevaluation, packet, seal, audit]
+    result = [injected, reviewed, dual, matrix, reevaluation]
+    if snapshot is not None:
+        result.append(snapshot)
+    result.extend([packet, seal, audit])
+    return result
 
 
-def valid_trace():
+def valid_trace(candidate_changed=False):
     base = [registration_event()]
     base += initial_view_events(2)
     base += action_events(4)
     ledger_id = base[-1]["event_id"]
-    base += cycle_events(ledger_id, 7)
+    base += cycle_events(ledger_id, 7, candidate_changed=candidate_changed)
     # Keep event sequence and timestamps strictly increasing after constructing
     # helper fragments with their own local sequence numbers.
     for index, event in enumerate(base, 1):
@@ -259,6 +280,9 @@ def valid_trace():
 class DiagnosticCycleContractTests(unittest.TestCase):
     def test_complete_seven_step_cycle_with_unchanged_candidate_view(self):
         self.assertEqual([], validate_runtime_events(valid_trace()))
+
+    def test_changed_candidate_view_gets_new_snapshot_and_packet_reference(self):
+        self.assertEqual([], validate_runtime_events(valid_trace(candidate_changed=True)))
 
     def test_partial_cycle_prefix_can_be_persisted_incrementally(self):
         trace = valid_trace()
