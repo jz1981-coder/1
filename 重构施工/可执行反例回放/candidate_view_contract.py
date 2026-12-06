@@ -274,6 +274,36 @@ def _validate_joint_death_rebuild(previous_rows: Any, current_rows: Any,
 def validate_candidate_view_events(events: Iterable[dict[str, Any]]) -> list[str]:
     """Validate D1/D4/D5/D6/D7 over the ordered runtime event stream."""
     rows = list(events)
+    # D1-D7 histories are case-local. When one durable stream contains more
+    # than one case, replay each case independently so one case's root snapshot,
+    # lifecycle or alias map cannot contaminate another case.
+    scoped_ids = {
+        event.get("payload", {}).get("case_id")
+        for event in rows
+        if isinstance(event, dict) and isinstance(event.get("payload"), dict)
+        and event.get("event_type") in {
+            "registration_created", "registration_transition", "mechanism_split",
+            "mechanism_merge", "state_re_evaluated",
+            "candidate_view_snapshot_created", "candidate_view_rebuilt",
+        }
+    }
+    if len(scoped_ids) > 1:
+        scoped_errors: list[str] = []
+        for case_id in scoped_ids:
+            subset = [
+                event for event in rows
+                if isinstance(event, dict)
+                and event.get("event_type") in {
+                    "registration_created", "registration_transition", "mechanism_split",
+                    "mechanism_merge", "state_re_evaluated",
+                    "candidate_view_snapshot_created", "candidate_view_rebuilt",
+                }
+                and isinstance(event.get("payload"), dict)
+                and event["payload"].get("case_id") == case_id
+            ]
+            scoped_errors.extend(validate_candidate_view_events(subset))
+        return scoped_errors
+
     errors: list[str] = []
     registrations: dict[str, dict[str, Any]] = {}
     aliases: dict[str, str] = {}
