@@ -42,6 +42,24 @@ class EngineExecutionContractTests(unittest.TestCase):
         self.assertIn("07 §6", self.core)
         self.assertIn("09 v1.0", self.protocol)
 
+    def test_root_cause_localization_closes_failure_site_and_origin_factor(self):
+        for token in [
+            "2.2.2 根因因果闭合",
+            "症状/功能偏差",
+            "故障传播链",
+            "具体失效点与失效形态",
+            "形成/触发原因",
+            "observed",
+            "inferred",
+            "unknown",
+            "contradicted",
+            "具体故障点已证实",
+            "形成原因已证实",
+        ]:
+            with self.subTest(token=token):
+                self.assertIn(token, self.core)
+        self.assertIn("因果链闭合与形成原因定位", self.protocol)
+
     def test_four_completion_states_are_separate(self):
         required = [
             "candidate_generation_status",
