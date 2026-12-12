@@ -8,8 +8,8 @@ FILES = {
     "l0": ROOT / "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
     "knife": ROOT / "05_刀法_七阶段方法论.md",
     "state": ROOT / "06_引擎状态包与事件接口_v0.2.md",
-    "protocol": ROOT / "07_元宝普通对话运行协议_v0.6.md",
-    "core": ROOT / "09_统一对话排故引擎执行核心_v0.8.md",
+    "protocol": ROOT / "07_元宝普通对话运行协议_v0.8.md",
+    "core": ROOT / "09_统一对话排故引擎执行核心_v1.0.md",
     "manual": ROOT / "04_引擎使用说明书_v34.md",
     "readme": ROOT / "README_上传说明.md",
     "runbook": ROOT / "重构施工/开卷案例回归规程_v0.2.md",
@@ -34,13 +34,13 @@ class EngineExecutionContractTests(unittest.TestCase):
         cls.runbook = read("runbook")
 
     def test_version_and_cross_document_wiring(self):
-        self.assertIn("统一对话排故引擎执行核心 v0.8", self.core)
+        self.assertIn("统一对话排故引擎执行核心 v1.0", self.core)
         self.assertIn("状态包与事件接口 v0.2", self.state)
-        self.assertIn("运行协议 v0.6", self.protocol)
+        self.assertIn("运行协议 v0.8", self.protocol)
         self.assertIn("Engine 冻结状态包准入", self.knife)
         self.assertIn("06 §16", self.core)
         self.assertIn("07 §6", self.core)
-        self.assertIn("09 v0.8", self.protocol)
+        self.assertIn("09 v1.0", self.protocol)
 
     def test_four_completion_states_are_separate(self):
         required = [
