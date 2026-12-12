@@ -1,0 +1,311 @@
+name: Candidate branch contract and package tests
+
+on:
+  push:
+    branches:
+      - l0-v07-full-candidate-build-01
+      - engine-v08-openbook-build-01
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  contract-and-package-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned validators
+        run: python -m pip install jsonschema==4.25.1 cryptography==46.0.3
+
+      - name: Run complete replay and mutation test suite
+        run: python -m unittest discover -s "重构施工/可执行反例回放" -p "test_*.py" -v
+
+      - name: Build reproducible Yuanbao and Knife runtime packages
+        run: |
+          mkdir -p dist
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+          FIXED_TIME = (2026, 12, 6, 0, 0, 0)
+
+          def build_zip(target: str, sources: list[str]) -> None:
+              names = [Path(source).name for source in sources]
+              if len(names) != len(set(names)):
+                  raise SystemExit(f"duplicate archive entry in {target}")
+              with ZipFile(target, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
+                  for source in sources:
+                      path = Path(source)
+                      if not path.is_file():
+                          raise SystemExit(f"missing package source: {source}")
+                      info = ZipInfo(path.name, date_time=FIXED_TIME)
+                      info.compress_type = ZIP_DEFLATED
+                      info.create_system = 3
+                      info.external_attr = 0o100644 << 16
+                      archive.writestr(
+                          info, path.read_bytes(),
+                          compress_type=ZIP_DEFLATED, compresslevel=9,
+                      )
+
+          build_zip("dist/元宝装载件_完整上传包.zip", [
+              "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
+              "03_L1_v2.44_AF同步注.txt",
+              "04_引擎使用说明书_v34.md",
+              "05_刀法_七阶段方法论.md",
+              "06_引擎状态包与事件接口_v0.2.md",
+              "07_元宝普通对话运行协议_v0.8.md",
+              "09_统一对话排故引擎执行核心_v1.0.md",
+              "README_上传说明.md",
+          ])
+
+          build_zip("dist/Knife预测推导运行时接口包.zip", [
+              "重构施工/可执行反例回放/engine_knife_handoff.py",
+              "重构施工/可执行反例回放/formal_registration_store.py",
+              "重构施工/可执行反例回放/runtime_event_store.py",
+              "重构施工/可执行反例回放/runtime_trace.py",
+              "重构施工/可执行反例回放/candidate_view_contract.py",
+              "重构施工/可执行反例回放/engine_candidate_interaction_review.py",
+              "重构施工/可执行反例回放/execution_completeness.py",
+              "重构施工/可执行反例回放/knife_prediction_derivation.py",
+              "重构施工/可执行反例回放/knife_action_authorization.py",
+              "重构施工/可执行反例回放/knife_component_localization.py",
+              "重构施工/可执行反例回放/knife_discrimination_analysis.py",
+              "重构施工/可执行反例回放/knife_joint_candidate_analysis.py",
+              "重构施工/可执行反例回放/knife_plan_contract.py",
+              "重构施工/可执行反例回放/knife_candidate_gap_review.py",
+              "重构施工/可执行反例回放/knife_runtime_adapter.py",
+              "重构施工/可执行反例回放/knife_reasoning_orchestrator.py",
+              "重构施工/可执行反例回放/README_Knife预测推导接口包.md",
+          ])
+
+          build_zip("dist/Engine运行时执行网关接口包.zip", [
+              "重构施工/可执行反例回放/engine_build_coordinator.py",
+              "重构施工/可执行反例回放/runtime_execution_gateway.py",
+              "重构施工/可执行反例回放/durable_stage_receipt_store.py",
+              "重构施工/可执行反例回放/stage_contracts.py",
+              "重构施工/可执行反例回放/engine_candidate_interaction_review.py",
+              "重构施工/可执行反例回放/execution_completeness.py",
+              "重构施工/可执行反例回放/formal_registration_store.py",
+              "重构施工/可执行反例回放/identity_event_ledger.py",
+              "重构施工/可执行反例回放/runtime_event_store.py",
+              "重构施工/可执行反例回放/runtime_trace.py",
+              "重构施工/可执行反例回放/lifecycle_materializer.py",
+              "重构施工/可执行反例回放/candidate_view_contract.py",
+              "README_Engine运行时执行网关接口包.md",
+          ])
+          build_zip("dist/答案隔离逐段回放控制器.zip", [
+              "重构施工/可执行反例回放/answer_isolated_replay.py",
+              "重构施工/可执行反例回放/test_answer_isolated_replay.py",
+              "重构施工/可执行反例回放/README_答案隔离逐段回放控制器.md",
+          ])
+          PY
+      - name: Smoke test the standalone answer-isolated replay controller ZIP
+        run: |
+          set -euo pipefail
+          PACKAGE_DIR="$(mktemp -d)"
+          unzip -q "dist/答案隔离逐段回放控制器.zip" -d "$PACKAGE_DIR"
+          PYTHONPATH="$PACKAGE_DIR" python - <<'PY'
+          import answer_isolated_replay
+          print("Answer-isolated replay controller ZIP imports: OK")
+          PY
+      - name: Smoke test the standalone Knife runtime ZIP imports
+        run: |
+          set -euo pipefail
+          PACKAGE_DIR="$(mktemp -d)"
+          unzip -q "dist/Knife预测推导运行时接口包.zip" -d "$PACKAGE_DIR"
+          PYTHONPATH="$PACKAGE_DIR" python - <<'PY'
+          import candidate_view_contract
+          import engine_candidate_interaction_review
+          import engine_knife_handoff
+          import execution_completeness
+          import formal_registration_store
+          import knife_action_authorization
+          import knife_candidate_gap_review
+          import knife_component_localization
+          import knife_discrimination_analysis
+          import knife_joint_candidate_analysis
+          import knife_plan_contract
+          import knife_prediction_derivation
+          import knife_reasoning_orchestrator
+          import knife_runtime_adapter
+          import runtime_event_store
+          import runtime_trace
+          print("Knife runtime ZIP imports: OK")
+          PY
+      - name: Smoke test the standalone Engine runtime ZIP imports
+        run: |
+          set -euo pipefail
+          PACKAGE_DIR="$(mktemp -d)"
+          unzip -q "dist/Engine运行时执行网关接口包.zip" -d "$PACKAGE_DIR"
+          PYTHONPATH="$PACKAGE_DIR" python - <<'PY'
+          import candidate_view_contract
+          import durable_stage_receipt_store
+          import engine_build_coordinator
+          import engine_candidate_interaction_review
+          import execution_completeness
+          import formal_registration_store
+          import identity_event_ledger
+          import lifecycle_materializer
+          import runtime_event_store
+          import runtime_execution_gateway
+          import runtime_trace
+          import stage_contracts
+          print("Engine runtime ZIP imports: OK")
+          PY
+      - name: Upload Engine runtime gateway package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: engine-runtime-gateway-package
+          path: dist/Engine运行时执行网关接口包.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Knife prediction runtime package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: knife-prediction-runtime-package
+          path: dist/Knife预测推导运行时接口包.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Yuanbao loader package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yuanbao-loader-package
+          path: dist/元宝装载件_完整上传包.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload answer-isolated replay controller package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: answer-isolated-replay-controller-package
+          path: dist/答案隔离逐段回放控制器.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Validate dimensional comparison fixture
+        run: >-
+          python "重构施工/可执行反例回放/validate_v0_2.py"
+          "重构施工/可执行反例回放/fixtures/e_kb_10_dimensional_comparison_v0.2.json"
+
+
+  publish-loader-package:
+    needs: contract-and-package-tests
+    if: github.ref == 'refs/heads/engine-v08-openbook-build-01' && needs.contract-and-package-tests.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download validated loader artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: yuanbao-loader-package
+          path: artifact
+
+      - name: Download validated Knife runtime package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: knife-prediction-runtime-package
+          path: knife-runtime-artifact
+
+      - name: Download validated Engine runtime gateway package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: engine-runtime-gateway-package
+          path: engine-runtime-artifact
+      - name: Download validated answer-isolated replay controller package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: answer-isolated-replay-controller-package
+          path: answer-isolated-replay-artifact
+
+      - name: Checkout loader branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 装载件
+          path: loader
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Verify and publish exact loader package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARTIFACT="artifact/元宝装载件_完整上传包.zip"
+          PACKAGE=".package"
+          test -f "$ARTIFACT"
+          unzip -t "$ARTIFACT"
+          mkdir -p "$PACKAGE"
+          unzip -q "$ARTIFACT" -d "$PACKAGE"
+          python - "$PACKAGE" <<'PY'
+          import pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          expected = {
+              "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
+              "03_L1_v2.44_AF同步注.txt",
+              "04_引擎使用说明书_v34.md",
+              "05_刀法_七阶段方法论.md",
+              "06_引擎状态包与事件接口_v0.2.md",
+              "07_元宝普通对话运行协议_v0.8.md",
+              "09_统一对话排故引擎执行核心_v1.0.md",
+              "README_上传说明.md",
+          }
+          actual = {p.name for p in root.iterdir() if p.is_file()}
+          if actual != expected:
+              raise SystemExit(f"package file set mismatch: missing={expected-actual}, extra={actual-expected}")
+          PY
+          KNIFE_ARTIFACT="knife-runtime-artifact/Knife预测推导运行时接口包.zip"
+          test -f "$KNIFE_ARTIFACT"
+          unzip -t "$KNIFE_ARTIFACT"
+          mkdir -p "loader/Knife预测推导运行时接口包"
+          cp -f "$KNIFE_ARTIFACT" "loader/Knife预测推导运行时接口包/Knife预测推导运行时接口包.zip"
+
+          ENGINE_ARTIFACT="engine-runtime-artifact/Engine运行时执行网关接口包.zip"
+          test -f "$ENGINE_ARTIFACT"
+          unzip -t "$ENGINE_ARTIFACT"
+          mkdir -p "loader/Engine运行时执行网关接口包"
+          cp -f "$ENGINE_ARTIFACT" "loader/Engine运行时执行网关接口包/Engine运行时执行网关接口包.zip"
+
+          REPLAY_ARTIFACT="answer-isolated-replay-artifact/答案隔离逐段回放控制器.zip"
+          test -f "$REPLAY_ARTIFACT"
+          unzip -t "$REPLAY_ARTIFACT"
+          mkdir -p "loader/答案隔离逐段回放控制器"
+          cp -f "$REPLAY_ARTIFACT" "loader/答案隔离逐段回放控制器/答案隔离逐段回放控制器.zip"
+          rm -f -- "loader/元宝装载件/04_引擎使用说明书_v32_AF同步.txt" "loader/元宝装载件/04_引擎使用说明书_v33.md" "loader/元宝装载件/06_引擎状态包与事件接口_v0.1.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.4.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.5.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.6.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.7.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.8.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.9.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.6.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.7.md"
+          cp -f "$PACKAGE"/* "loader/元宝装载件/"
+          cp -f "$ARTIFACT" "loader/元宝装载件_完整上传包.zip"
+          git -C loader config user.name "github-actions[bot]"
+          git -C loader config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C loader add -A
+          if git -C loader diff --cached --quiet; then
+            echo "Loader branch already matches this package."
+            exit 0
+          fi
+          git -C loader commit -m "Update Yuanbao loader package to Engine v1.0"
+          git -C loader push origin HEAD:refs/heads/装载件
+
+# Source provenance contract tests are included in the full unittest discovery suite.
+
+# Re-run after C133 answer-isolation assertion wording was corrected.
+
+# Rebuild loader archive with the latest verified run metadata in README.
+
+# Rebuild loader archive after recording the latest successful 569-test run.
+
+# Revalidate after final ordering fix in the state-interface source ledger.
+
+# Final CI pass after refreshing C133 audit SHA references.
+
+# Final packaging run after recording the current 569-test validation and published ZIP.

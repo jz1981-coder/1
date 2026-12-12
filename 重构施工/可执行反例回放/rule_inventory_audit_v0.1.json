@@ -1,0 +1,101 @@
+{
+  "schema_version": "0.1",
+  "audit_status": "partial_inventory_extraction_only",
+  "source_assets": [
+    {
+      "role": "L0",
+      "branch": "main",
+      "path": "2-L0_v2.45AF_固有分岔与结算对账.txt",
+      "blob_sha": "c99441dd716bf88a8e8cc4e7e0ebd46228bd716b",
+      "declared_anchor": "v2.44_L0",
+      "observed_title": "v2.45AF filename; L0 header retains v2.44_L0"
+    },
+    {
+      "role": "L1",
+      "branch": "main",
+      "path": "3-L1_v2.44_AF同步注.txt",
+      "blob_sha": "dc30819671563d42cb582d63f43bc4891bc62c36",
+      "declared_anchor": "v2.44_L1"
+    }
+  ],
+  "extracted": {
+    "direction_cards": [
+      "1.1 驱动",
+      "1.2 开关电源/供电",
+      "1.3 电流检测",
+      "1.4 电压检测",
+      "1.5 编码器/反馈",
+      "1.6 通讯",
+      "1.7 机械/执行",
+      "1.8 气路/流体",
+      "1.9 主控/CPU",
+      "1.10 定位/传动",
+      "1.11 传感器/检测",
+      "1.12 温度/加热",
+      "1.13 控制/算法",
+      "1.14 液压系统"
+    ],
+    "active_sg_ids": [
+      "S-G1",
+      "S-G2",
+      "S-G3",
+      "S-G4",
+      "S-G5",
+      "S-G6",
+      "S-G7",
+      "S-G8",
+      "S-G9",
+      "S-G10",
+      "S-G11",
+      "S-G13",
+      "S-G14",
+      "S-G15"
+    ],
+    "explicitly_not_established": [
+      "S-G12"
+    ],
+    "positions": [
+      "动力源",
+      "传输路径",
+      "连接界面",
+      "控制节点",
+      "执行末端",
+      "传感节点",
+      "本体",
+      "介质",
+      "调整量"
+    ],
+    "chains": [
+      "信号链",
+      "动力链",
+      "流体链",
+      "使能链",
+      "机械链"
+    ],
+    "chain_segments": [
+      "源端",
+      "链中段",
+      "接收端",
+      "末端（症状出口）"
+    ]
+  },
+  "unresolved": {
+    "direction_card_element_inventory": {
+      "status": "not_machine_extractable",
+      "reason": "The 14 cards contain prose bullets and embedded subparagraphs, not stable component/scenario item IDs. Paragraph hashing would only prove paragraph coverage, not the required component-level second scan."
+    },
+    "morphology_hook_inventory": {
+      "status": "not_machine_extractable",
+      "reason": "Morphology hooks are distributed across L0 sections and versioned supplements (including base morphology scan, replacement/recurrence, external colloquial patterns, upstream supply, maintenance disturbance, timing, spatial, acoustic and other forms). No single authoritative closed table or stable item-ID set was found."
+    },
+    "stop_rule_inventory": {
+      "status": "not_machine_extractable",
+      "reason": "STOP duties are distributed across STOP-0, nine-position and five-chain coverage, branch enumeration, three mutually exclusive exits, STOP supplements and L1 asset checks. No single canonical enumerated rule inventory was found."
+    },
+    "l1_stop0_asset_inventory": {
+      "status": "requires_source_table_extraction",
+      "reason": "L1 STOP-0 names multiple native asset sections and rows; exact row identities/counts must be extracted from the actual section tables, not inferred from references or stale line numbers."
+    }
+  },
+  "enforcement": "Until all unresolved inventories are explicitly curated and source-anchored, the stage contract validator must not be configured to claim complete production coverage. Missing inventories must fail closed."
+}
