@@ -11,8 +11,8 @@ STARTUP_FILES = {
     "02_L0_v2.44_L0_v0.7-R2_D1-D5修订候选_非现行.txt",
     "03_L1_v2.44_AF同步注.txt",
     "06_引擎状态包与事件接口_v0.2.md",
-    "07_元宝普通对话运行协议_v0.6.md",
-    "09_统一对话排故引擎执行核心_v0.8.md",
+    "07_元宝普通对话运行协议_v0.8.md",
+    "09_统一对话排故引擎执行核心_v1.0.md",
 }
 CONDITIONAL_FILES = {"05_刀法_七阶段方法论.md"}
 OPTIONAL_FILES = {"04_引擎使用说明书_v34.md"}
@@ -32,8 +32,8 @@ class CandidatePackageConsistencyTests(unittest.TestCase):
         cls.manual = read("04_引擎使用说明书_v34.md")
         cls.knife = read("05_刀法_七阶段方法论.md")
         cls.interface = read("06_引擎状态包与事件接口_v0.2.md")
-        cls.protocol = read("07_元宝普通对话运行协议_v0.6.md")
-        cls.core = read("09_统一对话排故引擎执行核心_v0.8.md")
+        cls.protocol = read("07_元宝普通对话运行协议_v0.8.md")
+        cls.core = read("09_统一对话排故引擎执行核心_v1.0.md")
         cls.mapping = read("重构施工/刀法三库经验映射表_C_v0.1.md")
         cls.blind_prompts = read("重构施工/刀法盲测题包_T01-T15_v0.1.md")
         cls.blind_rubric = read("重构施工/刀法盲测评分规程_T01-T15_v0.1.md")
