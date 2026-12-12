@@ -283,7 +283,7 @@ jobs:
           unzip -t "$REPLAY_ARTIFACT"
           mkdir -p "loader/答案隔离逐段回放控制器"
           cp -f "$REPLAY_ARTIFACT" "loader/答案隔离逐段回放控制器/答案隔离逐段回放控制器.zip"
-          rm -f -- "loader/元宝装载件/04_引擎使用说明书_v32_AF同步.txt" "loader/元宝装载件/04_引擎使用说明书_v33.md" "loader/元宝装载件/06_引擎状态包与事件接口_v0.1.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.4.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.5.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.6.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.7.md"
+          rm -f -- "loader/元宝装载件/04_引擎使用说明书_v32_AF同步.txt" "loader/元宝装载件/04_引擎使用说明书_v33.md" "loader/元宝装载件/06_引擎状态包与事件接口_v0.1.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.4.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.5.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.6.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.7.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.8.md" "loader/元宝装载件/09_统一对话排故引擎执行核心_v0.9.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.6.md" "loader/元宝装载件/07_元宝普通对话运行协议_v0.7.md"
           cp -f "$PACKAGE"/* "loader/元宝装载件/"
           cp -f "$ARTIFACT" "loader/元宝装载件_完整上传包.zip"
           git -C loader config user.name "github-actions[bot]"
