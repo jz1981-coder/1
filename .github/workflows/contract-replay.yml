@@ -47,9 +47,9 @@ jobs:
           cp '5-刀法_七阶段方法论.md' package/01_runtime/
           cp '重构施工/四模块职责与接口基线_v0.1.md' package/01_runtime/
           cp '重构施工/引擎状态包与事件接口_v0.1.md' package/01_runtime/
-          cp '重构施工/07_元宝普通对话运行协议_v0.4.md' package/01_runtime/
-          cp '重构施工/09_统一对话排故引擎执行核心_v0.9.md' package/01_runtime/
-          cp '重构施工/10_四模块端到端验收指令_v0.4.md' package/02_reasoning_test/
+          cp '重构施工/07_元宝普通对话运行协议_v0.5.md' package/01_runtime/
+          cp '重构施工/09_统一对话排故引擎执行核心_v1.0.md' package/01_runtime/
+          cp '重构施工/10_四模块端到端验收指令_v0.5.md' package/02_reasoning_test/
           cp '重构施工/机理推理盲测_v0.1/00_README_执行规程.md' package/02_reasoning_test/
           cp '重构施工/机理推理盲测_v0.1/01_题面_15例.md' package/02_reasoning_test/
           cp '重构施工/机理推理保留验证_v0.1/00_README_执行规程.md' package/02_reasoning_test/
@@ -61,7 +61,7 @@ jobs:
 
 01_runtime：元宝普通对话运行文件。按 07 协议装载 L0、L1、说明书、刀法、接口、运行协议和 Engine 核心。
 
-02_reasoning_test：专项验收指令、15 题开发集及多轮 15 题保留集。每题独立运行。
+02_reasoning_test：专项验收指令、开发集及多轮保留集题面。每题独立运行；封存答案不进入压缩包。
 
 禁止上传封存答案。封存答案不包含在本压缩包中；它仅保留在仓库的开发审计目录，供测试结束后独立判分。
 
