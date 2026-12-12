@@ -52,6 +52,8 @@ jobs:
           cp '重构施工/10_四模块端到端验收指令_v0.4.md' package/02_reasoning_test/
           cp '重构施工/机理推理盲测_v0.1/00_README_执行规程.md' package/02_reasoning_test/
           cp '重构施工/机理推理盲测_v0.1/01_题面_15例.md' package/02_reasoning_test/
+          cp '重构施工/机理推理保留验证_v0.1/00_README_执行规程.md' package/02_reasoning_test/
+          cp '重构施工/机理推理保留验证_v0.1/01_题面_15例.md' package/02_reasoning_test/
           cat > package/README.md <<'EOF'
 # 四模块引擎交付包
 
