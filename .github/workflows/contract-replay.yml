@@ -47,8 +47,8 @@ jobs:
           cp '5-刀法_七阶段方法论.md' package/01_runtime/
           cp '重构施工/四模块职责与接口基线_v0.1.md' package/01_runtime/
           cp '重构施工/引擎状态包与事件接口_v0.1.md' package/01_runtime/
-          cp '重构施工/07_元宝普通对话运行协议_v1.1.md' package/01_runtime/
-          cp '重构施工/09_统一对话排故引擎执行核心_v1.6.md' package/01_runtime/
+          cp '重构施工/07_元宝普通对话运行协议_v1.2.md' package/01_runtime/
+          cp '重构施工/09_统一对话排故引擎执行核心_v1.7.md' package/01_runtime/
           cp '重构施工/10_四模块端到端验收指令_v0.5.md' package/02_reasoning_test/
           cp '重构施工/机理推理盲测_v0.1/00_README_执行规程.md' package/02_reasoning_test/
           cp '重构施工/机理推理盲测_v0.1/01_题面_15例.md' package/02_reasoning_test/
