@@ -49,6 +49,7 @@ jobs:
           cp '重构施工/引擎状态包与事件接口_v0.1.md' package/01_runtime/
           cp '重构施工/07_元宝普通对话运行协议_v3.3.md' package/01_runtime/
           cp '重构施工/09_统一对话排故引擎执行核心_v1.31.md' package/01_runtime/
+          cp '重构施工/11_因果模型分辨率与双向预测协议_v0.1.md' package/01_runtime/
           cp '重构施工/10_四模块端到端验收指令_v0.6.md' package/02_validation_protocol/
           cat > package/02_validation_protocol/00_DATASET_STATUS.md <<'EOF'
           # 根因能力数据集状态
@@ -60,9 +61,9 @@ jobs:
           当前新独立题集未就绪时，T09 状态为 NOT EXECUTED / DATASET NOT READY。契约回放、包构建和模型手工模拟均不替代根因能力验收。
           EOF
           cat > package/README.md <<'EOF'
-          # 四模块 Engine v1.31 候选包
+          # 四模块 Engine v1.31 + 因果推理补丁 v0.1 候选包
           
-          01_runtime：候选运行文件。Engine v1.31 是实验候选，尚未通过根因能力验收，不得称为生产版。
+          01_runtime：候选运行文件。Engine v1.31 配合《因果模型分辨率与双向预测协议 v0.1》运行；该补丁用于约束模型粒度、双向预测和动作请求质量。整套仍是实验候选，尚未通过根因能力验收，不得称为生产版。
           
           02_validation_protocol：四模块接口与根因能力验收规程。当前不附带题面或封存答案；历史 M/H/Q 集已被使用，不再是独立保留集。
           
