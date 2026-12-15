@@ -35,11 +35,11 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Assemble runtime and test package
+      - name: Assemble candidate runtime and validation protocol
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p package/01_runtime package/02_reasoning_test
+          mkdir -p package/01_runtime package/02_validation_protocol
           cp '1-引擎总架构图_v1.0.svg' package/01_runtime/
           cp '2-L0_v2.45AF_固有分岔与结算对账.txt' package/01_runtime/
           cp '3-L1_v2.44_AF同步注.txt' package/01_runtime/
@@ -48,27 +48,28 @@ jobs:
           cp '重构施工/四模块职责与接口基线_v0.1.md' package/01_runtime/
           cp '重构施工/引擎状态包与事件接口_v0.1.md' package/01_runtime/
           cp '重构施工/07_元宝普通对话运行协议_v3.3.md' package/01_runtime/
-          cp '重构施工/09_统一对话排故引擎执行核心_v1.26.md' package/01_runtime/
-          cp '重构施工/10_四模块端到端验收指令_v0.5.md' package/02_reasoning_test/
-          cp '重构施工/机理推理盲测_v0.1/00_README_执行规程.md' package/02_reasoning_test/
-          cp '重构施工/机理推理盲测_v0.1/01_题面_15例.md' package/02_reasoning_test/
-          cp '重构施工/机理推理保留验证_v0.1/00_README_执行规程.md' package/02_reasoning_test/
-          cp '重构施工/机理推理保留验证_v0.1/01_题面_15例.md' package/02_reasoning_test/
-          cp '重构施工/约束驱动机理推理第四轮保留集_v0.1/00_README_执行规程.md' package/02_reasoning_test/
-          cp '重构施工/约束驱动机理推理第四轮保留集_v0.1/01_题面_15例.md' package/02_reasoning_test/
+          cp '重构施工/09_统一对话排故引擎执行核心_v1.31.md' package/01_runtime/
+          cp '重构施工/10_四模块端到端验收指令_v0.6.md' package/02_validation_protocol/
+          cat > package/02_validation_protocol/00_DATASET_STATUS.md <<'EOF'
+          # 根因能力数据集状态
+          
+          本包不含任何题面或封存答案。此前 M/H/Q 集已参与开发、评估或方法回顾，不得再作为 v1.31 的独立保留集。公开来源挑战集 v0.2 仅可探索，不能证明独立泛化或稳定性。
+          
+          新的根因能力验收必须另建独立来源、答案封存、带阶段一/阶段二证据的题集。题面、阶段二证据、封存答案和评分规约分离。每题在元宝目标端至少三次独立首次运行；先冻结 Engine 首答，再做 Knife 审查，再释放预注册阶段二证据，最终冻结后才揭盲。
+          
+          当前新独立题集未就绪时，T09 状态为 NOT EXECUTED / DATASET NOT READY。契约回放、包构建和模型手工模拟均不替代根因能力验收。
+          EOF
           cat > package/README.md <<'EOF'
-          # 四模块引擎交付包
+          # 四模块 Engine v1.31 候选包
           
-          01_runtime：元宝普通对话运行文件。按 07 协议装载 L0、L1、说明书、刀法、接口、运行协议和 Engine 核心。
+          01_runtime：候选运行文件。Engine v1.31 是实验候选，尚未通过根因能力验收，不得称为生产版。
           
-          02_reasoning_test：专项验收指令、开发集及多轮保留集题面。每题独立运行；封存答案不进入压缩包。
+          02_validation_protocol：四模块接口与根因能力验收规程。当前不附带题面或封存答案；历史 M/H/Q 集已被使用，不再是独立保留集。
           
-          禁止上传封存答案。封存答案不包含在本压缩包中；它仅保留在仓库的开发审计目录，供测试结束后独立判分。
-          
-          本包不代表目标端验收通过。当前四模块仍是同一模型普通对话中的逻辑职责隔离。
+          本 ZIP 仅证明本次打包步骤完成。Contract replay 通过仅证明已编码契约测试通过，不证明模型推理能力、元宝目标端装载或根因定位准确率。
           EOF
           (cd package && zip -qr ../four-module-engine-package.zip .)
-      - name: Upload engine package
+      - name: Upload engine candidate package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: four-module-engine-package
