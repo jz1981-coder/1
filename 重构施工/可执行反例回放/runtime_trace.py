@@ -64,7 +64,8 @@ REQUIRED = {
     "knowledge_receipt_recorded": {
         "receipt_id", "source_type", "source_file", "declared_version", "asset_section",
         "asset_locator", "trigger_type", "triggering_fact_refs", "retrieval_status",
-        "retrieval_reason", "read_scope", "asset_excerpt_digest", "source_provenance",
+        "retrieval_reason", "retrieval_query", "retrieval_method", "retrieval_result_refs",
+        "read_scope", "asset_excerpt", "asset_excerpt_digest", "source_provenance",
         "applicability", "applicability_reason", "knowledge_claims", "supporting_conditions",
         "contradicting_conditions", "blind_to", "safety_or_measurement_constraints",
         "verification_status", "verification_timepoint", "verification_note",
