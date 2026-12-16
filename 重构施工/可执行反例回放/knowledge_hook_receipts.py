@@ -5,6 +5,7 @@ The validator checks the declared provenance and lifecycle fields only.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Any, Iterable
 
@@ -14,6 +15,7 @@ HOOK_EVENT = "hook_receipt_recorded"
 
 KNOWLEDGE_SOURCE_TYPES = {"l1", "internal_kb", "structure_asset"}
 RETRIEVAL_STATUSES = {"not_triggered", "retrieved", "not_found", "unavailable", "read_failed"}
+RETRIEVAL_METHODS = {"direct_read", "semantic_search", "hook_output"}
 APPLICABILITY = {"applicable", "not_applicable", "unknown"}
 DISPOSITIONS = {
     "hint_retained", "pending", "absorbed_as_mechanism_knowledge",
@@ -80,31 +82,51 @@ def validate_knowledge_hook_receipts(events: Iterable[dict[str, Any]]) -> list[s
             if not isinstance(source_type, str) or source_type not in KNOWLEDGE_SOURCE_TYPES:
                 errors.append(f"{where}: invalid knowledge source_type")
             for field in ("source_file", "declared_version", "asset_section", "asset_locator",
-                          "trigger_type", "retrieval_reason", "source_provenance",
-                          "applicability_reason", "disposition_reason", "verification_note"):
+                          "trigger_type", "retrieval_reason", "retrieval_query", "retrieval_method",
+                          "source_provenance", "applicability_reason", "disposition_reason",
+                          "verification_note"):
                 if not _text(payload.get(field)):
                     errors.append(f"{where}: {field} missing")
             for field in ("triggering_fact_refs", "read_scope", "knowledge_claims",
-                          "supporting_conditions", "contradicting_conditions", "blind_to",
-                          "safety_or_measurement_constraints"):
+                          "retrieval_result_refs", "supporting_conditions", "contradicting_conditions",
+                          "blind_to", "safety_or_measurement_constraints"):
                 if not _list(payload.get(field)):
                     errors.append(f"{where}: {field} must be an explicit list")
 
+            method = payload.get("retrieval_method")
+            if not isinstance(method, str) or method not in RETRIEVAL_METHODS:
+                errors.append(f"{where}: invalid retrieval_method")
             status = payload.get("retrieval_status")
             if not isinstance(status, str) or status not in RETRIEVAL_STATUSES:
                 errors.append(f"{where}: invalid retrieval_status")
             elif status == "retrieved":
                 if not _nonempty_list(payload.get("read_scope")):
                     errors.append(f"{where}: retrieved knowledge requires non-empty read_scope")
-                if not _text(payload.get("asset_excerpt_digest")):
-                    errors.append(f"{where}: retrieved knowledge requires asset_excerpt_digest")
+                excerpt = payload.get("asset_excerpt")
+                digest = payload.get("asset_excerpt_digest")
+                if not _text(excerpt):
+                    errors.append(f"{where}: retrieved knowledge requires the exact asset_excerpt")
+                if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+                    errors.append(f"{where}: retrieved knowledge requires a valid SHA-256 excerpt digest")
+                elif _text(excerpt):
+                    actual = "sha256:" + hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
+                    if digest != actual:
+                        errors.append(f"{where}: asset_excerpt_digest does not match asset_excerpt")
                 if not _nonempty_list(payload.get("knowledge_claims")):
                     errors.append(f"{where}: retrieved knowledge requires explicit knowledge_claims")
+                if method == "semantic_search" and not _nonempty_list(payload.get("retrieval_result_refs")):
+                    errors.append(f"{where}: semantic_search requires retrieval_result_refs")
+                if method == "hook_output" and not _text(payload.get("hook_receipt_id")):
+                    errors.append(f"{where}: hook_output requires hook_receipt_id")
             else:
                 if payload.get("read_scope") not in ([], None):
                     errors.append(f"{where}: non-retrieved knowledge cannot claim a read_scope")
                 if payload.get("asset_excerpt_digest") not in (None, ""):
                     errors.append(f"{where}: non-retrieved knowledge cannot claim an excerpt digest")
+                if payload.get("asset_excerpt") not in (None, ""):
+                    errors.append(f"{where}: non-retrieved knowledge cannot claim an asset_excerpt")
+                if payload.get("retrieval_result_refs") not in ([], None):
+                    errors.append(f"{where}: non-retrieved knowledge cannot claim retrieval results")
                 if payload.get("knowledge_claims") not in ([], None):
                     errors.append(f"{where}: non-retrieved knowledge cannot claim read knowledge")
                 if payload.get("engine_disposition") == "absorbed_as_mechanism_knowledge":
