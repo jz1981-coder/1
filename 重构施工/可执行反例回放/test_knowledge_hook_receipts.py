@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import unittest
 
 from runtime_trace import validate_runtime_events
@@ -10,6 +11,7 @@ from test_contract_replay import runtime_event, valid_runtime_trace
 
 
 def knowledge_payload(**overrides):
+    excerpt = "§11.11：测温元件安装深度不足，热端未到保护套管有效测温位置，额外热阻使热耦合变差并导致响应迟缓。"
     payload = {
         "receipt_id": "KR-1",
         "source_type": "l1",
@@ -21,8 +23,12 @@ def knowledge_payload(**overrides):
         "triggering_fact_refs": ["F-1"],
         "retrieval_status": "retrieved",
         "retrieval_reason": "症状与条目指纹匹配后按需读取",
+        "retrieval_query": "指示偏低且响应迟缓",
+        "retrieval_method": "direct_read",
+        "retrieval_result_refs": [],
         "read_scope": ["§11.11 第1至8行"],
-        "asset_excerpt_digest": "sha256:knowledge-digest-1",
+        "asset_excerpt": excerpt,
+        "asset_excerpt_digest": "sha256:" + hashlib.sha256(excerpt.encode("utf-8")).hexdigest(),
         "source_provenance": "本轮上传的 L1 文件正文",
         "applicability": "applicable",
         "applicability_reason": "型号和安装结构尚待现场核对，当前仅作为待核路径",
@@ -85,6 +91,7 @@ def receipt_events():
             engine_disposition="absorbed_as_mechanism_knowledge",
             disposition_reason="Returned hook content was read and independently checked",
             candidate_or_mechanism_change_ref="none",
+            retrieval_method="hook_output",
         ),
     ))
     return events
@@ -109,6 +116,36 @@ class KnowledgeReceiptContractTests(unittest.TestCase):
                 events.append(runtime_event("R-7", 7, "knowledge_receipt_recorded", "engine", payload))
                 self.assertTrue(validate_runtime_events(events))
 
+    
+    def test_retrieved_excerpt_digest_must_match_exact_excerpt(self) -> None:
+        events = valid_runtime_trace()
+        payload = knowledge_payload()
+        payload["asset_excerpt"] += " 被篡改"
+        events.append(runtime_event("R-7", 7, "knowledge_receipt_recorded", "engine", payload))
+        self.assertTrue(any("does not match asset_excerpt" in e for e in validate_runtime_events(events)))
+
+    def test_semantic_search_requires_a_retrieval_result_reference(self) -> None:
+        events = valid_runtime_trace()
+        payload = knowledge_payload(retrieval_method="semantic_search", retrieval_result_refs=[])
+        events.append(runtime_event("R-7", 7, "knowledge_receipt_recorded", "engine", payload))
+        self.assertTrue(any("semantic_search requires retrieval_result_refs" in e
+                            for e in validate_runtime_events(events)))
+
+    def test_hook_output_retrieval_requires_a_hook_receipt_link(self) -> None:
+        events = valid_runtime_trace()
+        payload = knowledge_payload(retrieval_method="hook_output", hook_receipt_id=None)
+        events.append(runtime_event("R-7", 7, "knowledge_receipt_recorded", "engine", payload))
+        self.assertTrue(any("hook_output requires hook_receipt_id" in e
+                            for e in validate_runtime_events(events)))
+
+    def test_retrieval_query_and_method_are_mandatory(self) -> None:
+        events = valid_runtime_trace()
+        payload = knowledge_payload(retrieval_query="", retrieval_method="guess")
+        events.append(runtime_event("R-7", 7, "knowledge_receipt_recorded", "engine", payload))
+        errors = validate_runtime_events(events)
+        self.assertTrue(any("retrieval_query missing" in e for e in errors))
+        self.assertTrue(any("invalid retrieval_method" in e for e in errors))
+
     def test_r1_requires_explicit_unverified_note(self) -> None:
         events = valid_runtime_trace()
         payload = knowledge_payload(verification_status="R×1", verification_note="仅一个来源")
@@ -129,7 +166,8 @@ class KnowledgeReceiptContractTests(unittest.TestCase):
 
     def test_unread_or_inapplicable_knowledge_cannot_be_absorbed(self) -> None:
         for changes in (
-            {"retrieval_status": "not_found", "read_scope": [], "asset_excerpt_digest": None},
+            {"retrieval_status": "not_found", "read_scope": [], "asset_excerpt": None,
+             "asset_excerpt_digest": None, "retrieval_result_refs": []},
             {"applicability": "unknown"},
             {"applicability": "not_applicable"},
         ):
@@ -249,7 +287,9 @@ class KnowledgeReceiptContractTests(unittest.TestCase):
         payload = knowledge_payload(
             retrieval_status="not_found",
             read_scope=[],
+            asset_excerpt=None,
             asset_excerpt_digest=None,
+            retrieval_result_refs=[],
             knowledge_claims=["伪造的知识内容"],
             engine_disposition="pending",
         )
