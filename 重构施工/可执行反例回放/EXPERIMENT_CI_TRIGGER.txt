@@ -1,1 +1,0 @@
-Trigger the experimental KB receipt contract workflow after protocol matrix synchronization. No runtime behavior.
