@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - refactor/four-module-architecture
+      - baseline/independent-dataset-v0.1
   pull_request:
     branches:
       - main
