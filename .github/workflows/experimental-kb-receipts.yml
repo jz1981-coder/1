@@ -6,6 +6,9 @@ on:
       - "experiment/**"
     paths:
       - "重构施工/可执行反例回放/**"
+      - "重构施工/元宝网页版对话运行协议_v0.1.md"
+      - "重构施工/引擎状态包与事件接口_v0.1.md"
+      - "重构施工/09_统一对话排故引擎执行核心_v1.35-exp.1.md"
       - ".github/workflows/experimental-kb-receipts.yml"
   workflow_dispatch:
 
