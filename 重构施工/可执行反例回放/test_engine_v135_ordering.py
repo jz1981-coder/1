@@ -42,6 +42,15 @@ class EngineV135OrderingTests(unittest.TestCase):
         self.assertIn("只有 C0 完成且所有由 B.1/B.2 新暴露的 C1 触发项均已处置后，才允许进入 D 身份解析与正式登记", self.text)
         self.assertIn("仅在 A、B0、C0 完成后按 §0.1 执行", self.text)
 
+
+    def test_excerpt_digest_is_not_treated_as_source_authentication(self) -> None:
+        self.assertIn("不证明摘录确实来自所声明的源文件", self.text)
+        self.assertIn("来源真实性未独立验证", self.text)
+
+    def test_c1_is_triggered_only_by_newly_exposed_items(self) -> None:
+        self.assertIn("C1 对这些新增触发项定向检索", self.text)
+        self.assertIn("C1 不得重新扫描无关全库", self.text)
+
     def test_retrieved_knowledge_requires_a_verifiable_excerpt(self) -> None:
         for field in (
             "retrieval_query",
