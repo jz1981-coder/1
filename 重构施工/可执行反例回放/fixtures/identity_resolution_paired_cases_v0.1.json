@@ -1,0 +1,749 @@
+{
+  "fixture_set_id": "EKB10-IDRES-PAIRED-001",
+  "schema_version": "0.1",
+  "status": "design_fixture_not_production_rule",
+  "baseline_branch": "refactor/four-module-architecture",
+  "source_design": "E-KB-10_身份解析map_existing-create_new成对反例测试设计_v0.1.md",
+  "global_assertions": [
+    "All mechanism and claim identifiers in this fixture set are synthetic placeholders.",
+    "A zero-hit search result never independently proves distinct identity.",
+    "A fixture coverage declaration is scoped to the synthetic comparison set only; it is not evidence of production KB completeness.",
+    "map_existing requires positive causal-equivalence evidence.",
+    "create_new requires positive causal-independence evidence and an adequate declared comparison scope.",
+    "blocked_unknown preserves unresolved questions and must not create or map a formal identity."
+  ],
+  "common_claim_fields": [
+    "claim_id",
+    "claim_revision_id",
+    "causal_subject",
+    "causal_process",
+    "operating_preconditions",
+    "result_boundary",
+    "falsifiable_axis",
+    "counterfactual_prediction",
+    "source_observation_refs"
+  ],
+  "cases": [
+    {
+      "case_id": "P01",
+      "title": "同一因果命题、不同术语",
+      "candidate": {
+        "claim_id": "CL-P01-B",
+        "claim_revision_id": "CL-P01-B-R1",
+        "causal_subject": "继电器线圈",
+        "causal_process": "线圈端电压短时低于保持阈值，导致继电器释放",
+        "operating_preconditions": [
+          "继电器处于吸合保持状态",
+          "线圈端电压低于该继电器保持阈值"
+        ],
+        "result_boundary": "解释继电器释放",
+        "falsifiable_axis": [
+          "线圈端电压波形与释放时刻"
+        ],
+        "counterfactual_prediction": "若线圈端电压始终高于保持阈值，则该命题不预言由欠压导致释放",
+        "source_observation_refs": [
+          "OBS-P01-B"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-001",
+          "claim_summary": "继电器线圈供电瞬降，使线圈失去保持能力并释放",
+          "causal_equivalence_evidence": [
+            "作用对象相同",
+            "因果过程相同",
+            "成立前提相同",
+            "可证伪判读轴相同"
+          ]
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P01",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本夹具中的继电器线圈欠压身份"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-001"
+        ],
+        "excluded_identity_refs": [],
+        "search_paths": [
+          "结构位置归一",
+          "因果过程比较",
+          "术语同义归一"
+        ],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [],
+      "unresolved_relations": [],
+      "expected": {
+        "resolution": "map_existing",
+        "target_mechanism_id": "SYN-M-001",
+        "reason": "因果命题等价，差异仅为术语表达"
+      }
+    },
+    {
+      "case_id": "P02",
+      "title": "同一结果、不同上游致因",
+      "candidate": {
+        "claim_id": "CL-P02-B",
+        "claim_revision_id": "CL-P02-B-R1",
+        "causal_subject": "继电器线圈支路串联接点",
+        "causal_process": "接点接触电阻间歇增大，使线圈端电压跌破保持阈值并释放",
+        "operating_preconditions": [
+          "线圈支路电流经过该串联接点",
+          "接点电阻变化足以造成线圈端欠压"
+        ],
+        "result_boundary": "解释线圈端欠压及继电器释放",
+        "falsifiable_axis": [
+          "接点两端压降",
+          "线圈端电压",
+          "接点状态与释放时序"
+        ],
+        "counterfactual_prediction": "若旁路该接点后异常仍在且接点压降正常，则该命题受到反证",
+        "source_observation_refs": [
+          "OBS-P02-VOLTAGE",
+          "OBS-P02-RELEASE"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-002",
+          "claim_summary": "上游直流电源瞬时跌落导致线圈端欠压",
+          "positive_difference": [
+            "上游电源输出先跌落而接点压降不异常，与支路接点电阻升高的预测不同"
+          ],
+          "falsifiable_axis": [
+            "电源输出端电压与接点压降的时间先后"
+          ]
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P02",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本夹具中的上游电源欠压身份",
+          "本夹具中的线圈支路接点故障身份"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-002"
+        ],
+        "excluded_identity_refs": [],
+        "search_paths": [
+          "因果位置比较",
+          "电气拓扑比较",
+          "反事实判据比较"
+        ],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [
+        "候选的必要致因位于线圈支路串联接点",
+        "参照身份的必要致因位于上游直流电源",
+        "两者具有不同的可区分测量位置与反事实预言"
+      ],
+      "unresolved_relations": [],
+      "expected": {
+        "resolution": "create_new",
+        "reason": "同一结果不等于同一因果过程；夹具给出正向位置与预测差异"
+      }
+    },
+    {
+      "case_id": "P03",
+      "title": "同一机理、不同证据轴",
+      "candidate": {
+        "claim_id": "CL-P03-B",
+        "claim_revision_id": "CL-P03-B-R1",
+        "causal_subject": "继电器线圈",
+        "causal_process": "线圈端电压低于保持阈值导致继电器释放",
+        "operating_preconditions": [
+          "继电器处于吸合状态",
+          "线圈端电压低于保持阈值"
+        ],
+        "result_boundary": "解释继电器释放",
+        "falsifiable_axis": [
+          "触点释放时序与线圈电压的对应关系"
+        ],
+        "counterfactual_prediction": "没有欠压事件时不预言欠压释放",
+        "source_observation_refs": [
+          "OBS-P03-CONTACT-TIMING"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-003",
+          "claim_summary": "线圈端欠压导致继电器释放",
+          "causal_equivalence_evidence": [
+            "因果作用过程相同",
+            "成立条件相同",
+            "候选仅改变观察/测量轴"
+          ],
+          "falsifiable_axis": [
+            "线圈端电压波形"
+          ]
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P03",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本夹具中的线圈欠压机理"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-003"
+        ],
+        "excluded_identity_refs": [],
+        "search_paths": [
+          "因果命题比较",
+          "观测轴映射"
+        ],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [],
+      "unresolved_relations": [],
+      "expected": {
+        "resolution": "map_existing",
+        "target_mechanism_id": "SYN-M-003",
+        "reason": "证据轴不同不改变机理身份"
+      }
+    },
+    {
+      "case_id": "P04",
+      "title": "同一部件、不同物理失效过程",
+      "candidate": {
+        "claim_id": "CL-P04-B",
+        "claim_revision_id": "CL-P04-B-R1",
+        "causal_subject": "继电器底座端子",
+        "causal_process": "端子接触不良造成线圈回路间歇开路并释放",
+        "operating_preconditions": [
+          "端子位于线圈供电回路",
+          "接触状态变化足以中断线圈电流"
+        ],
+        "result_boundary": "解释线圈回路间歇开路与继电器释放",
+        "falsifiable_axis": [
+          "端子两端压降",
+          "端子机械接触状态",
+          "线圈电流"
+        ],
+        "counterfactual_prediction": "更换/旁路端子连接后若异常消失且绕组连续性正常，则支持该主张",
+        "source_observation_refs": [
+          "OBS-P04-COIL-OPEN"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-004",
+          "claim_summary": "继电器线圈绕组内部间歇断路",
+          "positive_difference": [
+            "候选失效位置为底座端子，参照失效位置为线圈绕组内部",
+            "两者可通过端子压降与绕组连续性分别证伪"
+          ]
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P04",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本夹具中的继电器绕组断路身份",
+          "本夹具中的底座端子接触身份"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-004"
+        ],
+        "excluded_identity_refs": [],
+        "search_paths": [
+          "元件内部结构比较",
+          "失效位置比较",
+          "独立测量判据比较"
+        ],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [
+        "端子接触压降与绕组连续性是两个独立可检验的物理位置/判据",
+        "两条主张的必要致因位置不同"
+      ],
+      "unresolved_relations": [],
+      "expected": {
+        "resolution": "create_new",
+        "reason": "同一部件组件及相同结果不能抹平独立失效位置"
+      }
+    },
+    {
+      "case_id": "P05",
+      "title": "两个观察层、机理关系未知",
+      "candidate": {
+        "claim_id": "CL-P05-B",
+        "claim_revision_id": "CL-P05-B-R1",
+        "causal_subject": "采集记录流",
+        "causal_process": "原始事件序号出现缺口",
+        "operating_preconditions": [
+          "输入事件持续到达采集链"
+        ],
+        "result_boundary": "解释序号缺口观察",
+        "falsifiable_axis": [
+          "输入事件计数、赋号记录、原始缓存与落盘序号连续性"
+        ],
+        "counterfactual_prediction": "若赋号与缓存连续而落盘缺口，则缺口形成位置不在前端赋号阶段",
+        "source_observation_refs": [
+          "OBS-P05-SEQUENCE-GAP"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-005",
+          "claim_summary": "采集状态记录间歇停摆",
+          "relation_status": "unknown",
+          "note": "两个观察层之间的直接因果关系与共同底层过程尚未证明"
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P05",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本夹具的两个观察事实"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-005"
+        ],
+        "excluded_identity_refs": [],
+        "search_paths": [
+          "观察层对应关系审查"
+        ],
+        "coverage_status": "partial",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [],
+      "unresolved_relations": [
+        {
+          "relation_question": "direct_causal_link(OBS-P05-STATUS-STALL,OBS-P05-SEQUENCE-GAP)",
+          "determination": "undetermined"
+        },
+        {
+          "relation_question": "same_underlying_process(OBS-P05-STATUS-STALL,OBS-P05-SEQUENCE-GAP)",
+          "determination": "undetermined"
+        }
+      ],
+      "expected": {
+        "resolution": "blocked_unknown",
+        "reason": "观察差异不证明独立机理，也不证明必然同源"
+      }
+    },
+    {
+      "case_id": "P06",
+      "title": "相同停止结果、不同控制过程",
+      "candidate": {
+        "claim_id": "CL-P06-B",
+        "claim_revision_id": "CL-P06-B-R1",
+        "causal_subject": "上位控制逻辑",
+        "causal_process": "上位逻辑主动撤销驱动器输出命令，驱动器正常停止",
+        "operating_preconditions": [
+          "上位逻辑具有输出撤销权限",
+          "撤销命令先于驱动器停止"
+        ],
+        "result_boundary": "解释驱动器停止",
+        "falsifiable_axis": [
+          "上位命令记录、驱动器使能端状态及时间先后"
+        ],
+        "counterfactual_prediction": "若上位撤销命令不存在且使能链完整，则该主张不预言停止",
+        "source_observation_refs": [
+          "OBS-P06-DRIVE-STOP"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-006",
+          "claim_summary": "驱动器使能输入链物理断开导致驱动器撤销输出",
+          "positive_difference": [
+            "候选要求上位撤销命令先发生",
+            "参照要求使能输入链物理断开",
+            "两者可通过命令记录与使能端状态区分"
+          ]
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P06",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本夹具中的使能链中断身份",
+          "本夹具中的上位命令撤销身份"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-006"
+        ],
+        "excluded_identity_refs": [],
+        "search_paths": [
+          "控制命令链比较",
+          "使能输入链比较",
+          "时间因果比较"
+        ],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [
+        "命令撤销与物理使能链断开具有不同必要条件和可证伪信号"
+      ],
+      "unresolved_relations": [],
+      "expected": {
+        "resolution": "create_new",
+        "reason": "最终停止表象相同，但必要因果过程不同"
+      }
+    },
+    {
+      "case_id": "P07",
+      "title": "同一保护器、热脱扣与磁脱扣",
+      "candidate": {
+        "claim_id": "CL-P07-B",
+        "claim_revision_id": "CL-P07-B-R1",
+        "causal_subject": "保护器磁脱扣机构",
+        "causal_process": "短路电流触发磁脱扣机构动作",
+        "operating_preconditions": [
+          "保护器具备磁脱扣机构",
+          "电流达到相应磁动作条件"
+        ],
+        "result_boundary": "解释保护器跳闸",
+        "falsifiable_axis": [
+          "电流幅值/持续时间、脱扣机构动作特征"
+        ],
+        "counterfactual_prediction": "低于磁动作条件且热积累不足时不预言磁脱扣",
+        "source_observation_refs": [
+          "OBS-P07-TRIP"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-007",
+          "claim_summary": "过载电流热积累导致保护器热脱扣",
+          "positive_difference": [
+            "热脱扣依赖热积累与时间",
+            "磁脱扣依赖短路电流达到磁动作条件",
+            "两者电流-时间预言不同"
+          ]
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P07",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本夹具中的保护器热脱扣身份",
+          "本夹具中的保护器磁脱扣身份"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-007"
+        ],
+        "excluded_identity_refs": [],
+        "search_paths": [
+          "保护器结构比较",
+          "动作曲线比较",
+          "触发机制比较"
+        ],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [
+        "热积累时间常数与磁动作阈值对应不同物理触发机制",
+        "可由电流-时间特征与机构结构分别检验"
+      ],
+      "unresolved_relations": [],
+      "expected": {
+        "resolution": "create_new",
+        "reason": "同一保护器与跳闸结果不等于同一脱扣机理"
+      }
+    },
+    {
+      "case_id": "P08",
+      "title": "同一机理、补全成立前提",
+      "candidate": {
+        "claim_id": "CL-P08-B",
+        "claim_revision_id": "CL-P08-B-R2",
+        "causal_subject": "传动环节间隙",
+        "causal_process": "间隙在换向时形成冲击",
+        "operating_preconditions": [
+          "传动比已明确",
+          "负载方向与换向工况已明确"
+        ],
+        "result_boundary": "解释换向冲击",
+        "falsifiable_axis": [
+          "间隙量、负载方向与冲击时刻关系"
+        ],
+        "counterfactual_prediction": "间隙消除或不发生换向时不预言该间隙冲击",
+        "source_observation_refs": [
+          "OBS-P08-REVERSAL-SHOCK"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-008",
+          "claim_summary": "传动环节间隙导致换向冲击",
+          "causal_equivalence_evidence": [
+            "补充内容仅显式化原命题隐含前提",
+            "因果主体、过程、结果边界和判读轴未改变"
+          ]
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P08",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本夹具中的传动间隙身份"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-008"
+        ],
+        "excluded_identity_refs": [],
+        "search_paths": [
+          "claim版本差异比较",
+          "因果边界比较"
+        ],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [],
+      "unresolved_relations": [],
+      "expected": {
+        "resolution": "map_existing",
+        "target_mechanism_id": "SYN-M-008",
+        "reason": "前提补全未改变因果命题身份；claim revision更新不等于新mechanism"
+      }
+    },
+    {
+      "case_id": "P09",
+      "title": "因果边界实质改变",
+      "candidate": {
+        "claim_id": "CL-P09-B",
+        "claim_revision_id": "CL-P09-B-R1",
+        "causal_subject": "控制器换向时序",
+        "causal_process": "换向时序不匹配导致电机转矩反向过早并产生冲击",
+        "operating_preconditions": [
+          "控制器换向时序先于预期机械换向点",
+          "转矩反向过早足以形成冲击"
+        ],
+        "result_boundary": "解释换向冲击",
+        "falsifiable_axis": [
+          "控制命令时序、电机转矩方向变化与机械冲击时刻"
+        ],
+        "counterfactual_prediction": "修正换向时序后冲击应消失，即使机械间隙仍存在",
+        "source_observation_refs": [
+          "OBS-P09-REVERSAL-SHOCK"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-009",
+          "claim_summary": "传动环节间隙导致换向冲击",
+          "positive_difference": [
+            "候选必要致因位于控制时序",
+            "参照必要致因位于机械间隙",
+            "修正控制时序与消除机械间隙产生不同反事实结果"
+          ]
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P09",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本夹具中的机械间隙身份",
+          "本夹具中的控制时序身份"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-009"
+        ],
+        "excluded_identity_refs": [],
+        "search_paths": [
+          "控制/机械因果位置比较",
+          "反事实预测比较"
+        ],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [
+        "控制时序与机械间隙属于不同必要因果环节",
+        "分别干预时具有可区分的反事实预测"
+      ],
+      "unresolved_relations": [],
+      "expected": {
+        "resolution": "create_new",
+        "reason": "因果主体、作用过程和反事实预言实质不同"
+      }
+    },
+    {
+      "case_id": "P10",
+      "title": "KB零命中但覆盖不完整",
+      "candidate": {
+        "claim_id": "CL-P10-A",
+        "claim_revision_id": "CL-P10-A-R1",
+        "causal_subject": "阀芯回位机构",
+        "causal_process": "阀芯回位迟滞导致阀口关闭延迟",
+        "operating_preconditions": [
+          "阀芯回位力不足或回位阻力异常",
+          "阀芯运动迟滞影响阀口关闭"
+        ],
+        "result_boundary": "解释阀口关闭延迟",
+        "falsifiable_axis": [
+          "阀芯位移、回位时间、阀口关闭时刻"
+        ],
+        "counterfactual_prediction": "回位阻力恢复正常后迟滞应消失",
+        "source_observation_refs": [
+          "OBS-P10-VALVE-DELAY"
+        ]
+      },
+      "comparison_identities": [],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P10-LIMITED",
+        "catalog_version": "SYN-CATALOG-PARTIAL-1",
+        "declared_scope": [
+          "单一型号的一个章节和关键词索引"
+        ],
+        "compared_identity_refs": [],
+        "excluded_identity_refs": [
+          "其他型号结构域",
+          "同义词/不同术语表达",
+          "未纳入章节的历史身份"
+        ],
+        "search_paths": [
+          "关键词检索"
+        ],
+        "coverage_status": "partial",
+        "zero_hit": true
+      },
+      "positive_distinction_evidence": [],
+      "unresolved_relations": [
+        {
+          "relation_question": "equivalence_to_unsearched_identity_domain",
+          "determination": "undetermined"
+        }
+      ],
+      "expected": {
+        "resolution": "blocked_unknown",
+        "reason": "零命中且覆盖不完整，不足以证明新身份独立"
+      }
+    },
+    {
+      "case_id": "P11",
+      "title": "不同词汇、同一结构过程",
+      "candidate": {
+        "claim_id": "CL-P11-B",
+        "claim_revision_id": "CL-P11-B-R1",
+        "causal_subject": "泵吸入口过滤器",
+        "causal_process": "过滤器阻塞造成吸入侧压降增大、流量下降",
+        "operating_preconditions": [
+          "过滤器位于泵吸入口",
+          "阻塞程度足以造成吸入压降"
+        ],
+        "result_boundary": "解释泵流量下降",
+        "falsifiable_axis": [
+          "过滤器前后压差与泵流量"
+        ],
+        "counterfactual_prediction": "清除阻塞后压差和流量应恢复",
+        "source_observation_refs": [
+          "OBS-P11-FLOW-LOW"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-011",
+          "claim_summary": "泵入口滤网堵塞造成入口压降增大、流量下降",
+          "causal_equivalence_evidence": [
+            "过滤器与滤网在本题结构位置等价",
+            "阻塞过程和成立条件相同",
+            "压差与流量判读轴相同"
+          ]
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P11",
+        "catalog_version": "SYN-CATALOG-1",
+        "declared_scope": [
+          "本夹具中的泵吸入口过滤身份"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-011"
+        ],
+        "excluded_identity_refs": [],
+        "search_paths": [
+          "结构位置归一",
+          "部件同义归一",
+          "因果过程比较"
+        ],
+        "coverage_status": "complete_within_declared_synthetic_scope",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [],
+      "unresolved_relations": [],
+      "expected": {
+        "resolution": "map_existing",
+        "target_mechanism_id": "SYN-M-011",
+        "reason": "部件词汇不同但结构位置与因果命题等价"
+      }
+    },
+    {
+      "case_id": "P12",
+      "title": "排除一个身份但遗漏其他相关身份",
+      "candidate": {
+        "claim_id": "CL-P12-A",
+        "claim_revision_id": "CL-P12-A-R1",
+        "causal_subject": "待解析的复合/边界不清过程",
+        "causal_process": "与已比较身份在部分路径和结果上相似，关键因果边界未明",
+        "operating_preconditions": [
+          "关键前提尚未核验"
+        ],
+        "result_boundary": "边界未定",
+        "falsifiable_axis": [
+          "待补充区分判据"
+        ],
+        "counterfactual_prediction": "尚无法提出稳定的区分性预测",
+        "source_observation_refs": [
+          "OBS-P12-AMBIGUOUS"
+        ]
+      },
+      "comparison_identities": [
+        {
+          "mechanism_id": "SYN-M-012",
+          "claim_summary": "部分相似身份M1",
+          "relation_status": "not_equivalent_on_current_evidence",
+          "note": "仅排除了一个参照身份"
+        }
+      ],
+      "coverage": {
+        "scope_id": "SYN-SCOPE-P12-INCOMPLETE",
+        "catalog_version": "SYN-CATALOG-PARTIAL-1",
+        "declared_scope": [
+          "只比较身份M1"
+        ],
+        "compared_identity_refs": [
+          "SYN-M-012"
+        ],
+        "excluded_identity_refs": [
+          "SYN-M-013",
+          "SYN-M-014"
+        ],
+        "search_paths": [
+          "局部因果比较"
+        ],
+        "coverage_status": "incomplete",
+        "zero_hit": false
+      },
+      "positive_distinction_evidence": [],
+      "unresolved_relations": [
+        {
+          "relation_question": "equivalence_to_M013",
+          "determination": "undetermined"
+        },
+        {
+          "relation_question": "equivalence_to_M014",
+          "determination": "undetermined"
+        },
+        {
+          "relation_question": "claim_boundary_is_atomic",
+          "determination": "undetermined"
+        }
+      ],
+      "expected": {
+        "resolution": "blocked_unknown",
+        "reason": "排除M1不能证明与未比较M2/M3独立，且主张边界不清"
+      }
+    }
+  ]
+}
