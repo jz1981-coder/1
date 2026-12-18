@@ -97,6 +97,68 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["selected_request_id"], "R2")
 
+    def test_experience_action_requires_retrieved_operator_and_snapshot(self):
+        packet = base_packet()
+        packet["information_requests"][1]["experience_atom_id"] = "D4"
+        packet["information_requests"][1]["strategy_operator_id"] = "K04"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("requires retrieved strategy operators" in e for e in result["errors"]))
+
+    def test_experience_action_rejects_unretrieved_operator(self):
+        packet = base_packet()
+        packet["information_requests"][1]["experience_atom_id"] = "D4"
+        packet["information_requests"][1]["strategy_operator_id"] = "K04"
+        packet["experience_atom_operator_retrieval"] = [
+            {"operator_id": "K05", "source_atom_ids": ["B3"]}
+        ]
+        packet["engine_snapshot_id"] = "SNAP-1"
+        packet["experience_atom_snapshot_id"] = "SNAP-1"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("operator not retrieved" in e for e in result["errors"]))
+
+    def test_experience_action_rejects_atom_not_linked_to_operator(self):
+        packet = base_packet()
+        packet["information_requests"][1]["experience_atom_id"] = "B3"
+        packet["information_requests"][1]["strategy_operator_id"] = "K04"
+        packet["experience_atom_operator_retrieval"] = [
+            {"operator_id": "K04", "source_atom_ids": ["D4"]}
+        ]
+        packet["engine_snapshot_id"] = "SNAP-1"
+        packet["experience_atom_snapshot_id"] = "SNAP-1"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("not linked to retrieved operator" in e for e in result["errors"]))
+
+    def test_experience_action_rejects_stale_retrieval_snapshot(self):
+        packet = base_packet()
+        packet["information_requests"][1]["experience_atom_id"] = "D4"
+        packet["information_requests"][1]["strategy_operator_id"] = "K04"
+        packet["experience_atom_operator_retrieval"] = [
+            {"operator_id": "K04", "source_atom_ids": ["D4"]}
+        ]
+        packet["engine_snapshot_id"] = "SNAP-2"
+        packet["experience_atom_snapshot_id"] = "SNAP-1"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("snapshot is stale" in e for e in result["errors"]))
+
+    def test_retrieved_experience_operator_can_be_selected_and_preserved(self):
+        packet = base_packet()
+        packet["information_requests"][1]["experience_atom_id"] = "D4"
+        packet["information_requests"][1]["strategy_operator_id"] = "K04"
+        packet["experience_atom_operator_retrieval"] = [
+            {"operator_id": "K04", "source_atom_ids": ["D4"]}
+        ]
+        packet["engine_snapshot_id"] = "SNAP-1"
+        packet["experience_atom_snapshot_id"] = "SNAP-1"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_request_id"], "R2")
+        self.assertEqual(result["selected_strategy_operator_id"], "K04")
+        self.assertEqual(result["selected_experience_atom_id"], "D4")
+
     def test_three_methods_must_change_strategy_not_just_be_quoted(self):
         packet = base_packet()
         packet["mentor_operations"][0]["generated_request_ids"] = []
