@@ -33,6 +33,20 @@ def validate_static_atom_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(atoms, list) or not atoms:
         return {"status": "error", "errors": ["atoms must be a non-empty list"], "atoms": []}
 
+    vocabulary = catalog.get("signal_vocabulary")
+    vocabulary_tags: set[str] = set()
+    if not isinstance(vocabulary, dict) or vocabulary.get("version") != "1.0.0":
+        return {"status": "error", "errors": ["signal_vocabulary v1.0.0 is required"], "atoms": []}
+    tag_definitions = vocabulary.get("tags")
+    if not isinstance(tag_definitions, dict) or not tag_definitions:
+        return {"status": "error", "errors": ["signal_vocabulary.tags must be a non-empty object"], "atoms": []}
+    for tag, definition in tag_definitions.items():
+        if not _text(tag) or not isinstance(definition, dict):
+            return {"status": "error", "errors": ["signal_vocabulary contains malformed tag definition"], "atoms": []}
+        if not _text(definition.get("meaning")) or not _text(definition.get("evidence_requirement")):
+            return {"status": "error", "errors": [f"signal_vocabulary tag {tag} lacks meaning/evidence_requirement"], "atoms": []}
+        vocabulary_tags.add(tag)
+
     errors: list[str] = []
     seen: set[str] = set()
     for index, atom in enumerate(atoms):
@@ -66,6 +80,8 @@ def validate_static_atom_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
                 tags = profile.get(tag_field)
                 if not isinstance(tags, list) or any(not _text(tag) for tag in tags):
                     errors.append(f"{prefix}.trigger_profile.{tag_field} must be a text list")
+                elif any(tag not in vocabulary_tags for tag in tags):
+                    errors.append(f"{prefix}.trigger_profile.{tag_field} contains tags outside the closed signal vocabulary")
             min_any = profile.get("min_any_matches")
             any_tags = profile.get("any_signal_tags")
             if not isinstance(min_any, int) or min_any < 0:
