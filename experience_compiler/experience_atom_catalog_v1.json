@@ -1121,7 +1121,7 @@
     }
   ],
   "signal_vocabulary": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Closed vocabulary of Engine-owned structural signals. A tag may be emitted only when its evidence_requirement is satisfied and supporting fact IDs are registered in the current Engine snapshot.",
     "tags": {
       "automatic_path_failed": {
