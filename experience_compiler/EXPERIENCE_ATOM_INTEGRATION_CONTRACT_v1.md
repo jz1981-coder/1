@@ -27,14 +27,14 @@ A signal tag must exist in the catalog's closed 89-tag vocabulary. A signal mark
 
 ## 3. Trigger-profile matching
 
-For each static atom:
+For each static atom and strategy operator:
 
 - Every `all_signal_tags` entry must be present as an observed Engine signal.
 - At least `min_any_matches` of `any_signal_tags` must be present as observed signals.
 - Any observed `forbidden_signal_tags` blocks the atom.
 - Matching is structural and fact-backed; no keyword similarity score or model-generated signal is used.
 
-Retrieval returns candidate atom IDs, matched signal tags and an audit. It does not create an action, change Engine candidates, rank mechanisms or settle evidence.
+Retrieval returns candidate atom IDs and operator IDs, matched signal tags and an audit. It does not create an action, change Engine candidates, rank mechanisms or settle evidence.
 
 ## 4. Two-stage Knife workflow
 
@@ -71,8 +71,8 @@ Implemented and unit-tested:
 
 Not yet implemented or proven:
 - the production Engine does not yet emit the version-bound `experience_case_context` and all normalized signal tags;
-- the full 28-atom retrieval profiles have not been validated against a multi-case corpus;
-- negative-transfer and cross-domain retrieval tests are still incomplete;
+- the deterministic 28-atom/19-operator routing layer has been exercised against 15 handbook regression fixtures and 15 source-separated holdout fixtures, but those fixtures supply pre-authored Engine signals and therefore do not validate Engine signal generation or LLM reasoning;
+- negative-transfer and cross-domain retrieval coverage remains incomplete; the current hydraulic-flow and mechanical no-match cases are limited routing checks, not proof of general cross-domain transfer;
 - no production case has yet shown stable root-cause identification from this atom pipeline.
 
 Until Engine emits these signals from its own structured state and the retrieval layer passes multi-case blind tests, this remains a tested interface and experimental runtime path, not a production capability claim.
