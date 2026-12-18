@@ -13,7 +13,7 @@ from typing import Any
 
 IDENTITY_FIELDS = (
     "prediction_axis_id", "measurand", "unit", "target_boundary", "operating_window",
-    "safe_constraints",
+    "collection_mode", "safe_constraints",
 )
 
 
@@ -55,6 +55,8 @@ def synthesize_observable_actions(
                 value = obs.get(field)
                 if not isinstance(value, str) or not value.strip():
                     return _err(f"prediction {pid} observable {field} must be non-empty text")
+            if obs.get("collection_mode") not in ("retrospective_records", "passive_observation", "instrumented_measurement"):
+                return _err(f"prediction {pid} collection_mode must be retrospective_records, passive_observation or instrumented_measurement")
             sources = obs.get("measurement_sources")
             if not isinstance(sources, list) or not sources or any(not isinstance(s, str) or not s.strip() for s in sources):
                 return _err(f"prediction {pid} measurement_sources must be a non-empty list of approved source descriptions")
@@ -148,12 +150,20 @@ def synthesize_observable_actions(
                 "origin": "engine_observable",
                 "safety_status": "unknown",
                 "purpose": f"Discriminate Engine mechanisms using categorical observable {first['measurand']}",
-                "goal": f"Observe {first['measurand']} in the Engine-predicted operating window",
+                "goal": (
+                    f"Reconstruct {first['measurand']} from existing records and operator account; no machine run or fault reproduction"
+                    if first["collection_mode"] == "retrospective_records"
+                    else f"Observe {first['measurand']} in the Engine-predicted operating window"
+                ),
                 "target_boundary": first["target_boundary"],
                 "state_window": first["operating_window"],
                 "measure": f"{first['measurand']} [{first['unit']}]",
                 "instrument_or_source": "; ".join(first["measurement_sources"]),
-                "measurement_method": "Knife-derived proposal: use only a site-approved observation or measurement method; exact method and access point require site review",
+                "measurement_method": (
+                    "Retrospective review of existing records and structured operator account; no machine operation or fault reproduction"
+                    if first["collection_mode"] == "retrospective_records"
+                    else "Knife-derived proposal: use only a site-approved observation or measurement method; exact method and access point require site review"
+                ),
                 "feasibility": "Unverified; site review required",
                 "cost": "Unknown; site review required",
                 "blind_spots": "; ".join(sorted({obs["blind_spots"] for _, obs in entries})),
