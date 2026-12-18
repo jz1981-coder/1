@@ -147,6 +147,12 @@ def compile_static_atom_applications(
             continue
         # Static provenance stays authoritative; only case-bound fields come from this application.
         bound = dict(static_by_id[atom_id])
+        # The legacy compiler field is retained for compatibility, but the value is
+        # explicitly marked as a method-level strategy rule, not a proven causal law.
+        bound["causal_invariant"] = (
+            "Operational strategy rule (not a proven causal law): "
+            + static_by_id[atom_id]["strategy_rule"]
+        )
         bound.update({key: application[key] for key in application_fields if key not in ("atom_id", "snapshot_id")})
         bound_atoms.append(bound)
     if errors:
