@@ -235,7 +235,7 @@ def compile_static_atom_applications(
     operator_by_id = {operator["operator_id"]: operator for operator in validated["strategy_operators"]}
     application_fields = (
         "atom_id", "strategy_operator_id", "snapshot_id", "trigger_signature", "required_structure",
-        "predicted_observables", "contrary_observables", "trigger", "target_mapping",
+        "predicted_observables", "contrary_observables", "trigger", "target_mapping", "operator_application",
     )
     seen: set[str] = set()
     bound_atoms: list[dict[str, Any]] = []
@@ -263,8 +263,75 @@ def compile_static_atom_applications(
         if operator_id not in eligible_operator_ids:
             errors.append(f"{prefix}.strategy_operator_id is not triggered by observed Engine signals")
             continue
-        if atom_id not in operator_by_id[operator_id]["source_atom_ids"]:
+        operator = operator_by_id[operator_id]
+        if atom_id not in operator["source_atom_ids"]:
             errors.append(f"{prefix}.atom_id is not a source atom linked to the selected strategy operator")
+            continue
+        operator_app = application.get("operator_application")
+        if not isinstance(operator_app, dict) or operator_app.get("operator_id") != operator_id:
+            errors.append(f"{prefix}.operator_application must bind to the selected strategy_operator_id")
+            continue
+        if not _text(operator_app.get("action_realization")):
+            errors.append(f"{prefix}.operator_application.action_realization must explain the case-specific realization")
+            continue
+        fact_status = {
+            row.get("fact_id"): row.get("epistemic_status")
+            for row in case_context.get("engine_fact_registry", [])
+            if isinstance(row, dict)
+        }
+        matched_facts = operator_app.get("matched_trigger_fact_ids")
+        if (not isinstance(matched_facts, list) or not matched_facts
+                or any(fact_status.get(fact_id) != "observed" for fact_id in matched_facts)):
+            errors.append(f"{prefix}.operator_application.matched_trigger_fact_ids must reference observed Engine facts")
+            continue
+        disable_checks = operator_app.get("disable_condition_checks")
+        if not isinstance(disable_checks, list) or len(disable_checks) != len(operator["disable_conditions"]):
+            errors.append(f"{prefix}.operator_application must assess every operator disable condition")
+            continue
+        check_indices = []
+        disable_error = False
+        for check in disable_checks:
+            if not isinstance(check, dict):
+                disable_error = True
+                break
+            condition_index = check.get("condition_index")
+            status = check.get("status")
+            basis_ids = check.get("basis_fact_ids", [])
+            constraint = check.get("application_constraint")
+            if not isinstance(condition_index, int) or condition_index in check_indices:
+                disable_error = True
+                break
+            check_indices.append(condition_index)
+            if status not in ("not_triggered", "mitigated"):
+                disable_error = True
+                break
+            if not isinstance(basis_ids, list) or any(fact_status.get(fid) != "observed" for fid in basis_ids):
+                disable_error = True
+                break
+            if not basis_ids and not _text(constraint):
+                disable_error = True
+                break
+        if disable_error or sorted(check_indices) != list(range(len(operator["disable_conditions"]))):
+            errors.append(f"{prefix}.operator_application disable-condition checks are incomplete or unsupported")
+            continue
+        target_mapping = application.get("target_mapping")
+        outcomes = target_mapping.get("outcomes") if isinstance(target_mapping, dict) else None
+        outcome_ids = {
+            row.get("outcome_id") for row in outcomes
+            if isinstance(row, dict) and _text(row.get("outcome_id"))
+        } if isinstance(outcomes, list) else set()
+        branch_mapping = operator_app.get("branch_mapping")
+        expected_branch_ids = {row["branch_id"] for row in operator["result_branches"]}
+        if not isinstance(branch_mapping, list) or len(branch_mapping) != len(expected_branch_ids):
+            errors.append(f"{prefix}.operator_application must map every operator result branch")
+            continue
+        mapped_operator_ids = [row.get("operator_branch_id") for row in branch_mapping if isinstance(row, dict)]
+        mapped_outcome_ids = [row.get("case_outcome_id") for row in branch_mapping if isinstance(row, dict)]
+        if (len(mapped_operator_ids) != len(branch_mapping)
+                or set(mapped_operator_ids) != expected_branch_ids
+                or len(set(mapped_outcome_ids)) != len(mapped_outcome_ids)
+                or any(outcome_id not in outcome_ids for outcome_id in mapped_outcome_ids)):
+            errors.append(f"{prefix}.operator_application branch mapping does not bind all operator branches to distinct case outcomes")
             continue
         if atom_id in seen:
             errors.append(f"{prefix}.atom_id duplicates another application")
@@ -328,6 +395,7 @@ def compile_static_atom_applications(
             action["strategy_operator_result_branches"] = operator["result_branches"]
             action["strategy_operator_disable_conditions"] = operator["disable_conditions"]
             action["strategy_operator_safety_gate"] = operator["safety_gate"]
+            action["operator_application"] = next(app["operator_application"] for app in applications if app["atom_id"] == atom_id)
     return result
 
 def validate_experience_atom_evidence_map(
