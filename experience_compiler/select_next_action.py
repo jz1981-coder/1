@@ -16,6 +16,42 @@ def _err(message: str) -> dict[str, Any]:
     return {"status": "error", "errors": [message]}
 
 
+def _branch_candidate_effects(branch: dict[str, Any], candidate_rows: list[dict[str, Any]]) -> dict[str, str]:
+    raw_effects = branch.get("mechanism_effects")
+    mechanism_effects = {
+        effect.get("mechanism_id"): effect.get("interpretation")
+        for effect in raw_effects if isinstance(effect, dict)
+    } if isinstance(raw_effects, list) else {}
+    result: dict[str, str] = {}
+    for row in candidate_rows:
+        row_id = row.get("view_row_id")
+        members = row.get("member_registrations", [])
+        member_effects = [mechanism_effects.get(member.get("mechanism_id"), "unresolved")
+                          for member in members if isinstance(member, dict)]
+        if row.get("composition_type") == "single_mechanism":
+            raw = member_effects[0] if len(member_effects) == 1 else "unresolved"
+            normalized = "supports" if raw in ("supports", "consistent") else (
+                "conflicts" if raw in ("conflicts", "inconsistent") else "unresolved"
+            )
+        elif row.get("composition_type") == "jointly_required":
+            normalized_effects = [
+                "supports" if effect in ("supports", "consistent") else (
+                    "conflicts" if effect in ("conflicts", "inconsistent") else "unresolved"
+                )
+                for effect in member_effects
+            ]
+            if normalized_effects and all(effect == "supports" for effect in normalized_effects):
+                normalized = "supports"
+            elif any(effect == "conflicts" for effect in normalized_effects):
+                normalized = "conflicts"
+            else:
+                normalized = "unresolved"
+        else:
+            normalized = "unresolved"
+        result[row_id] = normalized
+    return result
+
+
 def _candidate_effects(action: dict[str, Any], candidate_rows: list[dict[str, Any]]) -> dict[str, str]:
     matrix = action.get("prediction_matrix")
     if not isinstance(matrix, list):
@@ -24,42 +60,17 @@ def _candidate_effects(action: dict[str, Any], candidate_rows: list[dict[str, An
     for branch in matrix:
         if not isinstance(branch, dict) or branch.get("outcome_type") == "model_miss":
             continue
-        raw_effects = branch.get("mechanism_effects")
-        mechanism_effects = {
-            effect.get("mechanism_id"): effect.get("interpretation")
-            for effect in raw_effects if isinstance(effect, dict)
-        } if isinstance(raw_effects, list) else {}
-        for row in candidate_rows:
-            row_id = row.get("view_row_id")
-            members = row.get("member_registrations", [])
-            member_effects = [mechanism_effects.get(member.get("mechanism_id"), "unresolved")
-                              for member in members if isinstance(member, dict)]
-            if row.get("composition_type") == "single_mechanism":
-                raw = member_effects[0] if len(member_effects) == 1 else "unresolved"
-                normalized = "supports" if raw in ("supports", "consistent") else (
-                    "conflicts" if raw in ("conflicts", "inconsistent") else "unresolved"
-                )
-            elif row.get("composition_type") == "jointly_required":
-                normalized_effects = [
-                    "supports" if effect in ("supports", "consistent") else (
-                        "conflicts" if effect in ("conflicts", "inconsistent") else "unresolved"
-                    )
-                    for effect in member_effects
-                ]
-                if normalized_effects and all(effect == "supports" for effect in normalized_effects):
-                    normalized = "supports"
-                elif any(effect == "conflicts" for effect in normalized_effects):
-                    normalized = "conflicts"
-                else:
-                    normalized = "unresolved"
-            else:
-                normalized = "unresolved"
-            result[f"{branch.get('outcome')}::{row_id}"] = normalized
+        for row_id, effect in _branch_candidate_effects(branch, candidate_rows).items():
+            result[f"{branch.get('outcome')}::{row_id}"] = effect
     return result
 
 
 def _action_ambiguity(action: dict[str, Any], candidate_rows: list[dict[str, Any]]) -> int:
-    """Worst-case indistinguishable Engine candidate hypotheses across modeled outcomes."""
+    """Worst-case number of candidate explanations still compatible with modeled outcomes.
+
+    Conflicting predictions are incompatible for this action-scoring calculation;
+    unresolved members remain compatible. This never changes Engine candidate state.
+    """
     matrix = action.get("prediction_matrix")
     if not isinstance(matrix, list) or not candidate_rows:
         return len(candidate_rows)
@@ -68,43 +79,12 @@ def _action_ambiguity(action: dict[str, Any], candidate_rows: list[dict[str, Any
     for branch in matrix:
         if not isinstance(branch, dict):
             return len(candidate_rows)
-        # A model-miss outcome is not a predicted physical signature. It
-        # triggers Engine model review and is surfaced separately.
         if branch.get("outcome_type") == "model_miss":
             continue
         modeled_branch_count += 1
-        raw_effects = branch.get("mechanism_effects")
-        mechanism_effects = {
-            effect.get("mechanism_id"): effect.get("interpretation")
-            for effect in raw_effects if isinstance(effect, dict)
-        } if isinstance(raw_effects, list) else {}
-        buckets: dict[str, int] = {}
-        for row in candidate_rows:
-            members = row.get("member_registrations", [])
-            member_effects = [mechanism_effects.get(member.get("mechanism_id"), "unresolved")
-                              for member in members if isinstance(member, dict)]
-            if row.get("composition_type") == "single_mechanism":
-                raw = member_effects[0] if len(member_effects) == 1 else "unresolved"
-                interpretation = "supports" if raw in ("supports", "consistent") else (
-                    "conflicts" if raw in ("conflicts", "inconsistent") else "unresolved"
-                )
-            elif row.get("composition_type") == "jointly_required":
-                normalized = [
-                    "supports" if effect in ("supports", "consistent") else (
-                        "conflicts" if effect in ("conflicts", "inconsistent") else "unresolved"
-                    )
-                    for effect in member_effects
-                ]
-                if normalized and all(effect == "supports" for effect in normalized):
-                    interpretation = "supports"
-                elif any(effect == "conflicts" for effect in normalized):
-                    interpretation = "conflicts"
-                else:
-                    interpretation = "unresolved"
-            else:
-                interpretation = "unresolved"
-            buckets[interpretation] = buckets.get(interpretation, 0) + 1
-        worst_case = max(worst_case, max(buckets.values(), default=0))
+        effects = _branch_candidate_effects(branch, candidate_rows)
+        compatible_count = sum(effect != "conflicts" for effect in effects.values())
+        worst_case = max(worst_case, compatible_count)
     return worst_case if modeled_branch_count else len(candidate_rows)
 
 
@@ -230,7 +210,7 @@ def select_next_action(
         candidate_effects = _candidate_effects(action, candidate_rows)
         admissible.append({
             "action_id": aid,
-            "worst_case_remaining_candidates": ambiguity,
+            "worst_case_compatible_candidates": ambiguity,
             "model_miss_possible": bool(model_miss_outcomes),
             "model_miss_outcomes": model_miss_outcomes,
             "candidate_effects_by_outcome": candidate_effects,
@@ -286,7 +266,8 @@ def select_next_action(
         "selection_state": "SELECTED_FOR_ENGINE_REVIEW_AND_SITE_AUTHORIZATION",
         "selection_basis": [
             "passed all hard site gates",
-            "minimized worst-case number of indistinguishable Engine mechanisms across modeled valid outcomes",
+            "minimized worst-case number of Engine candidate explanations whose predictions remain compatible with each modeled outcome",
+            "unresolved candidate members remain compatible; conflicting predictions are used only for action scoring and do not change Engine candidate state",
             "any model-miss outcome remains unresolved and is returned to Engine for model review; it is not evidence against current mechanisms",
             "maximized measurement reliability among the non-dominated frontier",
             "minimized estimated elapsed time, then intrusion",
