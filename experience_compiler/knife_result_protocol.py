@@ -82,6 +82,20 @@ def record_action_result(
     prediction_refs = matches[0].get("prediction_refs")
     if not isinstance(mechanism_refs, list) or not mechanism_refs or not isinstance(prediction_refs, list) or not prediction_refs:
         return _error("selected action is missing frozen Engine mechanism/prediction identity references")
+    plan_snapshots = plan.get("engine_mechanism_identity_snapshots")
+    if not isinstance(plan_snapshots, list):
+        return _error("action pool is missing Engine mechanism identity snapshots")
+    snapshot_by_id = {item.get("mechanism_id"): item for item in plan_snapshots if isinstance(item, dict)}
+    for ref in mechanism_refs:
+        if not isinstance(ref, dict) or snapshot_by_id.get(ref.get("mechanism_id")) != ref:
+            return _error("selected action mechanism identity reference does not match the frozen Engine snapshot")
+    ref_by_id = {ref["mechanism_id"]: ref for ref in mechanism_refs}
+    for ref in prediction_refs:
+        if (not isinstance(ref, dict)
+                or ref.get("mechanism_id") not in ref_by_id
+                or ref_by_id[ref["mechanism_id"]].get("registration_id") != ref.get("registration_id")
+                or ref_by_id[ref["mechanism_id"]].get("revision_id") != ref.get("revision_id")):
+            return _error("selected action prediction identity reference does not match its mechanism snapshot")
     if not isinstance(execution, dict):
         return _error("execution must be an object")
     required = (
@@ -192,6 +206,21 @@ def accept_engine_update(
         return _error("result record is missing selected mechanism identity snapshots")
     if not isinstance(result_record.get("prediction_identity_refs"), list) or not result_record["prediction_identity_refs"]:
         return _error("result record is missing selected prediction identity snapshots")
+    previous_snapshots = previous_engine_packet.get("mechanism_identity_snapshots")
+    if not isinstance(previous_snapshots, list):
+        return _error("previous Engine packet is missing mechanism identity snapshots")
+    previous_by_id = {item.get("mechanism_id"): item for item in previous_snapshots if isinstance(item, dict)}
+    for ref in result_record["mechanism_identity_refs"]:
+        if not isinstance(ref, dict) or previous_by_id.get(ref.get("mechanism_id")) != ref:
+            return _error("result record mechanism identity does not match the selected Engine state")
+    prediction_rows = previous_engine_packet.get("mechanism_predictions")
+    if isinstance(prediction_rows, list):
+        prediction_by_id = {item.get("prediction_id"): item for item in prediction_rows if isinstance(item, dict)}
+        for ref in result_record["prediction_identity_refs"]:
+            source = prediction_by_id.get(ref.get("prediction_id")) if isinstance(ref, dict) else None
+            if (not isinstance(source, dict)
+                    or any(source.get(key) != ref.get(key) for key in ("prediction_id", "mechanism_id", "registration_id", "revision_id"))):
+                return _error("result record prediction identity does not match the selected Engine state")
     if previous_engine_packet.get("case_id") != updated_engine_packet.get("case_id"):
         return _error("Engine update changed case identity")
     if previous_engine_packet.get("run_id") != updated_engine_packet.get("run_id"):
