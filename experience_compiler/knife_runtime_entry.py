@@ -200,6 +200,8 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         return {"status": "error", "errors": ["strategy_reasoning must be an object"]}
     # Candidate identities come from the current Engine snapshot.
     strategy_packet["engine_mechanism_ids"] = list(mechanisms)
+    if "engine_fact_registry" in packet:
+        strategy_packet["engine_fact_registry"] = copy.deepcopy(packet["engine_fact_registry"])
     # Mechanisms without a prediction in a proposed information request remain
     # explicitly unresolved; the strategy layer may not invent a contrary effect.
     for request in strategy_packet.get("information_requests", []):
