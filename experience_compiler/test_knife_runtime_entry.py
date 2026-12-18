@@ -22,6 +22,19 @@ def base_action(action_id, origin, mechanisms, predictions):
     }
 
 
+def candidate_row(view_row_id, row_no, mechanism_id, registration_id, revision_id, score=0.4):
+    return {
+        "view_row_id": view_row_id, "row_no": row_no, "row_status": "active",
+        "explanation_claim": f"Mechanism {mechanism_id} explains the current symptom pattern",
+        "composition_type": "single_mechanism",
+        "member_registrations": [{
+            "mechanism_id": mechanism_id, "registration_id": registration_id, "revision_id": revision_id
+        }],
+        "confidence_value": score, "score_owner": "candidate_hypothesis",
+        "score_basis_refs": ["FACT-1"], "score_inherited": False,
+    }
+
+
 def packet():
     return {
         "owner": "Engine",
@@ -31,6 +44,13 @@ def packet():
         "state_sequence": 1,
         "engine_mechanism_ids": ["M1", "M2"],
         "candidate_ids": ["CAND-1", "CAND-2"],
+        "candidate_views": {
+            "snapshot_id": "SNAP-1", "candidate_count": 2, "sigma": 0.8,
+            "rows": [
+                candidate_row("CAND-1", 1, "M1", "REG-1", "REV-1", 0.4),
+                candidate_row("CAND-2", 2, "M2", "REG-2", "REV-2", 0.4),
+            ],
+        },
         "mechanism_identity_snapshots": [
             {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
@@ -230,12 +250,18 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
 
     def test_rejects_candidate_set_over_five(self):
         p = packet()
-        p["candidate_ids"] = ["M1", "M2", "M3", "M4", "M5", "M6"]
         p["engine_mechanism_ids"].extend(["M3", "M4", "M5", "M6"])
         p["mechanism_identity_snapshots"].extend([
             {"mechanism_id": mid, "registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
             for mid in ["M3", "M4", "M5", "M6"]
         ])
+        p["candidate_ids"] = ["C1", "C2", "C3", "C4", "C5", "C6"]
+        p["candidate_views"]["rows"] = [
+            candidate_row("C" + str(i), i, mid, "REG-" + mid, "REV-" + mid, 0.1)
+            for i, mid in enumerate(["M1", "M2", "M3", "M4", "M5", "M6"], 1)
+        ]
+        p["candidate_views"]["candidate_count"] = 6
+        p["candidate_views"]["sigma"] = 0.6
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("candidate_ids" in e for e in result["errors"]))
