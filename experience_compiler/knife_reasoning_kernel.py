@@ -199,19 +199,29 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
             else:
                 mapped_ids = [row.get("operator_branch_id") for row in branches if _is_obj(row)]
                 case_ids = [row.get("case_outcome_id") for row in branches if _is_obj(row)]
-                case_outcome_ids = {
-                    outcome.get("outcome")
+                case_outcomes = {
+                    outcome.get("outcome"): outcome
                     for outcome in req.get("expected_outcomes", [])
                     if _is_obj(outcome) and _is_text(outcome.get("outcome"))
                 }
+                case_outcome_ids = set(case_outcomes)
+                branch_binding_errors = []
+                for row in branches:
+                    if not _is_obj(row):
+                        continue
+                    case_outcome = case_outcomes.get(row.get("case_outcome_id"))
+                    if (not _is_obj(case_outcome)
+                            or case_outcome.get("operator_branch_id") != row.get("operator_branch_id")):
+                        branch_binding_errors.append(row.get("operator_branch_id"))
                 if (len(mapped_ids) != len(branches) or len(case_ids) != len(branches)
                         or any(not _is_text(value) for value in mapped_ids + case_ids)
                         or set(mapped_ids) != expected_branch_ids
                         or len(set(case_ids)) != len(case_ids)
-                        or set(case_ids) != case_outcome_ids):
+                        or set(case_ids) != case_outcome_ids
+                        or branch_binding_errors):
                     errors.append(
-                        "experience operator_application branch mapping must map every operator branch "
-                        "one-to-one onto the actual case outcomes"
+                        "experience operator_application branch mapping must bind each operator branch "
+                        "to the case outcome explicitly carrying the same operator_branch_id"
                     )
 
     request_ids = set()
