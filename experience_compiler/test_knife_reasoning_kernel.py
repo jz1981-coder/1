@@ -91,6 +91,32 @@ def base_packet(domain="mechanical"):
     }
 
 
+def k04_candidate():
+    return {
+        "operator_id": "K04",
+        "source_atom_ids": ["D4"],
+        "disable_conditions": ["path roles known", "same state window", "one target boundary"],
+        "result_branches": [{"branch_id": "A"}, {"branch_id": "B"}],
+    }
+
+
+def k04_operator_application():
+    return {
+        "operator_id": "K04",
+        "action_realization": "Compare input and output at one unresolved boundary in the same active fault window.",
+        "matched_trigger_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+        "disable_condition_checks": [
+            {"condition_index": 0, "status": "not_triggered", "basis_fact_ids": ["F-IN"]},
+            {"condition_index": 1, "status": "not_triggered", "basis_fact_ids": [], "application_constraint": "same fault-state window"},
+            {"condition_index": 2, "status": "not_triggered", "basis_fact_ids": [], "application_constraint": "one named boundary only"},
+        ],
+        "branch_mapping": [
+            {"operator_branch_id": "A", "case_outcome_id": "OUTCOME-A"},
+            {"operator_branch_id": "B", "case_outcome_id": "OUTCOME-B"},
+        ],
+    }
+
+
 class KnifeReasoningKernelTests(unittest.TestCase):
     def test_strategy_operators_select_best_request(self):
         result = evaluate_strategy(base_packet())
@@ -122,9 +148,8 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet = base_packet()
         packet["information_requests"][1]["experience_atom_id"] = "B3"
         packet["information_requests"][1]["strategy_operator_id"] = "K04"
-        packet["experience_atom_operator_retrieval"] = [
-            {"operator_id": "K04", "source_atom_ids": ["D4"]}
-        ]
+        packet["information_requests"][1]["operator_application"] = k04_operator_application()
+        packet["experience_atom_operator_retrieval"] = [k04_candidate()]
         packet["engine_snapshot_id"] = "SNAP-1"
         packet["experience_atom_snapshot_id"] = "SNAP-1"
         result = evaluate_strategy(packet)
