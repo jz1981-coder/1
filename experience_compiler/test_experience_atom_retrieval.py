@@ -101,7 +101,7 @@ class ExperienceAtomRetrievalTests(unittest.TestCase):
                         + atom["trigger_profile"]["any_signal_tags"]
                         + atom["trigger_profile"]["forbidden_signal_tags"])
         }
-        self.assertEqual(len(vocabulary), 88)
+        self.assertEqual(len(vocabulary), 89)
         self.assertTrue(profile_tags.issubset(vocabulary))
         self.assertTrue(all(v["meaning"] and v["evidence_requirement"] for v in vocabulary.values()))
 
