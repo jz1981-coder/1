@@ -1,0 +1,110 @@
+import unittest
+
+from knife_runtime_entry import assemble_action_pool
+
+
+def packet():
+    return {
+        "case_id": "RT-01",
+        "run_id": "RUN-01",
+        "engine_mechanism_ids": ["M1", "M2"],
+        "mechanism_predictions": [
+            {"prediction_id": "P1", "mechanism_id": "M1"},
+            {"prediction_id": "P2", "mechanism_id": "M2"},
+        ],
+        "experiences": [{
+            "experience_id": "E1",
+            "trigger_match": "match",
+            "mapping_status": "pass",
+            "target_mapping": [{
+                "mapping_id": "MAP1",
+                "source_role": "source boundary",
+                "target_role": "target boundary",
+                "evidence": "same causal boundary relation",
+                "target_object": "coupling boundary",
+                "target_measure": "relative movement",
+                "state_window": "fault window",
+                "goal": "distinguish M1 from M2",
+                "instrument_or_source": "existing drawing and safe observation",
+                "cost": "low",
+                "blind_spots": "drawing may be stale",
+                "recovery": "no state change",
+                "atomic": True,
+                "mechanism_ids": ["M1", "M2"],
+                "covered_prediction_ids": ["P1", "P2"],
+                "coverage_flags": {
+                    "covers_cross_path_coupling": False,
+                    "covers_peer_comparison": False,
+                    "covers_thermal_dynamic": False,
+                    "covers_state_dependent_path": False,
+                    "covers_fracture_material": False,
+                },
+                "outcomes": [
+                    {"outcome": "result A", "next_path": "path A", "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "supports"},
+                        {"mechanism_id": "M2", "interpretation": "conflicts"},
+                    ]},
+                    {"outcome": "result B", "next_path": "path B", "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "conflicts"},
+                        {"mechanism_id": "M2", "interpretation": "supports"},
+                    ]},
+                ],
+            }],
+        }],
+        "actions": [
+            {"action_id": "PHY-1", "origin": "physical_model", "safety_status": "unknown",
+             "covered_prediction_ids": ["P1"]},
+            {"action_id": "EVD-1", "origin": "existing_evidence", "safety_status": "unknown",
+             "covered_prediction_ids": ["P2"]},
+        ],
+    }
+
+
+class KnifeRuntimeEntryTests(unittest.TestCase):
+    def test_compiles_experience_before_selection_and_keeps_all_origins(self):
+        result = assemble_action_pool(packet())
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["selection_state"], "NOT_SELECTED")
+        self.assertEqual(result["action_count"], 3)
+        self.assertEqual(result["action_origin_counts"], {
+            "physical_model": 1, "existing_evidence": 1, "experience": 1
+        })
+        self.assertIsNone(result["plan"].get("selected_action_id"))
+
+    def test_rejects_preselected_plan(self):
+        p = packet()
+        p["selected_action_id"] = "PHY-1"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("selection must occur after" in e for e in result["errors"]))
+
+    def test_rejects_uncovered_engine_prediction(self):
+        p = packet()
+        p["experiences"] = []
+        p["actions"][1]["covered_prediction_ids"] = []
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "coverage_error")
+
+    def test_rejects_non_engine_candidate_overflow(self):
+        p = packet()
+        p["engine_mechanism_ids"] = ["M1", "M2", "M3", "M4", "M5", "M6"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("candidate limit" in e for e in result["errors"]))
+
+    def test_rejects_unrecognized_action_origin(self):
+        p = packet()
+        p["actions"][0]["origin"] = "engine_candidate"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("origin" in e for e in result["errors"]))
+
+    def test_rejects_invalid_experience_mapping(self):
+        p = packet()
+        p["experiences"][0]["target_mapping"][0]["outcomes"] = []
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+
+
+if __name__ == "__main__":
+    unittest.main()
