@@ -54,6 +54,7 @@
       ],
       "expected_operator_ids": [
         "K07",
+        "K09",
         "K10"
       ],
       "primary_operator_id": "K10",
