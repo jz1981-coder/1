@@ -89,5 +89,31 @@ class ObservableSynthesisTests(unittest.TestCase):
         self.assertEqual(p, before)
 
 
+
+    def test_rejects_malformed_engine_ids_and_prediction_ids(self):
+        self.assertEqual(
+            synthesize_observable_actions(["M1", {}], preds())["status"], "error"
+        )
+        p = preds()
+        p[1]["prediction_id"] = "P1"
+        self.assertEqual(
+            synthesize_observable_actions(["M1", "M2"], p)["status"], "error"
+        )
+
+    def test_rejects_action_id_collisions_after_normalization(self):
+        p = [
+            {"prediction_id": "P1", "mechanism_id": "M1",
+             "observables": [obs(22, 24, observable_id="bus / voltage")]},
+            {"prediction_id": "P2", "mechanism_id": "M2",
+             "observables": [obs(10, 12, observable_id="bus / voltage")]},
+            {"prediction_id": "P3", "mechanism_id": "M1",
+             "observables": [obs(30, 32, observable_id="bus-voltage")]},
+            {"prediction_id": "P4", "mechanism_id": "M2",
+             "observables": [obs(10, 12, observable_id="bus-voltage")]},
+        ]
+        result = synthesize_observable_actions(["M1", "M2"], p)
+        self.assertEqual(result["status"], "error")
+        self.assertIn("collide", result["errors"][0])
+
 if __name__ == "__main__":
     unittest.main()
