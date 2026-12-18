@@ -18,9 +18,10 @@ from typing import Any
 
 from compile_experience_action import compile_experience_actions
 from synthesize_engine_actions import synthesize_engine_prediction_actions
+from synthesize_observable_actions import synthesize_observable_actions
 
 
-ALLOWED_BASE_ORIGINS = {"physical_model", "existing_evidence", "natural_comparator", "engine_prediction"}
+ALLOWED_BASE_ORIGINS = {"physical_model", "existing_evidence", "natural_comparator", "engine_prediction", "engine_observable"}
 
 
 def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
@@ -75,7 +76,10 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     synthesis = synthesize_engine_prediction_actions(mechanisms, predictions)
     if synthesis.get("status") != "synthesized":
         return {"status": "error", "errors": synthesis.get("errors", ["Engine action synthesis failed"])}
-    synthesized_actions = synthesis["actions"]
+    observable_synthesis = synthesize_observable_actions(mechanisms, predictions)
+    if observable_synthesis.get("status") != "synthesized":
+        return {"status": "error", "errors": observable_synthesis.get("errors", ["observable synthesis failed"])}
+    synthesized_actions = synthesis["actions"] + observable_synthesis["actions"]
     base_actions = base_actions + synthesized_actions
 
     seen_action_ids = set()
@@ -173,8 +177,10 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         "status": "assembled",
         "plan": assembled,
         "generated_action_ids": generated_ids,
-        "engine_synthesized_action_ids": [item["action_id"] for item in synthesized_actions],
+        "engine_synthesized_action_ids": [item["action_id"] for item in synthesis["actions"]],
         "engine_synthesis_skipped": synthesis["skipped_non_discriminating"],
+        "engine_observable_action_ids": [item["action_id"] for item in observable_synthesis["actions"]],
+        "engine_observable_skipped": observable_synthesis["skipped_non_discriminating"],
         "action_count": len(assembled["actions"]),
         "action_origin_counts": origins,
         "selection_state": "NOT_SELECTED",
