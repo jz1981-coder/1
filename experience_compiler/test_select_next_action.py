@@ -108,7 +108,7 @@ class KnifeSelectorTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["selected_action_id"], "A-BROAD")
-        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 1)
+        self.assertEqual(result["selected_metrics"]["worst_case_compatible_candidates"], 1)
 
     def test_partial_mechanism_measurement_does_not_fake_discrimination(self):
         partial = action("PARTIAL", ["M1"], [
@@ -121,7 +121,7 @@ class KnifeSelectorTests(unittest.TestCase):
             site_reviews={"PARTIAL": review()},
         )
         self.assertEqual(result["status"], "selected")
-        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 3)
+        self.assertEqual(result["selected_metrics"]["worst_case_compatible_candidates"], 3)
 
     def test_full_cross_mechanism_predictions_reduce_worst_case_ambiguity(self):
         partial = action("PARTIAL", ["M1"], [
@@ -138,7 +138,7 @@ class KnifeSelectorTests(unittest.TestCase):
             site_reviews={"PARTIAL": review(), "COMPLETE": review()},
         )
         self.assertEqual(result["selected_action_id"], "COMPLETE")
-        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 1)
+        self.assertEqual(result["selected_metrics"]["worst_case_compatible_candidates"], 1)
 
     def test_uses_time_after_discrimination_and_reliability_tie(self):
         m = [
@@ -213,7 +213,7 @@ class KnifeSelectorTests(unittest.TestCase):
             site_reviews={"FULL-TABLE": review()},
         )
         self.assertEqual(result["status"], "selected")
-        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 4)
+        self.assertEqual(result["selected_metrics"]["worst_case_compatible_candidates"], 4)
 
 
     def test_model_miss_is_reported_but_not_misread_as_candidate_evidence(self):
@@ -234,7 +234,7 @@ class KnifeSelectorTests(unittest.TestCase):
             site_reviews={"WITH-MODEL-MISS": review()},
         )
         self.assertEqual(result["status"], "selected")
-        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 2)
+        self.assertEqual(result["selected_metrics"]["worst_case_compatible_candidates"], 2)
         self.assertTrue(result["selected_metrics"]["model_miss_possible"])
         self.assertEqual(result["selected_metrics"]["model_miss_outcomes"], ["outside_engine_model"])
 
@@ -263,7 +263,7 @@ class KnifeSelectorTests(unittest.TestCase):
             site_reviews={"ONLY-MODEL-MISS": review()},
         )
         self.assertEqual(result["status"], "selected")
-        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 3)
+        self.assertEqual(result["selected_metrics"]["worst_case_compatible_candidates"], 3)
         self.assertTrue(result["selected_metrics"]["model_miss_possible"])
 
 
@@ -282,7 +282,7 @@ class KnifeSelectorTests(unittest.TestCase):
             site_reviews={"JOINT-TEST": review()},
         )
         self.assertEqual(result["status"], "selected")
-        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 1)
+        self.assertEqual(result["selected_metrics"]["worst_case_compatible_candidates"], 1)
         self.assertEqual(
             result["selected_metrics"]["candidate_effects_by_outcome"]["joint-support::C-JOINT"],
             "supports",
