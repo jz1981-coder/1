@@ -64,6 +64,12 @@ def context():
         "observed_fact_ids": ["F-IN", "F-OUT-ABSENT"], "unknown_ids": ["U-BOUNDARY"],
         "path_roles": ["input", "transfer", "output"], "failure_classes": ["transfer_failure"],
         "structure_relations": ["input_to_transfer_edge", "transfer_to_output_edge"],
+        "engine_signal_registry": [
+            {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed",
+             "fact_ids": ["F-IN", "F-OUT-ABSENT"]},
+            {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed",
+             "fact_ids": ["F-IN", "F-OUT-ABSENT"]},
+        ],
     }
 
 
