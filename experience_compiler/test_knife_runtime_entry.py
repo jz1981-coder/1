@@ -128,6 +128,20 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("comparable-action fields" in e for e in result["errors"]))
 
+    def test_rejects_prediction_not_bound_to_engine_mechanism(self):
+        p = packet()
+        p["mechanism_predictions"][0]["mechanism_id"] = "M-FOREIGN"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("Engine-owned mechanism_id" in e for e in result["errors"]))
+
+    def test_rejects_action_covering_prediction_of_unlisted_mechanism(self):
+        p = packet()
+        p["actions"][0]["covered_prediction_ids"] = ["P2"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("absent from relevant_mechanism_ids" in e for e in result["errors"]))
+
 
 if __name__ == "__main__":
     unittest.main()
