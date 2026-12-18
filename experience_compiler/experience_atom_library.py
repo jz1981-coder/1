@@ -175,6 +175,35 @@ def validate_static_atom_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def prepare_experience_atom_candidates(
+    catalog: dict[str, Any], case_context: dict[str, Any]
+) -> dict[str, Any]:
+    """Stage 1: retrieve source atoms and diagnostic operators; generate no actions."""
+    validated = validate_static_atom_catalog(catalog)
+    if validated.get("status") != "validated_static_catalog":
+        return {"status": "error", "errors": validated.get("errors", [])}
+    from experience_atom_retrieval import retrieve_static_atoms, retrieve_strategy_operators
+    atom_retrieval = retrieve_static_atoms(catalog, case_context)
+    operator_retrieval = retrieve_strategy_operators(catalog, case_context)
+    if atom_retrieval.get("status") != "retrieved" or operator_retrieval.get("status") != "retrieved":
+        errors = atom_retrieval.get("errors", []) + operator_retrieval.get("errors", [])
+        return {"status": "error", "errors": errors or ["experience retrieval failed"]}
+    if atom_retrieval.get("snapshot_id") != operator_retrieval.get("snapshot_id"):
+        return {"status": "error", "errors": ["atom and operator retrieval snapshots differ"]}
+    return {
+        "status": "experience_atom_candidates_ready" if operator_retrieval["candidate_count"] else "no_experience_atom_candidates",
+        "snapshot_id": atom_retrieval["snapshot_id"],
+        "catalog_id": validated["catalog_id"],
+        "signal_vocabulary_version": catalog["signal_vocabulary"]["version"],
+        "candidate_atoms": atom_retrieval["candidates"],
+        "candidate_operators": operator_retrieval["candidates"],
+        "atom_retrieval_audit": atom_retrieval["audit"],
+        "operator_retrieval_audit": operator_retrieval["audit"],
+        "action_generation": "prohibited_stage_1_retrieval_only",
+        "next_required_step": "Knife must create a separate Engine-snapshot-bound case application; do not copy source-case values or actions.",
+    }
+
+
 def compile_static_atom_applications(
     catalog: dict[str, Any],
     applications: list[dict[str, Any]],
