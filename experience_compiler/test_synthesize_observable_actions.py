@@ -23,6 +23,30 @@ def obs(lo, hi, uncertainty=1, **overrides):
     return value
 
 
+
+def pattern_obs(patterns, **overrides):
+    value = {
+        "observable_id": "ATC-SEQUENCE-CAPTURE",
+        "prediction_axis_id": "AXIS-ATC-SEQUENCE",
+        "measurand": "time-synchronized ATC sequence state",
+        "unit": "categorical channel vector",
+        "target_boundary": "physical actuator state, PLC feedback inputs and release command",
+        "operating_window": "authorized diagnostic window; no forced fault reproduction",
+        "collection_mode": "instrumented_measurement",
+        "measurement_sources": ["existing PLC I/O monitor and time-stamped event trace"],
+        "safe_constraints": "no interlock bypass; no unsafe access; controlled test only after site authorization",
+        "blind_spots": "time synchronization and actual physical state observation may be incomplete",
+        "channels": [
+            {"channel_id": "physical_arm_position", "measurand": "actual arm position", "unit": "state", "source": "safe physical observation or existing position record"},
+            {"channel_id": "plc_arm_in_position", "measurand": "PLC arm-position input", "unit": "boolean", "source": "PLC I/O monitor"},
+            {"channel_id": "release_command", "measurand": "spindle release command", "unit": "boolean", "source": "PLC output/event trace"},
+        ],
+        "expected_patterns": [{"channel_signatures": item} for item in patterns],
+    }
+    value.update(overrides)
+    return value
+
+
 def preds(a=None, b=None):
     return [
         {"prediction_id": "P1", "mechanism_id": "M1", "observables": [a or obs(22, 24)]},
@@ -173,6 +197,55 @@ class ObservableSynthesisTests(unittest.TestCase):
         result = synthesize_observable_actions(["M1", "M2"], preds(a, obs(10, 12)))
         self.assertEqual(result["status"], "error")
         self.assertIn("collection_mode", result["errors"][0])
+
+
+    def test_synthesizes_one_atomic_action_from_synchronized_channel_patterns(self):
+        a = pattern_obs([{
+            "physical_arm_position": "not_at_pick_position",
+            "plc_arm_in_position": "high",
+            "release_command": "on",
+        }])
+        b = pattern_obs([{
+            "physical_arm_position": "at_pick_position",
+            "plc_arm_in_position": "high",
+            "release_command": "off",
+        }])
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        self.assertEqual(result["status"], "synthesized")
+        self.assertEqual(result["action_count"], 1)
+        action = result["actions"][0]
+        self.assertEqual(action["action_id"], "OBS-ATC-SEQUENCE-CAPTURE")
+        self.assertEqual(len(action["observable_synthesis_provenance"]["channels"]), 3)
+        branch = next(b for b in action["prediction_matrix"] if "physical_arm_position=not_at_pick_position" in b["outcome"])
+        self.assertEqual(branch["mechanism_effects"][0]["interpretation"], "consistent")
+        self.assertEqual(branch["mechanism_effects"][1]["interpretation"], "inconsistent")
+        self.assertIn("time-synchronized", action["measure"])
+
+    def test_rejects_synchronized_experiment_with_different_channel_definitions(self):
+        a = pattern_obs([{"physical_arm_position": "home", "plc_arm_in_position": "high", "release_command": "off"}])
+        b = pattern_obs([{"physical_arm_position": "home", "plc_arm_in_position": "high", "release_command": "off"}])
+        b["channels"][1]["source"] = "different input source"
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        self.assertEqual(result["status"], "error")
+        self.assertIn("incompatible synchronized channel definitions", result["errors"][0])
+
+    def test_rejects_synchronized_pattern_missing_a_channel(self):
+        a = pattern_obs([{"physical_arm_position": "home", "plc_arm_in_position": "high"}])
+        b = pattern_obs([{"physical_arm_position": "home", "plc_arm_in_position": "low"}])
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        self.assertEqual(result["status"], "error")
+        self.assertIn("every channel", result["errors"][0])
+
+    def test_identical_synchronized_patterns_are_not_discriminating(self):
+        pattern = {
+            "physical_arm_position": "home",
+            "plc_arm_in_position": "high",
+            "release_command": "off",
+        }
+        a, b = pattern_obs([pattern]), pattern_obs([pattern])
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        self.assertEqual(result["action_count"], 0)
+        self.assertIn("identical", result["skipped_non_discriminating"][0]["reason"])
 
 if __name__ == "__main__":
     unittest.main()
