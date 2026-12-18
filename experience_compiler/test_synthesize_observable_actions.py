@@ -319,7 +319,7 @@ class ObservableSynthesisTests(unittest.TestCase):
             packet["engine_mechanism_ids"], packet["mechanism_predictions"]
         )
         self.assertEqual(result["status"], "error")
-        self.assertIn("outcome_dimension", result["errors"][0])
+        self.assertIn("outcome_partition_basis", result["errors"][0])
     def test_c1406_r0_missing_collection_mode_fails_closed(self):
         fixture = Path(__file__).resolve().parents[1] / "blind_tests" / "BLIND-01_engine_state_R0_simulated.json"
         packet = json.loads(fixture.read_text(encoding="utf-8"))
