@@ -22,11 +22,55 @@ def branch(outcome, effects):
     }
 
 
-def pool(actions, mechanisms=None):
+def candidate_row(row_id, row_no, mechanism_ids, joint=False):
+    members = [
+        {"mechanism_id": mid, "registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
+        for mid in mechanism_ids
+    ]
+    row = {
+        "view_row_id": row_id, "row_no": row_no, "row_status": "active",
+        "explanation_claim": "candidate explanation " + row_id,
+        "composition_type": "jointly_required" if joint else "single_mechanism",
+        "member_registrations": members,
+        "confidence_value": 0.1, "score_owner": "candidate_hypothesis",
+        "score_basis_refs": ["FACT-1"], "score_inherited": False,
+    }
+    if joint:
+        for i, member in enumerate(row["member_registrations"]):
+            member.update({
+                "causal_role": "causal role " + str(i),
+                "necessity_basis_ref": "NECESSITY-" + str(i),
+                "falsification_axis_ref": "AXIS-" + str(i),
+            })
+        row["joint_explanation"] = {
+            "joint_relation": "AND", "full_symptom_coverage": True,
+            "every_member_necessary": True, "independently_falsifiable": True,
+            "alternatives_separated": True, "not_multisite_same_mechanism": True,
+            "causal_links": [{
+                "from_mechanism_id": mechanism_ids[0],
+                "to_mechanism_id": mechanism_ids[1],
+                "causal_basis_ref": "CAUSAL-LINK",
+            }],
+        }
+    return row
+
+
+def pool(actions, mechanisms=None, candidate_rows=None):
+    mechanisms = mechanisms or ["M1", "M2", "M3"]
+    rows = candidate_rows or [
+        candidate_row("CAND-" + str(i), i, [mid])
+        for i, mid in enumerate(mechanisms[:5], 1)
+    ]
     return {
         "status": "assembled",
         "plan": {
-            "engine_mechanism_ids": mechanisms or ["M1", "M2", "M3"],
+            "engine_mechanism_ids": mechanisms,
+            "candidate_views": {
+                "snapshot_id": "SNAP-SELECTOR-TEST",
+                "candidate_count": len(rows),
+                "sigma": sum(row["confidence_value"] for row in rows),
+                "rows": rows,
+            },
             "actions": actions,
         },
     }
@@ -221,6 +265,32 @@ class KnifeSelectorTests(unittest.TestCase):
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 3)
         self.assertTrue(result["selected_metrics"]["model_miss_possible"])
+
+
+    def test_jointly_required_candidate_is_scored_as_one_complete_explanation(self):
+        rows = [
+            candidate_row("C-JOINT", 1, ["M1", "M2"], joint=True),
+            candidate_row("C-ALT", 2, ["M3"]),
+        ]
+        a = action("JOINT-TEST", ["M1", "M2", "M3"], [
+            branch("joint-support", {"M1": "supports", "M2": "supports", "M3": "conflicts"}),
+            branch("joint-fail", {"M1": "supports", "M2": "conflicts", "M3": "supports"}),
+        ])
+        result = select_next_action(
+            pool([a], candidate_rows=rows),
+            global_safety_status="pass",
+            site_reviews={"JOINT-TEST": review()},
+        )
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 1)
+        self.assertEqual(
+            result["selected_metrics"]["candidate_effects_by_outcome"]["joint-support::C-JOINT"],
+            "supports",
+        )
+        self.assertEqual(
+            result["selected_metrics"]["candidate_effects_by_outcome"]["joint-fail::C-JOINT"],
+            "conflicts",
+        )
 
 if __name__ == "__main__":
     unittest.main()
