@@ -155,6 +155,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         self.assertEqual(result["selected_request_id"], "R2")
         self.assertEqual(result["ranked_request_ids"][:2], ["R2", "R1"])
         self.assertEqual(result["selection_basis"]["negative_distinct_outcome_signature_count"], -2)
+        self.assertEqual(result["selection_basis"]["negative_pairwise_separable_mechanism_pairs"], -3)
 
     def test_experience_action_requires_retrieved_operator_and_snapshot(self):
         packet = base_packet()
