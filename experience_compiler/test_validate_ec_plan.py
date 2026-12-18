@@ -15,6 +15,7 @@ def valid_plan():
             "nodes": ["轴", "连接界面", "套", "负载"],
             "edges": ["轴→连接界面", "连接界面→套", "套→负载"],
             "coverage_limit": "连接形式和负载状态未知",
+            "cross_path_coupling_scan": {"reviewed": True, "shared_resource_types_reviewed": ["机械传动", "负载约束", "润滑/冷却"], "mode_difference_present": False, "mode_specific_loads_reviewed": True, "mode_specific_loads": [], "findings": [], "unresolved": ["连接界面形式未知", "下游负载约束未知"], "no_finding_reason": "题面没有提供共享资源拓扑，不能确认具体共因", "conclusion": "已检查共享路径，仍有结构未知项"},
         },
         "experiences": [{
             "experience_id": "E1",
@@ -47,7 +48,7 @@ def valid_plan():
                 "safety_status": "pass", "feasibility": "有资料时可执行",
                 "cost": "低", "blind_spots": "资料可能缺失",
                 "recovery": "无设备状态改变", "decision_basis": "未被其他动作支配",
-                "atomic": True, "relevant_mechanism_ids": ["M1", "M2"],
+                "atomic": True, "covers_cross_path_coupling": True, "relevant_mechanism_ids": ["M1", "M2"],
                 "prediction_matrix": [
                     {"outcome": "刚性连接", "next_path": "检查连接约束", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "适用"},
@@ -64,7 +65,7 @@ def valid_plan():
                 "instrument_or_source": "目视/量具", "safety_status": "pass",
                 "feasibility": "需要拆卸", "cost": "高", "blind_spots": "不能还原动态负载",
                 "recovery": "按图纸复装", "decision_basis": "侵入性高",
-                "atomic": True, "relevant_mechanism_ids": ["M1", "M2"],
+                "atomic": True, "covers_cross_path_coupling": True, "relevant_mechanism_ids": ["M1", "M2"],
                 "prediction_matrix": [
                     {"outcome": "连接件损伤", "next_path": "核实损伤机制", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "支持"},
@@ -117,6 +118,18 @@ class ECValidatorTests(unittest.TestCase):
         p["selected_action_id"] = "A2"
         self.assertTrue(any("selected action is dominated" in e for e in validate_plan(p)))
 
+
+
+    def test_cross_path_coupling_audit_required(self):
+        p = valid_plan()
+        del p["target_model"]["cross_path_coupling_scan"]
+        self.assertTrue(any("cross_path_coupling_scan is required" in e for e in validate_plan(p)))
+
+    def test_unresolved_shared_path_must_affect_action_set(self):
+        p = valid_plan()
+        for action in p["actions"]:
+            action["covers_cross_path_coupling"] = False
+        self.assertTrue(any("no action addresses it" in e for e in validate_plan(p)))
 
     def test_missing_pairwise_comparison_rejected(self):
         p = valid_plan()
