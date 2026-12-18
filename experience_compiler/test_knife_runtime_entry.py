@@ -30,9 +30,14 @@ def packet():
         "state_version": 1,
         "state_sequence": 1,
         "engine_mechanism_ids": ["M1", "M2"],
+        "candidate_ids": ["M1", "M2"],
+        "mechanism_identity_snapshots": [
+            {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
+            {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
+        ],
         "mechanism_predictions": [
-            {"prediction_id": "P1", "mechanism_id": "M1"},
-            {"prediction_id": "P2", "mechanism_id": "M2"},
+            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
+            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
         ],
         "experiences": [{
             "experience_id": "E1",
@@ -92,6 +97,8 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertIsNone(result["plan"].get("selected_action_id"))
         self.assertEqual(result["plan"]["engine_state_version"], 1)
         self.assertEqual(result["plan"]["engine_state_sequence"], 1)
+        self.assertEqual(result["plan"]["actions"][0]["mechanism_refs"], [{"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"}])
+        self.assertEqual(result["plan"]["actions"][0]["prediction_refs"], [{"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"}])
 
     def test_synthesizes_diagnostic_action_from_shared_engine_predictions(self):
         p = packet()
@@ -194,16 +201,48 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
     def test_rejects_uncovered_engine_prediction(self):
         p = packet()
         p["experiences"] = []
-        p["mechanism_predictions"].append({"prediction_id": "P3", "mechanism_id": "M2"})
+        p["mechanism_predictions"].append({"prediction_id": "P3", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"})
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "coverage_error")
 
-    def test_rejects_non_engine_candidate_overflow(self):
+    def test_mechanism_table_may_exceed_five_while_candidate_set_remains_capped(self):
         p = packet()
-        p["engine_mechanism_ids"] = ["M1", "M2", "M3", "M4", "M5", "M6"]
+        extra = ["M3", "M4", "M5", "M6", "M7", "M8"]
+        p["engine_mechanism_ids"].extend(extra)
+        p["mechanism_identity_snapshots"].extend([
+            {"mechanism_id": mid, "registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
+            for mid in extra
+        ])
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(len(result["plan"]["engine_mechanism_identity_snapshots"]), 8)
+        self.assertEqual(len(result["plan"]["candidate_ids"]), 2)
+
+    def test_rejects_candidate_set_over_five(self):
+        p = packet()
+        p["candidate_ids"] = ["M1", "M2", "M3", "M4", "M5", "M6"]
+        p["engine_mechanism_ids"].extend(["M3", "M4", "M5", "M6"])
+        p["mechanism_identity_snapshots"].extend([
+            {"mechanism_id": mid, "registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
+            for mid in ["M3", "M4", "M5", "M6"]
+        ])
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "error")
-        self.assertTrue(any("candidate limit" in e for e in result["errors"]))
+        self.assertTrue(any("candidate_ids" in e for e in result["errors"]))
+
+    def test_rejects_prediction_bound_to_stale_registration_or_revision(self):
+        p = packet()
+        p["mechanism_predictions"][0]["revision_id"] = "REV-OLD"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("identity snapshot does not match" in e for e in result["errors"]))
+
+    def test_requires_identity_snapshot_for_every_engine_mechanism(self):
+        p = packet()
+        p["mechanism_identity_snapshots"].pop()
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("cover every Engine mechanism" in e for e in result["errors"]))
 
     def test_rejects_unrecognized_action_origin(self):
         p = packet()
