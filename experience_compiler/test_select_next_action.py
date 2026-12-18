@@ -66,6 +66,36 @@ class KnifeSelectorTests(unittest.TestCase):
         self.assertEqual(result["selected_action_id"], "A-BROAD")
         self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 1)
 
+    def test_partial_mechanism_measurement_does_not_fake_discrimination(self):
+        partial = action("PARTIAL", ["M1"], [
+            branch("x", {"M1": "same", "M2": "unresolved", "M3": "unresolved"}),
+            branch("y", {"M1": "same", "M2": "unresolved", "M3": "unresolved"}),
+        ])
+        result = select_next_action(
+            pool([partial]),
+            global_safety_status="pass",
+            site_reviews={"PARTIAL": review()},
+        )
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 3)
+
+    def test_full_cross_mechanism_predictions_reduce_worst_case_ambiguity(self):
+        partial = action("PARTIAL", ["M1"], [
+            branch("x", {"M1": "same"}),
+            branch("y", {"M1": "same"}),
+        ])
+        complete = action("COMPLETE", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "neutral"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "neutral"}),
+        ])
+        result = select_next_action(
+            pool([partial, complete]),
+            global_safety_status="pass",
+            site_reviews={"PARTIAL": review(), "COMPLETE": review()},
+        )
+        self.assertEqual(result["selected_action_id"], "COMPLETE")
+        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 1)
+
     def test_uses_time_after_discrimination_and_reliability_tie(self):
         m = [
             branch("x", {"M1": "supports", "M2": "conflicts", "M3": "neutral"}),
