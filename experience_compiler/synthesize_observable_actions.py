@@ -1,0 +1,154 @@
+"""Compile minimal Engine observable predictions into candidate measurements.
+
+Engine owns physical predictions; Knife derives a measurement proposal from shared
+observable metadata. No instrument, test point, safety approval, or evidence verdict
+is invented. Numeric ranges are widened by stated uncertainty before discrimination.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+
+IDENTITY_FIELDS = (
+    "measurand", "unit", "target_boundary", "operating_window",
+    "measurement_sources", "safe_constraints",
+)
+
+
+def _err(message: str) -> dict[str, Any]:
+    return {"status": "error", "errors": [message]}
+
+
+def synthesize_observable_actions(
+    mechanisms: list[str], predictions: list[dict[str, Any]]
+) -> dict[str, Any]:
+    if not isinstance(mechanisms, list) or not mechanisms or len(mechanisms) != len(set(mechanisms)):
+        return _err("mechanisms must be a non-empty unique Engine-owned list")
+    allowed = set(mechanisms)
+    groups: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
+    for index, prediction in enumerate(predictions):
+        if not isinstance(prediction, dict):
+            return _err(f"predictions[{index}] must be an object")
+        pid, mid = prediction.get("prediction_id"), prediction.get("mechanism_id")
+        if not isinstance(pid, str) or not pid.strip() or mid not in allowed:
+            return _err(f"predictions[{index}] requires a valid prediction_id and Engine mechanism_id")
+        observables = prediction.get("observables", [])
+        if not isinstance(observables, list):
+            return _err(f"prediction {pid}.observables must be a list")
+        for oi, obs in enumerate(observables):
+            if not isinstance(obs, dict):
+                return _err(f"prediction {pid}.observables[{oi}] must be an object")
+            key = obs.get("observable_id")
+            if not isinstance(key, str) or not key.strip():
+                return _err(f"prediction {pid} observable_id is required")
+            for field in IDENTITY_FIELDS:
+                value = obs.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    return _err(f"prediction {pid} observable {field} must be non-empty text")
+            sources = obs.get("measurement_sources")
+            if not isinstance(sources, list) or not sources or any(not isinstance(s, str) or not s.strip() for s in sources):
+                return _err(f"prediction {pid} measurement_sources must be a non-empty list of approved source descriptions")
+            signature = obs.get("expected_range")
+            if (not isinstance(signature, dict)
+                    or not isinstance(signature.get("lower"), (int, float))
+                    or isinstance(signature.get("lower"), bool)
+                    or not isinstance(signature.get("upper"), (int, float))
+                    or isinstance(signature.get("upper"), bool)
+                    or signature["lower"] > signature["upper"]):
+                return _err(f"prediction {pid} expected_range requires numeric lower <= upper")
+            uncertainty = obs.get("uncertainty")
+            if not isinstance(uncertainty, (int, float)) or isinstance(uncertainty, bool) or uncertainty < 0:
+                return _err(f"prediction {pid} uncertainty must be a non-negative numeric value")
+            blind = obs.get("blind_spots")
+            if not isinstance(blind, str) or not blind.strip():
+                return _err(f"prediction {pid} blind_spots must be described")
+            groups.setdefault(key, []).append((prediction, obs))
+
+    actions, skipped = [], []
+    for key, entries in groups.items():
+        mids = [p["mechanism_id"] for p, _ in entries]
+        if len(set(mids)) < 2:
+            skipped.append({"observable_id": key, "reason": "not shared across at least two Engine mechanisms"})
+            continue
+        if len(mids) != len(set(mids)):
+            return _err(f"observable {key} has multiple predictions from one mechanism")
+        first = entries[0][1]
+        for _, obs in entries[1:]:
+            conflicts = [field for field in IDENTITY_FIELDS if obs[field] != first[field]]
+            if conflicts:
+                return _err(f"observable {key} has incompatible measurement context: {conflicts}")
+
+        expanded = []
+        for prediction, obs in entries:
+            lo = float(obs["expected_range"]["lower"]) - float(obs["uncertainty"])
+            hi = float(obs["expected_range"]["upper"]) + float(obs["uncertainty"])
+            expanded.append((prediction, obs, lo, hi))
+        # If uncertainty-expanded ranges touch or overlap, the measurement cannot
+        # reliably separate those mechanisms; do not generate a false discriminator.
+        for i, left in enumerate(expanded):
+            for right in expanded[i + 1:]:
+                if max(left[2], right[2]) <= min(left[3], right[3]):
+                    skipped.append({"observable_id": key, "reason": "uncertainty-expanded mechanism signatures overlap"})
+                    break
+            else:
+                continue
+            break
+        else:
+            safe_key = re.sub(r"[^A-Za-z0-9_-]+", "-", key).strip("-")
+            if not safe_key:
+                return _err(f"observable_id {key} cannot form a stable action ID")
+            branches = []
+            for prediction, obs, lo, hi in expanded:
+                branches.append({
+                    "outcome": f"reading_in_{prediction['mechanism_id']}_expected_range",
+                    "next_path": "Return raw value, unit, time and operating window to Engine for interpretation",
+                    "mechanism_effects": [
+                        {"mechanism_id": p["mechanism_id"],
+                         "interpretation": "consistent" if p["mechanism_id"] == prediction["mechanism_id"] else "inconsistent"}
+                        for p, _ in entries
+                    ],
+                })
+            branches.append({
+                "outcome": "reading_outside_all_predicted_ranges",
+                "next_path": "Preserve raw reading and operating context; Engine reviews model coverage",
+                "mechanism_effects": [
+                    {"mechanism_id": p["mechanism_id"], "interpretation": "unresolved"}
+                    for p, _ in entries
+                ],
+            })
+            pids = sorted(p["prediction_id"] for p, _ in entries)
+            actions.append({
+                "action_id": f"OBS-{safe_key}",
+                "origin": "engine_observable",
+                "safety_status": "unknown",
+                "purpose": f"Discriminate Engine mechanisms using shared observable {first['measurand']}",
+                "goal": f"Measure {first['measurand']} ({first['unit']}) in the Engine-predicted operating window",
+                "target_boundary": first["target_boundary"],
+                "state_window": first["operating_window"],
+                "measure": f"{first['measurand']} [{first['unit']}]",
+                "instrument_or_source": "; ".join(first["measurement_sources"]),
+                "measurement_method": "Knife-derived proposal: use only a site-approved, appropriately rated method/source; exact method and access point require site review",
+                "feasibility": "Unverified; site review required",
+                "cost": "Unknown; site review required",
+                "blind_spots": "; ".join(sorted({obs["blind_spots"] for _, obs in entries})),
+                "recovery": "No circuit/process change is implied; site review must define restoration before execution",
+                "decision_basis": "Disjoint uncertainty-expanded Engine prediction ranges for the same measurand, boundary and operating window",
+                "atomic": True,
+                "relevant_mechanism_ids": sorted(mids),
+                "covered_prediction_ids": pids,
+                "prediction_matrix": branches,
+                "observable_synthesis_provenance": {
+                    "owner": "Knife",
+                    "engine_observable_id": key,
+                    "source_prediction_ids": pids,
+                    "range_basis": [
+                        {"mechanism_id": p["mechanism_id"], "lower": lo, "upper": hi}
+                        for p, _, lo, hi in expanded
+                    ],
+                    "note": "Derived from Engine observables; no instrument suitability, safety, or evidence verdict is asserted."
+                },
+            })
+    return {"status": "synthesized", "actions": actions, "action_count": len(actions),
+            "skipped_non_discriminating": skipped,
+            "authority_notice": "Proposals only; exact test point, instrument suitability, safety, feasibility and authorization require site review."}
