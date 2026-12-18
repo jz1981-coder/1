@@ -574,7 +574,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         selected = select_next_action(pool_result, global_safety_status="pass", site_reviews=reviews)
         self.assertEqual(selected["status"], "selected")
         self.assertEqual(selected["selected_action_id"], "OBS-SYNC-SEQUENCE")
-        self.assertEqual(selected["selected_metrics"]["worst_case_remaining_candidates"], 1)
+        self.assertEqual(selected["selected_metrics"]["worst_case_compatible_candidates"], 1)
         self.assertEqual(
             selected["selected_metrics"]["candidate_effects_by_outcome"]["physical_state=not_at_position; plc_feedback=high; release_output=on::CAND-JOINT"],
             "supports",
