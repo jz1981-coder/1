@@ -20,7 +20,7 @@ def load_evidence_map():
 
 def app(snapshot="SNAP-CASE"):
     return {
-        "atom_id": "D4", "snapshot_id": snapshot,
+        "atom_id": "D4", "strategy_operator_id": "K04", "snapshot_id": snapshot,
         "trigger_signature": "Engine reports input present and output absent during the same active fault window",
         "required_structure": ["input_to_transfer_edge", "transfer_to_output_edge"],
         "predicted_observables": ["first failed transfer boundary has input present and output absent"],
@@ -86,6 +86,7 @@ class StaticAtomCatalogTests(unittest.TestCase):
         result = validate_static_atom_catalog(self.catalog)
         self.assertEqual(result["status"], "validated_static_catalog")
         self.assertEqual(result["atom_count"], 28)
+        self.assertEqual(result["operator_count"], 19)
         self.assertEqual(result["action_generation"], "prohibited_without_separate_case_application")
 
     def test_case_mapping_cannot_be_written_into_static_atom(self):
@@ -121,6 +122,8 @@ class StaticAtomCatalogTests(unittest.TestCase):
         result = compile_static_atom_applications(catalog, [app()], context(), ["M1", "M2"], ["P1", "P2"])
         self.assertEqual(result["status"], "compiled", result)
         self.assertEqual(len(result["actions"]), 1)
+        self.assertEqual(result["actions"][0]["strategy_operator_id"], "K04")
+        self.assertEqual(result["operator_retrieval"]["candidate_count"], 1)
         self.assertEqual(result["application_binding"],
                          "static atom catalog + separate Engine-snapshot-bound case application")
         self.assertEqual(catalog, before)
