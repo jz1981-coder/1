@@ -19,7 +19,7 @@ from typing import Any
 
 from compile_experience_action import compile_experience_actions
 from experience_atom_runtime import compile_experience_atoms
-from experience_atom_library import compile_static_atom_applications
+from experience_atom_library import compile_static_atom_applications, prepare_experience_atom_candidates
 from synthesize_engine_actions import synthesize_engine_prediction_actions
 from synthesize_observable_actions import synthesize_observable_actions
 from knife_reasoning_kernel import evaluate_strategy
@@ -353,6 +353,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     }
     generated = []
     atom_audit = []
+    atom_operator_retrieval = []
     static_catalog = packet.get("experience_atom_catalog")
     case_applications = packet.get("experience_atom_applications")
     experience_atoms = packet.get("experience_atoms", [])
@@ -368,6 +369,17 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             return {"status": "experience_atom_error", "errors": [
                 "experience_case_context must reference the exact current Engine candidate snapshot"
             ]}
+        if case_applications is None:
+            candidate_result = prepare_experience_atom_candidates(static_catalog, atom_context)
+            if candidate_result.get("status") == "error":
+                return {"status": "experience_atom_error", "errors": candidate_result.get("errors", [])}
+            return {
+                "status": candidate_result["status"],
+                "experience_atom_candidates": candidate_result,
+                "candidate_snapshot_id": candidate_views["snapshot_id"],
+                "action_generation": "none_stage_1_retrieval_only",
+                "engine_authority_notice": "No action or Engine state change has been generated; Knife must build a separate case application from the retrieved operator and source atoms.",
+            }
         atom_result = compile_static_atom_applications(
             static_catalog, case_applications, atom_context, mechanisms, prediction_ids
         )
@@ -375,6 +387,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             return {"status": "experience_atom_error", "errors": atom_result.get("errors", [])}
         generated.extend(atom_result.get("actions", []))
         atom_audit = atom_result.get("audit", [])
+        atom_operator_retrieval = atom_result.get("operator_retrieval", {}).get("candidates", [])
     elif experience_atoms:
         atom_context = packet.get("experience_case_context")
         if (not isinstance(atom_context, dict)
@@ -409,6 +422,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
 
     assembled["actions"] = base_actions + generated
     assembled["experience_atom_audit"] = atom_audit
+    assembled["experience_atom_operator_retrieval"] = atom_operator_retrieval
     if strategy_result.get("status") == "selected":
         pool_ids = {action.get("action_id") for action in assembled["actions"] if isinstance(action, dict)}
         unknown_action_ids = sorted(set(strategy_result.get("ranked_action_ids", [])) - pool_ids)
