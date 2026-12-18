@@ -223,7 +223,7 @@ class ObservableSynthesisTests(unittest.TestCase):
         self.assertEqual(len(action["observable_synthesis_provenance"]["channels"]), 3)
         branch = next(b for b in action["prediction_matrix"] if "physical_arm_position=not_at_pick_position" in b["outcome"])
         self.assertEqual(branch["mechanism_effects"][0]["interpretation"], "consistent")
-        self.assertEqual(branch["mechanism_effects"][1]["interpretation"], "inconsistent")
+        self.assertEqual(branch["mechanism_effects"][1]["interpretation"], "unresolved")
         self.assertIn("Time-synchronized", action["measure"])
 
 
