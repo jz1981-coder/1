@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from compile_experience_action import compile_experience_actions
+from experience_atom_runtime import compile_experience_atoms
 from synthesize_engine_actions import synthesize_engine_prediction_actions
 from synthesize_observable_actions import synthesize_observable_actions
 from knife_reasoning_kernel import evaluate_strategy
@@ -350,6 +351,17 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         for item in predictions
     }
     generated = []
+    atom_audit = []
+    experience_atoms = packet.get("experience_atoms", [])
+    if experience_atoms:
+        atom_context = packet.get("experience_case_context")
+        atom_result = compile_experience_atoms(
+            experience_atoms, atom_context, mechanisms, prediction_ids
+        )
+        if atom_result.get("status") != "compiled":
+            return {"status": "experience_atom_error", "errors": atom_result.get("errors", [])}
+        generated.extend(atom_result.get("actions", []))
+        atom_audit = atom_result.get("audit", [])
     for index, experience in enumerate(experiences):
         if not isinstance(experience, dict):
             return {"status": "error", "errors": [f"experiences[{index}] must be an object"]}
@@ -368,6 +380,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         return {"status": "error", "errors": [f"generated action ID collision: {sorted(collisions)}"]}
 
     assembled["actions"] = base_actions + generated
+    assembled["experience_atom_audit"] = atom_audit
     if strategy_result.get("status") == "selected":
         pool_ids = {action.get("action_id") for action in assembled["actions"] if isinstance(action, dict)}
         unknown_action_ids = sorted(set(strategy_result.get("ranked_action_ids", [])) - pool_ids)
