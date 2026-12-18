@@ -91,6 +91,7 @@ class ExperienceAtomRuntimeTests(unittest.TestCase):
     def test_forbidden_fact_blocks_transfer(self):
         ctx = context()
         ctx["observed_fact_ids"].append("F_NO_FAILURE")
+        ctx["engine_fact_registry"].append({"fact_id": "F_NO_FAILURE", "epistemic_status": "observed", "source_ref": "FACT-03"})
         result = compile_experience_atoms([atom()], ctx, ["M1", "M2"], ["P1", "P2"])
         self.assertEqual(result["actions"], [])
         self.assertEqual(result["audit"][0]["status"], "rejected")
