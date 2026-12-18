@@ -41,6 +41,7 @@ Retrieval returns candidate atom IDs, matched signal tags and an audit. It does 
 - Stage 1: when the static catalog and Engine context are supplied without `experience_atom_applications`, the Knife runtime returns `experience_atom_candidates_ready` with matched atoms and operators. It generates no action.
 - Knife selects a retrieved operator and creates a case application. The application must name the exact `strategy_operator_id` and a source `atom_id` linked to that operator.
 - Stage 2: the runtime re-runs retrieval against the same Engine snapshot and compiles the application. A stale or untriggered operator is rejected.
+- The compiled action carries `experience_atom_id` and `strategy_operator_id`; the reasoning kernel rejects missing/unretrieved operator IDs, atom/operator linkage mismatches, and stale `experience_atom_snapshot_id` versus `engine_snapshot_id`. This is a provenance gate only; the existing G0–G7 ranking and Engine candidate/evidence authority are unchanged.
 
 ## 5. Case application gate
 
