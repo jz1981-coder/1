@@ -104,7 +104,7 @@ class StaticAtomCatalogTests(unittest.TestCase):
         catalog = copy.deepcopy(self.catalog)
         before = copy.deepcopy(catalog)
         result = compile_static_atom_applications(catalog, [app()], context(), ["M1", "M2"], ["P1", "P2"])
-        self.assertEqual(result["status"], "compiled")
+        self.assertEqual(result["status"], "compiled", result)
         self.assertEqual(len(result["actions"]), 1)
         self.assertEqual(result["application_binding"],
                          "static atom catalog + separate Engine-snapshot-bound case application")
