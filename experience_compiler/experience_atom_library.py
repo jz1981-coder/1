@@ -194,15 +194,18 @@ def compile_static_atom_applications(
     if not _text(snapshot_id):
         return {"status": "error", "actions": [], "audit": [], "errors": ["case_context snapshot_id is required"]}
 
-    from experience_atom_retrieval import retrieve_static_atoms
+    from experience_atom_retrieval import retrieve_static_atoms, retrieve_strategy_operators
     retrieval = retrieve_static_atoms(catalog, case_context)
-    if retrieval.get("status") != "retrieved":
-        return {"status": "error", "actions": [], "audit": [],
-                "errors": retrieval.get("errors", ["structural retrieval failed"])}
+    operator_retrieval = retrieve_strategy_operators(catalog, case_context)
+    if retrieval.get("status") != "retrieved" or operator_retrieval.get("status") != "retrieved":
+        errors = retrieval.get("errors", []) + operator_retrieval.get("errors", [])
+        return {"status": "error", "actions": [], "audit": [], "errors": errors or ["structural retrieval failed"]}
     eligible_atom_ids = {row["atom_id"] for row in retrieval.get("candidates", [])}
+    eligible_operator_ids = {row["operator_id"] for row in operator_retrieval.get("candidates", [])}
     static_by_id = {atom["atom_id"]: atom for atom in validated["atoms"]}
+    operator_by_id = {operator["operator_id"]: operator for operator in validated["strategy_operators"]}
     application_fields = (
-        "atom_id", "snapshot_id", "trigger_signature", "required_structure",
+        "atom_id", "strategy_operator_id", "snapshot_id", "trigger_signature", "required_structure",
         "predicted_observables", "contrary_observables", "trigger", "target_mapping",
     )
     seen: set[str] = set()
@@ -223,6 +226,16 @@ def compile_static_atom_applications(
             continue
         if atom_id not in eligible_atom_ids:
             errors.append(f"{prefix}.atom_id is not structurally triggered by observed Engine signals")
+            continue
+        operator_id = application.get("strategy_operator_id")
+        if not _text(operator_id) or operator_id not in operator_by_id:
+            errors.append(f"{prefix}.strategy_operator_id does not reference a catalog operator")
+            continue
+        if operator_id not in eligible_operator_ids:
+            errors.append(f"{prefix}.strategy_operator_id is not triggered by observed Engine signals")
+            continue
+        if atom_id not in operator_by_id[operator_id]["source_atom_ids"]:
+            errors.append(f"{prefix}.atom_id is not a source atom linked to the selected strategy operator")
             continue
         if atom_id in seen:
             errors.append(f"{prefix}.atom_id duplicates another application")
@@ -254,6 +267,7 @@ def compile_static_atom_applications(
             "Operational strategy rule (not a proven causal law): "
             + static_by_id[atom_id]["strategy_rule"]
         )
+        bound["strategy_operator"] = dict(operator_by_id[operator_id])
         bound.update({key: application[key] for key in application_fields if key not in ("atom_id", "snapshot_id")})
         bound_atoms.append(bound)
     if errors:
@@ -267,6 +281,19 @@ def compile_static_atom_applications(
     result["application_binding"] = "static atom catalog + separate Engine-snapshot-bound case application"
     result["catalog_id"] = validated.get("catalog_id")
     result["retrieval"] = retrieval
+    result["operator_retrieval"] = operator_retrieval
+    operator_by_atom = {
+        application["atom_id"]: operator_by_id[application["strategy_operator_id"]]
+        for application in applications
+    }
+    for action in result.get("actions", []):
+        atom_id = action.get("experience_atom_id")
+        operator = operator_by_atom.get(atom_id)
+        if operator:
+            action["strategy_operator_id"] = operator["operator_id"]
+            action["strategy_operator_name"] = operator["name"]
+            action["strategy_operator_action_pattern"] = operator["action_pattern"]
+            action["strategy_operator_disable_conditions"] = operator["disable_conditions"]
     return result
 
 def validate_experience_atom_evidence_map(
