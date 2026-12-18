@@ -59,19 +59,28 @@ def synthesize_observable_actions(
             if not isinstance(sources, list) or not sources or any(not isinstance(s, str) or not s.strip() for s in sources):
                 return _err(f"prediction {pid} measurement_sources must be a non-empty list of approved source descriptions")
             signature = obs.get("expected_range")
-            if (not isinstance(signature, dict)
-                    or not isinstance(signature.get("lower"), (int, float))
-                    or isinstance(signature.get("lower"), bool)
-                    or not isinstance(signature.get("upper"), (int, float))
-                    or isinstance(signature.get("upper"), bool)
-                    or not math.isfinite(signature["lower"])
-                    or not math.isfinite(signature["upper"])
-                    or signature["lower"] > signature["upper"]):
-                return _err(f"prediction {pid} expected_range requires numeric lower <= upper")
-            uncertainty = obs.get("uncertainty")
-            if (not isinstance(uncertainty, (int, float)) or isinstance(uncertainty, bool)
-                    or not math.isfinite(uncertainty) or uncertainty < 0):
-                return _err(f"prediction {pid} uncertainty must be a non-negative numeric value")
+            categorical = obs.get("expected_signatures")
+            if signature is not None and categorical is not None:
+                return _err(f"prediction {pid} must use either expected_range or expected_signatures, not both")
+            if categorical is not None:
+                if (not isinstance(categorical, list) or not categorical
+                        or any(not isinstance(value, str) or not value.strip() for value in categorical)
+                        or len(categorical) != len(set(categorical))):
+                    return _err(f"prediction {pid} expected_signatures must be a unique non-empty list of categorical outcomes")
+            else:
+                if (not isinstance(signature, dict)
+                        or not isinstance(signature.get("lower"), (int, float))
+                        or isinstance(signature.get("lower"), bool)
+                        or not isinstance(signature.get("upper"), (int, float))
+                        or isinstance(signature.get("upper"), bool)
+                        or not math.isfinite(signature["lower"])
+                        or not math.isfinite(signature["upper"])
+                        or signature["lower"] > signature["upper"]):
+                    return _err(f"prediction {pid} expected_range requires numeric lower <= upper")
+                uncertainty = obs.get("uncertainty")
+                if (not isinstance(uncertainty, (int, float)) or isinstance(uncertainty, bool)
+                        or not math.isfinite(uncertainty) or uncertainty < 0):
+                    return _err(f"prediction {pid} uncertainty must be a non-negative numeric value")
             blind = obs.get("blind_spots")
             if not isinstance(blind, str) or not blind.strip():
                 return _err(f"prediction {pid} blind_spots must be described")
@@ -93,6 +102,79 @@ def synthesize_observable_actions(
                 conflicts.append("measurement_sources")
             if conflicts:
                 return _err(f"observable {key} has incompatible measurement context: {conflicts}")
+
+        categorical_mode = "expected_signatures" in first
+        if any(("expected_signatures" in obs) != categorical_mode for _, obs in entries):
+            return _err(f"observable {key} mixes numeric and categorical prediction signatures")
+        if categorical_mode:
+            signature_sets = [
+                (prediction, obs, set(obs["expected_signatures"]))
+                for prediction, obs in entries
+            ]
+            unique_sets = {tuple(sorted(values)) for _, _, values in signature_sets}
+            if len(unique_sets) == 1:
+                skipped.append({"observable_id": key, "reason": "categorical signatures are identical across mechanisms"})
+                continue
+            all_signatures = sorted(set().union(*(values for _, _, values in signature_sets)))
+            safe_key = re.sub(r"[^A-Za-z0-9_-]+", "-", key).strip("-")
+            if not safe_key:
+                return _err(f"observable_id {key} cannot form a stable action ID")
+            action_id = f"OBS-{safe_key}"
+            if action_id in generated_ids:
+                return _err("observable IDs collide after action ID normalization")
+            generated_ids.add(action_id)
+            branches = []
+            for signature in all_signatures:
+                branches.append({
+                    "outcome": signature,
+                    "next_path": "Return the exact categorical observation, source, time and operating window to Engine",
+                    "mechanism_effects": [
+                        {"mechanism_id": p["mechanism_id"],
+                         "interpretation": "consistent" if signature in values else "inconsistent"}
+                        for p, _, values in signature_sets
+                    ],
+                })
+            branches.append({
+                "outcome": "unlisted_or_unobservable_signature",
+                "next_path": "Preserve raw observation and context; Engine reviews model coverage",
+                "mechanism_effects": [
+                    {"mechanism_id": p["mechanism_id"], "interpretation": "unresolved"}
+                    for p, _, _ in signature_sets
+                ],
+            })
+            pids = sorted(p["prediction_id"] for p, _, _ in signature_sets)
+            actions.append({
+                "action_id": action_id,
+                "origin": "engine_observable",
+                "safety_status": "unknown",
+                "purpose": f"Discriminate Engine mechanisms using categorical observable {first['measurand']}",
+                "goal": f"Observe {first['measurand']} in the Engine-predicted operating window",
+                "target_boundary": first["target_boundary"],
+                "state_window": first["operating_window"],
+                "measure": f"{first['measurand']} [{first['unit']}]",
+                "instrument_or_source": "; ".join(first["measurement_sources"]),
+                "measurement_method": "Knife-derived proposal: use only a site-approved observation or measurement method; exact method and access point require site review",
+                "feasibility": "Unverified; site review required",
+                "cost": "Unknown; site review required",
+                "blind_spots": "; ".join(sorted({obs["blind_spots"] for _, obs in entries})),
+                "recovery": "No circuit/process change is implied; site review must define restoration before execution",
+                "decision_basis": "Engine categorical prediction sets differ for the same measurand, boundary, prediction axis and operating window",
+                "atomic": True,
+                "relevant_mechanism_ids": sorted(mids),
+                "covered_prediction_ids": pids,
+                "prediction_matrix": branches,
+                "observable_synthesis_provenance": {
+                    "owner": "Knife",
+                    "engine_observable_id": key,
+                    "source_prediction_ids": pids,
+                    "signature_sets": [
+                        {"mechanism_id": p["mechanism_id"], "expected_signatures": sorted(values)}
+                        for p, _, values in signature_sets
+                    ],
+                    "note": "Categorical outcomes are Engine-owned prediction sets; no safety, measurement suitability, or evidence verdict is asserted."
+                },
+            })
+            continue
 
         expanded = []
         for prediction, obs in entries:
