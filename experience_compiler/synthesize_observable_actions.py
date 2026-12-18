@@ -12,7 +12,7 @@ from typing import Any
 
 IDENTITY_FIELDS = (
     "measurand", "unit", "target_boundary", "operating_window",
-    "measurement_sources", "safe_constraints",
+    "safe_constraints",
 )
 
 
@@ -76,6 +76,8 @@ def synthesize_observable_actions(
         first = entries[0][1]
         for _, obs in entries[1:]:
             conflicts = [field for field in IDENTITY_FIELDS if obs[field] != first[field]]
+            if obs["measurement_sources"] != first["measurement_sources"]:
+                conflicts.append("measurement_sources")
             if conflicts:
                 return _err(f"observable {key} has incompatible measurement context: {conflicts}")
 
