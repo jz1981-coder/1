@@ -8,6 +8,28 @@ def valid_plan():
     return {
         "case_id": "DEV-01",
         "run_id": "RUN-01",
+        "minimum_information_request": {
+            "request_id": "MIR-1",
+            "target_unknown": "连接界面实际结构",
+            "question": "现有竣工资料是否明确记录轴与套之间的连接形式？",
+            "one_unknown": True,
+            "source_type": "existing_record",
+            "availability": "confirmed",
+            "access_status": "pass",
+            "burden": "低：只查现有记录",
+            "expected_outcomes": [
+                {"outcome": "资料明确为刚性连接", "next_path": "核对刚性连接约束", "mechanism_effects": [
+                    {"mechanism_id": "M1", "interpretation": "supports"},
+                    {"mechanism_id": "M2", "interpretation": "conflicts"}]},
+                {"outcome": "资料明确为摩擦连接", "next_path": "核对摩擦传递能力", "mechanism_effects": [
+                    {"mechanism_id": "M1", "interpretation": "conflicts"},
+                    {"mechanism_id": "M2", "interpretation": "supports"}]},
+            ],
+            "alternatives_considered": [
+                {"source_type": "external_visual", "reason_rejected": "当前测试设定已有竣工资料可直接读取"}
+            ],
+            "selected_action_id": "A1"
+        },
         "engine_mechanism_ids": ["M1", "M2"],
         "facts": ["轴侧转动、套侧停止"],
         "unknowns": ["连接结构未知"],
@@ -79,7 +101,7 @@ def valid_plan():
         ],
         "actions": [
             {
-                "action_id": "A1", "origin": "experience", "experience_id": "E1",
+                "action_id": "A1", "origin": "experience", "experience_id": "E1", "minimum_information_request_id": "MIR-1",
                 "purpose": "discriminating", "goal": "确认连接结构",
                 "target_boundary": "轴—套界面", "state_window": "停机资料核验",
                 "measure": "图纸/BOM连接形式", "instrument_or_source": "现有图纸",
@@ -136,6 +158,27 @@ def valid_plan():
 class ECValidatorTests(unittest.TestCase):
     def test_valid_plan_passes(self):
         self.assertEqual(validate_plan(valid_plan()), [])
+
+    def test_minimum_information_request_is_required(self):
+        p = valid_plan()
+        del p["minimum_information_request"]
+        self.assertTrue(any("minimum_information_request is required" in e for e in validate_plan(p)))
+
+    def test_oem_document_request_rejected_when_availability_unknown(self):
+        p = valid_plan()
+        p["minimum_information_request"]["source_type"] = "OEM_document"
+        p["minimum_information_request"]["availability"] = "unknown"
+        self.assertTrue(any("availability is confirmed" in e for e in validate_plan(p)))
+
+    def test_minimum_information_request_must_change_path(self):
+        p = valid_plan()
+        p["minimum_information_request"]["expected_outcomes"][1]["next_path"] = p["minimum_information_request"]["expected_outcomes"][0]["next_path"]
+        self.assertTrue(any("must change the next diagnostic path" in e for e in validate_plan(p)))
+
+    def test_selected_action_must_reference_minimum_request(self):
+        p = valid_plan()
+        p["actions"][0]["minimum_information_request_id"] = "OTHER"
+        self.assertTrue(any("must reference the minimum_information_request_id" in e for e in validate_plan(p)))
 
     def test_missing_matrix_rejected(self):
         p = valid_plan()
