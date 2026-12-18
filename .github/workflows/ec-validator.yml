@@ -1,0 +1,32 @@
+name: EC structural validator
+
+on:
+  push:
+    branches:
+      - redesign/knife-diagnostic-strategy-v2
+    paths:
+      - "experience_compiler/**"
+      - ".github/workflows/ec-validator.yml"
+  pull_request:
+    branches:
+      - refactor/four-module-architecture
+    paths:
+      - "experience_compiler/**"
+      - ".github/workflows/ec-validator.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run EC validator unit tests
+        run: python -m unittest discover -s experience_compiler -p "test_*.py" -v
