@@ -618,6 +618,11 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             [["during_tool_change", "during_spindle_run"], ["during_spindle_run"]],
         ):
             item["prediction_axis_id"] = "AXIS-DROP-EVENT"
+            outcome_space = ["during_tool_change", "during_spindle_run"]
+            effects = {
+                outcome: ("consistent" if outcome in signatures else "unresolved")
+                for outcome in outcome_space
+            }
             item["observables"] = [{
                 "observable_id": "DROP-EVENT",
                 "prediction_axis_id": "AXIS-DROP-EVENT",
@@ -626,7 +631,10 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 "target_boundary": "CNC event sequence and tool retention boundary",
                 "operating_window": "next naturally occurring drop; no forced reproduction",
                 "collection_mode": "retrospective_records",
+                "outcome_dimension": "drop_phase",
+                "outcome_space": outcome_space,
                 "expected_signatures": signatures,
+                "signature_effects": effects,
                 "measurement_sources": ["existing CNC history and operator record"],
                 "safe_constraints": "no machine operation or fault reproduction",
                 "blind_spots": "event timing may be incomplete",
