@@ -17,13 +17,14 @@ def validate_method_execution_trace(
     requests: list[dict[str, Any]],
     fact_registry: list[dict[str, Any]],
     functional_path: dict[str, Any],
+    retrieved_operators: list[dict[str, Any]] | None = None,
 ) -> list[str]:
     """Validate that each applied library operator is linked to real request objects."""
     errors: list[str] = []
     if not isinstance(trace, dict) or trace.get("schema_version") != "method_execution_v2":
         return ["method_execution_trace.schema_version must be method_execution_v2"]
 
-    retrieved = trace.get("retrieved_operators")
+    retrieved = retrieved_operators if retrieved_operators is not None else trace.get("retrieved_operators")
     applications = trace.get("applications")
     evaluated = trace.get("evaluated_operator_ids")
     if not isinstance(retrieved, list) or not isinstance(applications, list):
@@ -62,6 +63,7 @@ def validate_method_execution_trace(
             request_by_id[req["request_id"]] = req
 
     app_by_id: dict[str, dict[str, Any]] = {}
+    application_operator_ids: list[str] = []
     claimed_request_ids: set[str] = set()
     for index, app in enumerate(applications):
         if not isinstance(app, dict):
@@ -75,6 +77,7 @@ def validate_method_execution_trace(
             errors.append(f"duplicate application_id: {aid}")
             continue
         app_by_id[aid] = app
+        application_operator_ids.append(oid)
         operator = operator_by_id.get(oid)
         if not operator:
             errors.append(f"application {aid} uses an operator not retrieved for this Engine snapshot")
@@ -146,6 +149,9 @@ def validate_method_execution_trace(
                 continue
             if set(matches[0].get("trigger_fact_ids", [])) != set(trigger_ids if isinstance(trigger_ids, list) else []):
                 errors.append(f"request {rid} provenance trigger facts do not match application {aid}")
+
+    if set(application_operator_ids) != set(operator_by_id) or len(application_operator_ids) != len(set(application_operator_ids)):
+        errors.append("each retrieved operator must have exactly one explicit case application or rejection")
 
     for req in requests:
         if not isinstance(req, dict):
