@@ -59,7 +59,13 @@ def atom():
 
 
 def context():
-    return {"observed_fact_ids": ["F_INPUT_PRESENT", "F_OUTPUT_ABSENT"],
+    return {"owner": "Engine", "snapshot_id": "SNAP-ATOM",
+            "engine_fact_registry": [
+                {"fact_id": "F_INPUT_PRESENT", "epistemic_status": "observed", "source_ref": "FACT-01"},
+                {"fact_id": "F_OUTPUT_ABSENT", "epistemic_status": "observed", "source_ref": "FACT-02"},
+                {"fact_id": "U_TRANSFER_BOUNDARY", "epistemic_status": "unknown", "source_ref": "UNKNOWN-01"}
+            ],
+            "observed_fact_ids": ["F_INPUT_PRESENT", "F_OUTPUT_ABSENT"],
             "unknown_ids": ["U_TRANSFER_BOUNDARY"],
             "path_roles": ["input", "transfer", "output"],
             "failure_classes": ["transfer_failure"], "structure_relations": ["input_to_transfer_edge", "transfer_to_output_edge"]}
