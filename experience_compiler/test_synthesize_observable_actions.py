@@ -180,7 +180,7 @@ class ObservableSynthesisTests(unittest.TestCase):
         b["expected_signatures"] = ["low", "normal"]
         result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
         self.assertEqual(result["status"], "error")
-        self.assertIn("mixes numeric and categorical", result["errors"][0])
+        self.assertIn("mixes numeric, categorical", result["errors"][0])
 
     def test_rejects_empty_categorical_signature_set(self):
         a = obs(0, 0)
