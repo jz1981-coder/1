@@ -200,9 +200,10 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
                 mapped_ids = [row.get("operator_branch_id") for row in branches if _is_obj(row)]
                 case_ids = [row.get("case_outcome_id") for row in branches if _is_obj(row)]
                 case_outcomes = {
-                    outcome.get("outcome"): outcome
+                    outcome.get("outcome_id", outcome.get("outcome")): outcome
                     for outcome in req.get("expected_outcomes", [])
-                    if _is_obj(outcome) and _is_text(outcome.get("outcome"))
+                    if (_is_obj(outcome)
+                        and (_is_text(outcome.get("outcome_id")) or _is_text(outcome.get("outcome"))))
                 }
                 case_outcome_ids = set(case_outcomes)
                 branch_binding_errors = []
