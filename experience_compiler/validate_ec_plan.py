@@ -100,6 +100,25 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             if not coupling.get("findings") and not _nonempty(coupling.get("no_finding_reason")):
                 errors.append("empty coupling findings require no_finding_reason")
 
+        # Explicitly search for same-system / same-type healthy peer comparators.
+        peer_scan = model.get("peer_comparison_scan")
+        if not _mapping(peer_scan):
+            errors.append("target_model.peer_comparison_scan is required")
+        else:
+            if peer_scan.get("reviewed") is not True:
+                errors.append("peer_comparison_scan.reviewed must be true")
+            if peer_scan.get("peer_status") not in ("present", "possible", "none", "unknown"):
+                errors.append("peer_comparison_scan.peer_status is invalid")
+            for field in ("peer_candidates", "comparison_dimensions", "findings", "unresolved"):
+                if not _list(peer_scan.get(field)):
+                    errors.append(f"peer_comparison_scan.{field} must be a list")
+            if not _nonempty(peer_scan.get("conclusion")):
+                errors.append("peer_comparison_scan.conclusion is required")
+            if peer_scan.get("peer_status") == "none" and not _nonempty(peer_scan.get("no_peer_reason")):
+                errors.append("no peers requires no_peer_reason")
+            if peer_scan.get("peer_status") == "present" and not peer_scan.get("peer_candidates"):
+                errors.append("present peer_status requires peer_candidates")
+
     experiences = plan["experiences"]
     exp_by_id: dict[str, dict[str, Any]] = {}
     if not _list(experiences):
@@ -186,7 +205,7 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
         ):
             if not _nonempty(action.get(field)):
                 errors.append(f"action {aid}: {field} must be non-empty")
-        if action.get("origin") not in ("experience", "physical_model", "existing_evidence"):
+        if action.get("origin") not in ("experience", "physical_model", "existing_evidence", "natural_comparator"):
             errors.append(f"action {aid}: invalid origin")
         if action.get("purpose") not in ("discriminating", "preservation", "topology_resolution"):
             errors.append(f"action {aid}: invalid purpose")
@@ -196,6 +215,10 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append(f"action {aid}: invalid safety_status")
         if not isinstance(action.get("covers_cross_path_coupling"), bool):
             errors.append(f"action {aid}: covers_cross_path_coupling must be boolean")
+        if not isinstance(action.get("covers_peer_comparison"), bool):
+            errors.append(f"action {aid}: covers_peer_comparison must be boolean")
+        if action.get("origin") == "natural_comparator" and not _nonempty(action.get("peer_basis")):
+            errors.append(f"action {aid}: natural_comparator origin requires peer_basis")
 
         if action.get("origin") == "experience":
             exp_id = action.get("experience_id")
@@ -317,6 +340,7 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             "experience_action_ids": "experience",
             "physical_model_action_ids": "physical_model",
             "existing_evidence_action_ids": "existing_evidence",
+            "natural_comparator_action_ids": "natural_comparator",
         }
         accounted: set[str] = set()
         for field, expected_origin in origin_fields.items():
@@ -341,6 +365,23 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append("no experience-derived action requires no_experience_action_reason")
         if not generation.get("physical_model_action_ids") and not _nonempty(generation.get("no_physical_model_action_reason")):
             errors.append("no physical-model action requires no_physical_model_action_reason")
+        if not generation.get("natural_comparator_action_ids") and not _nonempty(generation.get("no_natural_comparator_action_reason")):
+            errors.append("no natural-comparator action requires no_natural_comparator_action_reason")
+
+    # A possible/present peer group must become an explicit comparator action.
+    if _mapping(model):
+        peer_scan = model.get("peer_comparison_scan")
+        if _mapping(peer_scan):
+            peer_relevant = (
+                peer_scan.get("peer_status") in ("present", "possible")
+                or bool(peer_scan.get("peer_candidates"))
+                or bool(peer_scan.get("unresolved"))
+            )
+            if peer_relevant:
+                if not any(a.get("covers_peer_comparison") is True for a in action_by_id.values()):
+                    errors.append("peer comparator identified/possible but no action compares peer equipment")
+                if _mapping(generation) and not generation.get("natural_comparator_action_ids"):
+                    errors.append("peer comparator identified/possible but no natural_comparator action was generated")
 
     selected = plan["selected_action_id"]
     if selected is None:
