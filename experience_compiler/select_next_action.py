@@ -28,13 +28,13 @@ def _action_ambiguity(action: dict[str, Any], mechanism_ids: list[str]) -> int:
     if not isinstance(matrix, list) or len(matrix) < 2:
         return len(mechanism_ids)
     if not isinstance(relevant, list) or not relevant:
-        return len(candidate_ids)
+        return len(mechanism_ids)
 
     worst_case = 0
     modeled_branch_count = 0
     for branch in matrix:
         if not isinstance(branch, dict):
-            return len(candidate_ids)
+            return len(mechanism_ids)
         # A model-miss outcome is not a predicted physical signature. It
         # triggers Engine model review and must not be mistaken for evidence
         # against any current mechanism. Rank discrimination over modeled
@@ -44,7 +44,7 @@ def _action_ambiguity(action: dict[str, Any], mechanism_ids: list[str]) -> int:
         modeled_branch_count += 1
         effects = branch.get("mechanism_effects")
         if not isinstance(effects, list):
-            return len(candidate_ids)
+            return len(mechanism_ids)
         effect_map = {
             item.get("mechanism_id"): item.get("interpretation")
             for item in effects if isinstance(item, dict)
