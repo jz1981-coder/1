@@ -4,11 +4,12 @@ import unittest
 from pathlib import Path
 
 from experience_atom_library import (compile_static_atom_applications, validate_static_atom_catalog,
-                                     validate_experience_atom_evidence_map)
+                                     validate_experience_atom_evidence_map, validate_source_case_evidence_ledger)
 
 
 CATALOG_PATH = Path(__file__).with_name("experience_atom_catalog_v1.json")
 EVIDENCE_MAP_PATH = Path(__file__).with_name("experience_atom_evidence_map_v1.json")
+CASE_LEDGER_PATH = Path(__file__).with_name("experience_case_evidence_v1.json")
 
 
 def load_catalog():
@@ -16,6 +17,9 @@ def load_catalog():
 
 def load_evidence_map():
     return json.loads(EVIDENCE_MAP_PATH.read_text(encoding="utf-8"))
+
+def load_case_ledger():
+    return json.loads(CASE_LEDGER_PATH.read_text(encoding="utf-8"))
 
 
 def app(snapshot="SNAP-CASE"):
@@ -97,7 +101,7 @@ class StaticAtomCatalogTests(unittest.TestCase):
     def setUpClass(cls):
         cls.catalog = load_catalog()
         cls.evidence_map = load_evidence_map()
-        cls.evidence_map = load_evidence_map()
+        cls.case_ledger = load_case_ledger()
 
     def test_real_method_catalog_is_valid_and_contains_all_28_atoms(self):
         result = validate_static_atom_catalog(self.catalog)
@@ -213,6 +217,34 @@ class StaticAtomCatalogTests(unittest.TestCase):
         result = validate_experience_atom_evidence_map(evidence_map, self.catalog)
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("must not contain case target_mapping" in e for e in result["errors"]))
+
+
+    def test_individual_source_cases_keep_independent_evidence_grades(self):
+        result = validate_source_case_evidence_ledger(self.case_ledger, self.catalog)
+        self.assertEqual(result["status"], "validated_case_evidence_ledger", result)
+        self.assertEqual(result["case_count"], 6)
+        self.assertEqual(result["grade_counts"], {"A": 3, "B": 2, "C": 1})
+        q1 = {row["source_case_id"]: row for row in self.case_ledger["cases"]
+              if "Q1" in row["linked_atom_ids"]}
+        self.assertEqual(q1["Q-9"]["evidence_grade"], "A")
+        self.assertEqual(q1["Q-43"]["evidence_grade"], "B")
+        self.assertEqual(q1["Q-45"]["evidence_grade"], "A")
+        self.assertNotEqual(q1["Q-9"]["resolution_status"], q1["Q-43"]["resolution_status"])
+
+    def test_case_ledger_rejects_grade_inheritance_or_false_closure(self):
+        ledger = copy.deepcopy(self.case_ledger)
+        q43 = next(row for row in ledger["cases"] if row["source_case_id"] == "Q-43")
+        q43["evidence_grade"] = "A"
+        result = validate_source_case_evidence_ledger(ledger, self.catalog)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("A-grade source case must report individual" in e for e in result["errors"]))
+
+    def test_case_ledger_rejects_target_engine_state_leakage(self):
+        ledger = copy.deepcopy(self.case_ledger)
+        ledger["cases"][0]["mechanism_ids"] = ["M-FAKE"]
+        result = validate_source_case_evidence_ledger(ledger, self.catalog)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("must not contain target-case mapping" in e for e in result["errors"]))
 
     # Regression guard: case mappings remain external to the immutable source catalog.
 
