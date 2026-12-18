@@ -1,5 +1,7 @@
 import copy
+import json
 import unittest
+from pathlib import Path
 
 from synthesize_observable_actions import synthesize_observable_actions
 
@@ -246,6 +248,79 @@ class ObservableSynthesisTests(unittest.TestCase):
         result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
         self.assertEqual(result["action_count"], 0)
         self.assertIn("identical", result["skipped_non_discriminating"][0]["reason"])
+
+
+    def test_omitted_categorical_signature_is_unresolved_not_a_false_contradiction(self):
+        a = obs(0, 0, observable_id="EVENT")
+        b = obs(0, 0, observable_id="EVENT")
+        for item, signatures in ((a, ["phase_a"]), (b, ["phase_b"])):
+            item.pop("expected_range")
+            item.pop("uncertainty")
+            item["expected_signatures"] = signatures
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        branches = {branch["outcome"]: branch for branch in result["actions"][0]["prediction_matrix"]}
+        self.assertEqual(branches["phase_a"]["mechanism_effects"][1]["interpretation"], "unresolved")
+        self.assertEqual(branches["phase_b"]["mechanism_effects"][0]["interpretation"], "unresolved")
+
+    def test_engine_must_explicitly_supply_a_death_effect_for_categorical_outcome(self):
+        a = obs(0, 0, observable_id="EVENT")
+        b = obs(0, 0, observable_id="EVENT")
+        for item, signatures in ((a, ["phase_a"]), (b, ["phase_b"])):
+            item.pop("expected_range")
+            item.pop("uncertainty")
+            item["expected_signatures"] = signatures
+        a["signature_effects"] = {"phase_b": "inconsistent"}
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        branches = {branch["outcome"]: branch for branch in result["actions"][0]["prediction_matrix"]}
+        self.assertEqual(branches["phase_b"]["mechanism_effects"][0]["interpretation"], "inconsistent")
+        self.assertEqual(branches["phase_b"]["mechanism_effects"][1]["interpretation"], "consistent")
+
+    def test_rejects_invalid_explicit_categorical_effect(self):
+        a = obs(0, 0)
+        b = obs(0, 0)
+        for item, signatures in ((a, ["phase_a"]), (b, ["phase_b"])):
+            item.pop("expected_range")
+            item.pop("uncertainty")
+            item["expected_signatures"] = signatures
+        a["signature_effects"] = {"phase_b": "probably_false"}
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        self.assertEqual(result["status"], "error")
+        self.assertIn("signature_effects", result["errors"][0])
+
+    def test_c1406_frozen_engine_packet_categorical_matrix_is_conservative(self):
+        fixture = Path(__file__).resolve().parents[1] / "blind_tests" / "BLIND-01_engine_state_R1_simulated.json"
+        packet = json.loads(fixture.read_text(encoding="utf-8"))
+        result = synthesize_observable_actions(
+            packet["engine_mechanism_ids"], packet["mechanism_predictions"]
+        )
+        self.assertEqual(result["status"], "synthesized")
+        self.assertEqual(result["action_count"], 1)
+        action = result["actions"][0]
+        self.assertEqual(action["action_id"], "OBS-DROP-EVENT-SIGNATURE")
+        self.assertEqual(action["covered_prediction_ids"], [f"P0{i}" for i in range(1, 9)])
+        branches = {branch["outcome"]: branch for branch in action["prediction_matrix"]}
+        self.assertEqual(
+            branches["during_steady_spindle_rotation_or_cutting"]["mechanism_effects"][5]["interpretation"],
+            "unresolved",
+        )
+        self.assertEqual(
+            branches["coincident_with_uncommanded_release_actuation"]["mechanism_effects"][0]["interpretation"],
+            "unresolved",
+        )
+        self.assertFalse(any(
+            effect["interpretation"] == "inconsistent"
+            for branch in action["prediction_matrix"]
+            for effect in branch.get("mechanism_effects", [])
+        ))
+
+    def test_c1406_r0_missing_collection_mode_fails_closed(self):
+        fixture = Path(__file__).resolve().parents[1] / "blind_tests" / "BLIND-01_engine_state_R0_simulated.json"
+        packet = json.loads(fixture.read_text(encoding="utf-8"))
+        result = synthesize_observable_actions(
+            packet["engine_mechanism_ids"], packet["mechanism_predictions"]
+        )
+        self.assertEqual(result["status"], "error")
+        self.assertIn("collection_mode", result["errors"][0])
 
 if __name__ == "__main__":
     unittest.main()
