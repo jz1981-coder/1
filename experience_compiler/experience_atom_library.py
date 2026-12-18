@@ -50,7 +50,7 @@ def validate_static_atom_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
             continue
         seen.add(atom_id)
         for field in REQUIRED_ATOM_FIELDS:
-            if field in ("target_mapping", "no_action_until_case_mapping", "application_required_fields"):
+            if field in ("target_mapping", "no_action_until_case_mapping", "application_required_fields", "trigger_profile"):
                 continue
             if not _text(atom.get(field)):
                 errors.append(f"{prefix}.{field} must be non-empty text")
