@@ -13,7 +13,7 @@ REQUIRED_ATOM_FIELDS = (
     "source_grade", "source_basis", "source_observation", "source_intervention",
     "source_result", "source_resolution", "strategy_rule", "transferable_part",
     "nontransferable_part", "misuse_boundary", "applicability_status",
-    "target_mapping", "application_required_fields", "no_action_until_case_mapping",
+    "target_mapping", "application_required_fields", "no_action_until_case_mapping", "trigger_profile",
 )
 
 
@@ -58,6 +58,20 @@ def validate_static_atom_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
             errors.append(f"{prefix}.source_grade is invalid")
         if atom.get("target_mapping") is not None:
             errors.append(f"{prefix}.target_mapping must remain null in the static catalog")
+        profile = atom.get("trigger_profile")
+        if not isinstance(profile, dict):
+            errors.append(f"{prefix}.trigger_profile must be an object")
+        else:
+            for tag_field in ("all_signal_tags", "any_signal_tags", "forbidden_signal_tags"):
+                tags = profile.get(tag_field)
+                if not isinstance(tags, list) or any(not _text(tag) for tag in tags):
+                    errors.append(f"{prefix}.trigger_profile.{tag_field} must be a text list")
+            min_any = profile.get("min_any_matches")
+            any_tags = profile.get("any_signal_tags")
+            if not isinstance(min_any, int) or min_any < 0:
+                errors.append(f"{prefix}.trigger_profile.min_any_matches must be a non-negative integer")
+            elif isinstance(any_tags, list) and min_any > len(any_tags):
+                errors.append(f"{prefix}.trigger_profile.min_any_matches exceeds any_signal_tags length")
         if atom.get("applicability_status") != "static_strategy_only":
             errors.append(f"{prefix}.applicability_status must be static_strategy_only")
         if atom.get("no_action_until_case_mapping") is not True:
