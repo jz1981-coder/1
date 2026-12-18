@@ -13,7 +13,7 @@ from typing import Any
 
 
 IDENTITY_FIELDS = (
-    "prediction_axis_id", "measurand", "unit", "target_boundary", "operating_window",
+    "prediction_axis_id", "measurand", "unit", "target_boundary", "operating_window", "outcome_dimension",
     "collection_mode", "safe_constraints",
 )
 
@@ -101,13 +101,23 @@ def synthesize_observable_actions(
                         or any(not isinstance(value, str) or not value.strip() for value in categorical)
                         or len(categorical) != len(set(categorical))):
                     return _err(f"prediction {pid} expected_signatures must be a unique non-empty list of categorical outcomes")
+                outcome_space = obs.get("outcome_space")
+                if (not isinstance(outcome_space, list) or len(outcome_space) < 2
+                        or any(not isinstance(value, str) or not value.strip() for value in outcome_space)
+                        or len(outcome_space) != len(set(outcome_space))):
+                    return _err(f"prediction {pid} categorical observable requires a unique outcome_space with at least two mutually exclusive outcomes")
+                if not set(categorical).issubset(set(outcome_space)):
+                    return _err(f"prediction {pid} expected_signatures must be members of outcome_space")
                 explicit_effects = obs.get("signature_effects")
-                if explicit_effects is not None:
-                    if (not isinstance(explicit_effects, dict)
-                            or any(not isinstance(key, str) or not key.strip() for key in explicit_effects)
-                            or any(value not in ("consistent", "inconsistent", "unresolved")
-                                   for value in explicit_effects.values())):
-                        return _err(f"prediction {pid} signature_effects must map categorical outcomes to consistent/inconsistent/unresolved")
+                if (not isinstance(explicit_effects, dict)
+                        or set(explicit_effects) != set(outcome_space)
+                        or any(value not in ("consistent", "inconsistent", "unresolved")
+                               for value in explicit_effects.values())):
+                    return _err(f"prediction {pid} signature_effects must explicitly classify every outcome_space member")
+                if set(categorical) != {
+                    outcome for outcome, effect in explicit_effects.items() if effect == "consistent"
+                }:
+                    return _err(f"prediction {pid} expected_signatures must equal the outcomes marked consistent in signature_effects")
             else:
                 if (not isinstance(signature, dict)
                         or not isinstance(signature.get("lower"), (int, float))
@@ -141,6 +151,8 @@ def synthesize_observable_actions(
             conflicts = [field for field in IDENTITY_FIELDS if obs[field] != first[field]]
             if obs["measurement_sources"] != first["measurement_sources"]:
                 conflicts.append("measurement_sources")
+            if "expected_signatures" in first and obs.get("outcome_space") != first.get("outcome_space"):
+                conflicts.append("outcome_space")
             if conflicts:
                 return _err(f"observable {key} has incompatible measurement context: {conflicts}")
 
@@ -333,24 +345,12 @@ def synthesize_observable_actions(
 
         categorical_mode = prediction_mode == "expected_signatures"
         if categorical_mode:
-            signature_rows = []
-            all_signatures_set: set[str] = set()
-            for prediction, obs in entries:
-                expected = set(obs["expected_signatures"])
-                explicit = obs.get("signature_effects", {})
-                all_signatures_set.update(expected)
-                all_signatures_set.update(explicit)
-                signature_rows.append((prediction, obs, expected, explicit))
-            all_signatures = sorted(all_signatures_set)
+            outcome_space = list(first["outcome_space"])
+            if any(set(obs["signature_effects"]) != set(outcome_space) for _, obs in entries):
+                return _err(f"observable {key} does not classify the complete shared outcome_space")
             effect_profiles = {
-                tuple(
-                    (signature, explicit.get(
-                        signature,
-                        "consistent" if signature in expected else "unresolved"
-                    ))
-                    for signature in all_signatures
-                )
-                for _, _, expected, explicit in signature_rows
+                tuple((outcome, obs["signature_effects"][outcome]) for outcome in outcome_space)
+                for _, obs in entries
             }
             if len(effect_profiles) == 1:
                 skipped.append({"observable_id": key, "reason": "categorical effect profiles are identical across mechanisms"})
@@ -363,31 +363,26 @@ def synthesize_observable_actions(
                 return _err("observable IDs collide after action ID normalization")
             generated_ids.add(action_id)
             branches = []
-            for signature in all_signatures:
+            for outcome in outcome_space:
                 branches.append({
-                    "outcome": signature,
+                    "outcome": outcome,
                     "next_path": "Return the exact categorical observation, source, time and operating window to Engine",
                     "mechanism_effects": [
-                        {
-                            "mechanism_id": p["mechanism_id"],
-                            "interpretation": explicit.get(
-                                signature,
-                                "consistent" if signature in expected else "unresolved"
-                            ),
-                        }
-                        for p, _, expected, explicit in signature_rows
+                        {"mechanism_id": p["mechanism_id"],
+                         "interpretation": obs["signature_effects"][outcome]}
+                        for p, obs in entries
                     ],
                 })
             branches.append({
-                "outcome": "unlisted_or_unobservable_signature",
+                "outcome": "outcome_outside_declared_space_or_unobservable",
                 "outcome_type": "model_miss",
-                "next_path": "Preserve raw observation and context; Engine reviews model coverage",
+                "next_path": "Preserve raw observation and context; Engine reviews outcome-space completeness",
                 "mechanism_effects": [
                     {"mechanism_id": p["mechanism_id"], "interpretation": "unresolved"}
-                    for p, _, _, _ in signature_rows
+                    for p, _ in entries
                 ],
             })
-            pids = sorted(p["prediction_id"] for p, _, _, _ in signature_rows)
+            pids = sorted(p["prediction_id"] for p, _ in entries)
             actions.append({
                 "action_id": action_id,
                 "origin": "engine_observable",
@@ -411,7 +406,7 @@ def synthesize_observable_actions(
                 "cost": "Unknown; site review required",
                 "blind_spots": "; ".join(sorted({obs["blind_spots"] for _, obs in entries})),
                 "recovery": "No circuit/process change is implied; site review must define restoration before execution",
-                "decision_basis": "Explicit Engine categorical effect profiles for the same measurand, boundary, prediction axis and operating window; omitted effects remain unresolved",
+                "decision_basis": "Complete mutually exclusive Engine outcome_space with explicit per-mechanism effect for every outcome",
                 "atomic": True,
                 "relevant_mechanism_ids": sorted(mids),
                 "covered_prediction_ids": pids,
@@ -420,15 +415,13 @@ def synthesize_observable_actions(
                     "owner": "Knife",
                     "engine_observable_id": key,
                     "source_prediction_ids": pids,
+                    "outcome_dimension": first["outcome_dimension"],
+                    "outcome_space": outcome_space,
                     "signature_effects": [
-                        {
-                            "mechanism_id": p["mechanism_id"],
-                            "expected_signatures": sorted(expected),
-                            "explicit_signature_effects": dict(explicit),
-                        }
-                        for p, _, expected, explicit in signature_rows
+                        {"mechanism_id": p["mechanism_id"], "effects": dict(obs["signature_effects"])}
+                        for p, obs in entries
                     ],
-                    "note": "Listed signatures default to consistent; omitted signatures default to unresolved, never false as a death prediction. Only explicit Engine effects may mark an outcome inconsistent."
+                    "note": "Categorical outcomes are treated as mutually exclusive only because Engine explicitly declares one shared outcome_dimension/outcome_space and classifies every outcome. Missing/unobservable values remain a model miss."
                 },
             })
             continue
