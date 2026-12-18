@@ -99,6 +99,11 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         prediction_mechanism[item["prediction_id"]] = mechanism_id
     if len(prediction_ids) != len(set(prediction_ids)):
         return {"status": "error", "errors": ["Engine prediction_id values must be unique"]}
+    mechanisms_without_predictions = sorted(mechanism_set - set(prediction_mechanism.values()))
+    if mechanisms_without_predictions:
+        return {"status": "coverage_error", "errors": [
+            f"Engine mechanism table entries lack their own falsifiable prediction: {mechanisms_without_predictions}"
+        ]}
 
     synthesis = synthesize_engine_prediction_actions(mechanisms, predictions)
     if synthesis.get("status") != "synthesized":
