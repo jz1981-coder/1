@@ -20,6 +20,7 @@ from typing import Any
 from compile_experience_action import compile_experience_actions
 from synthesize_engine_actions import synthesize_engine_prediction_actions
 from synthesize_observable_actions import synthesize_observable_actions
+from knife_reasoning_kernel import evaluate_strategy
 
 
 ALLOWED_BASE_ORIGINS = {"physical_model", "existing_evidence", "natural_comparator", "engine_prediction", "engine_observable"}
@@ -147,7 +148,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         return {"status": "error", "errors": ["packet must be an object"]}
 
     required = ("owner", "case_id", "run_id", "state_version", "state_sequence",
-                "engine_mechanism_ids", "candidate_views", "mechanism_identity_snapshots", "mechanism_predictions", "experiences", "actions")
+                "engine_mechanism_ids", "candidate_views", "mechanism_identity_snapshots", "mechanism_predictions", "experiences", "actions", "strategy_reasoning")
     missing = [key for key in required if key not in packet]
     if missing:
         return {"status": "error", "errors": [f"missing required fields: {missing}"]}
@@ -191,6 +192,15 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         return {"status": "error", "errors": ["mechanism_predictions must be a non-empty list"]}
     if not isinstance(experiences, list) or not isinstance(base_actions, list):
         return {"status": "error", "errors": ["experiences and actions must be lists"]}
+
+    strategy_packet = copy.deepcopy(packet["strategy_reasoning"])
+    if not isinstance(strategy_packet, dict):
+        return {"status": "error", "errors": ["strategy_reasoning must be an object"]}
+    # Candidate identities come from the current Engine snapshot.
+    strategy_packet["engine_mechanism_ids"] = list(mechanisms)
+    strategy_result = evaluate_strategy(strategy_packet)
+    if strategy_result.get("status") == "rejected":
+        return {"status": "strategy_rejected", "errors": strategy_result.get("errors", [])}
 
     if packet.get("selected_action_id") not in (None, ""):
         return {"status": "error", "errors": [
@@ -338,6 +348,14 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         return {"status": "error", "errors": [f"generated action ID collision: {sorted(collisions)}"]}
 
     assembled["actions"] = base_actions + generated
+    if strategy_result.get("status") == "selected":
+        pool_ids = {action.get("action_id") for action in assembled["actions"] if isinstance(action, dict)}
+        unknown_action_ids = sorted(set(strategy_result.get("ranked_action_ids", [])) - pool_ids)
+        if unknown_action_ids:
+            return {"status": "strategy_rejected", "errors": [
+                f"strategy information requests reference actions absent from the action pool: {unknown_action_ids}"
+            ]}
+    assembled["strategy_evaluation"] = strategy_result
     # Bind every planned action to immutable Engine identities at planning time.
     # This is a snapshot only; it does not mutate or settle Engine state.
     for action in assembled["actions"]:
