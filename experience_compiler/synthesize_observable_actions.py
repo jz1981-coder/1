@@ -93,7 +93,7 @@ def synthesize_observable_actions(
                     if signature_key in seen_patterns:
                         return _err(f"prediction {pid} expected_patterns contains duplicate channel patterns")
                     seen_patterns.add(signature_key)
-            if categorical is not None:
+            elif categorical is not None:
                 if (not isinstance(categorical, list) or not categorical
                         or any(not isinstance(value, str) or not value.strip() for value in categorical)
                         or len(categorical) != len(set(categorical))):
