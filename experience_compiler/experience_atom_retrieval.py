@@ -1,0 +1,117 @@
+"""Evidence-backed structural retrieval of static experience atoms.
+
+The Engine owns and supplies normalized signals. This module only matches those
+signals to static trigger profiles; it does not infer signals from prose, create
+candidate mechanisms, or generate actions.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from experience_atom_library import validate_static_atom_catalog
+
+
+def retrieve_static_atoms(
+    catalog: dict[str, Any], engine_context: dict[str, Any]
+) -> dict[str, Any]:
+    validated = validate_static_atom_catalog(catalog)
+    if validated.get("status") != "validated_static_catalog":
+        return {"status": "error", "errors": ["static atom catalog is invalid"], "candidates": [], "audit": []}
+    if not isinstance(engine_context, dict) or engine_context.get("owner") != "Engine":
+        return {"status": "error", "errors": ["retrieval context must be Engine-owned"], "candidates": [], "audit": []}
+    snapshot_id = engine_context.get("snapshot_id")
+    if not isinstance(snapshot_id, str) or not snapshot_id.strip():
+        return {"status": "error", "errors": ["Engine snapshot_id is required"], "candidates": [], "audit": []}
+
+    fact_registry = engine_context.get("engine_fact_registry")
+    signal_registry = engine_context.get("engine_signal_registry")
+    if not isinstance(fact_registry, list) or not isinstance(signal_registry, list):
+        return {"status": "error", "errors": [
+            "Engine fact registry and Engine-owned signal registry are required"
+        ], "candidates": [], "audit": []}
+
+    fact_status: dict[str, str] = {}
+    for fact in fact_registry:
+        if not isinstance(fact, dict):
+            continue
+        fact_id = fact.get("fact_id")
+        status = fact.get("epistemic_status")
+        if isinstance(fact_id, str) and fact_id.strip() and status in ("observed", "unknown"):
+            fact_status[fact_id] = status
+
+    observed_tags: set[str] = set()
+    unknown_tags: set[str] = set()
+    invalid_signals: list[str] = []
+    for index, signal in enumerate(signal_registry):
+        if not isinstance(signal, dict):
+            invalid_signals.append(f"signal_registry[{index}] is not an object")
+            continue
+        tag = signal.get("signal_tag")
+        status = signal.get("epistemic_status")
+        fact_ids = signal.get("fact_ids")
+        if not isinstance(tag, str) or not tag.strip():
+            invalid_signals.append(f"signal_registry[{index}] has no signal_tag")
+            continue
+        if status not in ("observed", "unknown"):
+            invalid_signals.append(f"signal_registry[{index}] has invalid epistemic_status")
+            continue
+        if not isinstance(fact_ids, list) or not fact_ids:
+            invalid_signals.append(f"signal_registry[{index}] requires supporting fact_ids")
+            continue
+        if any(fact_id not in fact_status for fact_id in fact_ids):
+            invalid_signals.append(f"signal_registry[{index}] references unregistered fact_ids")
+            continue
+        if status == "observed":
+            if any(fact_status[fact_id] != "observed" for fact_id in fact_ids):
+                invalid_signals.append(f"signal_registry[{index}] observed signal is not backed only by observed facts")
+                continue
+            observed_tags.add(tag)
+        else:
+            unknown_tags.add(tag)
+
+    if invalid_signals:
+        return {"status": "error", "errors": invalid_signals, "candidates": [], "audit": []}
+
+    candidates: list[dict[str, Any]] = []
+    audit: list[dict[str, Any]] = []
+    for atom in validated["atoms"]:
+        profile = atom["trigger_profile"]
+        required = set(profile["all_signal_tags"])
+        any_tags = set(profile["any_signal_tags"])
+        forbidden = set(profile["forbidden_signal_tags"])
+        matched_required = sorted(required & observed_tags)
+        matched_any = sorted(any_tags & observed_tags)
+        blocked = sorted(forbidden & observed_tags)
+        missing_required = sorted(required - observed_tags)
+        min_any = profile["min_any_matches"]
+        eligible = not blocked and not missing_required and len(matched_any) >= min_any
+        row = {
+            "atom_id": atom["atom_id"],
+            "eligible": eligible,
+            "matched_required_signal_tags": matched_required,
+            "matched_any_signal_tags": matched_any,
+            "missing_required_signal_tags": missing_required,
+            "blocked_by_signal_tags": blocked,
+            "unknown_relevant_signal_tags": sorted((required | any_tags) & unknown_tags),
+        }
+        audit.append(row)
+        if eligible:
+            candidates.append({
+                "atom_id": atom["atom_id"],
+                "source_id": atom["source_id"],
+                "source_grade": atom["source_grade"],
+                "lineage": atom["lineage"],
+                "matched_signal_tags": sorted(required | set(matched_any)),
+                "strategy_rule": atom["strategy_rule"],
+                "no_action_until_case_mapping": True,
+            })
+
+    return {
+        "status": "retrieved",
+        "snapshot_id": snapshot_id,
+        "candidate_count": len(candidates),
+        "candidates": candidates,
+        "audit": audit,
+        "action_generation": "prohibited_retrieval_only",
+        "signal_source": "Engine-owned signal registry backed by observed Engine facts",
+    }
