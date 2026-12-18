@@ -26,11 +26,18 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(packet, dict):
         return {"status": "error", "errors": ["packet must be an object"]}
 
-    required = ("case_id", "run_id", "engine_mechanism_ids", "mechanism_predictions",
-                "experiences", "actions")
+    required = ("owner", "case_id", "run_id", "state_version", "state_sequence",
+                "engine_mechanism_ids", "mechanism_predictions", "experiences", "actions")
     missing = [key for key in required if key not in packet]
     if missing:
         return {"status": "error", "errors": [f"missing required fields: {missing}"]}
+
+    if packet.get("owner") != "Engine":
+        return {"status": "error", "errors": ["owner must be Engine"]}
+    for field in ("state_version", "state_sequence"):
+        value = packet.get(field)
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            return {"status": "error", "errors": [f"{field} must be a positive Engine-issued integer"]}
 
     mechanisms = packet["engine_mechanism_ids"]
     predictions = packet["mechanism_predictions"]
@@ -116,6 +123,9 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
                 return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] must interpret every relevant Engine mechanism"]}
 
     assembled = copy.deepcopy(packet)
+    # Freeze the exact Engine state identity used to generate this action pool.
+    assembled["engine_state_version"] = packet["state_version"]
+    assembled["engine_state_sequence"] = packet["state_sequence"]
     generated = []
     for index, experience in enumerate(experiences):
         if not isinstance(experience, dict):
