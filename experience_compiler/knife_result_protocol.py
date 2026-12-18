@@ -68,8 +68,9 @@ def record_action_result(
     if (plan.get("case_id") != engine_packet.get("case_id")
             or plan.get("run_id") != engine_packet.get("run_id")
             or plan.get("engine_state_version") != engine_packet.get("state_version")
-            or plan.get("engine_state_sequence") != engine_packet.get("state_sequence")):
-        return _error("action pool is stale or belongs to a different Engine state")
+            or plan.get("engine_state_sequence") != engine_packet.get("state_sequence")
+            or plan.get("engine_mechanism_identity_snapshots") != engine_packet.get("mechanism_identity_snapshots")):
+        return _error("action pool is stale or belongs to a different Engine state/identity snapshot")
     if not isinstance(selection, dict) or selection.get("status") != "selected":
         return _error("a successful single-action selection is required")
     action_id = selection.get("selected_action_id")
@@ -77,6 +78,10 @@ def record_action_result(
     matches = [a for a in actions if isinstance(a, dict) and a.get("action_id") == action_id]
     if len(matches) != 1:
         return _error("selected action is not uniquely present in the action pool")
+    mechanism_refs = matches[0].get("mechanism_refs")
+    prediction_refs = matches[0].get("prediction_refs")
+    if not isinstance(mechanism_refs, list) or not mechanism_refs or not isinstance(prediction_refs, list) or not prediction_refs:
+        return _error("selected action is missing frozen Engine mechanism/prediction identity references")
     if not isinstance(execution, dict):
         return _error("execution must be an object")
     required = (
@@ -144,6 +149,8 @@ def record_action_result(
         "engine_state_sequence_at_selection": engine_packet["state_sequence"],
         "action_id": action_id,
         "action_origin": matches[0].get("origin"),
+        "mechanism_identity_refs": copy.deepcopy(mechanism_refs),
+        "prediction_identity_refs": copy.deepcopy(prediction_refs),
         "pre_registered_prediction_matrix": copy.deepcopy(matches[0].get("prediction_matrix")),
         "execution_status": execution["execution_status"],
         "executed_at": execution["executed_at"],
@@ -181,6 +188,10 @@ def accept_engine_update(
             return _error(f"{name} packet must be explicitly Engine-owned")
     if not isinstance(result_record, dict) or result_record.get("record_type") != "KnifeExecutionFactRecord":
         return _error("result_record is not a Knife execution fact record")
+    if not isinstance(result_record.get("mechanism_identity_refs"), list) or not result_record["mechanism_identity_refs"]:
+        return _error("result record is missing selected mechanism identity snapshots")
+    if not isinstance(result_record.get("prediction_identity_refs"), list) or not result_record["prediction_identity_refs"]:
+        return _error("result record is missing selected prediction identity snapshots")
     if previous_engine_packet.get("case_id") != updated_engine_packet.get("case_id"):
         return _error("Engine update changed case identity")
     if previous_engine_packet.get("run_id") != updated_engine_packet.get("run_id"):
