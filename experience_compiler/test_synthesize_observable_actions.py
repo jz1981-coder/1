@@ -159,7 +159,7 @@ class ObservableSynthesisTests(unittest.TestCase):
         self.assertEqual(action["origin"], "engine_observable")
         outcomes = {branch["outcome"]: branch for branch in action["prediction_matrix"]}
         self.assertEqual(outcomes["retention_knob_intact"]["mechanism_effects"][0]["interpretation"], "consistent")
-        self.assertEqual(outcomes["retention_knob_intact"]["mechanism_effects"][1]["interpretation"], "inconsistent")
+        self.assertEqual(outcomes["retention_knob_intact"]["mechanism_effects"][1]["interpretation"], "unresolved")
         self.assertEqual(outcomes["retention_knob_worn"]["mechanism_effects"][0]["interpretation"], "consistent")
         self.assertEqual(outcomes["retention_knob_worn"]["mechanism_effects"][1]["interpretation"], "consistent")
 
@@ -222,6 +222,30 @@ class ObservableSynthesisTests(unittest.TestCase):
         self.assertEqual(branch["mechanism_effects"][0]["interpretation"], "consistent")
         self.assertEqual(branch["mechanism_effects"][1]["interpretation"], "inconsistent")
         self.assertIn("Time-synchronized", action["measure"])
+
+
+    def test_engine_can_explicitly_falsify_a_synchronized_pattern(self):
+        pattern_a = {
+            "physical_arm_position": "not_at_pick_position",
+            "plc_arm_in_position": "high",
+            "release_command": "on",
+        }
+        pattern_b = {
+            "physical_arm_position": "at_pick_position",
+            "plc_arm_in_position": "high",
+            "release_command": "off",
+        }
+        a = pattern_obs([pattern_a])
+        b = pattern_obs([pattern_b, {
+            "channel_signatures": pattern_a,
+            "interpretation": "inconsistent",
+        }])
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        self.assertEqual(result["status"], "synthesized")
+        branch = next(x for x in result["actions"][0]["prediction_matrix"]
+                      if "physical_arm_position=not_at_pick_position" in x["outcome"])
+        self.assertEqual(branch["mechanism_effects"][0]["interpretation"], "consistent")
+        self.assertEqual(branch["mechanism_effects"][1]["interpretation"], "inconsistent")
 
     def test_rejects_synchronized_experiment_with_different_channel_definitions(self):
         a = pattern_obs([{"physical_arm_position": "home", "plc_arm_in_position": "high", "release_command": "off"}])
