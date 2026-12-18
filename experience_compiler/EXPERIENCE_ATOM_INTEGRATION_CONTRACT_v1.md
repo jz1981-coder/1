@@ -14,13 +14,15 @@ The retrieval layer does not infer semantic tags from raw prose or from Knife's 
 
 - `owner = "Engine"`
 - `snapshot_id`: exact current Engine candidate snapshot
+- `experience_catalog_id`: exact `three-master-experience-atoms-v1`
+- `signal_vocabulary_version`: exact `1.0.0`
 - `engine_fact_registry`: registered facts with `fact_id`, `epistemic_status` (`observed` or `unknown`) and source reference
 - `engine_signal_registry`: Engine-normalized structural signals, each with:
   - `signal_tag`
   - `epistemic_status` (`observed` or `unknown`)
   - `fact_ids`: non-empty IDs from the same Engine fact registry that support the signal
 
-A signal marked observed is rejected unless every supporting fact is registered and observed. Unknown signals never trigger retrieval. Unregistered facts fail closed.
+A signal tag must exist in the catalog's closed 82-tag vocabulary. A signal marked observed is rejected unless every supporting fact is registered and observed. Unknown signals never trigger retrieval. Unregistered facts, duplicate signal tags, missing source references, stale catalog IDs or vocabulary versions fail closed.
 
 ## 3. Trigger-profile matching
 
@@ -59,7 +61,7 @@ Implemented and unit-tested:
 - separation of provenance, static strategy and dynamic case mapping.
 
 Not yet implemented or proven:
-- the production Engine does not yet have a verified emission contract for all normalized signal tags;
+- the production Engine does not yet emit the version-bound `experience_case_context` and all normalized signal tags;
 - the full 28-atom retrieval profiles have not been validated against a multi-case corpus;
 - negative-transfer and cross-domain retrieval tests are still incomplete;
 - no production case has yet shown stable root-cause identification from this atom pipeline.
