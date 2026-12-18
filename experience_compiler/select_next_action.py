@@ -142,6 +142,10 @@ def select_next_action(
     if not isinstance(candidate_views, dict) or not isinstance(candidate_views.get("rows"), list):
         return _err("Engine candidate_views with rows are required for candidate-level action comparison")
     candidate_rows = candidate_views["rows"]
+    if (not isinstance(candidate_views.get("snapshot_id"), str)
+            or not candidate_views["snapshot_id"].strip()
+            or candidate_views.get("candidate_count") != len(candidate_rows)):
+        return _err("Engine candidate view snapshot_id/candidate_count is invalid")
     if not candidate_rows:
         return {"status": "no_action", "reason": "Engine candidate view has no active explanation rows"}
     if len(candidate_rows) > 5:
