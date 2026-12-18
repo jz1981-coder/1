@@ -132,5 +132,14 @@ class ExperienceAtomRuntimeTests(unittest.TestCase):
         self.assertEqual(result["audit"][0]["status"], "rejected")
 
 
+
+    def test_identical_outcome_paths_and_predictions_are_rejected(self):
+        a = atom()
+        a["target_mapping"]["outcomes"][1]["next_path"] = a["target_mapping"]["outcomes"][0]["next_path"]
+        a["target_mapping"]["outcomes"][1]["mechanism_effects"] = list(a["target_mapping"]["outcomes"][0]["mechanism_effects"])
+        result = compile_experience_atoms([a], context(), ["M1", "M2"], ["P1", "P2"])
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("different next paths" in e for e in result["errors"]))
+
 if __name__ == "__main__":
     unittest.main()
