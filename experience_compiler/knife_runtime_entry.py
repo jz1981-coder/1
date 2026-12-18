@@ -423,19 +423,38 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     for request in strategy_packet.get("information_requests", []):
         if not isinstance(request, dict):
             continue
-        if request.get("experience_atom_id") is None and request.get("strategy_operator_id") is None:
+        provenance = request.get("method_provenance", [])
+        is_method_derived = isinstance(provenance, list) and bool(provenance)
+        if (request.get("experience_atom_id") is None
+                and request.get("strategy_operator_id") is None
+                and not is_method_derived):
             continue
         action = generated_by_id.get(request.get("action_id"))
         if not isinstance(action, dict):
             return {"status": "strategy_rejected", "errors": [
                 f"experience strategy request action_id is not a compiled case-bound experience action: {request.get('action_id')!r}"
             ]}
-        if (request.get("experience_atom_id") != action.get("experience_atom_id")
-                or request.get("strategy_operator_id") != action.get("strategy_operator_id")
-                or request.get("operator_application") != action.get("operator_application")):
+        if (request.get("experience_atom_id") is not None
+                and request.get("experience_atom_id") != action.get("experience_atom_id")):
             return {"status": "strategy_rejected", "errors": [
-                f"experience strategy request does not match its compiled atom/operator application: {request.get('action_id')}"
+                f"experience strategy request atom does not match its compiled action: {request.get('action_id')}"
             ]}
+        if (request.get("strategy_operator_id") is not None
+                and request.get("strategy_operator_id") != action.get("strategy_operator_id")):
+            return {"status": "strategy_rejected", "errors": [
+                f"experience strategy request operator does not match its compiled action: {request.get('action_id')}"
+            ]}
+        if request.get("operator_application") is not None and request.get("operator_application") != action.get("operator_application"):
+            return {"status": "strategy_rejected", "errors": [
+                f"experience strategy request application does not match its compiled action: {request.get('action_id')}"
+            ]}
+        for source in provenance:
+            if (not isinstance(source, dict)
+                    or source.get("source_atom_id") != action.get("experience_atom_id")
+                    or source.get("operator_id") != action.get("strategy_operator_id")):
+                return {"status": "strategy_rejected", "errors": [
+                    f"method provenance does not match compiled atom/operator action: {request.get('action_id')}"
+                ]}
 
     strategy_result = evaluate_strategy(strategy_packet)
     if strategy_result.get("status") == "rejected":
