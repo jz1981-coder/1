@@ -220,10 +220,6 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             for mid in mechanisms:
                 if mid not in effect_by_id:
                     effects.append({"mechanism_id": mid, "interpretation": "unresolved"})
-    strategy_result = evaluate_strategy(strategy_packet)
-    if strategy_result.get("status") == "rejected":
-        return {"status": "strategy_rejected", "errors": strategy_result.get("errors", [])}
-
     if packet.get("selected_action_id") not in (None, ""):
         return {"status": "error", "errors": [
             "selection must occur after experience compilation; selected_action_id must be absent or null"
@@ -412,6 +408,36 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         if result.get("status") != "compiled":
             return {"status": "error", "errors": result.get("errors", [result.get("reason", "experience compilation failed")])}
         generated.extend(result["actions"])
+
+    # Strategy evaluation must happen after case-bound experience retrieval/compilation.
+    # Otherwise the kernel cannot validate that an experience request uses an operator
+    # actually retrieved for this exact Engine snapshot.
+    if atom_operator_retrieval:
+        strategy_packet["experience_atom_operator_retrieval"] = copy.deepcopy(atom_operator_retrieval)
+        strategy_packet["engine_snapshot_id"] = candidate_views["snapshot_id"]
+        strategy_packet["experience_atom_snapshot_id"] = candidate_views["snapshot_id"]
+
+    generated_by_id = {item["action_id"]: item for item in generated}
+    for request in strategy_packet.get("information_requests", []):
+        if not isinstance(request, dict):
+            continue
+        if request.get("experience_atom_id") is None and request.get("strategy_operator_id") is None:
+            continue
+        action = generated_by_id.get(request.get("action_id"))
+        if not isinstance(action, dict):
+            return {"status": "strategy_rejected", "errors": [
+                f"experience strategy request action_id is not a compiled case-bound experience action: {request.get('action_id')!r}"
+            ]}
+        if (request.get("experience_atom_id") != action.get("experience_atom_id")
+                or request.get("strategy_operator_id") != action.get("strategy_operator_id")
+                or request.get("operator_application") != action.get("operator_application")):
+            return {"status": "strategy_rejected", "errors": [
+                f"experience strategy request does not match its compiled atom/operator application: {request.get('action_id')}"
+            ]}
+
+    strategy_result = evaluate_strategy(strategy_packet)
+    if strategy_result.get("status") == "rejected":
+        return {"status": "strategy_rejected", "errors": strategy_result.get("errors", [])}
 
     generated_ids = [item["action_id"] for item in generated]
     if len(generated_ids) != len(set(generated_ids)):
