@@ -131,6 +131,11 @@ class KnifeResultProtocolTests(unittest.TestCase):
         result = record_action_result(packet(), action_pool(), selection(), execution(execution_status="not_executed"))
         self.assertEqual(result["status"], "not_admissible")
 
+    def test_partial_execution_is_preserved_as_facts_for_engine_review(self):
+        result = record_action_result(packet(), action_pool(), selection(), execution(execution_status="partially_executed"))
+        self.assertEqual(result["status"], "facts_recorded_engine_review_required")
+        self.assertIn("partial_execution", result["result_record"]["quality_flags"])
+
     def test_deviation_is_recorded_but_not_adjudicated_by_knife(self):
         result = record_action_result(packet(), action_pool(), selection(), execution(deviations=["sampling delayed"]))
         self.assertEqual(result["status"], "facts_recorded_engine_review_required")
@@ -172,6 +177,11 @@ class KnifeResultProtocolTests(unittest.TestCase):
         stale = updated_packet()
         stale["triggering_action_result_id"] = "OTHER"
         self.assertEqual(accept_engine_update(packet(), result, stale)["status"], "error")
+
+    def test_rejects_result_record_from_an_old_engine_state(self):
+        result = recorded()["result_record"]
+        result["engine_state_sequence_at_selection"] = 0
+        self.assertEqual(accept_engine_update(packet(), result, updated_packet())["status"], "error")
 
     def test_replanning_requires_exact_new_engine_packet(self):
         result = recorded()["result_record"]
