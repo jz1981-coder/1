@@ -122,6 +122,28 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         self.assertEqual(result["status"], "selected")
         self.assertNotEqual(result["selected_request_id"], "R4")
 
+    def test_path_trace_operator_must_target_a_real_unresolved_boundary(self):
+        packet = base_packet()
+        packet["mentor_operations"][0]["target_boundary"] = "invented internal gearbox"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("target_boundary must exist" in e for e in result["errors"]))
+
+    def test_outside_in_operator_cannot_generate_only_an_internal_measurement(self):
+        packet = base_packet()
+        packet["information_requests"][1]["source_type"] = "approved_measurement"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("outside-in operation must create" in e for e in result["errors"]))
+
+    def test_field_reconstruction_operator_cannot_be_satisfied_by_oem_drawing_only(self):
+        packet = base_packet()
+        packet["information_requests"][2]["source_type"] = "OEM_document"
+        packet["information_requests"][2]["availability"] = "confirmed"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("field reconstruction must yield" in e for e in result["errors"]))
+
     def test_no_safe_access_fails_closed(self):
         packet = base_packet()
         for req in packet["information_requests"]:
