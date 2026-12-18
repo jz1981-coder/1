@@ -236,10 +236,11 @@ class ObservableSynthesisTests(unittest.TestCase):
             "release_command": "off",
         }
         a = pattern_obs([pattern_a])
-        b = pattern_obs([pattern_b, {
+        b = pattern_obs([pattern_b])
+        b["expected_patterns"].append({
             "channel_signatures": pattern_a,
             "interpretation": "inconsistent",
-        }])
+        })
         result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
         self.assertEqual(result["status"], "synthesized")
         branch = next(x for x in result["actions"][0]["prediction_matrix"]
