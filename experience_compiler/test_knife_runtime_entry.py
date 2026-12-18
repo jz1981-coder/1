@@ -499,5 +499,84 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("sigma" in e for e in result["errors"]))
 
+
+    def test_jointly_required_candidate_can_be_separated_by_synchronized_multi_channel_action(self):
+        p = packet()
+        p["engine_mechanism_ids"].append("M3")
+        p["mechanism_identity_snapshots"].append(
+            {"mechanism_id": "M3", "registration_id": "REG-3", "revision_id": "REV-3"}
+        )
+        p["mechanism_predictions"].append({
+            "prediction_id": "P3", "mechanism_id": "M3", "registration_id": "REG-3", "revision_id": "REV-3",
+            "prediction_axis_id": "AXIS-SEQ", "mechanism_preconditions": "a third independent feedback mechanism exists; requires confirmation",
+            "physical_variable": "synchronized sequence state", "trigger_window": "tool-change sequence",
+            "work_state": "controlled diagnostic window", "survival_prediction": "sequence follows the M3-specific pattern",
+            "death_prediction": "sequence contradicts the M3-specific pattern"
+        })
+        shared_channels = [
+            {"channel_id": "physical_state", "measurand": "actual actuator state", "unit": "state", "source": "safe physical observation"},
+            {"channel_id": "plc_feedback", "measurand": "PLC feedback input", "unit": "boolean", "source": "PLC I/O monitor"},
+            {"channel_id": "release_output", "measurand": "release output", "unit": "boolean", "source": "PLC output trace"},
+        ]
+        pattern_a = {"physical_state": "not_at_position", "plc_feedback": "high", "release_output": "on"}
+        pattern_b = {"physical_state": "at_position", "plc_feedback": "high", "release_output": "off"}
+        for prediction, patterns in (
+            (p["mechanism_predictions"][0], [pattern_a]),
+            (p["mechanism_predictions"][1], [pattern_a]),
+            (p["mechanism_predictions"][2], [pattern_b]),
+        ):
+            prediction["prediction_axis_id"] = "AXIS-SEQ"
+            prediction["observables"] = [{
+                "observable_id": "SYNC-SEQUENCE", "prediction_axis_id": "AXIS-SEQ",
+                "measurand": "synchronized sequence state", "unit": "channel vector",
+                "target_boundary": "physical actuator state, PLC feedback and release output",
+                "operating_window": "controlled diagnostic window; no fault reproduction",
+                "collection_mode": "instrumented_measurement",
+                "measurement_sources": ["time-synchronized PLC I/O and safe physical observation"],
+                "safe_constraints": "no interlock bypass; site authorization required",
+                "blind_spots": "channel synchronization and visibility may be incomplete",
+                "channels": shared_channels,
+                "expected_patterns": [{"channel_signatures": pattern} for pattern in patterns],
+            }]
+        joint = p["candidate_views"]["rows"][0]
+        joint["view_row_id"] = "CAND-JOINT"
+        joint["composition_type"] = "jointly_required"
+        joint["explanation_claim"] = "M1 and M2 are jointly necessary for the complete sequence explanation"
+        joint["member_registrations"] = [
+            {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1",
+             "causal_role": "first required causal stage", "necessity_basis_ref": "NEC-1", "falsification_axis_ref": "AXIS-SEQ"},
+            {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2",
+             "causal_role": "second required causal stage", "necessity_basis_ref": "NEC-2", "falsification_axis_ref": "AXIS-SEQ"},
+        ]
+        joint["joint_explanation"] = {
+            "joint_relation": "AND", "full_symptom_coverage": True, "every_member_necessary": True,
+            "independently_falsifiable": True, "alternatives_separated": True,
+            "not_multisite_same_mechanism": True,
+            "causal_links": [{"from_mechanism_id": "M1", "to_mechanism_id": "M2", "causal_basis_ref": "LINK-1"}],
+        }
+        alternative = candidate_row("CAND-ALT", 2, "M3", "REG-3", "REV-3", 0.4)
+        p["candidate_views"]["rows"] = [joint, alternative]
+        p["candidate_views"]["candidate_count"] = 2
+        p["candidate_views"]["sigma"] = 0.8
+        p["candidate_ids"] = ["CAND-JOINT", "CAND-ALT"]
+        pool_result = assemble_action_pool(p)
+        self.assertEqual(pool_result["status"], "assembled", pool_result.get("errors"))
+        reviews = {
+            action["action_id"]: {
+                "safety_status": "pass", "feasibility_status": "pass", "measurement_validity": "pass",
+                "reversible": True, "fault_window_preserved": True,
+                "measurement_reliability": 0.95, "estimated_minutes": 8, "intrusion_level": 1,
+            }
+            for action in pool_result["plan"]["actions"]
+        }
+        selected = select_next_action(pool_result, global_safety_status="pass", site_reviews=reviews)
+        self.assertEqual(selected["status"], "selected")
+        self.assertEqual(selected["selected_action_id"], "OBS-SYNC-SEQUENCE")
+        self.assertEqual(selected["selected_metrics"]["worst_case_remaining_candidates"], 1)
+        self.assertEqual(
+            selected["selected_metrics"]["candidate_effects_by_outcome"]["physical_state=not_at_position; plc_feedback=high; release_output=on::CAND-JOINT"],
+            "supports",
+        )
+
 if __name__ == "__main__":
     unittest.main()
