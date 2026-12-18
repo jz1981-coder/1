@@ -52,7 +52,7 @@ R2 does not prove a root cause. Its “restraint engaged” branch supports the 
 
 R3 has stronger potential discrimination in its modeled outcomes, but cannot be selected while access and safety are unknown. R1's retrospective history question is less directly discriminating and carries a higher retrieval burden.
 
-## Exact R1 first request
+## Exact selected request R2
 
 “在不再操作手轮的前提下，操作工此前是否确认过调节总成上有外部可见的锁紧、压紧或定位控制件？如果确认有，手轮第一次卡死时它处于什么状态？如果没见过或记不清，直接回答不清楚，不要重新操作手轮。”
 
