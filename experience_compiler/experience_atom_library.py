@@ -25,7 +25,7 @@ def validate_static_atom_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
     """Validate provenance and separation; return static atoms, never draft actions."""
     if not isinstance(catalog, dict):
         return {"status": "error", "errors": ["catalog must be an object"], "atoms": []}
-    if catalog.get("schema_version") != "1.0.0":
+    if catalog.get("schema_version") != "1.1.0":
         return {"status": "error", "errors": ["unsupported schema_version"], "atoms": []}
     if catalog.get("status") != "experimental_source_catalog_not_production":
         return {"status": "error", "errors": ["catalog must remain explicitly experimental"], "atoms": []}
