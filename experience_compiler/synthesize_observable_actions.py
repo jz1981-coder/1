@@ -13,7 +13,7 @@ from typing import Any
 
 
 IDENTITY_FIELDS = (
-    "prediction_axis_id", "measurand", "unit", "target_boundary", "operating_window", "outcome_dimension",
+    "prediction_axis_id", "measurand", "unit", "target_boundary", "operating_window",
     "collection_mode", "safe_constraints",
 )
 
@@ -101,6 +101,9 @@ def synthesize_observable_actions(
                         or any(not isinstance(value, str) or not value.strip() for value in categorical)
                         or len(categorical) != len(set(categorical))):
                     return _err(f"prediction {pid} expected_signatures must be a unique non-empty list of categorical outcomes")
+                dimension = obs.get("outcome_dimension")
+                if not isinstance(dimension, str) or not dimension.strip():
+                    return _err(f"prediction {pid} categorical observable requires a non-empty outcome_dimension")
                 outcome_space = obs.get("outcome_space")
                 if (not isinstance(outcome_space, list) or len(outcome_space) < 2
                         or any(not isinstance(value, str) or not value.strip() for value in outcome_space)
@@ -151,8 +154,9 @@ def synthesize_observable_actions(
             conflicts = [field for field in IDENTITY_FIELDS if obs[field] != first[field]]
             if obs["measurement_sources"] != first["measurement_sources"]:
                 conflicts.append("measurement_sources")
-            if "expected_signatures" in first and obs.get("outcome_space") != first.get("outcome_space"):
-                conflicts.append("outcome_space")
+            if "expected_signatures" in first and (obs.get("outcome_dimension") != first.get("outcome_dimension")
+                    or obs.get("outcome_space") != first.get("outcome_space")):
+                conflicts.append("outcome_dimension/outcome_space")
             if conflicts:
                 return _err(f"observable {key} has incompatible measurement context: {conflicts}")
 
