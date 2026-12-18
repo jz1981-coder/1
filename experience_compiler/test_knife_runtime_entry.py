@@ -160,7 +160,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 "reversible": True,
                 "fault_window_preserved": True,
                 "measurement_reliability": 0.95,
-                "estimated_minutes": 5,
+                "estimated_minutes": 5 if action["origin"] == "engine_prediction" else 8,
                 "intrusion_level": 0,
             }
         selected = select_next_action(
