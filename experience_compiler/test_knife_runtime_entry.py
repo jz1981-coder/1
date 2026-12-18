@@ -240,5 +240,31 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertTrue(any("absent from relevant_mechanism_ids" in e for e in result["errors"]))
 
 
+
+    def test_runtime_derives_action_from_engine_observables_without_diagnostic_test_spec(self):
+        p = packet()
+        p["mechanism_predictions"][0]["observables"] = [{
+            "observable_id": "RUNTIME-24V", "measurand": "control voltage", "unit": "V",
+            "target_boundary": "approved terminal X1", "operating_window": "fault active",
+            "expected_range": {"lower": 22, "upper": 24}, "uncertainty": 1,
+            "measurement_sources": ["existing rated meter at approved point"],
+            "safe_constraints": "no disconnection or bypass",
+            "blind_spots": "single point may miss intermittent fault"
+        }]
+        p["mechanism_predictions"][1]["observables"] = [{
+            "observable_id": "RUNTIME-24V", "measurand": "control voltage", "unit": "V",
+            "target_boundary": "approved terminal X1", "operating_window": "fault active",
+            "expected_range": {"lower": 10, "upper": 12}, "uncertainty": 1,
+            "measurement_sources": ["existing rated meter at approved point"],
+            "safe_constraints": "no disconnection or bypass",
+            "blind_spots": "single point may miss intermittent fault"
+        }]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["engine_observable_action_ids"], ["OBS-RUNTIME-24V"])
+        generated = [a for a in result["plan"]["actions"] if a["origin"] == "engine_observable"]
+        self.assertEqual(len(generated), 1)
+        self.assertEqual(generated[0]["covered_prediction_ids"], ["P1", "P2"])
+
 if __name__ == "__main__":
     unittest.main()
