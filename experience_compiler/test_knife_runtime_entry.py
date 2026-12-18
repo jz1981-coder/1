@@ -1,6 +1,6 @@
 import unittest
 
-from knife_runtime_entry import assemble_action_pool
+from knife_runtime_entry import assemble_action_pool, _validate_candidate_views
 from select_next_action import select_next_action
 
 
@@ -579,6 +579,33 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             selected["selected_metrics"]["candidate_effects_by_outcome"]["physical_state=not_at_position; plc_feedback=high; release_output=on::CAND-JOINT"],
             "supports",
         )
+
+
+    def test_jointly_required_candidate_causal_links_must_connect_every_member(self):
+        row = candidate_row("C-JOINT", 1, "M1", "REG-1", "REV-1", 0.4)
+        row["composition_type"] = "jointly_required"
+        row["member_registrations"] = [
+            {"mechanism_id": mid, "registration_id": "REG-" + mid, "revision_id": "REV-" + mid,
+             "causal_role": "role " + mid, "necessity_basis_ref": "NEC-" + mid,
+             "falsification_axis_ref": "AXIS-" + mid}
+            for mid in ["M1", "M2", "M3"]
+        ]
+        row["joint_explanation"] = {
+            "joint_relation": "AND", "full_symptom_coverage": True,
+            "every_member_necessary": True, "independently_falsifiable": True,
+            "alternatives_separated": True, "not_multisite_same_mechanism": True,
+            "causal_links": [{"from_mechanism_id": "M1", "to_mechanism_id": "M2", "causal_basis_ref": "LINK-1"}],
+        }
+        identities = {
+            mid: {"registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
+            for mid in ["M1", "M2", "M3"]
+        }
+        views, errors = _validate_candidate_views(
+            {"candidate_views": {"snapshot_id": "SNAP", "candidate_count": 1, "sigma": 0.4, "rows": [row]}},
+            ["M1", "M2", "M3"], identities,
+        )
+        self.assertIsNone(views)
+        self.assertTrue(any("do not connect every" in error for error in errors))
 
 if __name__ == "__main__":
     unittest.main()
