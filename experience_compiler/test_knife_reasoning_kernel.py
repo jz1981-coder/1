@@ -160,9 +160,8 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet = base_packet()
         packet["information_requests"][1]["experience_atom_id"] = "D4"
         packet["information_requests"][1]["strategy_operator_id"] = "K04"
-        packet["experience_atom_operator_retrieval"] = [
-            {"operator_id": "K04", "source_atom_ids": ["D4"]}
-        ]
+        packet["information_requests"][1]["operator_application"] = k04_operator_application()
+        packet["experience_atom_operator_retrieval"] = [k04_candidate()]
         packet["engine_snapshot_id"] = "SNAP-2"
         packet["experience_atom_snapshot_id"] = "SNAP-1"
         result = evaluate_strategy(packet)
@@ -173,9 +172,8 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet = base_packet()
         packet["information_requests"][1]["experience_atom_id"] = "D4"
         packet["information_requests"][1]["strategy_operator_id"] = "K04"
-        packet["experience_atom_operator_retrieval"] = [
-            {"operator_id": "K04", "source_atom_ids": ["D4"]}
-        ]
+        packet["information_requests"][1]["operator_application"] = k04_operator_application()
+        packet["experience_atom_operator_retrieval"] = [k04_candidate()]
         packet["engine_snapshot_id"] = "SNAP-1"
         packet["experience_atom_snapshot_id"] = "SNAP-1"
         result = evaluate_strategy(packet)
