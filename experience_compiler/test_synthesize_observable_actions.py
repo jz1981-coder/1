@@ -49,6 +49,17 @@ def pattern_obs(patterns, **overrides):
     return value
 
 
+def categorical_obs(signatures, outcome_space, effects, **overrides):
+    value = obs(0, 0, **overrides)
+    value.pop("expected_range")
+    value.pop("uncertainty")
+    value["outcome_dimension"] = "tool_drop_phase"
+    value["outcome_space"] = list(outcome_space)
+    value["expected_signatures"] = list(signatures)
+    value["signature_effects"] = dict(effects)
+    return value
+
+
 def preds(a=None, b=None):
     return [
         {"prediction_id": "P1", "mechanism_id": "M1", "observables": [a or obs(22, 24)]},
@@ -145,13 +156,17 @@ class ObservableSynthesisTests(unittest.TestCase):
 
 
     def test_categorical_signature_sets_generate_action_without_numeric_thresholds(self):
-        a = obs(0, 0, observable_id="TOOL-RETENTION")
-        b = obs(0, 0, observable_id="TOOL-RETENTION")
-        for item, signatures in ((a, ["retention_knob_intact", "retention_knob_worn"]),
-                                 (b, ["retention_knob_fractured", "retention_knob_worn"])):
-            item.pop("expected_range")
-            item.pop("uncertainty")
-            item["expected_signatures"] = signatures
+        space = ["retention_knob_intact", "retention_knob_fractured", "retention_knob_worn"]
+        a = categorical_obs(
+            ["retention_knob_intact", "retention_knob_worn"], space,
+            {"retention_knob_intact": "consistent", "retention_knob_fractured": "unresolved",
+             "retention_knob_worn": "consistent"}, observable_id="TOOL-RETENTION",
+        )
+        b = categorical_obs(
+            ["retention_knob_fractured", "retention_knob_worn"], space,
+            {"retention_knob_intact": "unresolved", "retention_knob_fractured": "consistent",
+             "retention_knob_worn": "consistent"}, observable_id="TOOL-RETENTION",
+        )
         result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
         self.assertEqual(result["status"], "synthesized")
         self.assertEqual(result["action_count"], 1)
@@ -162,38 +177,26 @@ class ObservableSynthesisTests(unittest.TestCase):
         self.assertEqual(outcomes["retention_knob_intact"]["mechanism_effects"][1]["interpretation"], "unresolved")
         self.assertEqual(outcomes["retention_knob_worn"]["mechanism_effects"][0]["interpretation"], "consistent")
         self.assertEqual(outcomes["retention_knob_worn"]["mechanism_effects"][1]["interpretation"], "consistent")
-
     def test_identical_categorical_sets_are_not_called_discriminating(self):
-        a = obs(0, 0)
-        b = obs(0, 0)
-        for item in (a, b):
-            item.pop("expected_range")
-            item.pop("uncertainty")
-            item["expected_signatures"] = ["normal", "abnormal"]
+        space = ["normal", "abnormal"]
+        a = categorical_obs(space, space, {"normal": "consistent", "abnormal": "consistent"})
+        b = categorical_obs(space, space, {"normal": "consistent", "abnormal": "consistent"})
         result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
         self.assertEqual(result["action_count"], 0)
         self.assertIn("identical", result["skipped_non_discriminating"][0]["reason"])
-
     def test_rejects_mixed_numeric_and_categorical_predictions_for_same_observable(self):
         a = obs(20, 22)
-        b = obs(10, 12)
-        b.pop("expected_range")
-        b.pop("uncertainty")
-        b["expected_signatures"] = ["low", "normal"]
+        b = categorical_obs(["low"], ["low", "normal"],
+                            {"low": "consistent", "normal": "unresolved"})
         result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
         self.assertEqual(result["status"], "error")
         self.assertIn("mixes numeric, categorical", result["errors"][0])
-
     def test_rejects_empty_categorical_signature_set(self):
-        a = obs(0, 0)
-        a.pop("expected_range")
-        a.pop("uncertainty")
-        a["expected_signatures"] = []
+        a = categorical_obs([], ["normal", "abnormal"],
+                            {"normal": "unresolved", "abnormal": "unresolved"})
         result = synthesize_observable_actions(["M1", "M2"], preds(a, obs(0, 0)))
         self.assertEqual(result["status"], "error")
         self.assertIn("expected_signatures", result["errors"][0])
-
-
     def test_rejects_unknown_collection_mode(self):
         a = obs(20, 22, collection_mode="continue_running_until_failure")
         result = synthesize_observable_actions(["M1", "M2"], preds(a, obs(10, 12)))
@@ -276,68 +279,36 @@ class ObservableSynthesisTests(unittest.TestCase):
 
 
     def test_omitted_categorical_signature_is_unresolved_not_a_false_contradiction(self):
-        a = obs(0, 0, observable_id="EVENT")
-        b = obs(0, 0, observable_id="EVENT")
-        for item, signatures in ((a, ["phase_a"]), (b, ["phase_b"])):
-            item.pop("expected_range")
-            item.pop("uncertainty")
-            item["expected_signatures"] = signatures
+        space = ["phase_a", "phase_b"]
+        a = categorical_obs(["phase_a"], space, {"phase_a": "consistent", "phase_b": "unresolved"}, observable_id="EVENT")
+        b = categorical_obs(["phase_b"], space, {"phase_a": "unresolved", "phase_b": "consistent"}, observable_id="EVENT")
         result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
         branches = {branch["outcome"]: branch for branch in result["actions"][0]["prediction_matrix"]}
         self.assertEqual(branches["phase_a"]["mechanism_effects"][1]["interpretation"], "unresolved")
         self.assertEqual(branches["phase_b"]["mechanism_effects"][0]["interpretation"], "unresolved")
-
     def test_engine_must_explicitly_supply_a_death_effect_for_categorical_outcome(self):
-        a = obs(0, 0, observable_id="EVENT")
-        b = obs(0, 0, observable_id="EVENT")
-        for item, signatures in ((a, ["phase_a"]), (b, ["phase_b"])):
-            item.pop("expected_range")
-            item.pop("uncertainty")
-            item["expected_signatures"] = signatures
-        a["signature_effects"] = {"phase_b": "inconsistent"}
+        space = ["phase_a", "phase_b"]
+        a = categorical_obs(["phase_a"], space, {"phase_a": "consistent", "phase_b": "inconsistent"}, observable_id="EVENT")
+        b = categorical_obs(["phase_b"], space, {"phase_a": "unresolved", "phase_b": "consistent"}, observable_id="EVENT")
         result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
         branches = {branch["outcome"]: branch for branch in result["actions"][0]["prediction_matrix"]}
         self.assertEqual(branches["phase_b"]["mechanism_effects"][0]["interpretation"], "inconsistent")
         self.assertEqual(branches["phase_b"]["mechanism_effects"][1]["interpretation"], "consistent")
-
     def test_rejects_invalid_explicit_categorical_effect(self):
-        a = obs(0, 0)
-        b = obs(0, 0)
-        for item, signatures in ((a, ["phase_a"]), (b, ["phase_b"])):
-            item.pop("expected_range")
-            item.pop("uncertainty")
-            item["expected_signatures"] = signatures
-        a["signature_effects"] = {"phase_b": "probably_false"}
+        space = ["phase_a", "phase_b"]
+        a = categorical_obs(["phase_a"], space, {"phase_a": "consistent", "phase_b": "probably_false"})
+        b = categorical_obs(["phase_b"], space, {"phase_a": "unresolved", "phase_b": "consistent"})
         result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
         self.assertEqual(result["status"], "error")
         self.assertIn("signature_effects", result["errors"][0])
-
-    def test_c1406_frozen_engine_packet_categorical_matrix_is_conservative(self):
+    def test_c1406_frozen_engine_packet_is_rejected_as_non_partitioned_categorical_data(self):
         fixture = Path(__file__).resolve().parents[1] / "blind_tests" / "BLIND-01_engine_state_R1_simulated.json"
         packet = json.loads(fixture.read_text(encoding="utf-8"))
         result = synthesize_observable_actions(
             packet["engine_mechanism_ids"], packet["mechanism_predictions"]
         )
-        self.assertEqual(result["status"], "synthesized")
-        self.assertEqual(result["action_count"], 1)
-        action = result["actions"][0]
-        self.assertEqual(action["action_id"], "OBS-DROP-EVENT-SIGNATURE")
-        self.assertEqual(action["covered_prediction_ids"], [f"P0{i}" for i in range(1, 9)])
-        branches = {branch["outcome"]: branch for branch in action["prediction_matrix"]}
-        self.assertEqual(
-            branches["during_steady_spindle_rotation_or_cutting"]["mechanism_effects"][5]["interpretation"],
-            "unresolved",
-        )
-        self.assertEqual(
-            branches["coincident_with_uncommanded_release_actuation"]["mechanism_effects"][0]["interpretation"],
-            "unresolved",
-        )
-        self.assertFalse(any(
-            effect["interpretation"] == "inconsistent"
-            for branch in action["prediction_matrix"]
-            for effect in branch.get("mechanism_effects", [])
-        ))
-
+        self.assertEqual(result["status"], "error")
+        self.assertIn("outcome_dimension", result["errors"][0])
     def test_c1406_r0_missing_collection_mode_fails_closed(self):
         fixture = Path(__file__).resolve().parents[1] / "blind_tests" / "BLIND-01_engine_state_R0_simulated.json"
         packet = json.loads(fixture.read_text(encoding="utf-8"))
