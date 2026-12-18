@@ -102,13 +102,75 @@ def validate_static_atom_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
                                   ("source_resolution", "not provided"))
         ):
             errors.append(f"{prefix} C-grade method atom must preserve missing closure as not provided")
+    operator_rows = catalog.get("strategy_operators")
+    if not isinstance(operator_rows, list) or not operator_rows:
+        errors.append("strategy_operators must be a non-empty list")
+        operator_rows = []
+    known_atom_ids = {atom["atom_id"] for atom in atoms if isinstance(atom, dict) and _text(atom.get("atom_id"))}
+    seen_operator_ids: set[str] = set()
+    for index, operator in enumerate(operator_rows):
+        prefix = f"strategy_operators[{index}]"
+        if not isinstance(operator, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        for field in ("operator_id", "name", "trigger_description", "action_pattern",
+                      "source_method_ref", "safety_gate"):
+            if not _text(operator.get(field)):
+                errors.append(f"{prefix}.{field} must be non-empty text")
+        operator_id = operator.get("operator_id")
+        if not _text(operator_id) or operator_id in seen_operator_ids:
+            errors.append(f"{prefix}.operator_id must be unique non-empty text")
+        else:
+            seen_operator_ids.add(operator_id)
+        source_atom_ids = operator.get("source_atom_ids")
+        if (not isinstance(source_atom_ids, list) or not source_atom_ids
+                or any(not _text(item) or item not in known_atom_ids for item in source_atom_ids)):
+            errors.append(f"{prefix}.source_atom_ids must reference known static atoms")
+        profile = operator.get("trigger_profile")
+        if not isinstance(profile, dict):
+            errors.append(f"{prefix}.trigger_profile must be an object")
+        else:
+            for tag_field in ("all_signal_tags", "any_signal_tags", "forbidden_signal_tags"):
+                tags = profile.get(tag_field)
+                if not isinstance(tags, list) or any(not _text(tag) for tag in tags):
+                    errors.append(f"{prefix}.trigger_profile.{tag_field} must be a text list")
+                elif any(tag not in vocabulary_tags for tag in tags):
+                    errors.append(f"{prefix}.trigger_profile.{tag_field} contains tags outside the closed signal vocabulary")
+            min_any = profile.get("min_any_matches")
+            any_tags = profile.get("any_signal_tags")
+            if not isinstance(min_any, int) or min_any < 0:
+                errors.append(f"{prefix}.trigger_profile.min_any_matches must be a non-negative integer")
+            elif isinstance(any_tags, list) and min_any > len(any_tags):
+                errors.append(f"{prefix}.trigger_profile.min_any_matches exceeds any_signal_tags length")
+        branches = operator.get("result_branches")
+        if not isinstance(branches, list) or len(branches) < 2:
+            errors.append(f"{prefix}.result_branches must contain at least two branches")
+        else:
+            branch_ids = [row.get("branch_id") for row in branches if isinstance(row, dict)]
+            interpretations = [row.get("interpretation") for row in branches if isinstance(row, dict)]
+            if len(branch_ids) != len(branches) or any(not _text(value) for value in branch_ids):
+                errors.append(f"{prefix}.result_branches require branch IDs")
+            if len(set(branch_ids)) != len(branch_ids):
+                errors.append(f"{prefix}.result_branches branch IDs must be unique")
+            if any(not _text(value) for value in interpretations) or len(set(interpretations)) < 2:
+                errors.append(f"{prefix}.result_branches require distinct non-empty interpretations")
+        disable = operator.get("disable_conditions")
+        if not isinstance(disable, list) or not disable or any(not _text(item) for item in disable):
+            errors.append(f"{prefix}.disable_conditions must be a non-empty text list")
+        if operator.get("case_application_required") is not True:
+            errors.append(f"{prefix} must require a case-specific application")
+        if operator.get("no_action_without_engine_mapping") is not True:
+            errors.append(f"{prefix} must prohibit action without Engine mapping")
+
     if errors:
         return {"status": "error", "errors": errors, "atoms": []}
     return {
         "status": "validated_static_catalog",
         "catalog_id": catalog.get("catalog_id"),
         "atom_count": len(atoms),
+        "operator_count": len(operator_rows),
         "atoms": atoms,
+        "strategy_operators": operator_rows,
         "action_generation": "prohibited_without_separate_case_application",
     }
 
