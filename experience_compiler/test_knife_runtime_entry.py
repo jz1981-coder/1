@@ -149,7 +149,10 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 ],
             }
         p["mechanism_predictions"][0]["diagnostic_tests"] = [test_spec()]
-        p["mechanism_predictions"][1]["diagnostic_tests"] = [test_spec()]
+        second_spec = test_spec()
+        second_spec["outcomes"][0]["interpretation"] = "conflicts"
+        second_spec["outcomes"][1]["interpretation"] = "supports"
+        p["mechanism_predictions"][1]["diagnostic_tests"] = [second_spec]
         pool_result = assemble_action_pool(p)
         reviews = {}
         for action in pool_result["plan"]["actions"]:
