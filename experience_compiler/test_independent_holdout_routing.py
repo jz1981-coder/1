@@ -37,6 +37,7 @@ def make_context(case):
 
 class IndependentHoldoutRoutingTests(unittest.TestCase):
     def test_all_15_holdout_cases_route_to_expected_operator_candidates(self):
+        # H04 is both a motor-path and an insulation/cable-path case; both K09 and K10 are expected.
         for case in MATRIX["cases"]:
             result = retrieve_strategy_operators(CATALOG, make_context(case))
             self.assertEqual(result["status"], "retrieved", case["case_id"])
