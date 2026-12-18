@@ -14,6 +14,9 @@ EVIDENCE_MAP_PATH = Path(__file__).with_name("experience_atom_evidence_map_v1.js
 def load_catalog():
     return json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
 
+def load_evidence_map():
+    return json.loads(EVIDENCE_MAP_PATH.read_text(encoding="utf-8"))
+
 
 def app(snapshot="SNAP-CASE"):
     return {
@@ -68,6 +71,7 @@ class StaticAtomCatalogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.catalog = load_catalog()
+        cls.evidence_map = load_evidence_map()
         cls.evidence_map = load_evidence_map()
 
     def test_real_method_catalog_is_valid_and_contains_all_28_atoms(self):
