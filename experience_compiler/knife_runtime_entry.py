@@ -19,6 +19,7 @@ from typing import Any
 
 from compile_experience_action import compile_experience_actions
 from experience_atom_runtime import compile_experience_atoms
+from experience_atom_library import compile_static_atom_applications
 from synthesize_engine_actions import synthesize_engine_prediction_actions
 from synthesize_observable_actions import synthesize_observable_actions
 from knife_reasoning_kernel import evaluate_strategy
@@ -352,8 +353,29 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     }
     generated = []
     atom_audit = []
+    static_catalog = packet.get("experience_atom_catalog")
+    case_applications = packet.get("experience_atom_applications")
     experience_atoms = packet.get("experience_atoms", [])
-    if experience_atoms:
+    if static_catalog is not None or case_applications is not None:
+        if experience_atoms:
+            return {"status": "experience_atom_error", "errors": [
+                "use either separated experience_atom_catalog/applications or legacy experience_atoms, not both"
+            ]}
+        atom_context = packet.get("experience_case_context")
+        if (not isinstance(atom_context, dict)
+                or atom_context.get("owner") != "Engine"
+                or atom_context.get("snapshot_id") != candidate_views["snapshot_id"]):
+            return {"status": "experience_atom_error", "errors": [
+                "experience_case_context must reference the exact current Engine candidate snapshot"
+            ]}
+        atom_result = compile_static_atom_applications(
+            static_catalog, case_applications, atom_context, mechanisms, prediction_ids
+        )
+        if atom_result.get("status") != "compiled":
+            return {"status": "experience_atom_error", "errors": atom_result.get("errors", [])}
+        generated.extend(atom_result.get("actions", []))
+        atom_audit = atom_result.get("audit", [])
+    elif experience_atoms:
         atom_context = packet.get("experience_case_context")
         if (not isinstance(atom_context, dict)
                 or atom_context.get("owner") != "Engine"
