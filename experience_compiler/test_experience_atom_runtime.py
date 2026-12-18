@@ -10,6 +10,18 @@ def atom():
         "source_grade": "B",
         "lineage": "道电份子",
         "source_domain": "electrical",
+        "source_observation": "input present while output absent",
+        "source_intervention": "not provided",
+        "source_result": "not provided",
+        "source_resolution": "not closed loop",
+        "causal_invariant": "the first failed transfer boundary localizes the interrupted path",
+        "trigger_signature": "input present with missing output in an active fault window",
+        "required_structure": ["input_to_transfer_edge", "transfer_to_output_edge"],
+        "predicted_observables": ["input present and output absent at the failing boundary"],
+        "contrary_observables": ["input and output both present in the same fault window"],
+        "transferable_part": "compare adjacent functional boundaries",
+        "nontransferable_part": "source terminal numbers and device topology",
+        "misuse_boundary": "do not apply when target path roles are unconfirmed",
         "transferable_invariant": "locate the first boundary where expected transfer fails",
         "nontransferable_constraints": "do not transfer source-device terminal numbers or topology",
         "trigger": {
@@ -50,7 +62,7 @@ def context():
     return {"observed_fact_ids": ["F_INPUT_PRESENT", "F_OUTPUT_ABSENT"],
             "unknown_ids": ["U_TRANSFER_BOUNDARY"],
             "path_roles": ["input", "transfer", "output"],
-            "failure_classes": ["transfer_failure"]}
+            "failure_classes": ["transfer_failure"], "structure_relations": ["input_to_transfer_edge", "transfer_to_output_edge"]}
 
 
 class ExperienceAtomRuntimeTests(unittest.TestCase):
