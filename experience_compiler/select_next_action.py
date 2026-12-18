@@ -17,7 +17,12 @@ def _err(message: str) -> dict[str, Any]:
 
 
 def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
-    """Largest group of candidates with indistinguishable predicted result signatures."""
+    """Worst-case unresolved candidates after one observed branch.
+
+    Missing/irrelevant mechanism predictions are treated as unknown wildcards,
+    not as a unique signature. Otherwise a one-mechanism measurement could
+    falsely appear to distinguish itself from every unmeasured candidate.
+    """
     matrix = action.get("prediction_matrix")
     relevant = action.get("relevant_mechanism_ids")
     if not isinstance(matrix, list) or len(matrix) < 2:
@@ -25,7 +30,7 @@ def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
     if not isinstance(relevant, list) or not relevant:
         return len(candidate_ids)
 
-    signatures: dict[str, list[str]] = {cid: [] for cid in candidate_ids}
+    worst_case = 0
     for branch in matrix:
         if not isinstance(branch, dict):
             return len(candidate_ids)
@@ -36,16 +41,20 @@ def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
             item.get("mechanism_id"): item.get("interpretation")
             for item in effects if isinstance(item, dict)
         }
+        known_buckets: dict[str, int] = {}
+        unknown_count = 0
         for cid in candidate_ids:
-            signatures[cid].append(
-                str(effect_map.get(cid, "unresolved"))
-                if cid in relevant else "unresolved"
-            )
-    buckets: dict[tuple[str, ...], int] = {}
-    for signature in signatures.values():
-        key = tuple(signature)
-        buckets[key] = buckets.get(key, 0) + 1
-    return max(buckets.values(), default=len(candidate_ids))
+            interpretation = effect_map.get(cid) if cid in relevant else None
+            if not isinstance(interpretation, str) or not interpretation.strip() or interpretation.lower() in ("unknown", "unresolved", "not_applicable"):
+                unknown_count += 1
+            else:
+                known_buckets[interpretation] = known_buckets.get(interpretation, 0) + 1
+        largest_known_group = max(known_buckets.values(), default=0)
+        # Unknown candidates could share the largest known interpretation, or
+        # could all remain mutually indistinguishable if no prediction is known.
+        remaining = unknown_count + largest_known_group
+        worst_case = max(worst_case, remaining)
+    return worst_case
 
 
 def select_next_action(
