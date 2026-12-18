@@ -46,10 +46,10 @@ def app(snapshot="SNAP-CASE"):
             "recovery": "no state change", "atomic": True,
             "mechanism_ids": ["M1", "M2"], "covered_prediction_ids": ["P1", "P2"],
             "outcomes": [
-                {"outcome_id": "OUTCOME-A", "outcome": "input present, output absent", "next_path": "Engine reviews transfer segment",
+                {"outcome_id": "OUTCOME-A", "operator_branch_id": "A", "outcome": "input present, output absent", "next_path": "Engine reviews transfer segment",
                  "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"},
                                        {"mechanism_id": "M2", "interpretation": "unresolved"}]},
-                {"outcome_id": "OUTCOME-B", "outcome": "input and output present", "next_path": "Engine reviews downstream load or timing",
+                {"outcome_id": "OUTCOME-B", "operator_branch_id": "B", "outcome": "input and output present", "next_path": "Engine reviews downstream load or timing",
                  "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"},
                                        {"mechanism_id": "M2", "interpretation": "supports"}]},
             ],
