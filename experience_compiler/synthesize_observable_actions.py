@@ -12,7 +12,7 @@ from typing import Any
 
 
 IDENTITY_FIELDS = (
-    "measurand", "unit", "target_boundary", "operating_window",
+    "prediction_axis_id", "measurand", "unit", "target_boundary", "operating_window",
     "safe_constraints",
 )
 
