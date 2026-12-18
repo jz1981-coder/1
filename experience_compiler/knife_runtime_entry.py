@@ -50,11 +50,17 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             "selection must occur after experience compilation; selected_action_id must be absent or null"
         ]}
 
+    mechanism_set = set(mechanisms)
     prediction_ids = []
+    prediction_mechanism = {}
     for i, item in enumerate(predictions):
         if not isinstance(item, dict) or not isinstance(item.get("prediction_id"), str) or not item["prediction_id"].strip():
             return {"status": "error", "errors": [f"mechanism_predictions[{i}] requires an Engine prediction_id"]}
+        mechanism_id = item.get("mechanism_id")
+        if not isinstance(mechanism_id, str) or mechanism_id not in mechanism_set:
+            return {"status": "error", "errors": [f"mechanism_predictions[{i}] must bind to an Engine-owned mechanism_id"]}
         prediction_ids.append(item["prediction_id"])
+        prediction_mechanism[item["prediction_id"]] = mechanism_id
     if len(prediction_ids) != len(set(prediction_ids)):
         return {"status": "error", "errors": ["Engine prediction_id values must be unique"]}
 
@@ -94,6 +100,11 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             return {"status": "error", "errors": [f"actions[{i}].relevant_mechanism_ids must reference Engine mechanisms"]}
         if not isinstance(covered, list) or not covered or not set(covered).issubset(set(prediction_ids)):
             return {"status": "error", "errors": [f"actions[{i}].covered_prediction_ids must reference Engine predictions"]}
+        mismatched = sorted(pid for pid in covered if prediction_mechanism[pid] not in set(relevant))
+        if mismatched:
+            return {"status": "error", "errors": [
+                f"actions[{i}] covers predictions owned by mechanisms absent from relevant_mechanism_ids: {mismatched}"
+            ]}
         if not isinstance(matrix, list) or len(matrix) < 2:
             return {"status": "error", "errors": [f"actions[{i}].prediction_matrix must contain at least two result branches"]}
         for branch_index, branch in enumerate(matrix):
