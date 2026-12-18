@@ -231,6 +231,8 @@ class ECValidatorTests(unittest.TestCase):
         p["dominance"] = []
         p["pairwise_comparisons"] = []
         p["selected_action_id"] = "A2"
+        p["minimum_information_request"]["selected_action_id"] = "A2"
+        p["actions"][0]["minimum_information_request_id"] = "MIR-1"
         p["generation_audit"]["experience_action_ids"] = []
         p["generation_audit"]["no_experience_action_reason"] = "待编译"
         p["experience_contribution"]["action_ids"] = []
@@ -251,6 +253,8 @@ class ECValidatorTests(unittest.TestCase):
         p["dominance"] = []
         p["pairwise_comparisons"] = []
         p["selected_action_id"] = "A2"
+        p["minimum_information_request"]["selected_action_id"] = "A2"
+        p["actions"][0]["minimum_information_request_id"] = "MIR-1"
         p["generation_audit"]["experience_action_ids"] = []
         p["generation_audit"]["no_experience_action_reason"] = "待编译"
         p["experience_contribution"]["action_ids"] = []
