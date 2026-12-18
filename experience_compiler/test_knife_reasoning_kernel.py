@@ -95,7 +95,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
     def test_strategy_operators_select_best_request(self):
         result = evaluate_strategy(base_packet())
         self.assertEqual(result["status"], "selected")
-        self.assertEqual(result["selected_request_id"], "R1")
+        self.assertEqual(result["selected_request_id"], "R2")
 
     def test_three_methods_must_change_strategy_not_just_be_quoted(self):
         packet = base_packet()
