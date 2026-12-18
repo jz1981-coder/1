@@ -40,14 +40,15 @@ def compile_experience_atoms(
     unknowns = case_context.get("unknown_ids")
     path_roles = case_context.get("path_roles")
     failure_classes = case_context.get("failure_classes")
-    if not _strings(facts) or not _strings(unknowns) or not _strings(path_roles) or not _strings(failure_classes):
+    structure_relations = case_context.get("structure_relations")
+    if not _strings(facts) or not _strings(unknowns) or not _strings(path_roles) or not _strings(failure_classes) or not _strings(structure_relations):
         return {"status": "error", "actions": [], "audit": [], "errors": [
-            "case_context requires explicit observed_fact_ids, unknown_ids, path_roles and failure_classes lists"
+            "case_context requires observed_fact_ids, unknown_ids, path_roles, failure_classes and structure_relations lists"
         ]}
-    if not _unique(facts) or not _unique(unknowns) or not _unique(path_roles) or not _unique(failure_classes):
+    if not _unique(facts) or not _unique(unknowns) or not _unique(path_roles) or not _unique(failure_classes) or not _unique(structure_relations):
         return {"status": "error", "actions": [], "audit": [], "errors": ["case_context identifiers must be unique"]}
     fact_set, unknown_set, role_set, class_set = set(facts), set(unknowns), set(path_roles), set(failure_classes)
-    mechanism_set, prediction_set = set(engine_mechanism_ids), set(engine_prediction_ids)
+    structure_set = set(structure_relations)\n    mechanism_set, prediction_set = set(engine_mechanism_ids), set(engine_prediction_ids)
     actions: list[dict[str, Any]] = []
     audit: list[dict[str, Any]] = []
     errors: list[str] = []
@@ -64,14 +65,33 @@ def compile_experience_atoms(
             continue
         seen_atom_ids.add(atom_id)
         required = ("source_id", "source_grade", "lineage", "source_domain",
-                    "transferable_invariant", "nontransferable_constraints",
-                    "trigger", "target_mapping")
+                    "source_observation", "source_intervention", "source_result", "source_resolution",
+                    "causal_invariant", "trigger_signature", "required_structure",
+                    "predicted_observables", "contrary_observables", "transferable_part",
+                    "nontransferable_part", "misuse_boundary", "trigger", "target_mapping")
         missing = [key for key in required if key not in atom]
         if missing:
             errors.append(f"{prefix} missing fields: {missing}")
             continue
         if atom["source_grade"] not in ("A", "B", "C", "D", "U"):
             errors.append(f"{prefix}.source_grade is invalid")
+            continue
+        metadata_fields = ("source_id", "lineage", "source_domain", "source_observation",
+                           "source_intervention", "source_result", "source_resolution",
+                           "causal_invariant", "trigger_signature", "transferable_part",
+                           "nontransferable_part", "misuse_boundary")
+        if not all(_nonempty(atom.get(key)) for key in metadata_fields):
+            errors.append(f"{prefix} source provenance and causal fields must be non-empty; use explicit 'not provided/unknown' labels")
+            continue
+        required_structure = atom.get("required_structure")
+        if not _strings(required_structure) or not required_structure:
+            errors.append(f"{prefix}.required_structure must list required target structural relations")
+            continue
+        if not _strings(atom.get("predicted_observables")) or not atom["predicted_observables"]:
+            errors.append(f"{prefix}.predicted_observables must be non-empty")
+            continue
+        if not _strings(atom.get("contrary_observables")) or not atom["contrary_observables"]:
+            errors.append(f"{prefix}.contrary_observables must be non-empty")
             continue
         trigger = atom["trigger"]
         mapping = atom["target_mapping"]
@@ -103,6 +123,8 @@ def compile_experience_atoms(
             reasons.append("required functional roles absent")
         if not req_classes.issubset(class_set):
             reasons.append("required failure classes absent")
+        if not set(required_structure).issubset(structure_set):
+            reasons.append("required functional structure relation absent")
         if reasons:
             audit.append({"atom_id": atom_id, "status": "rejected", "reason": reasons})
             continue
