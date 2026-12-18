@@ -71,7 +71,7 @@ def engine_packet(version, sequence, processed=None, update_fields=None):
                     {"outcome": "input and output absent", "next_path": "inspect source", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"}, {"mechanism_id": "M2", "interpretation": "supports"}]}
                  ]}
             ]
-        }
+        },
         "actions": [{
             "action_id": "A1",
             "origin": "physical_model",
