@@ -303,6 +303,9 @@ def compile_static_atom_applications(
         return {"status": "error", "actions": [], "audit": [], "errors": errors}
     if not bound_atoms:
         return {"status": "compiled", "actions": [], "audit": [],
+                "retrieval": retrieval, "operator_retrieval": operator_retrieval,
+                "catalog_id": validated.get("catalog_id"),
+                "action_generation": "none_no_case_application",
                 "notice": "No static atoms were applied to this Engine snapshot."}
 
     from experience_atom_runtime import compile_experience_atoms
