@@ -858,7 +858,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["status"], "assembled", result)
         strategy = result["plan"]["strategy_evaluation"]
         self.assertEqual(strategy["status"], "selected", strategy)
-        self.assertEqual(strategy["selected_request_id"], "R-EXP")
+        self.assertEqual(strategy["selected_request_id"], "R-EXP", strategy)
         self.assertEqual(strategy["selected_experience_atom_id"], "D4")
         self.assertEqual(strategy["selected_strategy_operator_id"], "K04")
         self.assertIn(action_id, strategy["ranked_action_ids"])
@@ -868,12 +868,20 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         # Paired comparison: same Engine snapshot, candidate set, base actions and
         # mentor requests. Only the case-bound D4/K04 experience application differs.
         baseline_packet = packet()
+        for request in baseline_packet["strategy_reasoning"]["information_requests"]:
+            for branch in request["expected_outcomes"]:
+                for effect in branch["mechanism_effects"]:
+                    effect["interpretation"] = "unresolved"
         baseline = assemble_action_pool(baseline_packet)
         self.assertEqual(baseline["status"], "assembled", baseline)
         self.assertEqual(baseline["plan"]["strategy_evaluation"]["status"], "selected")
         self.assertEqual(baseline["plan"]["strategy_evaluation"]["selected_request_id"], "R2")
 
         experienced_packet = packet()
+        for request in experienced_packet["strategy_reasoning"]["information_requests"]:
+            for branch in request["expected_outcomes"]:
+                for effect in branch["mechanism_effects"]:
+                    effect["interpretation"] = "unresolved"
         catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
         experienced_packet["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
         application = static_atom_app("SNAP-1")
@@ -939,8 +947,9 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p["experience_case_context"] = atom_context
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "experience_atom_error", result)
-        self.assertTrue(any("not triggered by observed Engine signals" in error
-                            or "not retrieved" in error for error in result.get("errors", [])))
+        self.assertTrue(any("not structurally triggered by observed Engine signals" in error
+                            or "not triggered by observed Engine signals" in error
+                            for error in result.get("errors", [])), result)
         self.assertNotIn("plan", result)
 
 
