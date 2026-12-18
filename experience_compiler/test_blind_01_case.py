@@ -24,7 +24,7 @@ class Blind01CaseTests(unittest.TestCase):
         self.assertIn("Retrospective review", action["measurement_method"])
 
     def test_blind01_cannot_authorize_field_action_without_site_review(self):
-        packet_path = Path(__file__).resolve().parents[1] / "blind_tests" / "BLIND-01_engine_state_R0_simulated.json"
+        packet_path = Path(__file__).resolve().parents[1] / "blind_tests" / "BLIND-01_engine_state_R1_simulated.json"
         packet = json.loads(packet_path.read_text(encoding="utf-8"))
         pool = assemble_action_pool(packet)
         selection = select_next_action(
