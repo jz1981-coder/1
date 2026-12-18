@@ -74,6 +74,35 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             ]}
         if action.get("safety_status") not in ("pass", "blocked", "unknown"):
             return {"status": "error", "errors": [f"actions[{i}].safety_status is invalid"]}
+        required_action_fields = (
+            "purpose", "goal", "target_boundary", "state_window", "measure",
+            "instrument_or_source", "feasibility", "cost", "blind_spots",
+            "recovery", "decision_basis", "relevant_mechanism_ids",
+            "covered_prediction_ids", "prediction_matrix",
+        )
+        missing_action_fields = [field for field in required_action_fields if field not in action]
+        if missing_action_fields:
+            return {"status": "error", "errors": [
+                f"actions[{i}] missing comparable-action fields: {missing_action_fields}"
+            ]}
+        if action.get("atomic") is not True:
+            return {"status": "error", "errors": [f"actions[{i}].atomic must be true"]}
+        relevant = action.get("relevant_mechanism_ids")
+        covered = action.get("covered_prediction_ids")
+        matrix = action.get("prediction_matrix")
+        if not isinstance(relevant, list) or not relevant or not set(relevant).issubset(set(mechanisms)):
+            return {"status": "error", "errors": [f"actions[{i}].relevant_mechanism_ids must reference Engine mechanisms"]}
+        if not isinstance(covered, list) or not covered or not set(covered).issubset(set(prediction_ids)):
+            return {"status": "error", "errors": [f"actions[{i}].covered_prediction_ids must reference Engine predictions"]}
+        if not isinstance(matrix, list) or len(matrix) < 2:
+            return {"status": "error", "errors": [f"actions[{i}].prediction_matrix must contain at least two result branches"]}
+        for branch_index, branch in enumerate(matrix):
+            if not isinstance(branch, dict) or not isinstance(branch.get("outcome"), str) or not branch["outcome"].strip() or not isinstance(branch.get("next_path"), str) or not branch["next_path"].strip():
+                return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] requires outcome and next_path"]}
+            effects = branch.get("mechanism_effects")
+            effect_ids = {effect.get("mechanism_id") for effect in effects if isinstance(effect, dict)} if isinstance(effects, list) else set()
+            if not set(relevant).issubset(effect_ids):
+                return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] must interpret every relevant Engine mechanism"]}
 
     assembled = copy.deepcopy(packet)
     generated = []
