@@ -110,6 +110,7 @@ def _validate_candidate_views(
             links = joint.get("causal_links")
             if not isinstance(links, list) or not links:
                 return None, [f"candidate_views.rows[{index}] jointly_required needs causal_links"]
+            adjacency = {mid: set() for mid in member_ids}
             for link in links:
                 if (not isinstance(link, dict)
                         or link.get("from_mechanism_id") not in member_ids
@@ -118,6 +119,16 @@ def _validate_candidate_views(
                         or not isinstance(link.get("causal_basis_ref"), str)
                         or not link["causal_basis_ref"].strip()):
                     return None, [f"candidate_views.rows[{index}] has an invalid causal link"]
+                adjacency[link["from_mechanism_id"]].add(link["to_mechanism_id"])
+                adjacency[link["to_mechanism_id"]].add(link["from_mechanism_id"])
+            reached, frontier = {member_ids[0]}, [member_ids[0]]
+            while frontier:
+                current = frontier.pop()
+                for neighbor in adjacency[current] - reached:
+                    reached.add(neighbor)
+                    frontier.append(neighbor)
+            if reached != set(member_ids):
+                return None, [f"candidate_views.rows[{index}] causal_links do not connect every jointly-required member"]
             for member in members:
                 for field in ("causal_role", "necessity_basis_ref", "falsification_axis_ref"):
                     if not isinstance(member.get(field), str) or not member[field].strip():
