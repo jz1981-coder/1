@@ -213,6 +213,12 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             {"mechanism_id": mid, "registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
             for mid in extra
         ])
+        p["mechanism_predictions"].extend([
+            {"prediction_id": "P-" + mid, "mechanism_id": mid,
+             "registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
+            for mid in extra
+        ])
+        p["actions"].append(base_action("PHY-EXTRA", "physical_model", extra, ["P-" + mid for mid in extra]))
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "assembled")
         self.assertEqual(len(result["plan"]["engine_mechanism_identity_snapshots"]), 8)
@@ -325,6 +331,17 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p = packet()
         p["engine_mechanism_ids"] = ["M1", "M1"]
         self.assertEqual(assemble_action_pool(p)["status"], "error")
+
+
+    def test_rejects_mechanism_table_entry_without_its_own_prediction(self):
+        p = packet()
+        p["engine_mechanism_ids"].append("M3")
+        p["mechanism_identity_snapshots"].append(
+            {"mechanism_id": "M3", "registration_id": "REG-3", "revision_id": "REV-3"}
+        )
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "coverage_error")
+        self.assertTrue(any("lack their own falsifiable prediction" in e for e in result["errors"]))
 
 if __name__ == "__main__":
     unittest.main()
