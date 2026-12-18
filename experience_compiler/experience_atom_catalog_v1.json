@@ -1766,7 +1766,8 @@
         "all_signal_tags": [],
         "any_signal_tags": [
           "protective_device_trip",
-          "fuse_or_protection_operation"
+          "fuse_or_protection_operation",
+          "residual_current_protection_trip"
         ],
         "forbidden_signal_tags": [],
         "min_any_matches": 1
