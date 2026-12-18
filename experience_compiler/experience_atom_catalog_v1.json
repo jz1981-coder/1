@@ -1475,6 +1475,10 @@
       "measurement_context_incomplete": {
         "meaning": "已有测量结果，但仪表、量程、测点、参考点、设备状态或时间窗口等关键信息缺失，当前读数不具备足够判别力。",
         "evidence_requirement": "Engine 必须明确指出缺失的测量元数据；不能仅因读数异常就标记。"
+      },
+      "state_dependent_signal_integrity_fault": {
+        "meaning": "信号/反馈/脉冲在不同速度、运动状态、负载或频率条件下表现不同。",
+        "evidence_requirement": "至少有两个可比状态下的信号差异记录；不得只凭偶发报警标记。"
       }
     }
   },
@@ -1685,7 +1689,9 @@
           "repeated_power_cycle",
           "original_fault_window_not_retested",
           "transient_vs_sustained_current_unknown",
-          "thermal_or_time_dependent_fault"
+          "thermal_or_time_dependent_fault",
+          "intermittent_or_unclear",
+          "state_dependent_signal_integrity_fault"
         ],
         "forbidden_signal_tags": [],
         "min_any_matches": 1
@@ -1953,7 +1959,8 @@
         ],
         "any_signal_tags": [
           "clock_reset_bus_io_stage_unknown",
-          "power_sequence_incomplete"
+          "power_sequence_incomplete",
+          "post_code_or_diagnostic_card_present"
         ],
         "forbidden_signal_tags": [],
         "min_any_matches": 1
