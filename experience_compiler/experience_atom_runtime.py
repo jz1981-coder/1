@@ -175,9 +175,6 @@ def compile_experience_atoms(
         if mapping.get("atomic") is not True:
             errors.append(f"{prefix} mapping must be atomic")
             continue
-        if not _nonempty(atom.get("transferable_invariant")) or not _nonempty(atom.get("nontransferable_constraints")):
-            errors.append(f"{prefix} must state transferable invariant and non-transferable constraints")
-            continue
         outcomes = mapping["outcomes"]
         if not isinstance(outcomes, list) or len(outcomes) < 2:
             errors.append(f"{prefix} requires at least two outcome branches")
@@ -212,8 +209,8 @@ def compile_experience_atoms(
             "experience_lineage": atom["lineage"],
             "source_id": atom["source_id"],
             "source_grade": atom["source_grade"],
-            "transferable_invariant": atom["transferable_invariant"],
-            "nontransferable_constraints": atom["nontransferable_constraints"],
+            "transferable_invariant": atom["causal_invariant"],
+            "nontransferable_constraints": atom["nontransferable_part"] + "; misuse boundary: " + atom["misuse_boundary"],
             "purpose": "discriminating",
             "goal": mapping["goal"],
             "target_boundary": mapping["target_object"],
