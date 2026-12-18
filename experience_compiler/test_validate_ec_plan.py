@@ -76,6 +76,8 @@ def valid_plan():
             },
         ],
         "dominance": [{"dominated_action_id": "A2", "dominating_action_id": "A1", "reason": "先核实结构，低侵入且决定拆检边界"}],
+        "pairwise_comparisons": [{"action_a_id": "A1", "action_b_id": "A2", "result": "a_dominates_b", "reason": "A1低侵入并决定A2的具体拆检边界"}],
+        "generation_audit": {"experience_action_ids": ["A1"], "physical_model_action_ids": ["A2"], "existing_evidence_action_ids": [], "no_experience_action_reason": "", "no_physical_model_action_reason": ""},
         "selected_action_id": "A1",
         "counterfactual_challenge": {
             "better_direct_measurement": "故障观察已给出轴套运动差异，动态重复观察增量有限",
@@ -114,6 +116,17 @@ class ECValidatorTests(unittest.TestCase):
         p = valid_plan()
         p["selected_action_id"] = "A2"
         self.assertTrue(any("selected action is dominated" in e for e in validate_plan(p)))
+
+
+    def test_missing_pairwise_comparison_rejected(self):
+        p = valid_plan()
+        p["pairwise_comparisons"] = []
+        self.assertTrue(any("missing pairwise comparisons" in e for e in validate_plan(p)))
+
+    def test_generation_audit_must_account_for_each_action(self):
+        p = valid_plan()
+        p["generation_audit"]["physical_model_action_ids"] = []
+        self.assertTrue(any("omits actions" in e for e in validate_plan(p)))
 
     def test_non_atomic_action_rejected(self):
         p = valid_plan()
