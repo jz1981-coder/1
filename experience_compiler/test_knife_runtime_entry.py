@@ -565,7 +565,9 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             action["action_id"]: {
                 "safety_status": "pass", "feasibility_status": "pass", "measurement_validity": "pass",
                 "reversible": True, "fault_window_preserved": True,
-                "measurement_reliability": 0.95, "estimated_minutes": 8, "intrusion_level": 1,
+                "measurement_reliability": 0.99 if action["action_id"] == "OBS-SYNC-SEQUENCE" else 0.8,
+                "estimated_minutes": 8 if action["action_id"] == "OBS-SYNC-SEQUENCE" else 10,
+                "intrusion_level": 1,
             }
             for action in pool_result["plan"]["actions"]
         }
