@@ -24,8 +24,8 @@ def engine_packet(version, sequence, processed=None, update_fields=None):
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": f"REV-{version}-2"},
         ],
         "mechanism_predictions": [
-            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": f"REV-{version}-1"},
-            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": f"REV-{version}-2"},
+            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": f"REV-{version}-1", "prediction_axis_id": "AXIS-M1", "physical_variable": "DC voltage", "trigger_window": "active fault", "work_state": "machine enabled", "survival_prediction": "voltage remains within M1 expected range", "death_prediction": "voltage falls outside M1 expected range"},
+            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": f"REV-{version}-2", "prediction_axis_id": "AXIS-M2", "physical_variable": "DC voltage", "trigger_window": "active fault", "work_state": "machine enabled", "survival_prediction": "voltage remains within M2 expected range", "death_prediction": "voltage falls outside M2 expected range"},
         ],
         "experiences": [],
         "actions": [{
