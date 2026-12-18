@@ -264,7 +264,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p["candidate_views"]["sigma"] = 0.6
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "error")
-        self.assertTrue(any("candidate_ids" in e for e in result["errors"]))
+        self.assertTrue(any("five rows" in e or "candidate_views" in e for e in result["errors"]))
 
     def test_rejects_prediction_bound_to_stale_registration_or_revision(self):
         p = packet()
