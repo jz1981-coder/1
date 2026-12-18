@@ -123,6 +123,140 @@
       "resolution_status": "closed_repair_validation_reported",
       "asr_uncertainty": "ASR 对电流数字、芯片称呼有误识可能；不把源设备电流值或芯片型号迁移为通用判据。",
       "transfer_boundary": "可迁移的是把电流状态与其他启动迹象联合解释，并以可验证结果确认；不能仅凭单一电流值判断 CPU、内存或显示芯片。"
+    },
+    {
+      "source_case_id": "B-11",
+      "source_file": "布衣说电气_129条_口播全文合并.md",
+      "source_heading": "11、不定时跳漏保，抽丝剥茧，轻松拿捏",
+      "source_line": 74,
+      "source_video_id": "7642310988608682171",
+      "source_video_url": "https://www.douyin.com/video/7642310988608682171/",
+      "linked_atom_ids": [
+        "B2"
+      ],
+      "evidence_grade": "B",
+      "fault_or_topic": "空气能与太阳能互补供热系统无规律跳漏保。",
+      "source_observations": "按漏保下游三条回路分路追踪，发现空气能回路、循环泵回路和电辅热回路；进一步定位电辅热支路及两组加热管绝缘异常。",
+      "source_intervention": "使用毫安级柔性钳表比较回路电流，随后用兆欧表对两组加热管进行绝缘测量。",
+      "source_result": "两组加热管均被测出严重漏电；视频未展示更换加热管后的复验。",
+      "resolution_status": "partial_field_measurement_no_final_repair_check",
+      "asr_uncertainty": "ASR 对零线、回路和部分读数术语存在误识；不迁移具体电流/绝缘数值。",
+      "transfer_boundary": "可迁移的是按分支结构和实际剩余电流追踪异常回路；具体夹持方式、线路识别和绝缘测试须按现场拓扑及安全条件核实。"
+    },
+    {
+      "source_case_id": "B-56",
+      "source_file": "布衣说电气_129条_口播全文合并.md",
+      "source_heading": "56、无规律跳闸",
+      "source_line": 389,
+      "source_video_id": "7461569548072848700",
+      "source_video_url": "https://www.douyin.com/video/7461569548072848700/",
+      "linked_atom_ids": [
+        "B2"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "无规律跳漏保，偶尔还会跳总空开。",
+      "source_observations": "先排查总线及两条分支绝缘，发现其中一条回路零火之间绝缘异常；沿回路定位到水池旁插座，外观没有明显烧焦痕迹，但单个插座内部测量异常。",
+      "source_intervention": "使用兆欧表分路测量，拆解插排并分别测量独立插座，定位异常插座后更换。",
+      "source_result": "更换插座后通电，相关用电设备工作正常，漏保/空开未再跳闸。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对绝缘单位和个别读数误识风险较高；不引用具体阻值作为跨设备阈值。",
+      "transfer_boundary": "可迁移的是从支路差异定位到具体终端，再验证外观正常但内部失效的可能；不迁移源案例的插座结构和测量数值。"
+    },
+    {
+      "source_case_id": "B-8",
+      "source_file": "布衣说电气_129条_口播全文合并.md",
+      "source_heading": "8、消防水泵星转角跳闸",
+      "source_line": 53,
+      "source_video_id": "7675671296893594341",
+      "source_video_url": "https://www.douyin.com/video/7675671296893594341/",
+      "linked_atom_ids": [
+        "B5"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "37 kW 消防泵星三角切换时，星形启动正常，转角切换瞬间跳闸。",
+      "source_observations": "现场梳理电机绕组和星三角接触器连接关系，发现转角接线与绕组同名端对应关系错误；同时用手持电桥比较绕组电感。",
+      "source_intervention": "断电后重新核对绕组端子对应并纠正接线，随后进行转角运行验证。",
+      "source_result": "纠正后转角运行正常；视频还对另一台泵做了相序检查。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对 U/V/W 等端子字母和部分术语有误识风险，必须以现场标记和测量复核。",
+      "transfer_boundary": "可迁移的是星三角切换异常时核对绕组端点与接触器连接的结构关系；不可迁移源设备端子字母、相序和电感数值。"
+    },
+    {
+      "source_case_id": "B-27",
+      "source_file": "布衣说电气_129条_口播全文合并.md",
+      "source_heading": "27、消防水泵不能启动，电气故障，机械故障并存",
+      "source_line": 186,
+      "source_video_id": "7587721776570944827",
+      "source_video_url": "https://www.douyin.com/video/7587721776570944827/",
+      "linked_atom_ids": [
+        "B5",
+        "B9"
+      ],
+      "evidence_grade": "B",
+      "fault_or_topic": "四台消防泵中一组启动异常，现场存在电气虚接和机械卡滞线索。",
+      "source_observations": "发现接触器线圈供电零线端子腐蚀虚接；处理后，一号泵运行正常，二号泵启动时出现堵转，联轴器无法转动。",
+      "source_intervention": "断电确认后处理腐蚀零线端子，分别启动两台泵检查；机械卡滞部分交由机修。",
+      "source_result": "一号泵恢复运行；二号泵机械问题仅作判断并交机修，视频未展示机修后的修复结果。",
+      "resolution_status": "partial_electrical_repair_mechanical_cause_not_closed",
+      "asr_uncertainty": "现场叙述中个别机械部件术语可能误识；机械根因是师傅判断，未见机修后验证。",
+      "transfer_boundary": "可迁移的是同一设备可存在电气与机械并发故障，修复一处后必须重新观察另一分支；不得将二号泵机械根因当作已验证事实。"
+    },
+    {
+      "source_case_id": "Q-14",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "14、发那科300i系统主机黑屏无显示主板诊断卡跑28代码故障修复",
+      "source_line": 95,
+      "source_video_id": "7697522079368858906",
+      "source_video_url": "https://www.douyin.com/video/7697522079368858906/",
+      "linked_atom_ids": [
+        "Q2"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "FANUC 300i CNC 主机通电黑屏无显示。",
+      "source_observations": "诊断卡复位灯闪过，跑码停在 28；配合上电电流观察判断主板启动未完成。",
+      "source_intervention": "根据诊断卡和电流状态定位并维修主板，随后重新上电并运行测试。",
+      "source_result": "主板跑码恢复正常，设备显示恢复，装机测试运行正常。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对品牌、代码和电流单位有误识风险；代码 28 和源设备电流值不得当作其他机型的通用判据。",
+      "transfer_boundary": "可迁移的是把诊断卡阶段、复位灯和电流状态联合用于定位启动停滞阶段；不可迁移具体代码含义和阈值。"
+    },
+    {
+      "source_case_id": "Q-15",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "15、MS-98A9主板滴滴滴滴4声报警声响跑码55黑屏无显示修复",
+      "source_line": 102,
+      "source_video_id": "7697446928757345546",
+      "source_video_url": "https://www.douyin.com/video/7697446928757345546/",
+      "linked_atom_ids": [
+        "Q2"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "MS-98A9 工控主板风扇运行、四声报警、诊断卡停在 55 且黑屏。",
+      "source_observations": "更换内存和 CPU 后现象仍在，进一步怀疑 CPU 底座接触/焊接问题。",
+      "source_intervention": "对 CPU 底座进行 BGA 处理后重新上电观察诊断卡、报警声和显示。",
+      "source_result": "跑码通过、报警声恢复为单声，设备显示恢复，主板修复。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 将 CPU 等词误识为 CBU；代码和底座细节需结合视频画面确认。",
+      "transfer_boundary": "可迁移的是不要把跑码停滞直接等同于 CPU 芯片损坏，需结合复位、底座/连接与替换结果；不可迁移源板代码 55。"
+    },
+    {
+      "source_case_id": "Q-32",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "32、发那科FANUC 310i主机黑屏无显示实拍检测主板问题方法",
+      "source_line": 221,
+      "source_video_id": "7658969961922186515",
+      "source_video_url": "https://www.douyin.com/video/7658969961922186515/",
+      "linked_atom_ids": [
+        "Q2"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "FANUC 310i CNC 主机上电黑屏无显示。",
+      "source_observations": "诊断卡显示 FF，复位灯常亮，指向主板未产生复位信号；维修后复位灯熄灭且诊断卡跑满。",
+      "source_intervention": "检查并维修主板复位电路，再重新上电观察复位灯、跑码和显示。",
+      "source_result": "复位灯熄灭、诊断卡跑满，设备显示恢复。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对型号和个别代码术语存在误识；FF 的意义必须按该平台诊断卡定义确认。",
+      "transfer_boundary": "可迁移的是复位信号状态与跑码阶段的对应检查；不能把 FF/代码或维修点直接跨平台套用。"
     }
   ]
 }
