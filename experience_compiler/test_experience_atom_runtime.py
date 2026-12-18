@@ -117,7 +117,7 @@ class ExperienceAtomRuntimeTests(unittest.TestCase):
 
     def test_missing_nontransferable_boundary_rejected(self):
         a = atom()
-        a["nontransferable_constraints"] = ""
+        a["nontransferable_part"] = ""
         result = compile_experience_atoms([a], context(), ["M1", "M2"], ["P1", "P2"])
         self.assertEqual(result["status"], "error")
 
