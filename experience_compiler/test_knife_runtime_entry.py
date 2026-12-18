@@ -366,5 +366,35 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("prediction_axis_id" in e for e in result["errors"]))
 
+
+    def test_runtime_derives_categorical_observation_action_without_numeric_thresholds(self):
+        p = packet()
+        for prediction, signatures in (
+            (p["mechanism_predictions"][0], ["retention_knob_intact", "retention_knob_worn"]),
+            (p["mechanism_predictions"][1], ["retention_knob_fractured", "retention_knob_worn"]),
+        ):
+            prediction["prediction_axis_id"] = "AXIS-TOOL-RETENTION"
+            prediction["physical_variable"] = "tool retention interface condition"
+            prediction["survival_prediction"] = "observed interface condition remains within this mechanism's allowed signatures"
+            prediction["death_prediction"] = "observed interface condition matches a signature excluded by this mechanism"
+            prediction["observables"] = [{
+                "observable_id": "TOOL-RETENTION",
+                "prediction_axis_id": "AXIS-TOOL-RETENTION",
+                "measurand": "tool retention interface condition",
+                "unit": "categorical",
+                "target_boundary": "retention knob and toolholder interface",
+                "operating_window": "after drop, machine isolated",
+                "expected_signatures": signatures,
+                "measurement_sources": ["preserved dropped tool and retention knob; approved visual inspection"],
+                "safe_constraints": "inspect only after isolation and secure tool; no spindle access while energized",
+                "blind_spots": "external morphology may not reveal internal gripper condition",
+            }]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["engine_observable_action_ids"], ["OBS-TOOL-RETENTION"])
+        generated = [a for a in result["plan"]["actions"] if a["origin"] == "engine_observable"]
+        self.assertEqual(len(generated), 1)
+        self.assertIn("categorical", generated[0]["decision_basis"])
+
 if __name__ == "__main__":
     unittest.main()
