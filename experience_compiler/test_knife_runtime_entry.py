@@ -953,6 +953,19 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertNotIn("plan", result)
 
 
+    def test_runtime_rejects_method_request_without_compiled_experience_action(self):
+        p = packet()
+        request = p["strategy_reasoning"]["information_requests"][0]
+        request["method_provenance"] = [{
+            "application_id": "APP-FAKE", "operator_id": "K04",
+            "source_atom_id": "D4", "trigger_fact_ids": ["FACT-1"]
+        }]
+        p["strategy_reasoning"]["strategy_protocol_version"] = "method_execution_v2"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "strategy_rejected", result)
+        self.assertTrue(any("not a compiled case-bound experience action" in e
+                            for e in result.get("errors", [])), result)
+
     def test_runtime_rejects_mixed_legacy_and_separated_atom_inputs(self):
         p = packet()
         p["experience_atoms"] = [{"atom_id": "legacy"}]
