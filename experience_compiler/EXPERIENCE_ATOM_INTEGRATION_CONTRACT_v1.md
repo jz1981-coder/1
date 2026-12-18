@@ -4,9 +4,10 @@ Status: experimental interface contract; not a claim of production Engine integr
 
 ## 1. Three separate data layers
 
-1. `experience_atom_catalog_v1.json`: immutable source-grounded strategy atoms. Each atom has its own structural `trigger_profile`. Static atoms contain no case target mapping.
+1. `experience_atom_catalog_v1.json`: immutable source-grounded strategy atoms plus 19 conditional diagnostic operators. Each atom/operator has a structural `trigger_profile`; each operator links back to source atom IDs and carries an action pattern, result branches and disable conditions. Static records contain no case target mapping.
 2. `experience_atom_evidence_map_v1.json`: provenance index from D1–D8, B1–B9, Q1–Q11 to original mentor source cases. This is evidence metadata only; it does not generate actions.
-3. `experience_atom_applications`: per-case application created against the current Engine snapshot. It contains the case-specific structural match, Engine mechanism/prediction IDs, mapping evidence facts, and distinct outcome branches. It is not written back to the static catalog.
+3. **Stage 1 retrieval** returns matched source atoms and strategy operators from Engine-owned signals. Knife chooses a retrieved operator before it creates an action.
+4. `experience_atom_applications`: per-case application created against the current Engine snapshot. It must include `strategy_operator_id` and a linked source `atom_id`; it contains the case-specific structural match, Engine mechanism/prediction IDs, mapping evidence facts, and distinct outcome branches. It is not written back to the static catalog.
 
 ## 2. Engine-owned signal registry
 
@@ -35,9 +36,15 @@ For each static atom:
 
 Retrieval returns candidate atom IDs, matched signal tags and an audit. It does not create an action, change Engine candidates, rank mechanisms or settle evidence.
 
-## 4. Case application gate
+## 4. Two-stage Knife workflow
 
-Knife may apply an atom only if it was retrieved from the same Engine-owned case context. The separate application must then bind to the exact same `snapshot_id` and provide:
+- Stage 1: when the static catalog and Engine context are supplied without `experience_atom_applications`, the Knife runtime returns `experience_atom_candidates_ready` with matched atoms and operators. It generates no action.
+- Knife selects a retrieved operator and creates a case application. The application must name the exact `strategy_operator_id` and a source `atom_id` linked to that operator.
+- Stage 2: the runtime re-runs retrieval against the same Engine snapshot and compiles the application. A stale or untriggered operator is rejected.
+
+## 5. Case application gate
+
+Knife may apply an atom only if it was retrieved from the same Engine-owned case context and linked to a retrieved operator. The separate application must then bind to the exact same `snapshot_id` and provide:
 
 - case-specific trigger facts and unknowns;
 - required path roles and structure relations;
@@ -49,10 +56,11 @@ Knife may apply an atom only if it was retrieved from the same Engine-owned case
 
 If any of these are missing or stale, compilation fails closed. A source case's terminal number, voltage, chip model or repair action is never copied as a target-case action without an explicit structural mapping.
 
-## 5. Current implementation boundary
+## 6. Current implementation boundary
 
 Implemented and unit-tested:
-- 28 static trigger profiles;
+- 28 static atom trigger profiles and 19 diagnostic operator trigger profiles;
+- two-stage candidate retrieval before case application;
 - retrieval against an Engine-owned signal registry;
 - observed-fact provenance checks;
 - unknown-signal non-triggering;
