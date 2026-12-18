@@ -7,6 +7,7 @@ from synthesize_observable_actions import synthesize_observable_actions
 def obs(lo, hi, uncertainty=1, **overrides):
     value = {
         "observable_id": "BUS-24V-FAULT",
+        "prediction_axis_id": "AXIS-24V-FAULT",
         "measurand": "control supply voltage",
         "unit": "V",
         "target_boundary": "approved measurement boundary X1",
