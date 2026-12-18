@@ -60,6 +60,7 @@
       "repair_outcome": "重做动力线绝缘后414报警消除。",
       "expected_operator_ids": [
         "K07",
+        "K09",
         "K10"
       ],
       "primary_operator_id": "K10",
