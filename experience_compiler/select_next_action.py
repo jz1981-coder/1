@@ -31,6 +31,7 @@ def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
         return len(candidate_ids)
 
     worst_case = 0
+    modeled_branch_count = 0
     for branch in matrix:
         if not isinstance(branch, dict):
             return len(candidate_ids)
@@ -40,6 +41,7 @@ def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
         # valid outcomes, while surfacing this contingency separately.
         if branch.get("outcome_type") == "model_miss":
             continue
+        modeled_branch_count += 1
         effects = branch.get("mechanism_effects")
         if not isinstance(effects, list):
             return len(candidate_ids)
@@ -60,7 +62,7 @@ def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
         # could all remain mutually indistinguishable if no prediction is known.
         remaining = unknown_count + largest_known_group
         worst_case = max(worst_case, remaining)
-    return worst_case
+    return worst_case if modeled_branch_count else len(candidate_ids)
 
 
 def _model_miss_outcomes(action: dict[str, Any]) -> list[str]:
