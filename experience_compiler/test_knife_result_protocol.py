@@ -20,6 +20,10 @@ def packet(version=1, sequence=1, processed=None, **extra):
             {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
         ],
+        "mechanism_predictions": [
+            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
+            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
+        ],
     }
     value.update(extra)
     return value
@@ -274,6 +278,14 @@ class KnifeResultProtocolTests(unittest.TestCase):
         result = record_action_result(packet(), pool, selection(), execution())
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("identity references" in e for e in result["errors"]))
+
+
+    def test_rejects_result_record_with_wrong_prediction_identity(self):
+        result = recorded()["result_record"]
+        result["prediction_identity_refs"][0]["revision_id"] = "REV-OLD"
+        accepted = accept_engine_update(packet(), result, updated_packet())
+        self.assertEqual(accepted["status"], "error")
+        self.assertTrue(any("prediction identity" in e for e in accepted["errors"]))
 
 if __name__ == "__main__":
     unittest.main()
