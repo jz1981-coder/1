@@ -17,6 +17,7 @@ class ExperienceAtomRetrievalTests(unittest.TestCase):
         case = context()
         for signal in case["engine_signal_registry"]:
             signal["epistemic_status"] = "unknown"
+            signal["fact_ids"] = ["U-BOUNDARY"]
         result = retrieve_static_atoms(load_catalog(), case)
         self.assertEqual(result["status"], "retrieved")
         self.assertEqual(result["candidate_count"], 0)
@@ -164,6 +165,35 @@ class ExperienceAtomRetrievalTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("unregistered fact_ids" in e for e in result["errors"]))
 
+
+
+    def test_unknown_signal_cannot_be_backed_by_observed_fact(self):
+        case = context()
+        case["engine_signal_registry"][0]["epistemic_status"] = "unknown"
+        result = retrieve_static_atoms(load_catalog(), case)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("unknown signal is not backed only by Engine-registered unknowns" in e
+                            for e in result["errors"]))
+
+    def test_unknown_forbidden_signal_blocks_atom_and_operator_retrieval(self):
+        catalog = load_catalog()
+        d4 = next(a for a in catalog["atoms"] if a["atom_id"] == "D4")
+        d4["trigger_profile"]["forbidden_signal_tags"] = ["repair_completed"]
+        operator = next(o for o in catalog["strategy_operators"] if o["operator_id"] == "K04")
+        operator["trigger_profile"]["forbidden_signal_tags"] = ["repair_completed"]
+        case = context()
+        case["engine_fact_registry"].append(
+            {"fact_id": "U-REPAIR", "epistemic_status": "unknown", "source_ref": "UNKNOWN-REPAIR"})
+        case["engine_signal_registry"].append({
+            "signal_tag": "repair_completed", "epistemic_status": "unknown", "fact_ids": ["U-REPAIR"]})
+        atoms = retrieve_static_atoms(catalog, case)
+        operators = retrieve_strategy_operators(catalog, case)
+        d4_audit = next(row for row in atoms["audit"] if row["atom_id"] == "D4")
+        k04_audit = next(row for row in operators["audit"] if row["operator_id"] == "K04")
+        self.assertFalse(d4_audit["eligible"])
+        self.assertEqual(d4_audit["uncertain_forbidden_signal_tags"], ["repair_completed"])
+        self.assertFalse(k04_audit["eligible"])
+        self.assertEqual(k04_audit["uncertain_forbidden_signal_tags"], ["repair_completed"])
 
 if __name__ == "__main__":
     unittest.main()
