@@ -1,0 +1,93 @@
+import copy
+import unittest
+
+from synthesize_observable_actions import synthesize_observable_actions
+
+
+def obs(lo, hi, uncertainty=1, **overrides):
+    value = {
+        "observable_id": "BUS-24V-FAULT",
+        "measurand": "control supply voltage",
+        "unit": "V",
+        "target_boundary": "approved measurement boundary X1",
+        "operating_window": "fault active before reset",
+        "expected_range": {"lower": lo, "upper": hi},
+        "uncertainty": uncertainty,
+        "measurement_sources": ["existing rated meter at approved point", "PLC trend if already available"],
+        "safe_constraints": "no disconnection, no bypass, no approach to exposed live parts",
+        "blind_spots": "single point may miss intermittent return fault",
+    }
+    value.update(overrides)
+    return value
+
+
+def preds(a=None, b=None):
+    return [
+        {"prediction_id": "P1", "mechanism_id": "M1", "observables": [a or obs(22, 24)]},
+        {"prediction_id": "P2", "mechanism_id": "M2", "observables": [b or obs(10, 12)]},
+    ]
+
+
+class ObservableSynthesisTests(unittest.TestCase):
+    def test_derives_atomic_action_from_minimal_engine_observables(self):
+        result = synthesize_observable_actions(["M1", "M2"], preds())
+        self.assertEqual(result["status"], "synthesized")
+        self.assertEqual(result["action_count"], 1)
+        action = result["actions"][0]
+        self.assertEqual(action["origin"], "engine_observable")
+        self.assertEqual(action["covered_prediction_ids"], ["P1", "P2"])
+        self.assertEqual(action["relevant_mechanism_ids"], ["M1", "M2"])
+        self.assertEqual(len(action["prediction_matrix"]), 3)
+        self.assertEqual(action["safety_status"], "unknown")
+        self.assertIn("Knife-derived proposal", action["measurement_method"])
+
+    def test_uncertainty_expanded_ranges_that_overlap_are_not_discriminating(self):
+        result = synthesize_observable_actions(
+            ["M1", "M2"], preds(obs(20, 22, 2), obs(23, 25, 2))
+        )
+        self.assertEqual(result["action_count"], 0)
+        self.assertIn("overlap", result["skipped_non_discriminating"][0]["reason"])
+
+    def test_disjoint_ranges_after_uncertainty_remain_discriminating(self):
+        result = synthesize_observable_actions(
+            ["M1", "M2"], preds(obs(20, 22, 1), obs(26, 28, 1))
+        )
+        self.assertEqual(result["action_count"], 1)
+
+    def test_does_not_merge_different_measurement_boundaries(self):
+        result = synthesize_observable_actions(
+            ["M1", "M2"], preds(obs(20, 22), obs(10, 12, target_boundary="different boundary"))
+        )
+        self.assertEqual(result["status"], "error")
+        self.assertIn("target_boundary", result["errors"][0])
+
+    def test_does_not_merge_different_operating_windows(self):
+        result = synthesize_observable_actions(
+            ["M1", "M2"], preds(obs(20, 22), obs(10, 12, operating_window="steady state"))
+        )
+        self.assertEqual(result["status"], "error")
+        self.assertIn("operating_window", result["errors"][0])
+
+    def test_requires_measurement_source_and_uncertainty(self):
+        p = preds()
+        del p[0]["observables"][0]["measurement_sources"]
+        result = synthesize_observable_actions(["M1", "M2"], p)
+        self.assertEqual(result["status"], "error")
+        p = preds()
+        p[0]["observables"][0]["uncertainty"] = -1
+        result = synthesize_observable_actions(["M1", "M2"], p)
+        self.assertEqual(result["status"], "error")
+
+    def test_single_mechanism_observable_is_not_discriminating(self):
+        result = synthesize_observable_actions(["M1", "M2"], [preds()[0]])
+        self.assertEqual(result["action_count"], 0)
+
+    def test_input_predictions_are_immutable(self):
+        p = preds()
+        before = copy.deepcopy(p)
+        synthesize_observable_actions(["M1", "M2"], p)
+        self.assertEqual(p, before)
+
+
+if __name__ == "__main__":
+    unittest.main()
