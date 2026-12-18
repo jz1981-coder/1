@@ -19,6 +19,10 @@ def retrieve_static_atoms(
         return {"status": "error", "errors": ["static atom catalog is invalid"], "candidates": [], "audit": []}
     if not isinstance(engine_context, dict) or engine_context.get("owner") != "Engine":
         return {"status": "error", "errors": ["retrieval context must be Engine-owned"], "candidates": [], "audit": []}
+    if engine_context.get("experience_catalog_id") != catalog.get("catalog_id"):
+        return {"status": "error", "errors": ["experience_catalog_id does not match the loaded static catalog"], "candidates": [], "audit": []}
+    if engine_context.get("signal_vocabulary_version") != catalog.get("signal_vocabulary", {}).get("version"):
+        return {"status": "error", "errors": ["signal_vocabulary_version does not match the loaded catalog vocabulary"], "candidates": [], "audit": []}
     snapshot_id = engine_context.get("snapshot_id")
     if not isinstance(snapshot_id, str) or not snapshot_id.strip():
         return {"status": "error", "errors": ["Engine snapshot_id is required"], "candidates": [], "audit": []}
