@@ -265,10 +265,10 @@ def select_next_action(
         frontier,
         key=lambda x: (
             x["worst_case_compatible_candidates"],
-            x["strategy_rank"],
             -x["measurement_reliability"],
             x["estimated_minutes"],
             x["intrusion_level"],
+            x["strategy_rank"],
             x["action_id"],
         ),
     )
