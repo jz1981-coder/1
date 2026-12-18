@@ -167,5 +167,12 @@ class ObservableSynthesisTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertIn("expected_signatures", result["errors"][0])
 
+
+    def test_rejects_unknown_collection_mode(self):
+        a = obs(20, 22, collection_mode="continue_running_until_failure")
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, obs(10, 12)))
+        self.assertEqual(result["status"], "error")
+        self.assertIn("collection_mode", result["errors"][0])
+
 if __name__ == "__main__":
     unittest.main()
