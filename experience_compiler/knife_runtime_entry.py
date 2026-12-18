@@ -95,6 +95,27 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         identity = identity_by_mechanism.get(mechanism_id)
         if registration_id != identity["registration_id"] or revision_id != identity["revision_id"]:
             return {"status": "error", "errors": [f"mechanism_predictions[{i}] identity snapshot does not match current Engine state"]}
+        falsifiability_fields = (
+            "prediction_axis_id", "physical_variable", "trigger_window", "work_state",
+            "survival_prediction", "death_prediction",
+        )
+        missing_prediction_fields = [
+            field for field in falsifiability_fields
+            if not isinstance(item.get(field), str) or not item[field].strip()
+        ]
+        if missing_prediction_fields:
+            return {"status": "error", "errors": [
+                f"mechanism_predictions[{i}] lacks its own falsifiable axis and survival/death predictions: {missing_prediction_fields}"
+            ]}
+        observables = item.get("observables", [])
+        if not isinstance(observables, list):
+            return {"status": "error", "errors": [f"mechanism_predictions[{i}].observables must be a list"]}
+        for observable_index, observable in enumerate(observables):
+            if (not isinstance(observable, dict)
+                    or observable.get("prediction_axis_id") != item["prediction_axis_id"]):
+                return {"status": "error", "errors": [
+                    f"mechanism_predictions[{i}].observables[{observable_index}] must bind to its Engine prediction_axis_id"
+                ]}
         prediction_ids.append(item["prediction_id"])
         prediction_mechanism[item["prediction_id"]] = mechanism_id
     if len(prediction_ids) != len(set(prediction_ids)):
