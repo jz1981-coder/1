@@ -16,6 +16,7 @@ def valid_plan():
             "edges": ["轴→连接界面", "连接界面→套", "套→负载"],
             "coverage_limit": "连接形式和负载状态未知",
             "cross_path_coupling_scan": {"reviewed": True, "shared_resource_types_reviewed": ["机械传动", "负载约束", "润滑/冷却"], "mode_difference_present": False, "mode_specific_loads_reviewed": True, "mode_specific_loads": [], "findings": [], "unresolved": ["连接界面形式未知", "下游负载约束未知"], "no_finding_reason": "题面没有提供共享资源拓扑，不能确认具体共因", "conclusion": "已检查共享路径，仍有结构未知项"},
+            "peer_comparison_scan": {"reviewed": True, "peer_status": "none", "peer_candidates": [], "comparison_dimensions": [], "findings": [], "unresolved": [], "no_peer_reason": "本测试题面没有同机/同型设备对照线索", "conclusion": "已审查自然对照可能性，无可确认对照对象"},
         },
         "experiences": [{
             "experience_id": "E1",
@@ -48,7 +49,7 @@ def valid_plan():
                 "safety_status": "pass", "feasibility": "有资料时可执行",
                 "cost": "低", "blind_spots": "资料可能缺失",
                 "recovery": "无设备状态改变", "decision_basis": "未被其他动作支配",
-                "atomic": True, "covers_cross_path_coupling": True, "relevant_mechanism_ids": ["M1", "M2"],
+                "atomic": True, "covers_cross_path_coupling": True, "covers_peer_comparison": False, "relevant_mechanism_ids": ["M1", "M2"],
                 "prediction_matrix": [
                     {"outcome": "刚性连接", "next_path": "检查连接约束", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "适用"},
@@ -65,7 +66,7 @@ def valid_plan():
                 "instrument_or_source": "目视/量具", "safety_status": "pass",
                 "feasibility": "需要拆卸", "cost": "高", "blind_spots": "不能还原动态负载",
                 "recovery": "按图纸复装", "decision_basis": "侵入性高",
-                "atomic": True, "covers_cross_path_coupling": True, "relevant_mechanism_ids": ["M1", "M2"],
+                "atomic": True, "covers_cross_path_coupling": True, "covers_peer_comparison": False, "relevant_mechanism_ids": ["M1", "M2"],
                 "prediction_matrix": [
                     {"outcome": "连接件损伤", "next_path": "核实损伤机制", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "支持"},
@@ -78,7 +79,7 @@ def valid_plan():
         ],
         "dominance": [{"dominated_action_id": "A2", "dominating_action_id": "A1", "reason": "先核实结构，低侵入且决定拆检边界"}],
         "pairwise_comparisons": [{"action_a_id": "A1", "action_b_id": "A2", "result": "a_dominates_b", "reason": "A1低侵入并决定A2的具体拆检边界"}],
-        "generation_audit": {"experience_action_ids": ["A1"], "physical_model_action_ids": ["A2"], "existing_evidence_action_ids": [], "no_experience_action_reason": "", "no_physical_model_action_reason": ""},
+        "generation_audit": {"experience_action_ids": ["A1"], "physical_model_action_ids": ["A2"], "existing_evidence_action_ids": [], "natural_comparator_action_ids": [], "no_experience_action_reason": "", "no_physical_model_action_reason": "", "no_natural_comparator_action_reason": "本测试题面无同机/同型对照线索"},
         "selected_action_id": "A1",
         "counterfactual_challenge": {
             "better_direct_measurement": "故障观察已给出轴套运动差异，动态重复观察增量有限",
@@ -119,6 +120,41 @@ class ECValidatorTests(unittest.TestCase):
         self.assertTrue(any("selected action is dominated" in e for e in validate_plan(p)))
 
 
+
+
+    def test_peer_comparison_scan_required(self):
+        p = valid_plan()
+        del p["target_model"]["peer_comparison_scan"]
+        self.assertTrue(any("peer_comparison_scan is required" in e for e in validate_plan(p)))
+
+    def test_possible_peer_requires_comparator_action(self):
+        p = valid_plan()
+        p["target_model"]["peer_comparison_scan"]["peer_status"] = "possible"
+        p["target_model"]["peer_comparison_scan"]["peer_candidates"] = ["same-station numbered pumps"]
+        p["target_model"]["peer_comparison_scan"]["unresolved"] = ["actual peer units and their condition are unknown"]
+        errors = validate_plan(p)
+        self.assertTrue(any("no action compares peer equipment" in e for e in errors))
+        self.assertTrue(any("no natural_comparator action was generated" in e for e in errors))
+
+    def test_natural_comparator_action_is_accepted_and_audited(self):
+        p = valid_plan()
+        p["target_model"]["peer_comparison_scan"]["peer_status"] = "possible"
+        p["target_model"]["peer_comparison_scan"]["peer_candidates"] = ["same-station numbered pumps"]
+        p["target_model"]["peer_comparison_scan"]["unresolved"] = ["peer condition needs confirmation"]
+        a3 = dict(p["actions"][0])
+        a3["action_id"] = "A3"
+        a3["origin"] = "natural_comparator"
+        a3.pop("experience_id", None)
+        a3["peer_basis"] = "同站编号泵可能构成天然对照，需先核实是否同型号/同工况"
+        a3["covers_peer_comparison"] = True
+        p["actions"].append(a3)
+        p["pairwise_comparisons"].extend([
+            {"action_a_id": "A1", "action_b_id": "A3", "result": "neither", "reason": "A1核对总体拓扑，A3直接比较同类设备差异"},
+            {"action_a_id": "A2", "action_b_id": "A3", "result": "neither", "reason": "A2是动态测量，A3先确认自然对照条件"},
+        ])
+        p["generation_audit"]["natural_comparator_action_ids"] = ["A3"]
+        p["generation_audit"]["no_natural_comparator_action_reason"] = ""
+        self.assertEqual(validate_plan(p), [])
 
     def test_cross_path_coupling_audit_required(self):
         p = valid_plan()
