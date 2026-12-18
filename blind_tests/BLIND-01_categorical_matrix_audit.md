@@ -20,7 +20,7 @@ The R1 simulated state places the following labels under one observable:
 - during high-speed/high-load cutting;
 - coincident with uncommanded release actuation.
 
-The first four are event-phase/load-context categories. The last is an actuation-coincidence condition. It can coexist with a phase category; it is not demonstrated to be a mutually exclusive alternative. The packet does not declare an outcome_dimension, a complete mutually exclusive outcome_space, or an explicit signature_effects map for every mechanism and every outcome.
+The first four are not a proven exclusive partition either: high-speed/high-load cutting can be a subset of steady spindle rotation/cutting. The last is an actuation-coincidence condition and can coexist with a phase category. These are overlapping dimensions, not demonstrated mutually exclusive alternatives. The packet does not declare an outcome_dimension, a complete mutually exclusive outcome_space, an outcome_partition_basis explaining why the categories are disjoint and exhaustive, or an explicit signature_effects map for every mechanism and every outcome.
 
 The frozen Knife matrix treated an outcome omitted from a mechanism's expected_signatures list as inconsistent. That converts an unlisted/untested condition into a contradiction and can falsely eliminate mechanisms. In particular, the packet's event-phase observable does not by itself establish whether an uncommanded release actuation occurred.
 
@@ -30,7 +30,7 @@ R0 has an additional defect: its observable does not declare collection_mode. Th
 
 The current experimental compiler now:
 
-1. Requires a categorical outcome_dimension and a shared outcome_space containing at least two mutually exclusive, exhaustive values.
+1. Requires a categorical outcome_dimension, a shared outcome_space containing at least two mutually exclusive, exhaustive values, and an outcome_partition_basis explaining the boundaries.
 2. Requires every mechanism prediction to explicitly map every outcome-space value to consistent, inconsistent, or unresolved.
 3. Requires expected_signatures to equal the outcomes explicitly marked consistent.
 4. Rejects differing outcome dimensions/spaces across mechanisms.
@@ -49,4 +49,4 @@ If event labels can co-occur, they must not be encoded as one categorical partit
 - No Engine candidate or mechanism status has been changed.
 - No production behavior has been validated.
 
-The frozen R1 claim of a 7-of-8 worst-case mechanism group is not accepted as a reliable discrimination result under the corrected semantics. The underlying event-phase observation may still be useful for information gathering, but this packet does not justify categorical mechanism deaths.
+The compiler only checks the declared partition contract; it cannot independently prove physical exclusivity or exhaustiveness. The frozen R1 claim of a 7-of-8 worst-case mechanism group is not accepted as a reliable discrimination result under the corrected semantics. The underlying event-phase observation may still be useful for information gathering, but this packet does not justify categorical mechanism deaths.
