@@ -88,6 +88,7 @@ def execution_result():
             "instrument_id": "METER-1",
             "range": "0-600V DC",
             "calibration_status": "valid",
+            "measurement_status": "valid",
             "observed_at": "2026-12-18T11:00:02-08:00",
             "window_id": "FAULT-WINDOW-1",
         }],
