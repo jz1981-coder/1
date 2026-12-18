@@ -19,6 +19,7 @@ def valid_plan():
             "peer_comparison_scan": {"reviewed": True, "peer_status": "none", "screening_basis": "审查题面中的设备编号、并联系统和同类单元线索", "trigger_basis": "", "peer_candidates": [], "comparison_dimensions": [], "findings": [], "unresolved": [], "no_peer_reason": "本测试题面没有同机/同型设备对照线索", "conclusion": "已审查自然对照可能性，无可确认对照对象"},
             "thermal_dynamic_scan": {"reviewed": True, "relevance": "relevant", "trigger_basis": "旋转轴系和传动套在运行负载下可能存在动态相对运动", "cold_hot_comparison_considered": True, "dynamic_observables": ["运行状态下轴系相对运动"], "findings": [], "unresolved": ["热态间隙尚未测量"], "conclusion": "已纳入动态几何审查"},
             "state_dependent_path_scan": {"reviewed": True, "operating_states": ["单一故障状态"], "path_differences": [], "unresolved": [], "no_state_difference_reason": "本测试题面没有模式/速度/档位切换信息", "conclusion": "未发现状态依赖传动路径线索"},
+            "fracture_damage_scan": {"reviewed": True, "fracture_or_breakage_present": False, "fragments_or_debris_possible": False, "secondary_damage_possible": False, "material_structure_reviewed": True, "material_structure_checks": [], "damage_sequence_hypotheses": [], "unresolved": [], "no_fracture_reason": "测试题面未描述断裂、碎片或二次损伤", "conclusion": "已审查，无断裂序列线索"},
         },
         "experiences": [{
             "experience_id": "E1",
@@ -51,7 +52,7 @@ def valid_plan():
                 "safety_status": "pass", "feasibility": "有资料时可执行",
                 "cost": "低", "blind_spots": "资料可能缺失",
                 "recovery": "无设备状态改变", "decision_basis": "未被其他动作支配",
-                "atomic": True, "covers_cross_path_coupling": True, "covers_peer_comparison": False, "covers_thermal_dynamic": True, "covers_state_dependent_path": False, "relevant_mechanism_ids": ["M1", "M2"],
+                "atomic": True, "covers_cross_path_coupling": True, "covers_peer_comparison": False, "covers_thermal_dynamic": True, "covers_state_dependent_path": False, "covers_fracture_material": False, "relevant_mechanism_ids": ["M1", "M2"],
                 "prediction_matrix": [
                     {"outcome": "刚性连接", "next_path": "检查连接约束", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "适用"},
@@ -68,7 +69,7 @@ def valid_plan():
                 "instrument_or_source": "目视/量具", "safety_status": "pass",
                 "feasibility": "需要拆卸", "cost": "高", "blind_spots": "不能还原动态负载",
                 "recovery": "按图纸复装", "decision_basis": "侵入性高",
-                "atomic": True, "covers_cross_path_coupling": True, "covers_peer_comparison": False, "covers_thermal_dynamic": True, "covers_state_dependent_path": False, "relevant_mechanism_ids": ["M1", "M2"],
+                "atomic": True, "covers_cross_path_coupling": True, "covers_peer_comparison": False, "covers_thermal_dynamic": True, "covers_state_dependent_path": False, "covers_fracture_material": False, "relevant_mechanism_ids": ["M1", "M2"],
                 "prediction_matrix": [
                     {"outcome": "连接件损伤", "next_path": "核实损伤机制", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "支持"},
@@ -142,6 +143,27 @@ class ECValidatorTests(unittest.TestCase):
             action["covers_thermal_dynamic"] = False
         self.assertTrue(any("no action addresses it" in e for e in validate_plan(p)))
 
+
+
+    def test_fracture_damage_scan_required(self):
+        p = valid_plan()
+        del p["target_model"]["fracture_damage_scan"]
+        self.assertTrue(any("fracture_damage_scan is required" in e for e in validate_plan(p)))
+
+    def test_fracture_or_secondary_damage_requires_action(self):
+        p = valid_plan()
+        p["target_model"]["fracture_damage_scan"]["fracture_or_breakage_present"] = True
+        p["target_model"]["fracture_damage_scan"]["fragments_or_debris_possible"] = True
+        p["target_model"]["fracture_damage_scan"]["secondary_damage_possible"] = True
+        self.assertTrue(any("no action tests material or damage sequence" in e for e in validate_plan(p)))
+
+    def test_fracture_material_action_clears_gate(self):
+        p = valid_plan()
+        p["target_model"]["fracture_damage_scan"]["fracture_or_breakage_present"] = True
+        p["target_model"]["fracture_damage_scan"]["fragments_or_debris_possible"] = True
+        p["target_model"]["fracture_damage_scan"]["secondary_damage_possible"] = True
+        p["actions"][0]["covers_fracture_material"] = True
+        self.assertFalse(any("no action tests material or damage sequence" in e for e in validate_plan(p)))
 
     def test_state_dependent_path_scan_required(self):
         p = valid_plan()
