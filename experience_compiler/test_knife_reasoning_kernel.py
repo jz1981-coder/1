@@ -188,7 +188,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
                  "target_boundary": "handwheel-to-adjustment boundary",
                  "question": "From the operator's existing recollection, what changed immediately before the handwheel first became immovable?",
                  "source_type": "operator_question", "availability": "confirmed", "access_status": "pass",
-                 "safety_status": "pass", "burden_level": 1, "intrusion_level": 0,
+                 "safety_status": "pass", "burden_level": 2, "intrusion_level": 0,
                  "expected_outcomes": [
                     {"outcome": "failure followed adjustment/maintenance", "next_path": "check the changed interface and work history",
                      "mechanism_effects": [{"mechanism_id": mid, "interpretation": "unresolved"} for mid in ["M1","M2","M3","M4","M5"]]},
