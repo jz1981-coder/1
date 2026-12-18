@@ -38,13 +38,29 @@ def compile_experience_atoms(
         return {"status": "error", "actions": [], "audit": [], "errors": ["atoms and case_context must be list/object"]}
     facts = case_context.get("observed_fact_ids")
     unknowns = case_context.get("unknown_ids")
+    fact_registry = case_context.get("engine_fact_registry")
     path_roles = case_context.get("path_roles")
     failure_classes = case_context.get("failure_classes")
     structure_relations = case_context.get("structure_relations")
-    if not _strings(facts) or not _strings(unknowns) or not _strings(path_roles) or not _strings(failure_classes) or not _strings(structure_relations):
+    if case_context.get("owner") != "Engine" or not _nonempty(case_context.get("snapshot_id")):
+        return {"status": "error", "actions": [], "audit": [], "errors": ["case_context must be bound to an Engine-owned snapshot"]}
+    if not _strings(facts) or not _strings(unknowns) or not isinstance(fact_registry, list) or not _strings(path_roles) or not _strings(failure_classes) or not _strings(structure_relations):
         return {"status": "error", "actions": [], "audit": [], "errors": [
-            "case_context requires observed_fact_ids, unknown_ids, path_roles, failure_classes and structure_relations lists"
+            "case_context requires Engine fact registry plus observed_fact_ids, unknown_ids, path_roles, failure_classes and structure_relations"
         ]}
+    registry = {}
+    for row in fact_registry:
+        if (not isinstance(row, dict) or not _nonempty(row.get("fact_id"))
+                or row.get("epistemic_status") not in ("observed", "unknown")
+                or not _nonempty(row.get("source_ref"))):
+            return {"status": "error", "actions": [], "audit": [], "errors": ["engine_fact_registry rows require fact_id, observed/unknown status and source_ref"]}
+        if row["fact_id"] in registry:
+            return {"status": "error", "actions": [], "audit": [], "errors": ["engine_fact_registry fact IDs must be unique"]}
+        registry[row["fact_id"]] = row
+    if not set(facts).issubset({fid for fid, row in registry.items() if row["epistemic_status"] == "observed"}):
+        return {"status": "error", "actions": [], "audit": [], "errors": ["observed_fact_ids must be Engine-registered observed facts"]}
+    if not set(unknowns).issubset({fid for fid, row in registry.items() if row["epistemic_status"] == "unknown"}):
+        return {"status": "error", "actions": [], "audit": [], "errors": ["unknown_ids must be Engine-registered unknowns"]}
     if not _unique(facts) or not _unique(unknowns) or not _unique(path_roles) or not _unique(failure_classes) or not _unique(structure_relations):
         return {"status": "error", "actions": [], "audit": [], "errors": ["case_context identifiers must be unique"]}
     fact_set, unknown_set, role_set, class_set = set(facts), set(unknowns), set(path_roles), set(failure_classes)
