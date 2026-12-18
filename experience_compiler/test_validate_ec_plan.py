@@ -158,6 +158,7 @@ class ECValidatorTests(unittest.TestCase):
     def test_natural_comparator_action_is_accepted_and_audited(self):
         p = valid_plan()
         p["target_model"]["peer_comparison_scan"]["peer_status"] = "possible"
+        p["target_model"]["peer_comparison_scan"]["trigger_basis"] = "题面明确标注5#泵，提示可能存在同站编号泵组"
         p["target_model"]["peer_comparison_scan"]["peer_candidates"] = ["same-station numbered pumps"]
         p["target_model"]["peer_comparison_scan"]["unresolved"] = ["peer condition needs confirmation"]
         a3 = dict(p["actions"][0])
