@@ -1,0 +1,67 @@
+# Experience Atom Integration Contract v1.0
+
+Status: experimental interface contract; not a claim of production Engine integration.
+
+## 1. Three separate data layers
+
+1. `experience_atom_catalog_v1.json`: immutable source-grounded strategy atoms. Each atom has its own structural `trigger_profile`. Static atoms contain no case target mapping.
+2. `experience_atom_evidence_map_v1.json`: provenance index from D1–D8, B1–B9, Q1–Q11 to original mentor source cases. This is evidence metadata only; it does not generate actions.
+3. `experience_atom_applications`: per-case application created against the current Engine snapshot. It contains the case-specific structural match, Engine mechanism/prediction IDs, mapping evidence facts, and distinct outcome branches. It is not written back to the static catalog.
+
+## 2. Engine-owned signal registry
+
+The retrieval layer does not infer semantic tags from raw prose or from Knife's own guess. Engine must provide the following inside `experience_case_context`:
+
+- `owner = "Engine"`
+- `snapshot_id`: exact current Engine candidate snapshot
+- `engine_fact_registry`: registered facts with `fact_id`, `epistemic_status` (`observed` or `unknown`) and source reference
+- `engine_signal_registry`: Engine-normalized structural signals, each with:
+  - `signal_tag`
+  - `epistemic_status` (`observed` or `unknown`)
+  - `fact_ids`: non-empty IDs from the same Engine fact registry that support the signal
+
+A signal marked observed is rejected unless every supporting fact is registered and observed. Unknown signals never trigger retrieval. Unregistered facts fail closed.
+
+## 3. Trigger-profile matching
+
+For each static atom:
+
+- Every `all_signal_tags` entry must be present as an observed Engine signal.
+- At least `min_any_matches` of `any_signal_tags` must be present as observed signals.
+- Any observed `forbidden_signal_tags` blocks the atom.
+- Matching is structural and fact-backed; no keyword similarity score or model-generated signal is used.
+
+Retrieval returns candidate atom IDs, matched signal tags and an audit. It does not create an action, change Engine candidates, rank mechanisms or settle evidence.
+
+## 4. Case application gate
+
+Knife may apply an atom only if it was retrieved from the same Engine-owned case context. The separate application must then bind to the exact same `snapshot_id` and provide:
+
+- case-specific trigger facts and unknowns;
+- required path roles and structure relations;
+- predicted and contrary observables;
+- evidence-backed source-role to target-role mapping;
+- current Engine mechanism IDs and prediction IDs;
+- distinct outcome branches with distinct next paths and mechanism interpretations;
+- action safety, permission, reversibility and recovery fields.
+
+If any of these are missing or stale, compilation fails closed. A source case's terminal number, voltage, chip model or repair action is never copied as a target-case action without an explicit structural mapping.
+
+## 5. Current implementation boundary
+
+Implemented and unit-tested:
+- 28 static trigger profiles;
+- retrieval against an Engine-owned signal registry;
+- observed-fact provenance checks;
+- unknown-signal non-triggering;
+- forbidden-signal blocking;
+- rejection of case applications for atoms not structurally retrieved;
+- separation of provenance, static strategy and dynamic case mapping.
+
+Not yet implemented or proven:
+- the production Engine does not yet have a verified emission contract for all normalized signal tags;
+- the full 28-atom retrieval profiles have not been validated against a multi-case corpus;
+- negative-transfer and cross-domain retrieval tests are still incomplete;
+- no production case has yet shown stable root-cause identification from this atom pipeline.
+
+Until Engine emits these signals from its own structured state and the retrieval layer passes multi-case blind tests, this remains a tested interface and experimental runtime path, not a production capability claim.
