@@ -34,7 +34,17 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "event_timing_unknown",
+          "intermittent_or_unclear",
+          "repair_history_unknown"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "D2",
@@ -63,7 +73,16 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "functional_boundary_unclear",
+          "electrical_control_fault"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "D3",
@@ -92,7 +111,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "multiple_symptoms_or_branches"
+        ],
+        "any_signal_tags": [
+          "shared_dependency_candidate",
+          "common_node_possible"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "D4",
@@ -121,7 +151,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "path_boundary_unknown"
+        ],
+        "any_signal_tags": [
+          "signal_or_energy_chain",
+          "input_output_comparison_available"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "D5",
@@ -150,7 +191,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "legacy_equipment_or_rewire_history"
+        ],
+        "any_signal_tags": [
+          "schematic_missing_or_mismatch",
+          "temporary_wiring_suspected"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "D6",
@@ -179,7 +231,16 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "board_level_electronics",
+          "electrical_fault_method_selection"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "D7",
@@ -208,7 +269,16 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "electrical_symptom_family_present",
+          "fault_class_unresolved"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "D8",
@@ -237,7 +307,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "repair_completed"
+        ],
+        "any_signal_tags": [
+          "verification_pending",
+          "original_fault_window_not_retested"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "B1",
@@ -266,7 +347,16 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "protective_device_trip",
+          "fuse_or_protection_operation"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "B2",
@@ -295,7 +385,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "residual_current_protection_trip"
+        ],
+        "any_signal_tags": [
+          "intermittent_trip",
+          "insulation_leakage_suspected"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "B3",
@@ -324,7 +425,19 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "manual_auto_or_local_remote_divergence"
+        ],
+        "any_signal_tags": [
+          "manual_path_operational",
+          "automatic_path_failed",
+          "feedback_path_suspected"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "B4",
@@ -353,7 +466,19 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "contactor_or_actuator_not_energizing"
+        ],
+        "any_signal_tags": [
+          "replacement_did_not_change_symptom",
+          "permissive_chain_unknown",
+          "coil_command_present_or_unknown"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "B5",
@@ -382,7 +507,17 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "three_phase_motor_fault",
+          "star_delta_transition_fault",
+          "motor_overload_or_imbalance"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "B6",
@@ -411,7 +546,17 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "phase_loss_or_imbalance",
+          "neutral_or_reference_fault",
+          "voltage_drop_or_anomaly"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "B7",
@@ -440,7 +585,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "cable_or_branch_path_suspected"
+        ],
+        "any_signal_tags": [
+          "insulation_fault_suspected",
+          "upstream_trip_path"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "B8",
@@ -469,7 +625,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "measurement_conflict_or_untrusted_reading"
+        ],
+        "any_signal_tags": [
+          "meter_range_or_lead_uncertain",
+          "instrument_fault_suspected"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "B9",
@@ -498,7 +665,17 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "multiple_independent_symptoms",
+          "electrical_mechanical_coexistence",
+          "permission_boundary"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q1",
@@ -527,7 +704,19 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "board_level_powerup_or_boot_issue"
+        ],
+        "any_signal_tags": [
+          "current_time_series_available",
+          "repeated_power_cycle",
+          "black_screen_or_no_boot"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q2",
@@ -556,7 +745,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "board_level_boot_progress_stalled"
+        ],
+        "any_signal_tags": [
+          "post_code_or_diagnostic_card_present",
+          "startup_stage_unknown"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q3",
@@ -585,7 +785,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "board_level_boot_progress_stalled"
+        ],
+        "any_signal_tags": [
+          "clock_reset_bus_io_stage_unknown",
+          "power_sequence_incomplete"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q4",
@@ -614,7 +825,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "board_topology_unknown_or_no_schematic"
+        ],
+        "any_signal_tags": [
+          "port_pin_network_unresolved",
+          "board_level_electronics"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q5",
@@ -643,7 +865,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "same_version_good_board_available"
+        ],
+        "any_signal_tags": [
+          "port_pin_comparison_possible",
+          "program_or_state_comparison_possible"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q6",
@@ -672,7 +905,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "board_level_fault_requires_module_isolation"
+        ],
+        "any_signal_tags": [
+          "expansion_modules_present",
+          "minimum_configuration_possible"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q7",
@@ -701,7 +945,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "program_or_bound_chip_asset_present"
+        ],
+        "any_signal_tags": [
+          "chip_replacement_considered",
+          "firmware_backup_uncertain"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q8",
@@ -730,7 +985,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "prior_repair_history_present"
+        ],
+        "any_signal_tags": [
+          "board_has_rework_or_missing_parts",
+          "original_baseline_uncertain"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q9",
@@ -759,7 +1025,19 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "power_device_repeat_failure"
+        ],
+        "any_signal_tags": [
+          "igbt_or_bridge_repeat_damage",
+          "new_part_failed_again",
+          "upstream_drive_cause_suspected"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q10",
@@ -788,7 +1066,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "controlled_signal_test_needed"
+        ],
+        "any_signal_tags": [
+          "bench_test_platform_available",
+          "module_input_output_test_required"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     },
     {
       "atom_id": "Q11",
@@ -817,7 +1106,18 @@
         "distinct outcome branches",
         "G0-G7 safety/permission review"
       ],
-      "no_action_until_case_mapping": true
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "system_migration_or_clone_required"
+        ],
+        "any_signal_tags": [
+          "program_transfer_needed",
+          "hardware_replacement_or_compatibility_required"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     }
   ]
 }
