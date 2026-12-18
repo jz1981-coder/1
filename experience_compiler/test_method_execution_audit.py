@@ -11,7 +11,11 @@ class MethodExecutionAuditTests(unittest.TestCase):
             "method_provenance": [{
                 "application_id": "APP1", "operator_id": "Q04", "source_atom_id": "Q2",
                 "trigger_fact_ids": ["F1"]
-            }]
+            }],
+            "expected_outcomes": [
+                {"outcome": "A", "operator_branch_id": "A", "next_path": "path A"},
+                {"outcome": "B", "operator_branch_id": "B", "next_path": "path B"}
+            ]
         }]
         self.facts = [
             {"fact_id": "F1", "epistemic_status": "observed"},
