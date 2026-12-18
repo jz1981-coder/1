@@ -116,6 +116,12 @@ def compile_static_atom_applications(
     if not _text(snapshot_id):
         return {"status": "error", "actions": [], "audit": [], "errors": ["case_context snapshot_id is required"]}
 
+    from experience_atom_retrieval import retrieve_static_atoms
+    retrieval = retrieve_static_atoms(catalog, case_context)
+    if retrieval.get("status") != "retrieved":
+        return {"status": "error", "actions": [], "audit": [],
+                "errors": retrieval.get("errors", ["structural retrieval failed"])}
+    eligible_atom_ids = {row["atom_id"] for row in retrieval.get("candidates", [])}
     static_by_id = {atom["atom_id"]: atom for atom in validated["atoms"]}
     application_fields = (
         "atom_id", "snapshot_id", "trigger_signature", "required_structure",
@@ -136,6 +142,9 @@ def compile_static_atom_applications(
         atom_id = application.get("atom_id")
         if not _text(atom_id) or atom_id not in static_by_id:
             errors.append(f"{prefix}.atom_id does not reference a catalog atom")
+            continue
+        if atom_id not in eligible_atom_ids:
+            errors.append(f"{prefix}.atom_id is not structurally triggered by observed Engine signals")
             continue
         if atom_id in seen:
             errors.append(f"{prefix}.atom_id duplicates another application")
@@ -179,6 +188,7 @@ def compile_static_atom_applications(
     result = compile_experience_atoms(bound_atoms, case_context, engine_mechanism_ids, engine_prediction_ids)
     result["application_binding"] = "static atom catalog + separate Engine-snapshot-bound case application"
     result["catalog_id"] = validated.get("catalog_id")
+    result["retrieval"] = retrieval
     return result
 
 def validate_experience_atom_evidence_map(
