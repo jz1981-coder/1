@@ -400,5 +400,13 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(len(generated), 1)
         self.assertIn("categorical", generated[0]["decision_basis"])
 
+
+    def test_rejects_mechanism_prediction_without_explicit_design_preconditions(self):
+        p = packet()
+        del p["mechanism_predictions"][0]["mechanism_preconditions"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("mechanism_preconditions" in e for e in result["errors"]))
+
 if __name__ == "__main__":
     unittest.main()
