@@ -303,7 +303,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             "blind_spots": "single point may miss intermittent fault"
         }]
         p["mechanism_predictions"][1]["observables"] = [{
-            "observable_id": "RUNTIME-24V", "measurand": "control voltage", "unit": "V",
+            "observable_id": "RUNTIME-24V", "prediction_axis_id": "AXIS-SHARED-24V", "measurand": "control voltage", "unit": "V",
             "target_boundary": "approved terminal X1", "operating_window": "fault active",
             "expected_range": {"lower": 10, "upper": 12}, "uncertainty": 1,
             "measurement_sources": ["existing rated meter at approved point"],
