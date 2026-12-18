@@ -595,6 +595,77 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
         if contribution.get("changed_decision") is False and contribution.get("claimed_success") is True:
             errors.append("cannot claim successful experience integration when experience changed no decision")
 
+    # Minimum-information gate: one concrete, low-burden request must target
+    # a single unknown and produce different next paths.
+    request = plan.get("minimum_information_request")
+    if not _mapping(request):
+        errors.append("minimum_information_request is required")
+    else:
+        for field in ("request_id", "target_unknown", "question", "source_type", "availability", "access_status", "burden"):
+            if not _nonempty(request.get(field)):
+                errors.append(f"minimum_information_request.{field} is required")
+        if request.get("one_unknown") is not True:
+            errors.append("minimum_information_request.one_unknown must be true")
+        if request.get("source_type") not in ("operator_question", "external_visual", "existing_record", "photo", "approved_measurement", "OEM_document", "other"):
+            errors.append("minimum_information_request.source_type is invalid")
+        if request.get("availability") not in ("confirmed", "unknown", "unavailable"):
+            errors.append("minimum_information_request.availability is invalid")
+        if request.get("access_status") not in ("pass", "unknown", "blocked"):
+            errors.append("minimum_information_request.access_status is invalid")
+        outcomes = request.get("expected_outcomes")
+        if not _list(outcomes) or len(outcomes) < 2:
+            errors.append("minimum_information_request.expected_outcomes needs at least two branches")
+        else:
+            labels, paths = set(), set()
+            for i, outcome in enumerate(outcomes):
+                if not _mapping(outcome):
+                    errors.append(f"minimum_information_request.expected_outcomes[{i}] must be an object")
+                    continue
+                if not _nonempty(outcome.get("outcome")) or not _nonempty(outcome.get("next_path")):
+                    errors.append(f"minimum_information_request.expected_outcomes[{i}] needs outcome and next_path")
+                labels.add(outcome.get("outcome"))
+                paths.add(outcome.get("next_path"))
+                effects = outcome.get("mechanism_effects")
+                if not _list(effects):
+                    errors.append(f"minimum_information_request.expected_outcomes[{i}].mechanism_effects must be a list")
+                    continue
+                effect_ids = {e.get("mechanism_id") for e in effects if _mapping(e)}
+                if set(engine_ids) - effect_ids:
+                    errors.append(f"minimum_information_request.expected_outcomes[{i}] must account for every Engine mechanism")
+                for effect in effects:
+                    if not _mapping(effect) or effect.get("interpretation") not in ("supports", "conflicts", "unresolved"):
+                        errors.append("minimum-information mechanism effects must be supports/conflicts/unresolved")
+            if len(labels) < 2:
+                errors.append("minimum_information_request outcomes must be distinct")
+            if len(paths) < 2:
+                errors.append("minimum_information_request must change the next diagnostic path")
+        alternatives = request.get("alternatives_considered")
+        if not _list(alternatives):
+            errors.append("minimum_information_request.alternatives_considered must be a list")
+            alternatives = []
+        for i, alternative in enumerate(alternatives):
+            if not _mapping(alternative) or not _nonempty(alternative.get("source_type")) or not _nonempty(alternative.get("reason_rejected")):
+                errors.append(f"minimum_information_request.alternatives_considered[{i}] needs source_type and reason_rejected")
+        if request.get("source_type") == "OEM_document":
+            lower_burden = {"operator_question", "external_visual", "existing_record", "photo"}
+            if request.get("availability") != "confirmed":
+                errors.append("OEM-document request cannot be selected unless document availability is confirmed")
+            if request.get("access_status") != "pass":
+                errors.append("OEM-document request requires confirmed access_status=pass")
+            if not any(_mapping(a) and a.get("source_type") in lower_burden for a in alternatives):
+                errors.append("OEM-document request must compare lower-burden field/record alternatives")
+        selected_request_action = request.get("selected_action_id")
+        if selected_request_action != selected:
+            errors.append("minimum_information_request.selected_action_id must match selected_action_id")
+        if selected is not None:
+            selected_action = action_by_id.get(selected)
+            if not selected_action or selected_action.get("minimum_information_request_id") != request.get("request_id"):
+                errors.append("selected action must reference the minimum_information_request_id")
+            if request.get("access_status") != "pass":
+                errors.append("selected information request requires access_status=pass")
+            if request.get("source_type") in ("external_visual", "photo", "approved_measurement") and safety_status != "pass":
+                errors.append("field information request cannot be selected without global safety pass")
+
     return errors
 
 
