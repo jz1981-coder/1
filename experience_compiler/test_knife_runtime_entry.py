@@ -1,6 +1,7 @@
 import unittest
 
 from knife_runtime_entry import assemble_action_pool
+from select_next_action import select_next_action
 
 
 def base_action(action_id, origin, mechanisms, predictions):
@@ -124,6 +125,49 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         synthesized = [a for a in result["plan"]["actions"] if a["origin"] == "engine_prediction"][0]
         self.assertEqual(synthesized["covered_prediction_ids"], ["P1", "P2"])
         self.assertEqual(synthesized["safety_status"], "unknown")
+
+    def test_selector_chooses_synthesized_action_when_it_best_separates_engine_mechanisms(self):
+        p = packet()
+        def test_spec():
+            return {
+                "test_key": "DISCRIMINATING-24V",
+                "purpose": "distinguish two candidate mechanisms",
+                "goal": "measure shared 24V supply during active fault",
+                "target_boundary": "shared 24V supply and return",
+                "state_window": "fault active before reset",
+                "measure": "24V DC at approved terminal",
+                "instrument_or_source": "calibrated multimeter",
+                "method": "non-invasive voltage measurement",
+                "feasibility": "approved test point; site review required",
+                "cost": "low",
+                "blind_spots": "single-point measurement",
+                "recovery": "remove probes and restore covers",
+                "decision_basis": "Engine predicts different voltage signatures",
+                "outcomes": [
+                    {"outcome": "low", "next_path": "Engine reviews low raw value", "interpretation": "supports"},
+                    {"outcome": "normal", "next_path": "Engine reviews normal raw value", "interpretation": "conflicts"},
+                ],
+            }
+        p["mechanism_predictions"][0]["diagnostic_tests"] = [test_spec()]
+        p["mechanism_predictions"][1]["diagnostic_tests"] = [test_spec()]
+        pool_result = assemble_action_pool(p)
+        reviews = {}
+        for action in pool_result["plan"]["actions"]:
+            reviews[action["action_id"]] = {
+                "safety_status": "pass",
+                "feasibility_status": "pass",
+                "measurement_validity": "pass",
+                "reversible": True,
+                "fault_window_preserved": True,
+                "measurement_reliability": 0.95,
+                "estimated_minutes": 5,
+                "intrusion_level": 0,
+            }
+        selected = select_next_action(
+            pool_result, global_safety_status="pass", site_reviews=reviews
+        )
+        self.assertEqual(selected["status"], "selected")
+        self.assertEqual(selected["selected_action_id"], "ENG-DISCRIMINATING-24V")
 
     def test_rejects_missing_engine_state_version(self):
         p = packet()
