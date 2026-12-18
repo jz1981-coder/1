@@ -89,6 +89,9 @@ def synthesize_observable_actions(
                     if (not isinstance(values, dict) or set(values) != set(channel_ids)
                             or any(not isinstance(value, str) or not value.strip() for value in values.values())):
                         return _err(f"prediction {pid} expected_patterns[{pattern_index}] must define every channel with non-empty categorical values")
+                    interpretation = pattern.get("interpretation", "consistent")
+                    if interpretation not in ("consistent", "inconsistent", "unresolved"):
+                        return _err(f"prediction {pid} expected_patterns[{pattern_index}].interpretation is invalid")
                     signature_key = tuple(sorted(values.items()))
                     if signature_key in seen_patterns:
                         return _err(f"prediction {pid} expected_patterns contains duplicate channel patterns")
@@ -153,17 +156,102 @@ def synthesize_observable_actions(
             for _, obs in entries[1:]:
                 if obs.get("channels") != first.get("channels"):
                     return _err(f"observable {key} has incompatible synchronized channel definitions")
-            pattern_sets = []
+            pattern_maps = []
             for prediction, obs in entries:
-                values = {
-                    tuple(sorted(pattern["channel_signatures"].items()))
+                effects = {
+                    tuple(sorted(pattern["channel_signatures"].items())):
+                    pattern.get("interpretation", "consistent")
                     for pattern in obs["expected_patterns"]
                 }
-                pattern_sets.append((prediction, obs, values))
-            unique_sets = {tuple(sorted(values)) for _, _, values in pattern_sets}
-            if len(unique_sets) == 1:
-                skipped.append({"observable_id": key, "reason": "synchronized channel patterns are identical across mechanisms"})
+                pattern_maps.append((prediction, obs, effects))
+            all_patterns = sorted(set().union(*(set(effects) for _, _, effects in pattern_maps)))
+            effect_profiles = {
+                tuple((pattern, effects.get(pattern, "unresolved")) for pattern in all_patterns)
+                for _, _, effects in pattern_maps
+            }
+            if len(effect_profiles) == 1:
+                skipped.append({"observable_id": key, "reason": "synchronized channel effect profiles are identical across mechanisms"})
                 continue
+            safe_key = re.sub(r"[^A-Za-z0-9_-]+", "-", key).strip("-")
+            if not safe_key:
+                return _err(f"observable_id {key} cannot form a stable action ID")
+            action_id = f"OBS-{safe_key}"
+            if action_id in generated_ids:
+                return _err("observable IDs collide after action ID normalization")
+            generated_ids.add(action_id)
+            def render_pattern(values):
+                return "; ".join(f"{channel}={value}" for channel, value in values)
+            branches = []
+            for pattern in all_patterns:
+                branches.append({
+                    "outcome": render_pattern(pattern),
+                    "next_path": "Return the synchronized raw channel values, timestamps and operating context to Engine",
+                    "mechanism_effects": [
+                        {"mechanism_id": p["mechanism_id"],
+                         "interpretation": effects.get(pattern, "unresolved")}
+                        for p, _, effects in pattern_maps
+                    ],
+                })
+            branches.append({
+                "outcome": "unlisted_synchronized_channel_pattern",
+                "outcome_type": "model_miss",
+                "next_path": "Preserve all raw channel values and timing; Engine reviews model coverage",
+                "mechanism_effects": [
+                    {"mechanism_id": p["mechanism_id"], "interpretation": "unresolved"}
+                    for p, _, _ in pattern_maps
+                ],
+            })
+            pids = sorted(p["prediction_id"] for p, _, _ in pattern_maps)
+            channel_measures = "; ".join(
+                f"{channel['channel_id']}: {channel['measurand']} [{channel['unit']}]"
+                for channel in first["channels"]
+            )
+            channel_sources = "; ".join(channel["source"] for channel in first["channels"])
+            actions.append({
+                "action_id": action_id,
+                "origin": "engine_observable",
+                "safety_status": "unknown",
+                "purpose": f"Discriminate Engine mechanisms using synchronized channel pattern {key}",
+                "goal": (
+                    f"Reconstruct synchronized channel pattern for {first['measurand']} from existing records; no machine run or fault reproduction"
+                    if first["collection_mode"] == "retrospective_records"
+                    else f"Capture synchronized channel pattern for {first['measurand']} in the Engine-predicted window"
+                ),
+                "target_boundary": first["target_boundary"],
+                "state_window": first["operating_window"],
+                "measure": "Time-synchronized channel capture: " + channel_measures,
+                "instrument_or_source": "; ".join(first["measurement_sources"] + [channel_sources]),
+                "measurement_method": (
+                    "Retrospective review of existing synchronized records and structured operator account; no machine operation or fault reproduction"
+                    if first["collection_mode"] == "retrospective_records"
+                    else "Knife-derived proposal: capture only through site-approved, time-synchronized sources; exact access and method require site review"
+                ),
+                "feasibility": "Unverified; site review required",
+                "cost": "Unknown; site review required",
+                "blind_spots": "; ".join(sorted({obs["blind_spots"] for _, obs in entries})),
+                "recovery": "No control output or interlock is to be changed; site review must define safe restoration before execution",
+                "decision_basis": "Explicit Engine synchronized-channel effect profiles for the same boundary and operating window; omitted patterns remain unresolved",
+                "atomic": True,
+                "relevant_mechanism_ids": sorted(mids),
+                "covered_prediction_ids": pids,
+                "prediction_matrix": branches,
+                "observable_synthesis_provenance": {
+                    "owner": "Knife",
+                    "engine_observable_id": key,
+                    "source_prediction_ids": pids,
+                    "channels": copy.deepcopy(first["channels"]),
+                    "pattern_effects": [
+                        {"mechanism_id": p["mechanism_id"],
+                         "patterns": [
+                             {"channel_signatures": dict(pattern), "interpretation": effect}
+                             for pattern, effect in sorted(effects.items())
+                         ]}
+                        for p, _, effects in pattern_maps
+                    ],
+                    "note": "Listed patterns default to consistent; omitted patterns default to unresolved. Only explicit Engine effects may mark a pattern inconsistent."
+                },
+            })
+            continue
             all_patterns = sorted(set().union(*(values for _, _, values in pattern_sets)))
             safe_key = re.sub(r"[^A-Za-z0-9_-]+", "-", key).strip("-")
             if not safe_key:
