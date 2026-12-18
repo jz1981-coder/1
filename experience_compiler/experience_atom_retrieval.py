@@ -76,7 +76,9 @@ def retrieve_static_atoms(
         if status not in ("observed", "unknown"):
             invalid_signals.append(f"signal_registry[{index}] has invalid epistemic_status")
             continue
-        if (not isinstance(fact_ids, list) or not fact_ids\n                or any(not isinstance(item, str) or not item.strip() for item in fact_ids)\n                or len(set(fact_ids)) != len(fact_ids)):
+        if (not isinstance(fact_ids, list) or not fact_ids
+                or any(not isinstance(item, str) or not item.strip() for item in fact_ids)
+                or len(set(fact_ids)) != len(fact_ids)):
             invalid_signals.append(f"signal_registry[{index}] requires unique supporting fact_ids")
             continue
         if any(fact_id not in fact_status for fact_id in fact_ids):
