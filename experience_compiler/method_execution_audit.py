@@ -84,6 +84,9 @@ def validate_method_execution_trace(
             continue
         if atom not in operator.get("source_atom_ids", []):
             errors.append(f"application {aid} source atom is not linked to operator {oid}")
+        matched_tags = app.get("matched_signal_tags")
+        if not isinstance(matched_tags, list) or matched_tags != operator.get("matched_signal_tags", []):
+            errors.append(f"application {aid} matched_signal_tags must exactly match Engine retrieval")
 
         status = app.get("status")
         if status not in ("applied", "not_applicable", "rejected"):
@@ -113,6 +116,16 @@ def validate_method_execution_trace(
             for fid in trigger_ids:
                 if not _text(fid) or facts.get(fid) != "observed":
                     errors.append(f"application {aid} trigger fact {fid!r} is not an Engine-registered observed fact")
+        disable_conditions = operator.get("disable_conditions", [])
+        disable_checks = app.get("disable_condition_checks")
+        if not isinstance(disable_checks, list) or len(disable_checks) != len(disable_conditions):
+            errors.append(f"application {aid} must assess every retrieved operator disable condition")
+        else:
+            for check_index, check in enumerate(disable_checks):
+                if (not isinstance(check, dict)
+                        or check.get("condition") != disable_conditions[check_index]
+                        or check.get("status") not in ("not_triggered", "mitigated")):
+                    errors.append(f"application {aid} has unresolved or mismatched disable condition {check_index}")
         unknown_ids = app.get("target_unknown_fact_ids", [])
         if not isinstance(unknown_ids, list):
             errors.append(f"application {aid} target_unknown_fact_ids must be a list")
@@ -147,6 +160,16 @@ def validate_method_execution_trace(
                 continue
             if set(matches[0].get("trigger_fact_ids", [])) != set(trigger_ids if isinstance(trigger_ids, list) else []):
                 errors.append(f"request {rid} provenance trigger facts do not match application {aid}")
+            expected_branches = {
+                row.get("branch_id") for row in operator.get("result_branches", [])
+                if isinstance(row, dict) and _text(row.get("branch_id"))
+            }
+            outcomes = req.get("expected_outcomes", [])
+            mapped_branches = [row.get("operator_branch_id") for row in outcomes if isinstance(row, dict)]
+            if (not expected_branches or len(mapped_branches) != len(outcomes)
+                    or set(mapped_branches) != expected_branches
+                    or len(mapped_branches) != len(set(mapped_branches))):
+                errors.append(f"request {rid} must map every retrieved operator result branch exactly once")
 
     if set(application_operator_ids) != set(operator_by_id) or len(application_operator_ids) != len(set(application_operator_ids)):
         errors.append("each retrieved operator must have exactly one explicit case application or rejection")
