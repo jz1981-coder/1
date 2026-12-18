@@ -134,6 +134,101 @@ class KnifeReasoningKernelTests(unittest.TestCase):
             result = evaluate_strategy(base_packet(domain))
             self.assertEqual(result["status"], "selected", domain)
 
+
+    def test_c955_development_replay_prefers_field_accessible_external_constraint_question(self):
+        packet = {
+            "case_id": "C955-DEV-REPLAY-NOT-BLIND",
+            "engine_mechanism_ids": ["M1", "M2", "M3", "M4", "M5"],
+            "functional_path": {
+                "nodes": [
+                    {"role": "input", "description": "handwheel operator input", "epistemic_status": "observed"},
+                    {"role": "transfer", "description": "unknown path from handwheel to adjustment output", "epistemic_status": "unknown"},
+                    {"role": "constraint", "description": "possible external restraint or load", "epistemic_status": "unknown"},
+                    {"role": "output", "description": "roller-gap adjustment output", "epistemic_status": "observed"},
+                ],
+                "coverage_limit": "no internal topology, lock design, or support structure is assumed",
+                "unresolved_boundaries": [
+                    "handwheel-to-adjustment boundary", "external constraint boundary", "visible field interface"
+                ],
+            },
+            "mentor_operations": [
+                {"mentor": "道电份子", "operation": "trace_path", "status": "applied",
+                 "grounding": "handwheel input is reported immovable while roller gap cannot be adjusted",
+                 "causal_invariant": "locate the boundary where input fails to produce output",
+                 "target_analogue": "handwheel-to-adjustment functional path",
+                 "nontransferable_boundary": "do not assume screw, gear, hydraulic, or electric topology",
+                 "counterfactual_without_method": "request would remain a vague visual inspection",
+                 "decision_delta": "turns two symptoms into a boundary-specific information request",
+                 "would_change_request_set": True, "target_boundary": "handwheel-to-adjustment boundary",
+                 "changed_unknown": "transmission boundary", "strategy_effect": "trace input to gap output",
+                 "generated_request_ids": ["R1"]},
+                {"mentor": "布衣说电气", "operation": "outside_in", "status": "applied",
+                 "grounding": "an external restraint could prevent adjustment without internal transmission failure",
+                 "causal_invariant": "test accessible external constraints before invasive internal inspection",
+                 "target_analogue": "external lock/retaining/constraint state",
+                 "nontransferable_boundary": "do not infer a lock exists from the symptom",
+                 "counterfactual_without_method": "the external-constraint question would be omitted",
+                 "decision_delta": "adds a low-burden external-constraint question before internal inspection",
+                 "would_change_request_set": True, "target_boundary": "external constraint boundary",
+                 "changed_unknown": "external lock/constraint state", "strategy_effect": "separate visible external restraint from internal binding",
+                 "generated_request_ids": ["R2"]},
+                {"mentor": "钱佬说实操", "operation": "reconstruct_from_field", "status": "applied",
+                 "grounding": "complete drawings and OEM procedures are not assumed available",
+                 "causal_invariant": "reconstruct functional interfaces from what can be safely observed on the actual machine",
+                 "target_analogue": "visible handwheel-to-adjustment interface",
+                 "nontransferable_boundary": "external appearance cannot prove hidden internal construction",
+                 "counterfactual_without_method": "Knife would request drawings instead of field evidence",
+                 "decision_delta": "creates a guarded external-observation alternative to drawings",
+                 "would_change_request_set": True, "target_boundary": "visible field interface",
+                 "changed_unknown": "visible handwheel-to-adjustment linkage", "strategy_effect": "reconstruct only the minimum visible functional path",
+                 "generated_request_ids": ["R3"]},
+            ],
+            "information_requests": [
+                {"request_id": "R1", "action_id": "ACT-R1", "target_unknown": "transmission boundary",
+                 "target_boundary": "handwheel-to-adjustment boundary",
+                 "question": "From the operator's existing recollection, what changed immediately before the handwheel first became immovable?",
+                 "source_type": "operator_question", "availability": "confirmed", "access_status": "pass",
+                 "safety_status": "pass", "burden_level": 1, "intrusion_level": 0,
+                 "expected_outcomes": [
+                    {"outcome": "failure followed adjustment/maintenance", "next_path": "check the changed interface and work history",
+                     "mechanism_effects": [{"mechanism_id": mid, "interpretation": "unresolved"} for mid in ["M1","M2","M3","M4","M5"]]},
+                    {"outcome": "no preceding intervention recalled", "next_path": "trace the static input/output path",
+                     "mechanism_effects": [{"mechanism_id": mid, "interpretation": "unresolved"} for mid in ["M1","M2","M3","M4","M5"]]},
+                ]},
+                {"request_id": "R2", "action_id": "ACT-R2", "target_unknown": "external lock/constraint state",
+                 "target_boundary": "external constraint boundary",
+                 "question": "Without trying the handwheel again, can the operator identify whether the adjustment assembly has an externally visible locking/retaining control, and what its state was when the handwheel first jammed?",
+                 "source_type": "operator_question", "availability": "confirmed", "access_status": "pass",
+                 "safety_status": "pass", "burden_level": 1, "intrusion_level": 0,
+                 "expected_outcomes": [
+                    {"outcome": "visible external restraint was engaged", "next_path": "verify that restraint's function/state before considering internal seizure",
+                     "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "unresolved"}, {"mechanism_id": "M2", "interpretation": "supports"}, {"mechanism_id": "M3", "interpretation": "unresolved"}, {"mechanism_id": "M4", "interpretation": "unresolved"}, {"mechanism_id": "M5", "interpretation": "unresolved"}]},
+                    {"outcome": "visible external restraint was released", "next_path": "trace the handwheel-to-adjustment transmission boundary",
+                     "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "unresolved"}, {"mechanism_id": "M2", "interpretation": "conflicts"}, {"mechanism_id": "M3", "interpretation": "unresolved"}, {"mechanism_id": "M4", "interpretation": "unresolved"}, {"mechanism_id": "M5", "interpretation": "unresolved"}]},
+                    {"outcome": "no external restraint can be confirmed", "next_path": "reconstruct visible interfaces; do not exclude hidden constraints",
+                     "mechanism_effects": [{"mechanism_id": mid, "interpretation": "unresolved"} for mid in ["M1","M2","M3","M4","M5"]]},
+                ]},
+                {"request_id": "R3", "action_id": "ACT-R3", "target_unknown": "visible handwheel-to-adjustment linkage",
+                 "target_boundary": "visible field interface",
+                 "question": "With the machine in its prescribed safe state, can the external connection path from handwheel to adjustment assembly be seen without removing guards or touching parts?",
+                 "source_type": "external_visual", "availability": "unknown", "access_status": "unknown",
+                 "safety_status": "unknown", "burden_level": 2, "intrusion_level": 0,
+                 "expected_outcomes": [
+                    {"outcome": "visible discontinuity at handwheel interface", "next_path": "verify the input coupling/interface",
+                     "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "unresolved"}, {"mechanism_id": "M2", "interpretation": "unresolved"}, {"mechanism_id": "M3", "interpretation": "unresolved"}, {"mechanism_id": "M4", "interpretation": "supports"}, {"mechanism_id": "M5", "interpretation": "unresolved"}]},
+                    {"outcome": "visible path appears continuous", "next_path": "continue tracing downstream constraint and output support",
+                     "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "unresolved"}, {"mechanism_id": "M2", "interpretation": "unresolved"}, {"mechanism_id": "M3", "interpretation": "unresolved"}, {"mechanism_id": "M4", "interpretation": "conflicts"}, {"mechanism_id": "M5", "interpretation": "unresolved"}]},
+                ]},
+            ],
+        }
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_request_id"], "R2")
+        self.assertNotIn("OEM_document", [
+            request["source_type"] for request in packet["information_requests"]
+            if request["request_id"] == result["selected_request_id"]
+        ])
+
     def test_all_engine_mechanisms_must_be_interpreted(self):
         packet = base_packet()
         packet["information_requests"][0]["expected_outcomes"][0]["mechanism_effects"].pop()
