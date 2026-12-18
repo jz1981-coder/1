@@ -106,12 +106,21 @@ class KnifeReasoningKernelTests(unittest.TestCase):
 
     def test_unavailable_oem_drawing_is_not_selected(self):
         packet = base_packet()
-        packet["information_requests"][2]["source_type"] = "OEM_document"
-        packet["information_requests"][2]["availability"] = "unknown"
-        packet["information_requests"][2]["access_status"] = "unknown"
+        packet["information_requests"].append({
+            "request_id": "R4", "action_id": "ACT-R4", "target_unknown": "OEM internal design",
+            "target_boundary": "internal topology", "question": "Is an OEM drawing available?",
+            "source_type": "OEM_document", "availability": "unknown", "access_status": "unknown",
+            "safety_status": "pass", "burden_level": 4, "intrusion_level": 0,
+            "expected_outcomes": [
+                {"outcome": "drawing available", "next_path": "compare drawing to field", "mechanism_effects": [
+                    {"mechanism_id": "M1", "interpretation": "unresolved"}, {"mechanism_id": "M2", "interpretation": "unresolved"}, {"mechanism_id": "M3", "interpretation": "unresolved"}]},
+                {"outcome": "drawing unavailable", "next_path": "reconstruct from field", "mechanism_effects": [
+                    {"mechanism_id": "M1", "interpretation": "unresolved"}, {"mechanism_id": "M2", "interpretation": "unresolved"}, {"mechanism_id": "M3", "interpretation": "unresolved"}]}
+            ]
+        })
         result = evaluate_strategy(packet)
         self.assertEqual(result["status"], "selected")
-        self.assertNotEqual(result["selected_request_id"], "R3")
+        self.assertNotEqual(result["selected_request_id"], "R4")
 
     def test_no_safe_access_fails_closed(self):
         packet = base_packet()
