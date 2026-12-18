@@ -607,5 +607,33 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertIsNone(views)
         self.assertTrue(any("do not connect every" in error for error in errors))
 
+
+    def test_runtime_preserves_unresolved_categorical_predictions(self):
+        p = packet()
+        for item, signatures in zip(
+            p["mechanism_predictions"],
+            [["during_tool_change", "during_spindle_run"], ["during_spindle_run"]],
+        ):
+            item["prediction_axis_id"] = "AXIS-DROP-EVENT"
+            item["observables"] = [{
+                "observable_id": "DROP-EVENT",
+                "prediction_axis_id": "AXIS-DROP-EVENT",
+                "measurand": "tool-drop event phase",
+                "unit": "categorical event signature",
+                "target_boundary": "CNC event sequence and tool retention boundary",
+                "operating_window": "next naturally occurring drop; no forced reproduction",
+                "collection_mode": "retrospective_records",
+                "expected_signatures": signatures,
+                "measurement_sources": ["existing CNC history and operator record"],
+                "safe_constraints": "no machine operation or fault reproduction",
+                "blind_spots": "event timing may be incomplete",
+            }]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        action = next(a for a in result["plan"]["actions"] if a["origin"] == "engine_observable")
+        branch = next(b for b in action["prediction_matrix"] if b["outcome"] == "during_tool_change")
+        self.assertEqual(branch["mechanism_effects"][0]["interpretation"], "consistent")
+        self.assertEqual(branch["mechanism_effects"][1]["interpretation"], "unresolved")
+
 if __name__ == "__main__":
     unittest.main()
