@@ -322,7 +322,9 @@ def compile_static_atom_applications(
             action["strategy_operator_id"] = operator["operator_id"]
             action["strategy_operator_name"] = operator["name"]
             action["strategy_operator_action_pattern"] = operator["action_pattern"]
+            action["strategy_operator_result_branches"] = operator["result_branches"]
             action["strategy_operator_disable_conditions"] = operator["disable_conditions"]
+            action["strategy_operator_safety_gate"] = operator["safety_gate"]
     return result
 
 def validate_experience_atom_evidence_map(
