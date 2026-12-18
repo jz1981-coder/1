@@ -17,7 +17,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
             {"fact_id": "F1", "epistemic_status": "observed"},
             {"fact_id": "U1", "epistemic_status": "unknown"},
         ]
-        self.path = {"nodes": [{"role": "input"}, {"role": "transfer"}, {"role": "output"}]}
+        self.path = {"nodes": [{"role": "input", "description": "input boundary", "epistemic_status": "observed"}, {"role": "transfer", "description": "transfer boundary", "epistemic_status": "unknown"}, {"role": "output", "description": "output boundary", "epistemic_status": "observed"}], "coverage_limit": "internal details unresolved", "unresolved_boundaries": ["transfer"]}
         self.trace = {
             "schema_version": "method_execution_v2",
             "retrieved_operators": [{"operator_id": "Q04", "source_atom_ids": ["Q2"]}],
@@ -102,7 +102,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
             "information_requests": [request],
         }
         result = evaluate_strategy(packet)
-        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["status"], "selected", result)
         self.assertEqual(result["selected_request_id"], "R1")
 
     def test_kernel_rejects_method_claim_not_linked_to_real_request(self):
