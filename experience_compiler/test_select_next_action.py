@@ -72,6 +72,12 @@ def pool(actions, mechanisms=None, candidate_rows=None):
                 "rows": rows,
             },
             "actions": actions,
+            "strategy_evaluation": {
+                "status": "selected",
+                "selected_request_id": "TEST-REQUEST",
+                "ranked_request_ids": ["TEST-REQUEST"],
+                "ranked_action_ids": [item["action_id"] for item in actions],
+            },
         },
     }
 
