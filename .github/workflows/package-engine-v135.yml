@@ -1,0 +1,33 @@
+name: Package Engine v1.35 experiment upload
+on:
+  push:
+    branches:
+      - temp/package-engine-v135
+permissions:
+  contents: read
+  actions: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d2d3051601b12f931f6ba36620d81439c70a1d20
+      - name: Assemble upload package
+        run: |
+          mkdir -p Engine_v1.35_exp.1
+          cp '2-L0_v2.45AF_固有分岔与结算对账.txt' Engine_v1.35_exp.1/
+          cp '3-L1_v2.44_AF同步注.txt' Engine_v1.35_exp.1/
+          cp '4-引擎使用说明书_v32_AF同步.txt' Engine_v1.35_exp.1/
+          cp '5-刀法_七阶段方法论.md' Engine_v1.35_exp.1/
+          cp '重构施工/引擎状态包与事件接口_v0.1.md' Engine_v1.35_exp.1/
+          cp '重构施工/元宝网页版对话运行协议_v0.3-exp.1.md' Engine_v1.35_exp.1/
+          cp '重构施工/09_统一对话排故引擎执行核心_v1.35-exp.1.md' Engine_v1.35_exp.1/
+          printf '%s\n' 'Source branch: experiment/engine-v1.33-functional-physics' 'Source commit: d2d3051601b12f931f6ba36620d81439c70a1d20' 'Package contains seven current upload files. The manifest SHA for the core file in the repository is stale; use the file included here as the authoritative current core.' > Engine_v1.35_exp.1/版本说明.txt
+          zip -r Engine_v1.35_exp.1.zip Engine_v1.35_exp.1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Engine_v1.35_exp.1
+          path: Engine_v1.35_exp.1.zip
+          if-no-files-found: error
+          retention-days: 7
