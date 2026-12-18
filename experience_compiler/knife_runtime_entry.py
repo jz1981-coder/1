@@ -45,13 +45,16 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     predictions = packet["mechanism_predictions"]
     experiences = packet["experiences"]
     base_actions = packet["actions"]
-    if not isinstance(mechanisms, list) or any(not isinstance(x, str) or not x.strip() for x in mechanisms):
-        return {"status": "error", "errors": ["engine_mechanism_ids must be a list of non-empty Engine IDs"]}
+    if (not isinstance(mechanisms, list)
+            or any(not isinstance(x, str) or not x.strip() for x in mechanisms)
+            or len(mechanisms) != len(set(mechanisms))):
+        return {"status": "error", "errors": ["engine_mechanism_ids must be a unique list of non-empty Engine IDs"]}
     candidate_ids = packet["candidate_ids"]
-    if (not isinstance(candidate_ids, list) or len(candidate_ids) > 5
-            or len(candidate_ids) != len(set(candidate_ids))
-            or any(not isinstance(x, str) or x not in set(mechanisms) for x in candidate_ids)):
-        return {"status": "error", "errors": ["candidate_ids must be a unique subset of Engine mechanisms with at most 5 entries"]}
+    if (not isinstance(candidate_ids, list)
+            or any(not isinstance(x, str) or not x.strip() for x in candidate_ids)
+            or len(candidate_ids) > 5
+            or len(candidate_ids) != len(set(candidate_ids))):
+        return {"status": "error", "errors": ["candidate_ids must be a unique list of non-empty candidate IDs with at most 5 entries"]}
     identity_rows = packet["mechanism_identity_snapshots"]
     if not isinstance(identity_rows, list):
         return {"status": "error", "errors": ["mechanism_identity_snapshots must be a list"]}
