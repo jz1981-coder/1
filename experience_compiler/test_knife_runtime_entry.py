@@ -416,7 +416,14 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 "target_boundary": "retention knob and toolholder interface",
                 "operating_window": "historical reconstruction only; no machine operation or fault reproduction",
                 "collection_mode": "retrospective_records",
+                "outcome_dimension": "retention_interface_condition",
+                "outcome_space": ["retention_knob_intact", "retention_knob_fractured", "retention_knob_worn"],
                 "expected_signatures": signatures,
+                "signature_effects": {
+                    "retention_knob_intact": ("consistent" if "retention_knob_intact" in signatures else "unresolved"),
+                    "retention_knob_fractured": ("consistent" if "retention_knob_fractured" in signatures else "unresolved"),
+                    "retention_knob_worn": ("consistent" if "retention_knob_worn" in signatures else "unresolved"),
+                },
                 "measurement_sources": ["preserved dropped tool and retention knob; approved visual inspection"],
                 "safe_constraints": "inspect only after isolation and secure tool; no spindle access while energized",
                 "blind_spots": "external morphology may not reveal internal gripper condition",
@@ -426,7 +433,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["engine_observable_action_ids"], ["OBS-TOOL-RETENTION"])
         generated = [a for a in result["plan"]["actions"] if a["origin"] == "engine_observable"]
         self.assertEqual(len(generated), 1)
-        self.assertIn("categorical", generated[0]["decision_basis"])
+        self.assertIn("outcome_space", generated[0]["decision_basis"])
 
 
     def test_rejects_mechanism_prediction_without_explicit_design_preconditions(self):
