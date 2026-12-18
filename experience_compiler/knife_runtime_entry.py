@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -24,12 +25,118 @@ from synthesize_observable_actions import synthesize_observable_actions
 ALLOWED_BASE_ORIGINS = {"physical_model", "existing_evidence", "natural_comparator", "engine_prediction", "engine_observable"}
 
 
+
+def _validate_candidate_views(
+    packet: dict[str, Any], mechanisms: list[str], identity_by_mechanism: dict[str, dict[str, str]]
+) -> tuple[dict[str, Any] | None, list[str]]:
+    views = packet.get("candidate_views")
+    if not isinstance(views, dict):
+        return None, ["candidate_views must be an Engine-owned object"]
+    snapshot_id = views.get("snapshot_id")
+    rows = views.get("rows")
+    count = views.get("candidate_count")
+    sigma = views.get("sigma")
+    if not isinstance(snapshot_id, str) or not snapshot_id.strip():
+        return None, ["candidate_views.snapshot_id must be non-empty"]
+    if not isinstance(rows, list) or len(rows) > 5:
+        return None, ["candidate_views.rows must be a list with at most 5 rows"]
+    if not isinstance(count, int) or isinstance(count, bool) or count != len(rows):
+        return None, ["candidate_views.candidate_count must equal the actual row count"]
+    if not isinstance(sigma, (int, float)) or isinstance(sigma, bool) or not math.isfinite(sigma):
+        return None, ["candidate_views.sigma must be a finite numeric value"]
+
+    seen_rows, seen_row_numbers = set(), set()
+    score_total = 0.0
+    mechanism_set = set(mechanisms)
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            return None, [f"candidate_views.rows[{index}] must be an object"]
+        view_row_id, row_no = row.get("view_row_id"), row.get("row_no")
+        if not isinstance(view_row_id, str) or not view_row_id.strip() or view_row_id in seen_rows:
+            return None, [f"candidate_views.rows[{index}].view_row_id must be unique non-empty text"]
+        if not isinstance(row_no, int) or isinstance(row_no, bool) or row_no < 1 or row_no in seen_row_numbers:
+            return None, [f"candidate_views.rows[{index}].row_no must be a unique positive integer"]
+        seen_rows.add(view_row_id)
+        seen_row_numbers.add(row_no)
+        for field in ("row_status", "explanation_claim"):
+            if not isinstance(row.get(field), str) or not row[field].strip():
+                return None, [f"candidate_views.rows[{index}].{field} must be non-empty text"]
+        score = row.get("confidence_value")
+        if (not isinstance(score, (int, float)) or isinstance(score, bool)
+                or not math.isfinite(score) or score < 0 or score > 1):
+            return None, [f"candidate_views.rows[{index}].confidence_value must be finite and between 0 and 1"]
+        if row.get("score_owner") != "candidate_hypothesis":
+            return None, [f"candidate_views.rows[{index}].score_owner must be candidate_hypothesis"]
+        basis = row.get("score_basis_refs")
+        if not isinstance(basis, list) or not basis or any(not isinstance(x, str) or not x.strip() for x in basis):
+            return None, [f"candidate_views.rows[{index}].score_basis_refs must be a non-empty list"]
+        if row.get("score_inherited") is not False:
+            return None, [f"candidate_views.rows[{index}].score_inherited must be false"]
+        score_total += float(score)
+
+        composition = row.get("composition_type")
+        members = row.get("member_registrations")
+        if composition not in ("single_mechanism", "jointly_required"):
+            return None, [f"candidate_views.rows[{index}].composition_type is invalid"]
+        if not isinstance(members, list) or not members:
+            return None, [f"candidate_views.rows[{index}].member_registrations must be a non-empty list"]
+        member_ids = []
+        for member_index, member in enumerate(members):
+            if not isinstance(member, dict):
+                return None, [f"candidate_views.rows[{index}].member_registrations[{member_index}] must be an object"]
+            mid = member.get("mechanism_id")
+            if not isinstance(mid, str) or mid not in mechanism_set or mid in member_ids:
+                return None, [f"candidate_views.rows[{index}] has invalid or duplicate member mechanism_id"]
+            expected = identity_by_mechanism.get(mid)
+            if (member.get("registration_id") != expected["registration_id"]
+                    or member.get("revision_id") != expected["revision_id"]):
+                return None, [f"candidate_views.rows[{index}] member identity does not match Engine snapshot"]
+            member_ids.append(mid)
+        if composition == "single_mechanism":
+            if len(members) != 1:
+                return None, [f"candidate_views.rows[{index}] single_mechanism must have exactly one member"]
+        else:
+            if len(members) < 2:
+                return None, [f"candidate_views.rows[{index}] jointly_required must have at least two members"]
+            joint = row.get("joint_explanation")
+            required_true = (
+                "full_symptom_coverage", "every_member_necessary", "independently_falsifiable",
+                "alternatives_separated", "not_multisite_same_mechanism",
+            )
+            if not isinstance(joint, dict) or joint.get("joint_relation") != "AND":
+                return None, [f"candidate_views.rows[{index}] jointly_required needs joint_relation AND"]
+            if any(joint.get(field) is not True for field in required_true):
+                return None, [f"candidate_views.rows[{index}] jointly_required lacks D1 qualification flags"]
+            links = joint.get("causal_links")
+            if not isinstance(links, list) or not links:
+                return None, [f"candidate_views.rows[{index}] jointly_required needs causal_links"]
+            for link in links:
+                if (not isinstance(link, dict)
+                        or link.get("from_mechanism_id") not in member_ids
+                        or link.get("to_mechanism_id") not in member_ids
+                        or link.get("from_mechanism_id") == link.get("to_mechanism_id")
+                        or not isinstance(link.get("causal_basis_ref"), str)
+                        or not link["causal_basis_ref"].strip()):
+                    return None, [f"candidate_views.rows[{index}] has an invalid causal link"]
+            for member in members:
+                for field in ("causal_role", "necessity_basis_ref", "falsification_axis_ref"):
+                    if not isinstance(member.get(field), str) or not member[field].strip():
+                        return None, [f"candidate_views.rows[{index}] jointly_required member lacks {field}"]
+    if not math.isclose(float(sigma), score_total, rel_tol=0, abs_tol=1e-9):
+        return None, ["candidate_views.sigma does not equal the sum of current main candidate row scores"]
+    if "candidate_ids" in packet:
+        ids = packet.get("candidate_ids")
+        if not isinstance(ids, list) or ids != [row["view_row_id"] for row in rows]:
+            return None, ["candidate_ids, when supplied, must match candidate_views row IDs in order"]
+    return copy.deepcopy(views), []
+
+
 def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(packet, dict):
         return {"status": "error", "errors": ["packet must be an object"]}
 
     required = ("owner", "case_id", "run_id", "state_version", "state_sequence",
-                "engine_mechanism_ids", "candidate_ids", "mechanism_identity_snapshots", "mechanism_predictions", "experiences", "actions")
+                "engine_mechanism_ids", "candidate_views", "mechanism_identity_snapshots", "mechanism_predictions", "experiences", "actions")
     missing = [key for key in required if key not in packet]
     if missing:
         return {"status": "error", "errors": [f"missing required fields: {missing}"]}
@@ -49,12 +156,6 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             or any(not isinstance(x, str) or not x.strip() for x in mechanisms)
             or len(mechanisms) != len(set(mechanisms))):
         return {"status": "error", "errors": ["engine_mechanism_ids must be a unique list of non-empty Engine IDs"]}
-    candidate_ids = packet["candidate_ids"]
-    if (not isinstance(candidate_ids, list)
-            or any(not isinstance(x, str) or not x.strip() for x in candidate_ids)
-            or len(candidate_ids) > 5
-            or len(candidate_ids) != len(set(candidate_ids))):
-        return {"status": "error", "errors": ["candidate_ids must be a unique list of non-empty candidate IDs with at most 5 entries"]}
     identity_rows = packet["mechanism_identity_snapshots"]
     if not isinstance(identity_rows, list):
         return {"status": "error", "errors": ["mechanism_identity_snapshots must be a list"]}
@@ -72,6 +173,9 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         identity_by_mechanism[mid] = {"mechanism_id": mid, "registration_id": registration_id, "revision_id": revision_id}
     if set(identity_by_mechanism) != set(mechanisms):
         return {"status": "error", "errors": ["identity snapshots must cover every Engine mechanism exactly once"]}
+    candidate_views, candidate_view_errors = _validate_candidate_views(packet, mechanisms, identity_by_mechanism)
+    if candidate_view_errors:
+        return {"status": "error", "errors": candidate_view_errors}
     if not isinstance(predictions, list) or not predictions:
         return {"status": "error", "errors": ["mechanism_predictions must be a non-empty list"]}
     if not isinstance(experiences, list) or not isinstance(base_actions, list):
@@ -190,6 +294,8 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     # Freeze the exact Engine state identity used to generate this action pool.
     assembled["engine_state_version"] = packet["state_version"]
     assembled["engine_state_sequence"] = packet["state_sequence"]
+    assembled["candidate_views"] = candidate_views
+    assembled["candidate_ids"] = [row["view_row_id"] for row in candidate_views["rows"]]
     assembled["engine_mechanism_identity_snapshots"] = [
         identity_by_mechanism[mid] for mid in mechanisms
     ]
