@@ -16,6 +16,10 @@ def packet(version=1, sequence=1, processed=None, **extra):
         "state_version": version,
         "state_sequence": sequence,
         "processed_action_result_ids": processed or [],
+        "mechanism_identity_snapshots": [
+            {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
+            {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
+        ],
     }
     value.update(extra)
     return value
@@ -40,9 +44,21 @@ def action_pool(version=1, sequence=1):
             "engine_state_version": version,
             "engine_state_sequence": sequence,
             "engine_mechanism_ids": ["M1", "M2"],
+            "engine_mechanism_identity_snapshots": [
+                {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
+                {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
+            ],
             "actions": [{
                 "action_id": "A1",
                 "origin": "physical_model",
+                "mechanism_refs": [
+                    {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
+                    {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
+                ],
+                "prediction_refs": [
+                    {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
+                    {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
+                ],
                 "prediction_matrix": matrix,
             }],
         },
@@ -104,6 +120,8 @@ class KnifeResultProtocolTests(unittest.TestCase):
         self.assertEqual(record["interpretation_authority"], "Engine_only")
         self.assertEqual(record["knife_evidence_adjudication"], "PROHIBITED")
         self.assertEqual(record["observations"][0]["unit"], "V")
+        self.assertEqual(record["mechanism_identity_refs"][0]["registration_id"], "REG-1")
+        self.assertEqual(record["prediction_identity_refs"][1]["revision_id"], "REV-2")
 
     def test_rejects_numeric_observation_without_unit(self):
         obs = execution()["observations"][0]
@@ -240,6 +258,22 @@ class KnifeResultProtocolTests(unittest.TestCase):
         record_action_result(p, pool_value, selection(), ex)
         self.assertEqual((p, pool_value, ex), before)
 
+
+
+    def test_rejects_action_pool_with_different_mechanism_identity_snapshot(self):
+        p = packet()
+        pool = action_pool()
+        pool["plan"]["engine_mechanism_identity_snapshots"][0]["revision_id"] = "REV-OLD"
+        result = record_action_result(p, pool, selection(), execution())
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("identity snapshot" in e for e in result["errors"]))
+
+    def test_rejects_selected_action_without_identity_refs(self):
+        pool = action_pool()
+        del pool["plan"]["actions"][0]["mechanism_refs"]
+        result = record_action_result(packet(), pool, selection(), execution())
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("identity references" in e for e in result["errors"]))
 
 if __name__ == "__main__":
     unittest.main()
