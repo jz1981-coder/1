@@ -434,5 +434,68 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("mechanism_preconditions" in e for e in result["errors"]))
 
+
+    def test_accepts_engine_owned_jointly_required_candidate_hypothesis(self):
+        p = packet()
+        row = p["candidate_views"]["rows"][0]
+        row["view_row_id"] = "CAND-JOINT"
+        row["explanation_claim"] = "M1 and M2 are jointly necessary in one complete causal explanation"
+        row["composition_type"] = "jointly_required"
+        row["member_registrations"] = [
+            {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1",
+             "causal_role": "initiating physical failure", "necessity_basis_ref": "NECESSITY-1",
+             "falsification_axis_ref": "AXIS-M1"},
+            {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2",
+             "causal_role": "sequence confirmation failure", "necessity_basis_ref": "NECESSITY-2",
+             "falsification_axis_ref": "AXIS-M2"},
+        ]
+        row["joint_explanation"] = {
+            "joint_relation": "AND", "full_symptom_coverage": True,
+            "every_member_necessary": True, "independently_falsifiable": True,
+            "alternatives_separated": True, "not_multisite_same_mechanism": True,
+            "causal_links": [{
+                "from_mechanism_id": "M1", "to_mechanism_id": "M2",
+                "causal_basis_ref": "CAUSAL-LINK-1"
+            }]
+        }
+        p["candidate_views"]["rows"] = [row]
+        p["candidate_views"]["candidate_count"] = 1
+        p["candidate_views"]["sigma"] = 0.4
+        p["candidate_ids"] = ["CAND-JOINT"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["plan"]["candidate_views"]["rows"][0]["composition_type"], "jointly_required")
+
+    def test_rejects_joint_candidate_without_member_necessity(self):
+        p = packet()
+        row = p["candidate_views"]["rows"][0]
+        row["composition_type"] = "jointly_required"
+        row["member_registrations"] = [
+            {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1",
+             "causal_role": "role 1", "necessity_basis_ref": "N1", "falsification_axis_ref": "A1"},
+            {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2",
+             "causal_role": "role 2", "necessity_basis_ref": "N2", "falsification_axis_ref": "A2"},
+        ]
+        row["joint_explanation"] = {
+            "joint_relation": "AND", "full_symptom_coverage": True,
+            "every_member_necessary": False, "independently_falsifiable": True,
+            "alternatives_separated": True, "not_multisite_same_mechanism": True,
+            "causal_links": [{"from_mechanism_id": "M1", "to_mechanism_id": "M2", "causal_basis_ref": "LINK"}]
+        }
+        p["candidate_views"]["rows"] = [row]
+        p["candidate_views"]["candidate_count"] = 1
+        p["candidate_views"]["sigma"] = 0.4
+        p["candidate_ids"] = ["CAND-1"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("D1 qualification flags" in e for e in result["errors"]))
+
+    def test_candidate_view_sigma_must_equal_candidate_row_scores(self):
+        p = packet()
+        p["candidate_views"]["sigma"] = 0.9
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("sigma" in e for e in result["errors"]))
+
 if __name__ == "__main__":
     unittest.main()
