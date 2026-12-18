@@ -105,6 +105,20 @@ class ExperienceAtomRetrievalTests(unittest.TestCase):
         self.assertTrue(profile_tags.issubset(vocabulary))
         self.assertTrue(all(v["meaning"] and v["evidence_requirement"] for v in vocabulary.values()))
 
+    def test_stale_catalog_version_is_rejected(self):
+        case = context()
+        case["experience_catalog_id"] = "older-catalog"
+        result = retrieve_static_atoms(load_catalog(), case)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("experience_catalog_id" in e for e in result["errors"]))
+
+    def test_stale_signal_vocabulary_version_is_rejected(self):
+        case = context()
+        case["signal_vocabulary_version"] = "0.9.0"
+        result = retrieve_static_atoms(load_catalog(), case)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("signal_vocabulary_version" in e for e in result["errors"]))
+
     def test_non_engine_context_is_rejected(self):
         case = context()
         case["owner"] = "Knife"
