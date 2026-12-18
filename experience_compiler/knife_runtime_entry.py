@@ -1,0 +1,155 @@
+"""Experimental Knife runtime entry: assemble a complete, unselected action pool.
+
+This is an integration adapter, not a production runtime. It accepts an Engine-owned
+state packet plus already-generated physical-model/existing-evidence actions and
+already-reviewed experience mappings. It compiles experience actions BEFORE any
+action comparison or first-action selection.
+
+It never creates/changes Engine candidates, chooses an action, settles evidence,
+or authorizes field work.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+from pathlib import Path
+from typing import Any
+
+from compile_experience_action import compile_experience_actions
+
+
+ALLOWED_BASE_ORIGINS = {"physical_model", "existing_evidence", "natural_comparator"}
+
+
+def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(packet, dict):
+        return {"status": "error", "errors": ["packet must be an object"]}
+
+    required = ("case_id", "run_id", "engine_mechanism_ids", "mechanism_predictions",
+                "experiences", "actions")
+    missing = [key for key in required if key not in packet]
+    if missing:
+        return {"status": "error", "errors": [f"missing required fields: {missing}"]}
+
+    mechanisms = packet["engine_mechanism_ids"]
+    predictions = packet["mechanism_predictions"]
+    experiences = packet["experiences"]
+    base_actions = packet["actions"]
+    if not isinstance(mechanisms, list) or any(not isinstance(x, str) or not x.strip() for x in mechanisms):
+        return {"status": "error", "errors": ["engine_mechanism_ids must be a list of non-empty Engine IDs"]}
+    if len(mechanisms) > 5:
+        return {"status": "error", "errors": ["Engine candidate limit exceeded: more than 5 IDs"]}
+    if not isinstance(predictions, list) or not predictions:
+        return {"status": "error", "errors": ["mechanism_predictions must be a non-empty list"]}
+    if not isinstance(experiences, list) or not isinstance(base_actions, list):
+        return {"status": "error", "errors": ["experiences and actions must be lists"]}
+
+    if packet.get("selected_action_id") not in (None, ""):
+        return {"status": "error", "errors": [
+            "selection must occur after experience compilation; selected_action_id must be absent or null"
+        ]}
+
+    prediction_ids = []
+    for i, item in enumerate(predictions):
+        if not isinstance(item, dict) or not isinstance(item.get("prediction_id"), str) or not item["prediction_id"].strip():
+            return {"status": "error", "errors": [f"mechanism_predictions[{i}] requires an Engine prediction_id"]}
+        prediction_ids.append(item["prediction_id"])
+    if len(prediction_ids) != len(set(prediction_ids)):
+        return {"status": "error", "errors": ["Engine prediction_id values must be unique"]}
+
+    seen_action_ids = set()
+    for i, action in enumerate(base_actions):
+        if not isinstance(action, dict):
+            return {"status": "error", "errors": [f"actions[{i}] must be an object"]}
+        action_id = action.get("action_id")
+        if not isinstance(action_id, str) or not action_id.strip():
+            return {"status": "error", "errors": [f"actions[{i}] requires action_id"]}
+        if action_id in seen_action_ids:
+            return {"status": "error", "errors": [f"duplicate action_id: {action_id}"]}
+        seen_action_ids.add(action_id)
+        if action.get("origin") not in ALLOWED_BASE_ORIGINS:
+            return {"status": "error", "errors": [
+                f"actions[{i}].origin must be one of {sorted(ALLOWED_BASE_ORIGINS)}"
+            ]}
+        if action.get("safety_status") not in ("pass", "blocked", "unknown"):
+            return {"status": "error", "errors": [f"actions[{i}].safety_status is invalid"]}
+
+    assembled = copy.deepcopy(packet)
+    generated = []
+    for index, experience in enumerate(experiences):
+        if not isinstance(experience, dict):
+            return {"status": "error", "errors": [f"experiences[{index}] must be an object"]}
+        if experience.get("trigger_match") != "match" or experience.get("mapping_status") != "pass":
+            continue
+        result = compile_experience_actions(experience, mechanisms, prediction_ids)
+        if result.get("status") != "compiled":
+            return {"status": "error", "errors": result.get("errors", [result.get("reason", "experience compilation failed")])}
+        generated.extend(result["actions"])
+
+    generated_ids = [item["action_id"] for item in generated]
+    if len(generated_ids) != len(set(generated_ids)):
+        return {"status": "error", "errors": ["generated experience action IDs are not unique"]}
+    collisions = seen_action_ids.intersection(generated_ids)
+    if collisions:
+        return {"status": "error", "errors": [f"generated action ID collision: {sorted(collisions)}"]}
+
+    assembled["actions"] = base_actions + generated
+    covered = {
+        prediction_id
+        for action in assembled["actions"]
+        for prediction_id in action.get("covered_prediction_ids", [])
+        if isinstance(prediction_id, str)
+    }
+    uncovered = sorted(set(prediction_ids) - covered)
+    if uncovered:
+        return {"status": "coverage_error", "errors": [
+            f"Engine predictions have no candidate action coverage: {uncovered}"
+        ], "generated_action_ids": generated_ids}
+
+    origins = {}
+    for action in assembled["actions"]:
+        origin = action["origin"]
+        origins[origin] = origins.get(origin, 0) + 1
+
+    return {
+        "status": "assembled",
+        "plan": assembled,
+        "generated_action_ids": generated_ids,
+        "action_count": len(assembled["actions"]),
+        "action_origin_counts": origins,
+        "selection_state": "NOT_SELECTED",
+        "required_next_stage": [
+            "target-site safety and authorization gate",
+            "common candidate-set comparison across physical-model, existing-evidence, natural-comparator and experience actions",
+            "dominance analysis and result-branch/divergence review",
+            "counterfactual omitted-action challenge",
+            "select at most one atomic first action, or report no safe discriminating action",
+        ],
+        "authority_notice": (
+            "Experimental assembly only. Engine owns candidate identity/state and evidence settlement. "
+            "This adapter does not rank, select, authorize, or declare a root cause."
+        ),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Assemble an unselected Knife action pool.")
+    parser.add_argument("input", help="Engine state packet JSON")
+    parser.add_argument("-o", "--output", help="Output JSON; defaults to stdout")
+    args = parser.parse_args()
+    try:
+        packet = json.loads(Path(args.input).read_text(encoding="utf-8"))
+        result = assemble_action_pool(packet)
+    except Exception as exc:
+        result = {"status": "error", "errors": [f"could not process input: {exc}"]}
+    rendered = json.dumps(result, ensure_ascii=False, indent=2)
+    if args.output:
+        Path(args.output).write_text(rendered + "\\n", encoding="utf-8")
+    else:
+        print(rendered)
+    return 0 if result.get("status") == "assembled" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
