@@ -3,16 +3,69 @@ import json
 import unittest
 from pathlib import Path
 
-from experience_atom_library import validate_static_atom_catalog
+from experience_atom_library import compile_static_atom_applications, validate_static_atom_catalog
 
 
 CATALOG_PATH = Path(__file__).with_name("experience_atom_catalog_v1.json")
 
 
+def load_catalog():
+    return json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+
+
+def app(snapshot="SNAP-CASE"):
+    return {
+        "atom_id": "D4", "snapshot_id": snapshot,
+        "trigger_signature": "Engine reports input present and output absent during the same active fault window",
+        "required_structure": ["input_to_transfer_edge", "transfer_to_output_edge"],
+        "predicted_observables": ["first failed transfer boundary has input present and output absent"],
+        "contrary_observables": ["input and output both present in the same fault window"],
+        "trigger": {
+            "required_fact_ids": ["F-IN"], "required_unknown_ids": ["U-BOUNDARY"],
+            "any_fact_ids": ["F-OUT-ABSENT"], "forbidden_fact_ids": [],
+            "required_path_roles": ["input", "transfer", "output"],
+            "required_failure_classes": ["transfer_failure"],
+        },
+        "target_mapping": {
+            "mapping_id": "MAP-D4-CASE", "source_role": "source input/output boundary",
+            "target_role": "target transfer boundary", "mapping_evidence_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "target_object": "unresolved transfer boundary",
+            "target_measure": "compare input and output at the same boundary and fault window",
+            "state_window": "active fault window", "goal": "locate the first failed transfer boundary",
+            "instrument_or_source": "approved existing observation or measurement",
+            "cost": "low", "blind_spots": "does not reveal hidden internal construction",
+            "recovery": "no state change", "atomic": True,
+            "mechanism_ids": ["M1", "M2"], "covered_prediction_ids": ["P1", "P2"],
+            "outcomes": [
+                {"outcome": "input present, output absent", "next_path": "Engine reviews transfer segment",
+                 "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"},
+                                       {"mechanism_id": "M2", "interpretation": "unresolved"}]},
+                {"outcome": "input and output present", "next_path": "Engine reviews downstream load or timing",
+                 "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"},
+                                       {"mechanism_id": "M2", "interpretation": "supports"}]},
+            ],
+        },
+    }
+
+
+def context():
+    return {
+        "owner": "Engine", "snapshot_id": "SNAP-CASE",
+        "engine_fact_registry": [
+            {"fact_id": "F-IN", "epistemic_status": "observed", "source_ref": "FACT-IN"},
+            {"fact_id": "F-OUT-ABSENT", "epistemic_status": "observed", "source_ref": "FACT-OUT"},
+            {"fact_id": "U-BOUNDARY", "epistemic_status": "unknown", "source_ref": "UNKNOWN-BOUNDARY"},
+        ],
+        "observed_fact_ids": ["F-IN", "F-OUT-ABSENT"], "unknown_ids": ["U-BOUNDARY"],
+        "path_roles": ["input", "transfer", "output"], "failure_classes": ["transfer_failure"],
+        "structure_relations": ["input_to_transfer_edge", "transfer_to_output_edge"],
+    }
+
+
 class StaticAtomCatalogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        cls.catalog = load_catalog()
 
     def test_real_method_catalog_is_valid_and_contains_all_28_atoms(self):
         result = validate_static_atom_catalog(self.catalog)
@@ -46,6 +99,30 @@ class StaticAtomCatalogTests(unittest.TestCase):
         catalog["status"] = "production"
         result = validate_static_atom_catalog(catalog)
         self.assertEqual(result["status"], "error")
+
+    def test_case_application_is_bound_separately_and_compiles(self):
+        catalog = copy.deepcopy(self.catalog)
+        before = copy.deepcopy(catalog)
+        result = compile_static_atom_applications(catalog, [app()], context(), ["M1", "M2"], ["P1", "P2"])
+        self.assertEqual(result["status"], "compiled")
+        self.assertEqual(len(result["actions"]), 1)
+        self.assertEqual(result["application_binding"],
+                         "static atom catalog + separate Engine-snapshot-bound case application")
+        self.assertEqual(catalog, before)
+        self.assertIsNone(catalog["atoms"][3]["target_mapping"])
+
+    def test_stale_application_snapshot_is_rejected(self):
+        result = compile_static_atom_applications(self.catalog, [app("SNAP-OLD")],
+                                                  context(), ["M1", "M2"], ["P1", "P2"])
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("does not match current Engine snapshot" in e for e in result["errors"]))
+
+    def test_application_cannot_reference_unknown_static_atom(self):
+        bad = app()
+        bad["atom_id"] = "D99"
+        result = compile_static_atom_applications(self.catalog, [bad], context(), ["M1", "M2"], ["P1", "P2"])
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("does not reference a catalog atom" in e for e in result["errors"]))
 
 
 if __name__ == "__main__":
