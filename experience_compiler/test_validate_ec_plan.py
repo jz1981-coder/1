@@ -178,6 +178,7 @@ class ECValidatorTests(unittest.TestCase):
 
     def test_experience_action_must_cover_mapped_prediction(self):
         p = valid_plan()
+        p["experiences"][0]["target_mapping"][0]["covered_prediction_ids"] = ["P1"]
         p["actions"][0]["covered_prediction_ids"] = ["P2"]
         self.assertTrue(any("does not cover its mapped Engine prediction" in e for e in validate_plan(p)))
 
