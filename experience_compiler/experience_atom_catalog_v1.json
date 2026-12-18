@@ -1471,6 +1471,10 @@
       "good_board_version_mismatch": {
         "meaning": "有可比较的好板，但其型号、硬件版本、修订版或配置与坏板不一致。",
         "evidence_requirement": "Engine 已核实两板身份并确认至少一个关键版本/配置差异；此信号用于禁止直接逐针脚数值对照。"
+      },
+      "measurement_context_incomplete": {
+        "meaning": "已有测量结果，但仪表、量程、测点、参考点、设备状态或时间窗口等关键信息缺失，当前读数不具备足够判别力。",
+        "evidence_requirement": "Engine 必须明确指出缺失的测量元数据；不能仅因读数异常就标记。"
       }
     }
   },
@@ -1870,7 +1874,8 @@
         ],
         "any_signal_tags": [
           "meter_range_or_lead_uncertain",
-          "instrument_fault_suspected"
+          "instrument_fault_suspected",
+          "measurement_context_incomplete"
         ],
         "forbidden_signal_tags": [],
         "min_any_matches": 1
