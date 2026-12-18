@@ -123,6 +123,39 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["selected_request_id"], "R2")
 
+    def test_distinct_outcome_signatures_break_equal_information_ties(self):
+        packet = base_packet()
+        # R1 and R2 have identical worst-case survivors, total survivors and cost.
+        # R1's two outcomes leave the same mechanisms alive; R2's outcomes differ.
+        packet["information_requests"][0]["burden_level"] = 1
+        packet["information_requests"][0]["intrusion_level"] = 0
+        packet["information_requests"][2]["availability"] = "unavailable"
+        packet["information_requests"][2]["access_status"] = "blocked"
+        packet["information_requests"][2]["safety_status"] = "blocked"
+
+        def effects(survivors):
+            return [
+                {"mechanism_id": mid,
+                 "interpretation": "supports" if mid in survivors else "conflicts"}
+                for mid in ("M1", "M2", "M3")
+            ]
+
+        r1 = packet["information_requests"][0]
+        r1["expected_outcomes"][0]["mechanism_effects"] = effects({"M1", "M2"})
+        r1["expected_outcomes"][1]["mechanism_effects"] = effects({"M1", "M2"})
+
+        r2 = packet["information_requests"][1]
+        r2["burden_level"] = 1
+        r2["intrusion_level"] = 0
+        r2["expected_outcomes"][0]["mechanism_effects"] = effects({"M1", "M2"})
+        r2["expected_outcomes"][1]["mechanism_effects"] = effects({"M1", "M3"})
+
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_request_id"], "R2")
+        self.assertEqual(result["ranked_request_ids"][:2], ["R2", "R1"])
+        self.assertEqual(result["selection_basis"]["negative_distinct_outcome_signature_count"], -2)
+
     def test_experience_action_requires_retrieved_operator_and_snapshot(self):
         packet = base_packet()
         packet["information_requests"][1]["experience_atom_id"] = "D4"
