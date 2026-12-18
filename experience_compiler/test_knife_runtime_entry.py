@@ -720,7 +720,13 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                      "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "unresolved"}, {"mechanism_id": "M2", "interpretation": "supports"}]}
                 ]}
         }]
-        p["experience_case_context"] = {"observed_fact_ids": ["F_OUTPUT_MISSING", "F_AUTO_MODE"],
+        p["experience_case_context"] = {"owner": "Engine", "snapshot_id": "SNAP-1",
+            "engine_fact_registry": [
+                {"fact_id": "F_OUTPUT_MISSING", "epistemic_status": "observed", "source_ref": "FACT-1"},
+                {"fact_id": "F_AUTO_MODE", "epistemic_status": "observed", "source_ref": "FACT-2"},
+                {"fact_id": "U_EXTERNAL_PERMISSIVE", "epistemic_status": "unknown", "source_ref": "UNKNOWN-1"}
+            ],
+            "observed_fact_ids": ["F_OUTPUT_MISSING", "F_AUTO_MODE"],
             "unknown_ids": ["U_EXTERNAL_PERMISSIVE"], "path_roles": ["command", "permissive", "output"],
             "failure_classes": ["control_path_failure"], "structure_relations": ["command_to_permissive_edge", "permissive_to_output_edge"]}
         result = assemble_action_pool(p)
@@ -745,7 +751,9 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 "forbidden_fact_ids": [], "required_path_roles": ["input", "transfer", "output"],
                 "required_failure_classes": ["transfer_failure"]}, "target_mapping": {}
         }]
-        p["experience_case_context"] = {"observed_fact_ids": [], "unknown_ids": ["U-X"],
+        p["experience_case_context"] = {"owner": "Engine", "snapshot_id": "SNAP-1",
+            "engine_fact_registry": [{"fact_id": "U-X", "epistemic_status": "unknown", "source_ref": "UNKNOWN-X"}],
+            "observed_fact_ids": [], "unknown_ids": ["U-X"],
             "path_roles": ["input", "output"], "failure_classes": ["transfer_failure"], "structure_relations": ["input_to_transfer_edge"]}
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "assembled")
