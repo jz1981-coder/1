@@ -33,17 +33,29 @@ def _survivors(branch: dict[str, Any], mechanism_ids: list[str]) -> int:
     return sum(effects.get(mid, "unresolved") != "conflicts" for mid in mechanism_ids)
 
 
-def _request_metrics(request: dict[str, Any], mechanism_ids: list[str]) -> tuple[int, int, int, int]:
+def _survivor_signature(branch: dict[str, Any], mechanism_ids: list[str]) -> tuple[str, ...]:
+    """Return the Engine mechanisms not contradicted by one possible outcome."""
+    effects = {
+        item.get("mechanism_id"): item.get("interpretation")
+        for item in branch.get("mechanism_effects", [])
+        if _is_obj(item)
+    }
+    return tuple(mid for mid in mechanism_ids if effects.get(mid, "unresolved") != "conflicts")
+
+
+def _request_metrics(request: dict[str, Any], mechanism_ids: list[str]) -> tuple[int, int, int, int, int]:
     branches = request.get("expected_outcomes", [])
-    survivors = [_survivors(branch, mechanism_ids) for branch in branches]
+    signatures = [_survivor_signature(branch, mechanism_ids) for branch in branches]
+    survivors = [len(signature) for signature in signatures]
     worst = max(survivors, default=len(mechanism_ids))
-    # Do not collapse all tests into worst-case alone: count branches that can
-    # actually separate at least one mechanism, then compare total residual ambiguity.
+    # Distinct survivor sets matter: two differently worded outcomes that leave
+    # exactly the same mechanisms alive do not provide two independent diagnoses.
+    distinct_outcome_signatures = len(set(signatures))
     discriminating_branches = sum(count < len(mechanism_ids) for count in survivors)
     total_survivors = sum(survivors)
     burden = request.get("burden_level", 3)
     intrusion = request.get("intrusion_level", 3)
-    return worst, -discriminating_branches, total_survivors, burden * 10 + intrusion
+    return worst, -distinct_outcome_signatures, -discriminating_branches, total_survivors, burden * 10 + intrusion
 
 
 def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
@@ -303,9 +315,10 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
         "ranked_action_ids": [req["action_id"] for req in ranked],
         "selection_basis": {
             "worst_case_compatible_mechanisms": _request_metrics(winner, mechanism_ids)[0],
-            "negative_discriminating_branch_count": _request_metrics(winner, mechanism_ids)[1],
-            "total_compatible_mechanism_branches": _request_metrics(winner, mechanism_ids)[2],
-            "burden_intrusion_tiebreak": _request_metrics(winner, mechanism_ids)[3],
+            "negative_distinct_outcome_signature_count": _request_metrics(winner, mechanism_ids)[1],
+            "negative_discriminating_branch_count": _request_metrics(winner, mechanism_ids)[2],
+            "total_compatible_mechanism_branches": _request_metrics(winner, mechanism_ids)[3],
+            "burden_intrusion_tiebreak": _request_metrics(winner, mechanism_ids)[4],
             "other_admissible_requests": [req["request_id"] for req in ranked[1:]],
         },
         "engine_authority_notice": "Selection is an information-gathering proposal only; Engine alone owns candidate/evidence state.",
