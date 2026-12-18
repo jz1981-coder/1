@@ -98,6 +98,9 @@ def retrieve_static_atoms(
                 continue
             observed_tags.add(tag)
         else:
+            if any(fact_status[fact_id] != "unknown" for fact_id in fact_ids):
+                invalid_signals.append(f"signal_registry[{index}] unknown signal is not backed only by Engine-registered unknowns")
+                continue
             unknown_tags.add(tag)
 
     if invalid_signals:
@@ -113,9 +116,11 @@ def retrieve_static_atoms(
         matched_required = sorted(required & observed_tags)
         matched_any = sorted(any_tags & observed_tags)
         blocked = sorted(forbidden & observed_tags)
+        uncertain_forbidden = sorted(forbidden & unknown_tags)
         missing_required = sorted(required - observed_tags)
         min_any = profile["min_any_matches"]
-        eligible = not blocked and not missing_required and len(matched_any) >= min_any
+        eligible = (not blocked and not uncertain_forbidden
+                    and not missing_required and len(matched_any) >= min_any)
         row = {
             "atom_id": atom["atom_id"],
             "eligible": eligible,
@@ -123,7 +128,8 @@ def retrieve_static_atoms(
             "matched_any_signal_tags": matched_any,
             "missing_required_signal_tags": missing_required,
             "blocked_by_signal_tags": blocked,
-            "unknown_relevant_signal_tags": sorted((required | any_tags) & unknown_tags),
+            "uncertain_forbidden_signal_tags": uncertain_forbidden,
+            "unknown_relevant_signal_tags": sorted((required | any_tags | forbidden) & unknown_tags),
         }
         audit.append(row)
         if eligible:
@@ -175,7 +181,9 @@ def retrieve_strategy_operators(
         matched_any = sorted(any_tags & observed_tags)
         missing_required = sorted(required - observed_tags)
         blocked = sorted(forbidden & observed_tags)
-        eligible = not blocked and not missing_required and len(matched_any) >= profile["min_any_matches"]
+        uncertain_forbidden = sorted(forbidden & unknown_tags)
+        eligible = (not blocked and not uncertain_forbidden
+                    and not missing_required and len(matched_any) >= profile["min_any_matches"])
         audit.append({
             "operator_id": operator["operator_id"],
             "eligible": eligible,
@@ -183,7 +191,8 @@ def retrieve_strategy_operators(
             "matched_any_signal_tags": matched_any,
             "missing_required_signal_tags": missing_required,
             "blocked_by_signal_tags": blocked,
-            "unknown_relevant_signal_tags": sorted((required | any_tags) & unknown_tags),
+            "uncertain_forbidden_signal_tags": uncertain_forbidden,
+            "unknown_relevant_signal_tags": sorted((required | any_tags | forbidden) & unknown_tags),
         })
         if eligible:
             candidates.append({
