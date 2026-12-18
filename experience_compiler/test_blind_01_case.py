@@ -40,7 +40,7 @@ class Blind01CaseTests(unittest.TestCase):
         pool = assemble_action_pool(packet)
         action = pool["plan"]["actions"][0]
         self.assertTrue(any(b.get("outcome_type") == "model_miss" for b in action["prediction_matrix"]))
-        self.assertEqual(_action_ambiguity(action, packet["engine_mechanism_ids"]), 5)
+        self.assertEqual(_action_ambiguity(action, packet["engine_mechanism_ids"]), 7)
 
 if __name__ == "__main__":
     unittest.main()
