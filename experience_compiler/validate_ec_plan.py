@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Deterministic structural gate for Knife EC (Experience-to-Strategy Compiler).
+
+This validator checks whether a proposed diagnostic plan contains the required
+evidence, mappings, predictions, action comparisons and safety gates. It does
+NOT verify physical truth or prove that the selected action is optimal.
+Standard-library only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+
+def _nonempty(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _list(value: Any) -> bool:
+    return isinstance(value, list)
+
+
+def _mapping(value: Any) -> bool:
+    return isinstance(value, dict)
+
+
+def validate_plan(plan: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+
+    required_top = [
+        "case_id", "run_id", "engine_mechanism_ids", "facts", "unknowns",
+        "safety", "target_model", "experiences", "mechanism_predictions",
+        "actions", "dominance", "selected_action_id",
+        "counterfactual_challenge", "experience_contribution",
+    ]
+    for key in required_top:
+        if key not in plan:
+            errors.append(f"missing top-level field: {key}")
+
+    if errors:
+        return errors
+
+    if not _nonempty(plan["case_id"]):
+        errors.append("case_id must be a non-empty string")
+    if not _nonempty(plan["run_id"]):
+        errors.append("run_id must be a non-empty string")
+
+    engine_ids = plan["engine_mechanism_ids"]
+    if not _list(engine_ids) or any(not _nonempty(x) for x in engine_ids):
+        errors.append("engine_mechanism_ids must be a list of non-empty IDs")
+        engine_ids = []
+    if len(engine_ids) > 5:
+        errors.append("Engine candidate limit exceeded: more than 5 IDs")
+
+    for key in ("facts", "unknowns"):
+        if not _list(plan[key]):
+            errors.append(f"{key} must be a list")
+    if not _mapping(plan["safety"]):
+        errors.append("safety must be an object")
+        safety_status = "unknown"
+    else:
+        safety_status = plan["safety"].get("status")
+        if safety_status not in ("pass", "blocked", "unknown"):
+            errors.append("safety.status must be pass, blocked or unknown")
+
+    model = plan["target_model"]
+    if not _mapping(model):
+        errors.append("target_model must be an object")
+    else:
+        if not _list(model.get("nodes")) or not _list(model.get("edges")):
+            errors.append("target_model.nodes and target_model.edges must be lists")
+        if not _nonempty(model.get("coverage_limit")):
+            errors.append("target_model.coverage_limit must state what remains unknown")
+
+    experiences = plan["experiences"]
+    exp_by_id: dict[str, dict[str, Any]] = {}
+    if not _list(experiences):
+        errors.append("experiences must be a list")
+        experiences = []
+    for i, exp in enumerate(experiences):
+        if not _mapping(exp):
+            errors.append(f"experiences[{i}] must be an object")
+            continue
+        exp_id = exp.get("experience_id")
+        if not _nonempty(exp_id):
+            errors.append(f"experiences[{i}].experience_id is required")
+            continue
+        if exp_id in exp_by_id:
+            errors.append(f"duplicate experience_id: {exp_id}")
+        exp_by_id[exp_id] = exp
+        for field in (
+            "source_id", "source_grade", "source_domain", "source_observation",
+            "causal_invariant", "trigger_match", "mapping_status",
+            "transferable_part", "nontransferable_part", "misuse_boundary",
+        ):
+            if not _nonempty(exp.get(field)):
+                errors.append(f"experience {exp_id}: {field} must be non-empty")
+        if exp.get("source_grade") not in ("A", "B", "C", "D", "U"):
+            errors.append(f"experience {exp_id}: invalid source_grade")
+        if exp.get("trigger_match") not in ("match", "partial", "reject"):
+            errors.append(f"experience {exp_id}: invalid trigger_match")
+        if exp.get("mapping_status") not in ("pass", "partial", "reject"):
+            errors.append(f"experience {exp_id}: invalid mapping_status")
+        if not _list(exp.get("target_mapping")):
+            errors.append(f"experience {exp_id}: target_mapping must be a list")
+        if exp.get("mapping_status") == "pass" and not exp.get("target_mapping"):
+            errors.append(f"experience {exp_id}: passing mapping requires at least one target mapping")
+
+    predictions = plan["mechanism_predictions"]
+    prediction_ids: set[str] = set()
+    if not _list(predictions):
+        errors.append("mechanism_predictions must be a list")
+        predictions = []
+    for i, item in enumerate(predictions):
+        if not _mapping(item):
+            errors.append(f"mechanism_predictions[{i}] must be an object")
+            continue
+        mid = item.get("mechanism_id")
+        if mid not in engine_ids:
+            errors.append(f"mechanism prediction {mid!r} is not an Engine-owned candidate ID")
+        prediction_ids.add(mid)
+        if not _list(item.get("preconditions")) or not item.get("preconditions"):
+            errors.append(f"mechanism {mid}: preconditions must be a non-empty list")
+        if not _list(item.get("predictions")) or not item.get("predictions"):
+            errors.append(f"mechanism {mid}: predictions must be a non-empty list")
+        else:
+            for j, pred in enumerate(item["predictions"]):
+                if not _mapping(pred):
+                    errors.append(f"mechanism {mid}: prediction[{j}] must be an object")
+                    continue
+                for field in ("object", "measure", "state_window", "expected", "contrary"):
+                    if not _nonempty(pred.get(field)):
+                        errors.append(f"mechanism {mid}: prediction[{j}].{field} is required")
+    if set(engine_ids) - prediction_ids:
+        errors.append("one or more Engine candidates have no explicit testable prediction")
+
+    actions = plan["actions"]
+    action_by_id: dict[str, dict[str, Any]] = {}
+    if not _list(actions):
+        errors.append("actions must be a list")
+        actions = []
+    for i, action in enumerate(actions):
+        if not _mapping(action):
+            errors.append(f"actions[{i}] must be an object")
+            continue
+        aid = action.get("action_id")
+        if not _nonempty(aid):
+            errors.append(f"actions[{i}].action_id is required")
+            continue
+        if aid in action_by_id:
+            errors.append(f"duplicate action_id: {aid}")
+        action_by_id[aid] = action
+
+        for field in (
+            "origin", "purpose", "goal", "target_boundary", "state_window",
+            "measure", "instrument_or_source", "safety_status", "feasibility",
+            "cost", "blind_spots", "recovery", "decision_basis",
+        ):
+            if not _nonempty(action.get(field)):
+                errors.append(f"action {aid}: {field} must be non-empty")
+        if action.get("origin") not in ("experience", "physical_model", "existing_evidence"):
+            errors.append(f"action {aid}: invalid origin")
+        if action.get("purpose") not in ("discriminating", "preservation", "topology_resolution"):
+            errors.append(f"action {aid}: invalid purpose")
+        if action.get("atomic") is not True:
+            errors.append(f"action {aid}: must be atomic; bundled or unverified actions are rejected")
+        if action.get("safety_status") not in ("pass", "blocked", "unknown"):
+            errors.append(f"action {aid}: invalid safety_status")
+
+        if action.get("origin") == "experience":
+            exp_id = action.get("experience_id")
+            exp = exp_by_id.get(exp_id)
+            if not exp:
+                errors.append(f"action {aid}: experience-derived action references unknown experience_id")
+            elif exp.get("mapping_status") != "pass" or exp.get("trigger_match") != "match":
+                errors.append(f"action {aid}: cannot derive an action from partial/rejected experience mapping")
+
+        relevant = action.get("relevant_mechanism_ids")
+        if not _list(relevant) or not relevant:
+            errors.append(f"action {aid}: relevant_mechanism_ids must be a non-empty list")
+            relevant = []
+        elif any(mid not in engine_ids for mid in relevant):
+            errors.append(f"action {aid}: references a mechanism not owned by Engine")
+
+        matrix = action.get("prediction_matrix")
+        if not _list(matrix) or len(matrix) < 2:
+            errors.append(f"action {aid}: prediction_matrix must contain at least two possible outcomes")
+            continue
+        paths: set[str] = set()
+        for j, outcome in enumerate(matrix):
+            if not _mapping(outcome):
+                errors.append(f"action {aid}: matrix outcome[{j}] must be an object")
+                continue
+            if not _nonempty(outcome.get("outcome")):
+                errors.append(f"action {aid}: matrix outcome[{j}].outcome is required")
+            if not _nonempty(outcome.get("next_path")):
+                errors.append(f"action {aid}: matrix outcome[{j}].next_path is required")
+            else:
+                paths.add(outcome["next_path"])
+            effects = outcome.get("mechanism_effects")
+            if not _list(effects):
+                errors.append(f"action {aid}: matrix outcome[{j}].mechanism_effects must be a list")
+                continue
+            effect_ids = {e.get("mechanism_id") for e in effects if _mapping(e)}
+            if set(relevant) - effect_ids:
+                errors.append(f"action {aid}: outcome[{j}] does not account for every relevant Engine mechanism")
+            for e in effects:
+                if not _mapping(e) or not _nonempty(e.get("interpretation")):
+                    errors.append(f"action {aid}: every mechanism effect needs an interpretation")
+        if action.get("purpose") == "discriminating" and len(paths) < 2:
+            errors.append(f"action {aid}: discriminating action does not change the next diagnostic path")
+        if action.get("purpose") == "preservation" and not _nonempty(action.get("preservation_value")):
+            errors.append(f"action {aid}: preservation action must explain what evidence may be lost")
+
+    dominance = plan["dominance"]
+    if not _list(dominance):
+        errors.append("dominance must be a list")
+        dominance = []
+    dominated_ids: set[str] = set()
+    for i, relation in enumerate(dominance):
+        if not _mapping(relation):
+            errors.append(f"dominance[{i}] must be an object")
+            continue
+        loser, winner = relation.get("dominated_action_id"), relation.get("dominating_action_id")
+        if loser not in action_by_id or winner not in action_by_id:
+            errors.append(f"dominance[{i}] references an unknown action")
+        if not _nonempty(relation.get("reason")):
+            errors.append(f"dominance[{i}].reason is required")
+        dominated_ids.add(loser)
+
+    selected = plan["selected_action_id"]
+    if selected is None:
+        if not _nonempty(plan.get("no_action_reason")):
+            errors.append("no selected action requires no_action_reason")
+    else:
+        action = action_by_id.get(selected)
+        if not action:
+            errors.append("selected_action_id does not reference a listed action")
+        else:
+            if safety_status != "pass":
+                errors.append("fail-closed: cannot select an action when global safety status is not pass")
+            if action.get("safety_status") != "pass":
+                errors.append("fail-closed: selected action safety_status must be pass")
+            if selected in dominated_ids:
+                errors.append("selected action is dominated by another action")
+            if not _nonempty(action.get("decision_basis")):
+                errors.append("selected action requires an explicit non-dominance decision_basis")
+
+    challenge = plan["counterfactual_challenge"]
+    if not _mapping(challenge):
+        errors.append("counterfactual_challenge must be an object")
+    else:
+        for field in ("better_direct_measurement", "lower_intrusion_alternative",
+                      "negative_result_exclusion_power", "omitted_action_check"):
+            if not _nonempty(challenge.get(field)):
+                errors.append(f"counterfactual_challenge.{field} is required")
+
+    contribution = plan["experience_contribution"]
+    if not _mapping(contribution):
+        errors.append("experience_contribution must be an object")
+    else:
+        if not isinstance(contribution.get("changed_decision"), bool):
+            errors.append("experience_contribution.changed_decision must be boolean")
+        if not _nonempty(contribution.get("details")):
+            errors.append("experience_contribution.details is required")
+        if contribution.get("changed_decision") is False and contribution.get("claimed_success") is True:
+            errors.append("cannot claim successful experience integration when experience changed no decision")
+
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate a Knife EC diagnostic plan JSON.")
+    parser.add_argument("plan", type=Path, help="path to a JSON plan")
+    args = parser.parse_args()
+    try:
+        plan = json.loads(args.plan.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"INVALID JSON/FILE: {exc}", file=sys.stderr)
+        return 2
+    if not isinstance(plan, dict):
+        print("REJECTED: top-level JSON must be an object", file=sys.stderr)
+        return 2
+    errors = validate_plan(plan)
+    if errors:
+        print("REJECTED")
+        for error in errors:
+            print(f"- {error}")
+        return 1
+    print("STRUCTURE PASS — semantic/physical correctness is NOT certified.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
