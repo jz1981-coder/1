@@ -257,6 +257,141 @@
       "resolution_status": "closed_repair_validation_reported",
       "asr_uncertainty": "ASR 对型号和个别代码术语存在误识；FF 的意义必须按该平台诊断卡定义确认。",
       "transfer_boundary": "可迁移的是复位信号状态与跑码阶段的对应检查；不能把 FF/代码或维修点直接跨平台套用。"
+    },
+    {
+      "source_case_id": "Q-33",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "33、安勤HLD-MCU600开机掉电反复重启黑屏无显实拍修复位置",
+      "source_line": 228,
+      "source_video_id": "7658178965990837545",
+      "source_video_url": "https://www.douyin.com/video/7658178965990837545/",
+      "linked_atom_ids": [
+        "Q1",
+        "Q3"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "船用雷达工控主机上电反复掉电重启、黑屏。",
+      "source_observations": "上电电流周期变化，检查发现 CPU/桥相关供电缺失；外围工作条件检查后进一步定位到桥芯片。",
+      "source_intervention": "检查供电、底座接触及总线工作条件，最终更换桥芯片。",
+      "source_result": "更换后电流恢复上升，设备发出启动提示音并进入雷达控制界面。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对 CPU/桥芯片名称及电流单位有误识；不把具体电流和芯片型号迁移为通用规则。",
+      "transfer_boundary": "可迁移的是把启动电流变化与供电轨、底座和总线阶段结合；不可迁移具体器件和电压值。"
+    },
+    {
+      "source_case_id": "Q-79",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "79、C2 BOX工控主机不能开机黑屏无显示进不了用户操作界面修复",
+      "source_line": 550,
+      "source_video_id": "7584393249339559178",
+      "source_video_url": "https://www.douyin.com/video/7584393249339559178/",
+      "linked_atom_ids": [
+        "Q3"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "德国 C2 BOX 工控主机通电黑屏，不能进入系统。",
+      "source_observations": "测量时钟、内存供电和参考电压正常；进一步查到 IO 芯片复位信号缺失，CPU 主供电和总线电压正常。",
+      "source_intervention": "依据复位信号缺失定位并更换 CPU，重新上电测试。",
+      "source_result": "更换后主板恢复显示并正常进入系统。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对 IO/CPU 相关术语和器件细节存在误识风险；不迁移芯片型号和测点定义。",
+      "transfer_boundary": "可迁移的是按供电、时钟、复位和总线阶段逐步缩小启动链；不能将单一复位信号缺失直接等同于 CPU 损坏。"
+    },
+    {
+      "source_case_id": "Q-174",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "174、发那科FANUC Series 300i-MODEL A系统主机黑屏无显示主板无复位信号",
+      "source_line": 1215,
+      "source_video_id": "7350578619749502218",
+      "source_video_url": "https://www.douyin.com/video/7350578619749502218/",
+      "linked_atom_ids": [
+        "Q3"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "FANUC 300i CNC 主机黑屏，诊断卡停在复位相关状态。",
+      "source_observations": "晶振状态被判断正常，但北桥供电缺失；维修后复位灯熄灭、跑码通过。",
+      "source_intervention": "检查晶振及桥供电，修复缺失的桥供电后重新上电。",
+      "source_result": "复位灯熄灭，诊断卡跑满，主板恢复显示。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对桥芯片、电压和诊断卡代码有误识风险；具体电压值不能跨型号使用。",
+      "transfer_boundary": "可迁移的是把时钟、供电和复位阶段分开核验；不能把诊断卡状态和桥供电数值当成通用阈值。"
+    },
+    {
+      "source_case_id": "Q-2",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "2、实操无图纸怎么维修陌生电路板线路板",
+      "source_line": 11,
+      "source_video_id": "7711309580147494178",
+      "source_video_url": "https://www.douyin.com/video/7711309580147494178/",
+      "linked_atom_ids": [
+        "Q4",
+        "Q5"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "两块无图纸陌生板卡分别出现不同端口故障。",
+      "source_observations": "记录同一端口各针脚阻值，并与另一块同类板的对应端口数据比较，发现异常针脚对地短路或开路。",
+      "source_intervention": "沿异常针脚追踪线路，定位并更换故障元件，再复测针脚阻值。",
+      "source_result": "两块板异常针脚数据均向正常板对应值恢复，两个端口故障修复。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对阻值数字和端口术语可能误识；只保留同条件比较方法，不把数值作为通用阈值。",
+      "transfer_boundary": "可迁移的是同一端口/针脚/测量条件下做对照并沿异常网络追踪；不能凭空假设存在可比的好板或相同针脚定义。"
+    },
+    {
+      "source_case_id": "Q-206",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "206、维修掌握一两点溯源技术，无图纸修复各类线路板得心应手",
+      "source_line": 1439,
+      "source_video_id": "7252890733818989857",
+      "source_video_url": "https://www.douyin.com/video/7252890733818989857/",
+      "linked_atom_ids": [
+        "Q4"
+      ],
+      "evidence_grade": "C",
+      "fault_or_topic": "古老插卡式控制板无图纸检修方法讲解。",
+      "source_observations": "讲解先识别板卡硬件结构、芯片功能，再绘制简化框图并记录关键数据。",
+      "source_intervention": "仅讲解方法，没有报告本条视频中的具体现场故障测量或维修操作闭环。",
+      "source_result": "没有给出本条视频对应设备的具体故障结果或修复验收。",
+      "resolution_status": "method_only_no_field_closure",
+      "asr_uncertainty": "ASR 对 Z80、DMA、8255AP 等芯片名称可能误识；器件身份须核对实物和资料。",
+      "transfer_boundary": "可迁移的是先重建功能结构和最小网络再测量；不能将源板芯片清单直接当作目标设备结构。"
+    },
+    {
+      "source_case_id": "Q-157",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "157、海宝等离子气体箱控制板报故障代码程序芯片对比",
+      "source_line": 1096,
+      "source_video_id": "7398479871397219618",
+      "source_video_url": "https://www.douyin.com/video/7398479871397219618/",
+      "linked_atom_ids": [
+        "Q5"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "海宝自动气体控制箱控制板报告内部通讯/闪存相关故障。",
+      "source_observations": "对两个程序芯片读出数据，并与正常板对应芯片程序比较。",
+      "source_intervention": "使用编程器读取和比对程序，刷写程序并更换相关故障元件。",
+      "source_result": "视频报告相关板卡修复。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对故障代码和程序芯片名称有误识风险；代码和芯片标识应以原始画面/芯片实物复核。",
+      "transfer_boundary": "可迁移的是同型号/同版本、可验证来源的程序数据对照；不能在未确认兼容性和备份条件时照搬刷写。"
+    },
+    {
+      "source_case_id": "Q-139",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "139、德国V2 PC PLATFORM透视成像平台黑屏无显示修复",
+      "source_line": 970,
+      "source_video_id": "7463406153553284352",
+      "source_video_url": "https://www.douyin.com/video/7463406153553284352/",
+      "linked_atom_ids": [
+        "Q6"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "专用透视成像平台主机通电黑屏，主板未运行。",
+      "source_observations": "先采用最小配置，仅保留 CPU 核心板，移除外围扩展板卡观察能否运行。",
+      "source_intervention": "按最小配置隔离外围扩展卡，随后维修 CPU 核心板。",
+      "source_result": "核心板修复后设备开机显示，系统运行测试正常。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "视频未逐一说明所有扩展卡的依赖关系，不能照抄具体拆除清单。",
+      "transfer_boundary": "可迁移的是在拓扑明确、可恢复的条件下通过最小配置缩小模块范围；不得将拔除扩展卡当作默认首刀。"
     }
   ]
 }
