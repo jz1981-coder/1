@@ -760,5 +760,14 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "rejected")
         self.assertFalse(any(a.get("experience_atom_id") == "D4-ATOM" for a in result["plan"]["actions"]))
 
+
+    def test_runtime_rejects_atom_context_from_stale_engine_snapshot(self):
+        p = packet()
+        p["experience_atoms"] = [{"atom_id": "D4-STALE"}]
+        p["experience_case_context"] = {"owner": "Engine", "snapshot_id": "SNAP-OLD"}
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "experience_atom_error")
+        self.assertTrue(any("exact current Engine candidate snapshot" in e for e in result["errors"]))
+
 if __name__ == "__main__":
     unittest.main()
