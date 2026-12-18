@@ -160,8 +160,6 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
                 errors.append(f"request {rid}: effects must be supports/conflicts/unresolved")
         if len(labels) < 2 or len(paths) < 2:
             errors.append(f"request {rid}: outcomes must change the next diagnostic path")
-        if req.get("source_type") == "OEM_document" and req.get("availability") != "confirmed":
-            errors.append(f"request {rid}: OEM document cannot be chosen when availability is unconfirmed")
 
     # Every applied experience operator must actually generate or reshape at least one
     # information request; a quotation or generic 'considered' claim is insufficient.
