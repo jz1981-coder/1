@@ -434,7 +434,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["engine_observable_action_ids"], ["OBS-TOOL-RETENTION"])
         generated = [a for a in result["plan"]["actions"] if a["origin"] == "engine_observable"]
         self.assertEqual(len(generated), 1)
-        self.assertIn("outcome_space", generated[0]["decision_basis"])
+        self.assertIn("outcome partition", generated[0]["decision_basis"])
 
 
     def test_rejects_mechanism_prediction_without_explicit_design_preconditions(self):
