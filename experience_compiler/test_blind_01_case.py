@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from knife_runtime_entry import assemble_action_pool
-from select_next_action import select_next_action
+from select_next_action import select_next_action, _action_ambiguity
 
 
 class Blind01CaseTests(unittest.TestCase):
@@ -32,6 +32,14 @@ class Blind01CaseTests(unittest.TestCase):
         )
         self.assertEqual(selection["status"], "no_action")
 
+
+
+    def test_unlisted_event_signature_keeps_all_eight_mechanisms_unresolved(self):
+        packet_path = Path(__file__).resolve().parents[1] / "blind_tests" / "BLIND-01_engine_state_R1_simulated.json"
+        packet = json.loads(packet_path.read_text(encoding="utf-8"))
+        pool = assemble_action_pool(packet)
+        action = pool["plan"]["actions"][0]
+        self.assertEqual(_action_ambiguity(action, packet["engine_mechanism_ids"]), 8)
 
 if __name__ == "__main__":
     unittest.main()
