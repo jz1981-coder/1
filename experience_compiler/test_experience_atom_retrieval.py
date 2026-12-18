@@ -42,6 +42,45 @@ class ExperienceAtomRetrievalTests(unittest.TestCase):
         d4 = next(row for row in result["audit"] if row["atom_id"] == "D4")
         self.assertEqual(d4["blocked_by_signal_tags"], ["unsafe_context"])
 
+    def test_all_28_profiles_have_at_least_one_fact_backed_match(self):
+        catalog = load_catalog()
+        for atom in catalog["atoms"]:
+            case = context()
+            case["engine_signal_registry"] = []
+            profile = atom["trigger_profile"]
+            tags = list(profile["all_signal_tags"])
+            tags.extend(profile["any_signal_tags"][:profile["min_any_matches"]])
+            for index, tag in enumerate(tags):
+                case["engine_signal_registry"].append({
+                    "signal_tag": tag, "epistemic_status": "observed",
+                    "fact_ids": ["F-IN"],
+                })
+            result = retrieve_static_atoms(catalog, case)
+            self.assertEqual(result["status"], "retrieved", atom["atom_id"])
+            matched = {row["atom_id"] for row in result["candidates"]}
+            self.assertIn(atom["atom_id"], matched, atom["atom_id"])
+
+    def test_empty_engine_signal_registry_triggers_no_atoms(self):
+        case = context()
+        case["engine_signal_registry"] = []
+        result = retrieve_static_atoms(load_catalog(), case)
+        self.assertEqual(result["status"], "retrieved")
+        self.assertEqual(result["candidate_count"], 0)
+
+    def test_duplicate_signal_tags_are_rejected(self):
+        case = context()
+        case["engine_signal_registry"].append(copy.deepcopy(case["engine_signal_registry"][0]))
+        result = retrieve_static_atoms(load_catalog(), case)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("duplicate signal_tag" in e for e in result["errors"]))
+
+    def test_fact_without_source_reference_is_rejected(self):
+        case = context()
+        case["engine_fact_registry"][0].pop("source_ref")
+        result = retrieve_static_atoms(load_catalog(), case)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("no source_ref" in e for e in result["errors"]))
+
     def test_non_engine_context_is_rejected(self):
         case = context()
         case["owner"] = "Knife"
