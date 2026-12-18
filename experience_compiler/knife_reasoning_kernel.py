@@ -121,6 +121,43 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(requests, list) or not requests:
         errors.append("at least one candidate information request is required")
         requests = []
+
+    operator_rows = packet.get("experience_atom_operator_retrieval", [])
+    if operator_rows is None:
+        operator_rows = []
+    if not isinstance(operator_rows, list):
+        errors.append("experience_atom_operator_retrieval must be a list when supplied")
+        operator_rows = []
+    operator_by_id = {
+        row.get("operator_id"): row for row in operator_rows
+        if _is_obj(row) and _is_text(row.get("operator_id"))
+    }
+    experience_requests = [
+        req for req in requests if _is_obj(req)
+        and (req.get("experience_atom_id") is not None or req.get("strategy_operator_id") is not None)
+    ]
+    if experience_requests:
+        if not operator_by_id:
+            errors.append("experience action requires retrieved strategy operators from Stage 1")
+        engine_snapshot_id = packet.get("engine_snapshot_id")
+        experience_snapshot_id = packet.get("experience_atom_snapshot_id")
+        if not _is_text(engine_snapshot_id) or not _is_text(experience_snapshot_id):
+            errors.append("experience action requires Engine and experience snapshot IDs")
+        elif engine_snapshot_id != experience_snapshot_id:
+            errors.append("experience operator retrieval snapshot is stale relative to Engine snapshot")
+        for req in experience_requests:
+            atom_id = req.get("experience_atom_id")
+            operator_id = req.get("strategy_operator_id")
+            if not _is_text(atom_id) or not _is_text(operator_id):
+                errors.append("experience action must carry both experience_atom_id and strategy_operator_id")
+                continue
+            operator = operator_by_id.get(operator_id)
+            if not operator:
+                errors.append(f"experience action references operator not retrieved for this case: {operator_id}")
+                continue
+            if atom_id not in operator.get("source_atom_ids", []):
+                errors.append(f"experience atom {atom_id} is not linked to retrieved operator {operator_id}")
+
     request_ids = set()
     for i, req in enumerate(requests):
         if not _is_obj(req):
@@ -231,6 +268,8 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
     return {
         "status": "selected",
         "selected_request_id": winner["request_id"],
+        "selected_strategy_operator_id": winner.get("strategy_operator_id"),
+        "selected_experience_atom_id": winner.get("experience_atom_id"),
         "ranked_request_ids": [req["request_id"] for req in ranked],
         "ranked_action_ids": [req["action_id"] for req in ranked],
         "selection_basis": {
