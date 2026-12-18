@@ -125,5 +125,7 @@ class StaticAtomCatalogTests(unittest.TestCase):
         self.assertTrue(any("does not reference a catalog atom" in e for e in result["errors"]))
 
 
+    # Regression guard: case mappings remain external to the immutable source catalog.
+
 if __name__ == "__main__":
     unittest.main()
