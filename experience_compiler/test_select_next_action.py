@@ -22,11 +22,11 @@ def branch(outcome, effects):
     }
 
 
-def pool(actions):
+def pool(actions, mechanisms=None):
     return {
         "status": "assembled",
         "plan": {
-            "engine_mechanism_ids": ["M1", "M2", "M3"],
+            "engine_mechanism_ids": mechanisms or ["M1", "M2", "M3"],
             "actions": actions,
         },
     }
@@ -155,6 +155,21 @@ class KnifeSelectorTests(unittest.TestCase):
         result = select_next_action(p, global_safety_status="pass", site_reviews={})
         self.assertEqual(result["status"], "error")
 
+
+
+    def test_selector_evaluates_full_mechanism_table_beyond_five_candidate_rows(self):
+        mechanisms = [f"M{i}" for i in range(1, 9)]
+        complete = action("FULL-TABLE", mechanisms, [
+            branch("group-a", {mid: ("supports" if int(mid[1:]) <= 4 else "conflicts") for mid in mechanisms}),
+            branch("group-b", {mid: ("conflicts" if int(mid[1:]) <= 4 else "supports") for mid in mechanisms}),
+        ])
+        result = select_next_action(
+            pool([complete], mechanisms),
+            global_safety_status="pass",
+            site_reviews={"FULL-TABLE": review()},
+        )
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 4)
 
 if __name__ == "__main__":
     unittest.main()
