@@ -193,11 +193,20 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
             else:
                 mapped_ids = [row.get("operator_branch_id") for row in branches if _is_obj(row)]
                 case_ids = [row.get("case_outcome_id") for row in branches if _is_obj(row)]
+                case_outcome_ids = {
+                    outcome.get("outcome")
+                    for outcome in req.get("expected_outcomes", [])
+                    if _is_obj(outcome) and _is_text(outcome.get("outcome"))
+                }
                 if (len(mapped_ids) != len(branches) or len(case_ids) != len(branches)
                         or any(not _is_text(value) for value in mapped_ids + case_ids)
                         or set(mapped_ids) != expected_branch_ids
-                        or len(set(case_ids)) != len(case_ids)):
-                    errors.append("experience operator_application branch mapping is incomplete or non-distinct")
+                        or len(set(case_ids)) != len(case_ids)
+                        or set(case_ids) != case_outcome_ids):
+                    errors.append(
+                        "experience operator_application branch mapping must map every operator branch "
+                        "one-to-one onto the actual case outcomes"
+                    )
 
     request_ids = set()
     for i, req in enumerate(requests):
