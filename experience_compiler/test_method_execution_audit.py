@@ -1,6 +1,7 @@
 import unittest
 
 from method_execution_audit import validate_method_execution_trace, compare_method_runs
+from knife_reasoning_kernel import evaluate_strategy
 
 
 class MethodExecutionAuditTests(unittest.TestCase):
@@ -63,6 +64,82 @@ class MethodExecutionAuditTests(unittest.TestCase):
         result = compare_method_runs(baseline, experienced)
         self.assertTrue(result["request_set_changed"])
         self.assertEqual(result["quality_judgment"], "not_evaluated")
+
+
+    def test_kernel_uses_dynamic_method_execution_protocol(self):
+        request = {
+            "request_id": "R1", "action_id": "A1", "target_unknown": "U1",
+            "question": "Compare the signal at the transfer boundary during the fault",
+            "source_type": "external_visual", "availability": "confirmed",
+            "access_status": "pass", "safety_status": "pass",
+            "burden_level": 1, "intrusion_level": 1,
+            "method_provenance": [{
+                "application_id": "APP1", "operator_id": "Q04", "source_atom_id": "Q2",
+                "trigger_fact_ids": ["F1"]
+            }],
+            "expected_outcomes": [
+                {"outcome": "signal present before boundary, absent after", "next_path": "inspect transfer element",
+                 "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"},
+                                       {"mechanism_id": "M2", "interpretation": "conflicts"}]},
+                {"outcome": "signal absent before boundary", "next_path": "inspect upstream source",
+                 "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"},
+                                       {"mechanism_id": "M2", "interpretation": "supports"}]}
+            ]
+        }
+        packet = {
+            "strategy_protocol_version": "method_execution_v2",
+            "engine_mechanism_ids": ["M1", "M2"],
+            "functional_path": self.path,
+            "engine_fact_registry": self.facts,
+            "experience_atom_operator_retrieval": [
+                {"operator_id": "Q04", "source_atom_ids": ["Q2"]}
+            ],
+            "method_execution_trace": {
+                "schema_version": "method_execution_v2",
+                "evaluated_operator_ids": ["Q04"],
+                "applications": [self.trace["applications"][0]],
+            },
+            "information_requests": [request],
+        }
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_request_id"], "R1")
+
+    def test_kernel_rejects_method_claim_not_linked_to_real_request(self):
+        packet = {
+            "strategy_protocol_version": "method_execution_v2",
+            "engine_mechanism_ids": ["M1", "M2"],
+            "functional_path": self.path,
+            "engine_fact_registry": self.facts,
+            "experience_atom_operator_retrieval": [
+                {"operator_id": "Q04", "source_atom_ids": ["Q2"]}
+            ],
+            "method_execution_trace": {
+                "schema_version": "method_execution_v2",
+                "evaluated_operator_ids": ["Q04"],
+                "applications": [{
+                    **self.trace["applications"][0],
+                    "generated_request_ids": ["GHOST"]
+                }],
+            },
+            "information_requests": [{
+                "request_id": "R1", "action_id": "A1", "target_unknown": "U1",
+                "question": "check", "source_type": "external_visual",
+                "availability": "confirmed", "access_status": "pass", "safety_status": "pass",
+                "burden_level": 1, "intrusion_level": 1,
+                "expected_outcomes": [
+                    {"outcome": "A", "next_path": "path A", "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "supports"},
+                        {"mechanism_id": "M2", "interpretation": "conflicts"}]},
+                    {"outcome": "B", "next_path": "path B", "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "conflicts"},
+                        {"mechanism_id": "M2", "interpretation": "supports"}]}
+                ]
+            }]
+        }
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("claims missing request GHOST" in e for e in result["errors"]))
 
 
 if __name__ == "__main__":
