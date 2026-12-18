@@ -33,7 +33,7 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
     required_top = [
         "case_id", "run_id", "engine_mechanism_ids", "facts", "unknowns",
         "safety", "target_model", "experiences", "mechanism_predictions",
-        "actions", "dominance", "selected_action_id",
+        "actions", "dominance", "pairwise_comparisons", "generation_audit", "selected_action_id",
         "counterfactual_challenge", "experience_contribution",
     ]
     for key in required_top:
@@ -231,6 +231,80 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append(f"dominance[{i}].reason is required")
         dominated_ids.add(loser)
 
+    # Require an explicit pairwise comparison for every pair of safe actions.
+    pairwise = plan["pairwise_comparisons"]
+    if not _list(pairwise):
+        errors.append("pairwise_comparisons must be a list")
+        pairwise = []
+    safe_ids = sorted(aid for aid, action in action_by_id.items()
+                      if action.get("safety_status") == "pass")
+    expected_pairs = {
+        (safe_ids[i], safe_ids[j])
+        for i in range(len(safe_ids))
+        for j in range(i + 1, len(safe_ids))
+    }
+    seen_pairs: set[tuple[str, str]] = set()
+    pairwise_dominated: set[str] = set()
+    for i, relation in enumerate(pairwise):
+        if not _mapping(relation):
+            errors.append(f"pairwise_comparisons[{i}] must be an object")
+            continue
+        a_id, b_id = relation.get("action_a_id"), relation.get("action_b_id")
+        if a_id not in action_by_id or b_id not in action_by_id or a_id == b_id:
+            errors.append(f"pairwise_comparisons[{i}] references invalid actions")
+            continue
+        pair = tuple(sorted((a_id, b_id)))
+        if pair in seen_pairs:
+            errors.append(f"duplicate pairwise comparison: {pair}")
+        seen_pairs.add(pair)
+        result = relation.get("result")
+        if result not in ("a_dominates_b", "b_dominates_a", "neither", "incomparable"):
+            errors.append(f"pairwise_comparisons[{i}].result is invalid")
+        if not _nonempty(relation.get("reason")):
+            errors.append(f"pairwise_comparisons[{i}].reason is required")
+        if result == "a_dominates_b":
+            pairwise_dominated.add(b_id)
+        elif result == "b_dominates_a":
+            pairwise_dominated.add(a_id)
+    if expected_pairs - seen_pairs:
+        errors.append(f"missing pairwise comparisons: {sorted(expected_pairs - seen_pairs)}")
+    if seen_pairs - expected_pairs:
+        errors.append("pairwise comparison includes actions that are not both safety-qualified")
+
+    # Candidate generation must expose both sources and account for every action.
+    generation = plan["generation_audit"]
+    if not _mapping(generation):
+        errors.append("generation_audit must be an object")
+    else:
+        origin_fields = {
+            "experience_action_ids": "experience",
+            "physical_model_action_ids": "physical_model",
+            "existing_evidence_action_ids": "existing_evidence",
+        }
+        accounted: set[str] = set()
+        for field, expected_origin in origin_fields.items():
+            ids = generation.get(field)
+            if not _list(ids):
+                errors.append(f"generation_audit.{field} must be a list")
+                continue
+            for aid in ids:
+                action = action_by_id.get(aid)
+                if not action:
+                    errors.append(f"generation_audit.{field} references unknown action {aid!r}")
+                elif action.get("origin") != expected_origin:
+                    errors.append(f"generation_audit: action {aid} has mismatched origin")
+                if aid in accounted:
+                    errors.append(f"generation_audit duplicates action {aid}")
+                accounted.add(aid)
+        if set(action_by_id) - accounted:
+            errors.append(f"generation_audit omits actions: {sorted(set(action_by_id) - accounted)}")
+        if accounted - set(action_by_id):
+            errors.append("generation_audit contains unknown action IDs")
+        if not generation.get("experience_action_ids") and not _nonempty(generation.get("no_experience_action_reason")):
+            errors.append("no experience-derived action requires no_experience_action_reason")
+        if not generation.get("physical_model_action_ids") and not _nonempty(generation.get("no_physical_model_action_reason")):
+            errors.append("no physical-model action requires no_physical_model_action_reason")
+
     selected = plan["selected_action_id"]
     if selected is None:
         if not _nonempty(plan.get("no_action_reason")):
@@ -244,7 +318,7 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
                 errors.append("fail-closed: cannot select an action when global safety status is not pass")
             if action.get("safety_status") != "pass":
                 errors.append("fail-closed: selected action safety_status must be pass")
-            if selected in dominated_ids:
+            if selected in dominated_ids or selected in pairwise_dominated:
                 errors.append("selected action is dominated by another action")
             if not _nonempty(action.get("decision_basis")):
                 errors.append("selected action requires an explicit non-dominance decision_basis")
