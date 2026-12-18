@@ -20,7 +20,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
         self.path = {"nodes": [{"role": "input", "description": "input boundary", "epistemic_status": "observed"}, {"role": "transfer", "description": "transfer boundary", "epistemic_status": "unknown"}, {"role": "output", "description": "output boundary", "epistemic_status": "observed"}], "coverage_limit": "internal details unresolved", "unresolved_boundaries": ["transfer"]}
         self.trace = {
             "schema_version": "method_execution_v2",
-            "retrieved_operators": [{"operator_id": "Q04", "source_atom_ids": ["Q2"]}],
+            "retrieved_operators": [{"operator_id": "Q04", "source_atom_ids": ["Q2"], "matched_signal_tags": ["signal_transition_unknown"], "disable_conditions": ["unsafe access"], "result_branches": [{"branch_id": "A"}, {"branch_id": "B"}]}],
             "evaluated_operator_ids": ["Q04"],
             "applications": [{
                 "application_id": "APP1", "operator_id": "Q04", "source_atom_id": "Q2",
@@ -78,10 +78,10 @@ class MethodExecutionAuditTests(unittest.TestCase):
                 "trigger_fact_ids": ["F1"]
             }],
             "expected_outcomes": [
-                {"outcome": "signal present before boundary, absent after", "next_path": "inspect transfer element",
+                {"outcome": "signal present before boundary, absent after", "operator_branch_id": "A", "next_path": "inspect transfer element",
                  "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"},
                                        {"mechanism_id": "M2", "interpretation": "conflicts"}]},
-                {"outcome": "signal absent before boundary", "next_path": "inspect upstream source",
+                {"outcome": "signal absent before boundary", "operator_branch_id": "B", "next_path": "inspect upstream source",
                  "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"},
                                        {"mechanism_id": "M2", "interpretation": "supports"}]}
             ]
@@ -128,10 +128,10 @@ class MethodExecutionAuditTests(unittest.TestCase):
                 "availability": "confirmed", "access_status": "pass", "safety_status": "pass",
                 "burden_level": 1, "intrusion_level": 1,
                 "expected_outcomes": [
-                    {"outcome": "A", "next_path": "path A", "mechanism_effects": [
+                    {"outcome": "A", "operator_branch_id": "A", "next_path": "path A", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "supports"},
                         {"mechanism_id": "M2", "interpretation": "conflicts"}]},
-                    {"outcome": "B", "next_path": "path B", "mechanism_effects": [
+                    {"outcome": "B", "operator_branch_id": "B", "next_path": "path B", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "conflicts"},
                         {"mechanism_id": "M2", "interpretation": "supports"}]}
                 ]
