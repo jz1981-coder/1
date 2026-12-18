@@ -23,7 +23,7 @@ The retrieval layer does not infer semantic tags from raw prose or from Knife's 
   - `epistemic_status` (`observed` or `unknown`)
   - `fact_ids`: non-empty IDs from the same Engine fact registry that support the signal
 
-A signal tag must exist in the catalog's closed 82-tag vocabulary. A signal marked observed is rejected unless every supporting fact is registered and observed. Unknown signals never trigger retrieval. Unregistered facts, duplicate signal tags, missing source references, stale catalog IDs or vocabulary versions fail closed.
+A signal tag must exist in the catalog's closed 84-tag vocabulary. A signal marked observed is rejected unless every supporting fact is registered and observed. Unknown signals never trigger retrieval. Unregistered facts, duplicate signal tags, missing source references, stale catalog IDs or vocabulary versions fail closed.
 
 ## 3. Trigger-profile matching
 
