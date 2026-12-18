@@ -17,9 +17,10 @@ from pathlib import Path
 from typing import Any
 
 from compile_experience_action import compile_experience_actions
+from synthesize_engine_actions import synthesize_engine_prediction_actions
 
 
-ALLOWED_BASE_ORIGINS = {"physical_model", "existing_evidence", "natural_comparator"}
+ALLOWED_BASE_ORIGINS = {"physical_model", "existing_evidence", "natural_comparator", "engine_prediction"}
 
 
 def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
@@ -70,6 +71,12 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         prediction_mechanism[item["prediction_id"]] = mechanism_id
     if len(prediction_ids) != len(set(prediction_ids)):
         return {"status": "error", "errors": ["Engine prediction_id values must be unique"]}
+
+    synthesis = synthesize_engine_prediction_actions(mechanisms, predictions)
+    if synthesis.get("status") != "synthesized":
+        return {"status": "error", "errors": synthesis.get("errors", ["Engine action synthesis failed"])}
+    synthesized_actions = synthesis["actions"]
+    base_actions = base_actions + synthesized_actions
 
     seen_action_ids = set()
     for i, action in enumerate(base_actions):
@@ -166,6 +173,8 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         "status": "assembled",
         "plan": assembled,
         "generated_action_ids": generated_ids,
+        "engine_synthesized_action_ids": [item["action_id"] for item in synthesized_actions],
+        "engine_synthesis_skipped": synthesis["skipped_non_discriminating"],
         "action_count": len(assembled["actions"]),
         "action_origin_counts": origins,
         "selection_state": "NOT_SELECTED",
