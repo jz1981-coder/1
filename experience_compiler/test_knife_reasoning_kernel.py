@@ -37,7 +37,7 @@ def base_packet(domain="mechanical"):
         ],
         "information_requests": [
             {
-                "request_id": "R1", "target_unknown": "transfer boundary",
+                "request_id": "R1", "action_id": "ACT-R1", "target_unknown": "transfer boundary",
                 "question": "At which accessible boundary does the expected input cease to appear?",
                 "source_type": "approved_measurement", "availability": "confirmed",
                 "access_status": "pass", "safety_status": "pass",
@@ -54,7 +54,7 @@ def base_packet(domain="mechanical"):
                 ],
             },
             {
-                "request_id": "R2", "target_unknown": "external constraint state",
+                "request_id": "R2", "action_id": "ACT-R2", "target_unknown": "external constraint state",
                 "question": "Can the external enable/load/constraint state be confirmed from the normal indicator or existing status?",
                 "source_type": "operator_question", "availability": "confirmed",
                 "access_status": "pass", "safety_status": "pass",
@@ -71,7 +71,7 @@ def base_packet(domain="mechanical"):
                 ],
             },
             {
-                "request_id": "R3", "target_unknown": "field connection topology",
+                "request_id": "R3", "action_id": "ACT-R3", "target_unknown": "field connection topology",
                 "question": "Without removing guards or touching the equipment, what visible interface connects the input side to the output side?",
                 "source_type": "external_visual", "availability": "confirmed",
                 "access_status": "pass", "safety_status": "pass",
