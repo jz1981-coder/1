@@ -24,10 +24,11 @@ class MethodExecutionAuditTests(unittest.TestCase):
             "evaluated_operator_ids": ["Q04"],
             "applications": [{
                 "application_id": "APP1", "operator_id": "Q04", "source_atom_id": "Q2",
-                "status": "applied", "trigger_fact_ids": ["F1"], "target_unknown_fact_ids": ["U1"],
+                "matched_signal_tags": ["signal_transition_unknown"], "status": "applied", "trigger_fact_ids": ["F1"], "target_unknown_fact_ids": ["U1"],
                 "transferable_invariant": "compare equivalent signal boundary",
                 "nontransferable_boundary": "do not copy source device pin numbers",
                 "target_mapping": {"source_role": "signal output", "target_role": "transfer"},
+                "disable_condition_checks": [{"condition": "unsafe access", "status": "not_triggered"}],
                 "generated_request_ids": ["R1"],
             }]
         }
@@ -92,7 +93,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
             "functional_path": self.path,
             "engine_fact_registry": self.facts,
             "experience_atom_operator_retrieval": [
-                {"operator_id": "Q04", "source_atom_ids": ["Q2"]}
+                {"operator_id": "Q04", "source_atom_ids": ["Q2"], "matched_signal_tags": ["signal_transition_unknown"], "disable_conditions": ["unsafe access"], "result_branches": [{"branch_id": "A"}, {"branch_id": "B"}]}
             ],
             "method_execution_trace": {
                 "schema_version": "method_execution_v2",
