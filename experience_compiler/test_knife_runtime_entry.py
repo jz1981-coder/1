@@ -36,8 +36,8 @@ def packet():
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
         ],
         "mechanism_predictions": [
-            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1", "prediction_axis_id": "AXIS-M1", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M1 range", "death_prediction": "voltage falls outside the stated M1 range"},
-            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2", "prediction_axis_id": "AXIS-M2", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M2 range", "death_prediction": "voltage falls outside the stated M2 range"},
+            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1", "prediction_axis_id": "AXIS-M1", "mechanism_preconditions": "spindle uses a spring-loaded drawbar; exact design unverified", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M1 range", "death_prediction": "voltage falls outside the stated M1 range"},
+            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2", "prediction_axis_id": "AXIS-M2", "mechanism_preconditions": "spindle uses a gripper-segment tool retention assembly; exact design unverified", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M2 range", "death_prediction": "voltage falls outside the stated M2 range"},
         ],
         "experiences": [{
             "experience_id": "E1",
@@ -201,7 +201,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
     def test_rejects_uncovered_engine_prediction(self):
         p = packet()
         p["experiences"] = []
-        p["mechanism_predictions"].append({"prediction_id": "P3", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2", "prediction_axis_id": "AXIS-M2-2", "physical_variable": "control current", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "current remains within the stated range", "death_prediction": "current exceeds the stated limit"})
+        p["mechanism_predictions"].append({"prediction_id": "P3", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2", "prediction_axis_id": "AXIS-M2-2", "mechanism_preconditions": "control current is available at an approved measurement boundary", "physical_variable": "control current", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "current remains within the stated range", "death_prediction": "current exceeds the stated limit"})
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "coverage_error")
 
@@ -216,7 +216,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p["mechanism_predictions"].extend([
             {"prediction_id": "P-" + mid, "mechanism_id": mid,
              "registration_id": "REG-" + mid, "revision_id": "REV-" + mid,
-             "prediction_axis_id": "AXIS-" + mid, "physical_variable": "control voltage",
+             "prediction_axis_id": "AXIS-" + mid, "mechanism_preconditions": "mechanism-specific physical architecture exists as stated; requires confirmation", "physical_variable": "control voltage",
              "trigger_window": "fault active", "work_state": "machine enabled",
              "survival_prediction": "variable remains in mechanism-specific range",
              "death_prediction": "variable falls outside mechanism-specific range"}
@@ -376,6 +376,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             (p["mechanism_predictions"][1], ["retention_knob_fractured", "retention_knob_worn"]),
         ):
             prediction["prediction_axis_id"] = "AXIS-TOOL-RETENTION"
+            prediction["mechanism_preconditions"] = "tool retention interface and pull-stud/gripper geometry exist; exact spindle design remains unverified"
             prediction["physical_variable"] = "tool retention interface condition"
             prediction["survival_prediction"] = "observed interface condition remains within this mechanism's allowed signatures"
             prediction["death_prediction"] = "observed interface condition matches a signature excluded by this mechanism"
