@@ -96,7 +96,8 @@
           "blind_spots": "timestamped event history may be unavailable; operator may not have seen the exact release moment; recollection may not resolve event phase",
           "collection_mode": "retrospective_records"
         }
-      ]
+      ],
+      "mechanism_preconditions": "The spindle uses a spring-loaded drawbar or equivalent clamping spring stack; exact design and spring type are unverified."
     },
     {
       "prediction_id": "P02",
@@ -130,7 +131,8 @@
           "blind_spots": "timestamped event history may be unavailable; operator may not have seen the exact release moment; recollection may not resolve event phase",
           "collection_mode": "retrospective_records"
         }
-      ]
+      ],
+      "mechanism_preconditions": "The spindle uses gripper segments or an equivalent mechanical capture element; exact design is unverified."
     },
     {
       "prediction_id": "P03",
@@ -163,7 +165,8 @@
           "blind_spots": "timestamped event history may be unavailable; operator may not have seen the exact release moment; recollection may not resolve event phase",
           "collection_mode": "retrospective_records"
         }
-      ]
+      ],
+      "mechanism_preconditions": "The tool retention mechanism has a drawbar stroke or adjustable engagement travel; exact design and specification are unverified."
     },
     {
       "prediction_id": "P04",
@@ -198,7 +201,8 @@
           "blind_spots": "timestamped event history may be unavailable; operator may not have seen the exact release moment; recollection may not resolve event phase",
           "collection_mode": "retrospective_records"
         }
-      ]
+      ],
+      "mechanism_preconditions": "The installed toolholder uses a retention knob/pull stud or equivalent detachable retention interface; standard and specification are unknown."
     },
     {
       "prediction_id": "P05",
@@ -232,7 +236,8 @@
           "blind_spots": "timestamped event history may be unavailable; operator may not have seen the exact release moment; recollection may not resolve event phase",
           "collection_mode": "retrospective_records"
         }
-      ]
+      ],
+      "mechanism_preconditions": "The spindle/toolholder interface uses a defined taper or equivalent seating geometry; exact interface type and contact standard are unknown."
     },
     {
       "prediction_id": "P06",
@@ -264,7 +269,8 @@
           "blind_spots": "timestamped event history may be unavailable; operator may not have seen the exact release moment; recollection may not resolve event phase",
           "collection_mode": "retrospective_records"
         }
-      ]
+      ],
+      "mechanism_preconditions": "The machine has a separate release-actuation path capable of changing tool retention during spindle operation; whether such a path exists is unknown."
     },
     {
       "prediction_id": "P07",
@@ -296,7 +302,8 @@
           "blind_spots": "timestamped event history may be unavailable; operator may not have seen the exact release moment; recollection may not resolve event phase",
           "collection_mode": "retrospective_records"
         }
-      ]
+      ],
+      "mechanism_preconditions": "The machine uses an automatic tool changer or transfer mechanism whose handoff can affect final tool seating; exact ATC architecture is unknown."
     },
     {
       "prediction_id": "P08",
@@ -328,7 +335,8 @@
           "blind_spots": "timestamped event history may be unavailable; operator may not have seen the exact release moment; recollection may not resolve event phase",
           "collection_mode": "retrospective_records"
         }
-      ]
+      ],
+      "mechanism_preconditions": "Tool retention capacity is affected by tool mass, overhang, spindle speed or cutting load; the actual tool and operating envelope are unknown."
     }
   ],
   "experiences": [],
