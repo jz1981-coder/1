@@ -205,7 +205,7 @@ def synthesize_observable_actions(
                 ),
                 "target_boundary": first["target_boundary"],
                 "state_window": first["operating_window"],
-                "measure": channel_measures,
+                "measure": "Time-synchronized channel capture: " + channel_measures,
                 "instrument_or_source": "; ".join(first["measurement_sources"] + [channel_sources]),
                 "measurement_method": (
                     "Retrospective review of existing synchronized records and structured operator account; no machine operation or fault reproduction"
