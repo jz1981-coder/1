@@ -16,8 +16,8 @@ def _err(message: str) -> dict[str, Any]:
     return {"status": "error", "errors": [message]}
 
 
-def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
-    """Worst-case unresolved candidates after one observed branch.
+def _action_ambiguity(action: dict[str, Any], mechanism_ids: list[str]) -> int:
+    """Worst-case indistinguishable mechanisms across modeled valid outcomes.
 
     Missing/irrelevant mechanism predictions are treated as unknown wildcards,
     not as a unique signature. Otherwise a one-mechanism measurement could
@@ -26,7 +26,7 @@ def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
     matrix = action.get("prediction_matrix")
     relevant = action.get("relevant_mechanism_ids")
     if not isinstance(matrix, list) or len(matrix) < 2:
-        return len(candidate_ids)
+        return len(mechanism_ids)
     if not isinstance(relevant, list) or not relevant:
         return len(candidate_ids)
 
@@ -51,7 +51,7 @@ def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
         }
         known_buckets: dict[str, int] = {}
         unknown_count = 0
-        for cid in candidate_ids:
+        for cid in mechanism_ids:
             interpretation = effect_map.get(cid) if cid in relevant else None
             if not isinstance(interpretation, str) or not interpretation.strip() or interpretation.lower() in ("unknown", "unresolved", "not_applicable"):
                 unknown_count += 1
@@ -62,7 +62,7 @@ def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
         # could all remain mutually indistinguishable if no prediction is known.
         remaining = unknown_count + largest_known_group
         worst_case = max(worst_case, remaining)
-    return worst_case if modeled_branch_count else len(candidate_ids)
+    return worst_case if modeled_branch_count else len(mechanism_ids)
 
 
 def _model_miss_outcomes(action: dict[str, Any]) -> list[str]:
