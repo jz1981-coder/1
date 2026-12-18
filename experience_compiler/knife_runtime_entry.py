@@ -355,6 +355,12 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     experience_atoms = packet.get("experience_atoms", [])
     if experience_atoms:
         atom_context = packet.get("experience_case_context")
+        if (not isinstance(atom_context, dict)
+                or atom_context.get("owner") != "Engine"
+                or atom_context.get("snapshot_id") != candidate_views["snapshot_id"]):
+            return {"status": "experience_atom_error", "errors": [
+                "experience_case_context must reference the exact current Engine candidate snapshot"
+            ]}
         atom_result = compile_experience_atoms(
             experience_atoms, atom_context, mechanisms, prediction_ids
         )
