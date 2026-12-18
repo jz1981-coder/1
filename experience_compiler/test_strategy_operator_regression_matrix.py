@@ -32,7 +32,7 @@ def engine_context(case):
         "owner": "Engine",
         "snapshot_id": f'SNAPSHOT-{case["case_id"]}',
         "experience_catalog_id": "three-master-experience-atoms-v1",
-        "signal_vocabulary_version": "1.0.0",
+        "signal_vocabulary_version": "1.1.0",
         "engine_fact_registry": facts,
         "engine_signal_registry": signals,
     }
