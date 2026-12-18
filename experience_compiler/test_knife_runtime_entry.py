@@ -30,7 +30,7 @@ def packet():
         "state_version": 1,
         "state_sequence": 1,
         "engine_mechanism_ids": ["M1", "M2"],
-        "candidate_ids": ["M1", "M2"],
+        "candidate_ids": ["CAND-1", "CAND-2"],
         "mechanism_identity_snapshots": [
             {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
@@ -216,7 +216,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "assembled")
         self.assertEqual(len(result["plan"]["engine_mechanism_identity_snapshots"]), 8)
-        self.assertEqual(len(result["plan"]["candidate_ids"]), 2)
+        self.assertEqual(result["plan"]["candidate_ids"], ["CAND-1", "CAND-2"])
 
     def test_rejects_candidate_set_over_five(self):
         p = packet()
@@ -304,6 +304,27 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         generated = [a for a in result["plan"]["actions"] if a["origin"] == "engine_observable"]
         self.assertEqual(len(generated), 1)
         self.assertEqual(generated[0]["covered_prediction_ids"], ["P1", "P2"])
+
+
+    def test_candidate_ids_are_independent_of_mechanism_ids(self):
+        p = packet()
+        p["candidate_ids"] = ["DIRECTION-A", "DIRECTION-B"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["plan"]["candidate_ids"], ["DIRECTION-A", "DIRECTION-B"])
+
+    def test_rejects_duplicate_or_malformed_candidate_ids(self):
+        p = packet()
+        p["candidate_ids"] = ["C1", "C1"]
+        self.assertEqual(assemble_action_pool(p)["status"], "error")
+        p = packet()
+        p["candidate_ids"] = [{}]
+        self.assertEqual(assemble_action_pool(p)["status"], "error")
+
+    def test_rejects_duplicate_engine_mechanism_ids(self):
+        p = packet()
+        p["engine_mechanism_ids"] = ["M1", "M1"]
+        self.assertEqual(assemble_action_pool(p)["status"], "error")
 
 if __name__ == "__main__":
     unittest.main()
