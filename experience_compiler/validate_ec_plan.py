@@ -75,6 +75,31 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
         if not _nonempty(model.get("coverage_limit")):
             errors.append("target_model.coverage_limit must state what remains unknown")
 
+        # A target model must explicitly inspect shared resources and state-specific loads.
+        coupling = model.get("cross_path_coupling_scan")
+        if not _mapping(coupling):
+            errors.append("target_model.cross_path_coupling_scan is required")
+        else:
+            if coupling.get("reviewed") is not True:
+                errors.append("cross_path_coupling_scan.reviewed must be true")
+            reviewed_types = coupling.get("shared_resource_types_reviewed")
+            if not _list(reviewed_types) or not reviewed_types:
+                errors.append("cross_path_coupling_scan.shared_resource_types_reviewed must be a non-empty list")
+            if not isinstance(coupling.get("mode_difference_present"), bool):
+                errors.append("cross_path_coupling_scan.mode_difference_present must be boolean")
+            if coupling.get("mode_specific_loads_reviewed") is not True:
+                errors.append("cross_path_coupling_scan.mode_specific_loads_reviewed must be true")
+            if not _list(coupling.get("mode_specific_loads")):
+                errors.append("cross_path_coupling_scan.mode_specific_loads must be a list")
+            if not _list(coupling.get("findings")):
+                errors.append("cross_path_coupling_scan.findings must be a list")
+            if not _list(coupling.get("unresolved")):
+                errors.append("cross_path_coupling_scan.unresolved must be a list")
+            if not _nonempty(coupling.get("conclusion")):
+                errors.append("cross_path_coupling_scan.conclusion is required")
+            if not coupling.get("findings") and not _nonempty(coupling.get("no_finding_reason")):
+                errors.append("empty coupling findings require no_finding_reason")
+
     experiences = plan["experiences"]
     exp_by_id: dict[str, dict[str, Any]] = {}
     if not _list(experiences):
@@ -169,6 +194,8 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append(f"action {aid}: must be atomic; bundled or unverified actions are rejected")
         if action.get("safety_status") not in ("pass", "blocked", "unknown"):
             errors.append(f"action {aid}: invalid safety_status")
+        if not isinstance(action.get("covers_cross_path_coupling"), bool):
+            errors.append(f"action {aid}: covers_cross_path_coupling must be boolean")
 
         if action.get("origin") == "experience":
             exp_id = action.get("experience_id")
@@ -214,6 +241,16 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append(f"action {aid}: discriminating action does not change the next diagnostic path")
         if action.get("purpose") == "preservation" and not _nonempty(action.get("preservation_value")):
             errors.append(f"action {aid}: preservation action must explain what evidence may be lost")
+
+    # If the topology audit found cross-path coupling or unresolved shared paths,
+    # at least one candidate must explicitly address that possibility.
+    if _mapping(model):
+        coupling = model.get("cross_path_coupling_scan")
+        if _mapping(coupling):
+            coupling_relevant = bool(coupling.get("findings")) or bool(coupling.get("unresolved")) or bool(coupling.get("mode_specific_loads"))
+            if coupling_relevant and not any(a.get("covers_cross_path_coupling") is True
+                                             for a in action_by_id.values()):
+                errors.append("cross-path coupling was found/left unresolved but no action addresses it")
 
     dominance = plan["dominance"]
     if not _list(dominance):
