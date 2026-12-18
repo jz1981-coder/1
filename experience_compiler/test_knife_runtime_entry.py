@@ -806,6 +806,64 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(p["experience_atom_catalog"], frozen_catalog)
         self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "compiled")
 
+    def test_compiled_experience_action_enters_strategy_ranking(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        application = static_atom_app("SNAP-1")
+        p["experience_atom_applications"] = [application]
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        p["experience_case_context"] = atom_context
+
+        # Existing requests remain present to satisfy the three-method audit,
+        # but are not currently executable. The case-bound experience request
+        # must be evaluated and ranked using the operator retrieved for SNAP-1.
+        for request in p["strategy_reasoning"]["information_requests"]:
+            request["availability"] = "unavailable"
+            request["access_status"] = "blocked"
+            request["safety_status"] = "blocked"
+
+        mapping = application["target_mapping"]
+        expected_outcomes = [
+            {
+                "outcome_id": row["outcome_id"],
+                "operator_branch_id": row["operator_branch_id"],
+                "outcome": row["outcome"],
+                "next_path": row["next_path"],
+                "mechanism_effects": copy.deepcopy(row["mechanism_effects"]),
+            }
+            for row in mapping["outcomes"]
+        ]
+        action_id = f"EXPATOM-{application['atom_id']}-{mapping['mapping_id']}"
+        p["strategy_reasoning"]["information_requests"].append({
+            "request_id": "R-EXP",
+            "action_id": action_id,
+            "target_unknown": "transfer boundary",
+            "target_boundary": mapping["target_role"],
+            "question": mapping["target_measure"],
+            "source_type": "approved_measurement",
+            "availability": "confirmed",
+            "access_status": "pass",
+            "safety_status": "pass",
+            "burden_level": 1,
+            "intrusion_level": 0,
+            "experience_atom_id": application["atom_id"],
+            "strategy_operator_id": application["strategy_operator_id"],
+            "operator_application": copy.deepcopy(application["operator_application"]),
+            "expected_outcomes": expected_outcomes,
+        })
+
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled", result)
+        strategy = result["plan"]["strategy_evaluation"]
+        self.assertEqual(strategy["status"], "selected", strategy)
+        self.assertEqual(strategy["selected_request_id"], "R-EXP")
+        self.assertEqual(strategy["selected_experience_atom_id"], "D4")
+        self.assertEqual(strategy["selected_strategy_operator_id"], "K04")
+        self.assertIn(action_id, strategy["ranked_action_ids"])
+        self.assertIn(action_id, [a["action_id"] for a in result["plan"]["actions"]])
+
     def test_runtime_rejects_mixed_legacy_and_separated_atom_inputs(self):
         p = packet()
         p["experience_atoms"] = [{"atom_id": "legacy"}]
