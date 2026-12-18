@@ -43,7 +43,7 @@ def valid_case():
              "trigger_condition": "High load", "changed_variable": "Downstream flow", "direction": "decreases",
              "causal_explanation": "Restriction increases pressure loss and reduces output",
              "causal_path_edge_refs": ["E1", "E2"], "support_refs": ["F1", "F2", "F3"],
-             "contradiction_refs": [], "residuals": [],
+             "contradiction_refs": [], "residuals": [], "hard_residuals": [],
              "falsifier": "Normal differential pressure under repeated high load",
              "predictions": [{"observation": "Differential pressure",
                               "expected_if_true": "Pressure drop rises across interface"}]},
@@ -51,7 +51,7 @@ def valid_case():
              "trigger_condition": "High load", "changed_variable": "Upstream pressure", "direction": "decreases",
              "causal_explanation": "Source collapse reduces downstream output",
              "causal_path_edge_refs": ["E1"], "support_refs": ["F2"], "contradiction_refs": ["F1"],
-             "residuals": ["Would require upstream input to remain normal"],
+             "residuals": ["Would require upstream input to remain normal"], "hard_residuals": [],
              "falsifier": "Upstream pressure remains stable during event",
              "predictions": [{"observation": "Upstream pressure",
                               "expected_if_true": "Pressure falls upstream"}]},
@@ -134,6 +134,17 @@ class CausalModelContractTests(unittest.TestCase):
         d = valid_case()
         d["conclusion"]["weakened_competitor_refs"] = ["F1"]
         self.assertTrue(any("invalid competitor" in e for e in validate_causal_model(d)))
+
+
+    def test_A_blocked_by_hard_residual_on_selected_mechanism(self):
+        d = valid_case()
+        d["mechanisms"][0]["hard_residuals"] = ["Unexplained opposite-direction force"]
+        self.assertTrue(any("selected mechanism has hard residuals" in e for e in validate_causal_model(d)))
+
+    def test_competitor_rejection_must_link_to_its_counterevidence(self):
+        d = valid_case()
+        d["conclusion"]["discriminating_refs"] = ["F2", "F3"]
+        self.assertTrue(any("no linked counterevidence" in e for e in validate_causal_model(d)))
 
 
 if __name__ == "__main__":
