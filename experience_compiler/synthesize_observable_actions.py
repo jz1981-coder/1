@@ -134,7 +134,14 @@ def synthesize_observable_actions(
             if conflicts:
                 return _err(f"observable {key} has incompatible measurement context: {conflicts}")
 
-        pattern_mode = "expected_patterns" in first
+        prediction_mode = (
+            "expected_patterns" if "expected_patterns" in first
+            else "expected_signatures" if "expected_signatures" in first
+            else "expected_range"
+        )
+        if any(prediction_mode not in obs for _, obs in entries):
+            return _err(f"observable {key} mixes numeric, categorical and synchronized-pattern prediction modes")
+        pattern_mode = prediction_mode == "expected_patterns"
         if pattern_mode:
             for _, obs in entries[1:]:
                 if obs.get("channels") != first.get("channels"):
@@ -229,9 +236,7 @@ def synthesize_observable_actions(
             })
             continue
 
-        categorical_mode = "expected_signatures" in first
-        if any(("expected_signatures" in obs) != categorical_mode for _, obs in entries):
-            return _err(f"observable {key} mixes numeric and categorical prediction signatures")
+        categorical_mode = prediction_mode == "expected_signatures"
         if categorical_mode:
             signature_sets = [
                 (prediction, obs, set(obs["expected_signatures"]))
