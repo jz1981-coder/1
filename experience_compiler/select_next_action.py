@@ -34,6 +34,12 @@ def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
     for branch in matrix:
         if not isinstance(branch, dict):
             return len(candidate_ids)
+        # A model-miss outcome is not a predicted physical signature. It
+        # triggers Engine model review and must not be mistaken for evidence
+        # against any current mechanism. Rank discrimination over modeled
+        # valid outcomes, while surfacing this contingency separately.
+        if branch.get("outcome_type") == "model_miss":
+            continue
         effects = branch.get("mechanism_effects")
         if not isinstance(effects, list):
             return len(candidate_ids)
@@ -55,6 +61,17 @@ def _action_ambiguity(action: dict[str, Any], candidate_ids: list[str]) -> int:
         remaining = unknown_count + largest_known_group
         worst_case = max(worst_case, remaining)
     return worst_case
+
+
+def _model_miss_outcomes(action: dict[str, Any]) -> list[str]:
+    matrix = action.get("prediction_matrix")
+    if not isinstance(matrix, list):
+        return []
+    return [
+        str(branch.get("outcome", "unnamed_model_miss"))
+        for branch in matrix
+        if isinstance(branch, dict) and branch.get("outcome_type") == "model_miss"
+    ]
 
 
 def select_next_action(
@@ -129,9 +146,12 @@ def select_next_action(
             rejected.append({"action_id": aid, "reason": "intrusion_level must be integer 0..5"})
             continue
         ambiguity = _action_ambiguity(action, mechanism_ids)
+        model_miss_outcomes = _model_miss_outcomes(action)
         admissible.append({
             "action_id": aid,
             "worst_case_remaining_candidates": ambiguity,
+            "model_miss_possible": bool(model_miss_outcomes),
+            "model_miss_outcomes": model_miss_outcomes,
             "measurement_reliability": float(reliability),
             "estimated_minutes": float(duration),
             "intrusion_level": intrusion,
@@ -184,7 +204,8 @@ def select_next_action(
         "selection_state": "SELECTED_FOR_ENGINE_REVIEW_AND_SITE_AUTHORIZATION",
         "selection_basis": [
             "passed all hard site gates",
-            "minimized worst-case number of indistinguishable Engine mechanisms",
+            "minimized worst-case number of indistinguishable Engine mechanisms across modeled valid outcomes",
+            "any model-miss outcome remains unresolved and is returned to Engine for model review; it is not evidence against current mechanisms",
             "maximized measurement reliability among the non-dominated frontier",
             "minimized estimated elapsed time, then intrusion",
         ],
