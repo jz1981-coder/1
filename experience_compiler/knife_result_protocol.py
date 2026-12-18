@@ -38,11 +38,16 @@ def _validate_observation(item: Any, index: int) -> list[str]:
     # Numeric measurements need traceable metrology; qualitative observations do not invent units.
     value = item.get("value")
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        for field in ("unit", "instrument_id", "range", "calibration_status"):
+        for field in ("unit", "instrument_id", "range", "calibration_status", "measurement_status"):
             if item.get(field) in (None, ""):
                 errors.append(f"observations[{index}].{field} is required for numeric measurements")
         if item.get("calibration_status") not in ("valid", "not_applicable_with_reason"):
             errors.append(f"observations[{index}].calibration_status must be valid or explicitly justified")
+        if (item.get("calibration_status") == "not_applicable_with_reason"
+                and not isinstance(item.get("calibration_reason"), str)):
+            errors.append(f"observations[{index}].calibration_reason is required when calibration is not applicable")
+        if item.get("measurement_status") not in ("valid", "saturated", "out_of_range", "invalid", "uncertain"):
+            errors.append(f"observations[{index}].measurement_status is invalid")
     return errors
 
 
@@ -115,6 +120,14 @@ def record_action_result(
     quality_flags = []
     if execution["execution_status"] == "partially_executed":
         quality_flags.append("partial_execution")
+    if any(
+        isinstance(item, dict)
+        and isinstance(item.get("value"), (int, float))
+        and not isinstance(item.get("value"), bool)
+        and item.get("measurement_status") != "valid"
+        for item in execution["observations"]
+    ):
+        quality_flags.append("measurement_quality_not_valid")
     if execution["fault_window_status"] != "preserved":
         quality_flags.append("fault_window_not_preserved")
     if execution["deviations"]:
