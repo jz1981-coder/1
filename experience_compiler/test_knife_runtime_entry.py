@@ -171,7 +171,6 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                     {"outcome": "normal", "next_path": "Engine reviews normal raw value", "interpretation": "conflicts"},
                 ],
             }
-        p["strategy_reasoning"]["information_requests"][0]["action_id"] = "ENG-DISCRIMINATING-24V"
         p["mechanism_predictions"][0]["diagnostic_tests"] = [test_spec()]
         p["mechanism_predictions"][1]["diagnostic_tests"] = [test_spec()]
         result = assemble_action_pool(p)
@@ -210,6 +209,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         second_spec["outcomes"][0]["interpretation"] = "conflicts"
         second_spec["outcomes"][1]["interpretation"] = "supports"
         p["mechanism_predictions"][1]["diagnostic_tests"] = [second_spec]
+        p["strategy_reasoning"]["information_requests"][0]["action_id"] = "ENG-DISCRIMINATING-24V"
         pool_result = assemble_action_pool(p)
         reviews = {}
         for action in pool_result["plan"]["actions"]:
@@ -600,6 +600,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p["candidate_views"]["candidate_count"] = 2
         p["candidate_views"]["sigma"] = 0.8
         p["candidate_ids"] = ["CAND-JOINT", "CAND-ALT"]
+        p["strategy_reasoning"]["information_requests"][0]["action_id"] = "OBS-SYNC-SEQUENCE"
         pool_result = assemble_action_pool(p)
         self.assertEqual(pool_result["status"], "assembled", pool_result.get("errors"))
         reviews = {
