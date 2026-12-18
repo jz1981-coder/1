@@ -1,0 +1,239 @@
+"""Experimental Knife execution-result ledger and Engine hand-back protocol.
+
+Knife records observations and execution quality only. It never adjudicates evidence,
+changes Engine candidates, or interprets a result branch as support/refutation.
+"""
+from __future__ import annotations
+
+import copy
+from datetime import datetime
+from typing import Any
+
+from select_next_action import select_next_action
+
+
+def _error(message: str) -> dict[str, Any]:
+    return {"status": "error", "errors": [message]}
+
+
+def _aware_timestamp(value: Any) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None
+
+
+def _validate_observation(item: Any, index: int) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(item, dict):
+        return [f"observations[{index}] must be an object"]
+    for field in ("observation_id", "kind", "value", "source", "method", "observed_at", "window_id"):
+        if field not in item or item[field] in (None, ""):
+            errors.append(f"observations[{index}].{field} is required")
+    if not _aware_timestamp(item.get("observed_at")):
+        errors.append(f"observations[{index}].observed_at must be an offset-aware ISO-8601 timestamp")
+    # Numeric measurements need traceable metrology; qualitative observations do not invent units.
+    value = item.get("value")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        for field in ("unit", "instrument_id", "range", "calibration_status"):
+            if item.get(field) in (None, ""):
+                errors.append(f"observations[{index}].{field} is required for numeric measurements")
+        if item.get("calibration_status") not in ("valid", "not_applicable_with_reason"):
+            errors.append(f"observations[{index}].calibration_status must be valid or explicitly justified")
+    return errors
+
+
+def record_action_result(
+    engine_packet: dict[str, Any],
+    action_pool: dict[str, Any],
+    selection: dict[str, Any],
+    execution: dict[str, Any],
+) -> dict[str, Any]:
+    """Validate and freeze one selected action's raw execution facts for Engine review."""
+    if not isinstance(engine_packet, dict) or engine_packet.get("owner") != "Engine":
+        return _error("engine_packet must be explicitly Engine-owned")
+    if not isinstance(action_pool, dict) or action_pool.get("status") != "assembled":
+        return _error("action_pool must be an assembled Knife action pool")
+    plan = action_pool.get("plan")
+    if not isinstance(plan, dict):
+        return _error("action_pool.plan is missing")
+    if (plan.get("case_id") != engine_packet.get("case_id")
+            or plan.get("run_id") != engine_packet.get("run_id")
+            or plan.get("engine_state_version") != engine_packet.get("state_version")
+            or plan.get("engine_state_sequence") != engine_packet.get("state_sequence")):
+        return _error("action pool is stale or belongs to a different Engine state")
+    if not isinstance(selection, dict) or selection.get("status") != "selected":
+        return _error("a successful single-action selection is required")
+    action_id = selection.get("selected_action_id")
+    actions = plan.get("actions")
+    matches = [a for a in actions if isinstance(a, dict) and a.get("action_id") == action_id]
+    if len(matches) != 1:
+        return _error("selected action is not uniquely present in the action pool")
+    if not isinstance(execution, dict):
+        return _error("execution must be an object")
+    required = (
+        "action_result_id", "execution_status", "executed_at", "observations",
+        "fault_window_status", "deviations", "operator_qualification",
+        "restoration_status", "raw_notes",
+    )
+    missing = [field for field in required if field not in execution]
+    if missing:
+        return _error(f"execution is missing required fields: {missing}")
+    if execution.get("execution_status") != "executed":
+        return {
+            "status": "not_admissible",
+            "reason": "Only a completed execution can be submitted as an action result.",
+            "execution_status": execution.get("execution_status"),
+        }
+    if not isinstance(execution.get("action_result_id"), str) or not execution["action_result_id"].strip():
+        return _error("action_result_id must be a non-empty unique identifier")
+    if execution["action_result_id"] in engine_packet.get("processed_action_result_ids", []):
+        return _error("replayed action_result_id is rejected")
+    if not _aware_timestamp(execution.get("executed_at")):
+        return _error("executed_at must be an offset-aware ISO-8601 timestamp")
+    if execution.get("fault_window_status") not in ("preserved", "lost", "unknown"):
+        return _error("fault_window_status must be preserved, lost, or unknown")
+    if not isinstance(execution.get("deviations"), list):
+        return _error("deviations must be a list")
+    if not isinstance(execution.get("observations"), list) or not execution["observations"]:
+        return _error("at least one raw observation is required")
+    errors = []
+    for i, item in enumerate(execution["observations"]):
+        errors.extend(_validate_observation(item, i))
+    if errors:
+        return {"status": "error", "errors": errors}
+    if not isinstance(execution.get("operator_qualification"), str) or not execution["operator_qualification"].strip():
+        return _error("operator_qualification must identify the executor's qualification")
+    if execution.get("restoration_status") not in ("restored", "not_required", "pending", "failed"):
+        return _error("restoration_status is invalid")
+    if not isinstance(execution.get("raw_notes"), str):
+        return _error("raw_notes must be a string")
+
+    quality_flags = []
+    if execution["fault_window_status"] != "preserved":
+        quality_flags.append("fault_window_not_preserved")
+    if execution["deviations"]:
+        quality_flags.append("execution_deviation")
+    if execution["restoration_status"] in ("pending", "failed"):
+        quality_flags.append("restoration_not_confirmed")
+    # Matrix matching is deliberately not adjudicated here. Engine receives facts and may interpret.
+    result_record = {
+        "record_type": "KnifeExecutionFactRecord",
+        "action_result_id": execution["action_result_id"],
+        "case_id": engine_packet["case_id"],
+        "run_id": engine_packet["run_id"],
+        "engine_state_version_at_selection": engine_packet["state_version"],
+        "engine_state_sequence_at_selection": engine_packet["state_sequence"],
+        "action_id": action_id,
+        "action_origin": matches[0].get("origin"),
+        "pre_registered_prediction_matrix": copy.deepcopy(matches[0].get("prediction_matrix")),
+        "execution_status": execution["execution_status"],
+        "executed_at": execution["executed_at"],
+        "observations": copy.deepcopy(execution["observations"]),
+        "fault_window_status": execution["fault_window_status"],
+        "deviations": copy.deepcopy(execution["deviations"]),
+        "operator_qualification": execution["operator_qualification"],
+        "restoration_status": execution["restoration_status"],
+        "raw_notes": execution["raw_notes"],
+        "quality_flags": quality_flags,
+        "interpretation_authority": "Engine_only",
+        "knife_evidence_adjudication": "PROHIBITED",
+    }
+    if quality_flags:
+        return {
+            "status": "facts_recorded_engine_review_required",
+            "result_record": result_record,
+            "next_step": "Submit raw facts and quality flags to Engine; do not settle evidence in Knife.",
+        }
+    return {
+        "status": "facts_recorded",
+        "result_record": result_record,
+        "next_step": "Submit raw facts to Engine; wait for a newer Engine-owned state packet.",
+    }
+
+
+def accept_engine_update(
+    previous_engine_packet: dict[str, Any],
+    result_record: dict[str, Any],
+    updated_engine_packet: dict[str, Any],
+) -> dict[str, Any]:
+    """Accept only a newer Engine-owned packet explicitly linked to this action result."""
+    for name, packet in (("previous", previous_engine_packet), ("updated", updated_engine_packet)):
+        if not isinstance(packet, dict) or packet.get("owner") != "Engine":
+            return _error(f"{name} packet must be explicitly Engine-owned")
+    if not isinstance(result_record, dict) or result_record.get("record_type") != "KnifeExecutionFactRecord":
+        return _error("result_record is not a Knife execution fact record")
+    if previous_engine_packet.get("case_id") != updated_engine_packet.get("case_id"):
+        return _error("Engine update changed case identity")
+    if previous_engine_packet.get("run_id") != updated_engine_packet.get("run_id"):
+        return _error("Engine update changed run identity")
+    if result_record.get("case_id") != previous_engine_packet.get("case_id"):
+        return _error("result record belongs to a different case")
+    if result_record.get("run_id") != previous_engine_packet.get("run_id"):
+        return _error("result record belongs to a different run")
+    old_version, new_version = previous_engine_packet.get("state_version"), updated_engine_packet.get("state_version")
+    old_sequence, new_sequence = previous_engine_packet.get("state_sequence"), updated_engine_packet.get("state_sequence")
+    if not isinstance(old_version, int) or not isinstance(new_version, int) or new_version <= old_version:
+        return _error("updated Engine state_version must strictly increase")
+    if not isinstance(old_sequence, int) or not isinstance(new_sequence, int) or new_sequence <= old_sequence:
+        return _error("updated Engine state_sequence must strictly increase")
+    result_id = result_record.get("action_result_id")
+    if updated_engine_packet.get("triggering_action_result_id") != result_id:
+        return _error("updated Engine packet is not linked to this action_result_id")
+    processed = updated_engine_packet.get("processed_action_result_ids")
+    if not isinstance(processed, list) or result_id not in processed:
+        return _error("updated Engine packet must mark this action_result_id as processed")
+    if result_id in previous_engine_packet.get("processed_action_result_ids", []):
+        return _error("action_result_id has already been processed in the previous state")
+    if updated_engine_packet.get("supersedes_state_version") != old_version:
+        return _error("updated Engine packet must explicitly supersede the selected state version")
+    return {
+        "status": "engine_update_accepted",
+        "accepted_state_version": new_version,
+        "accepted_state_sequence": new_sequence,
+        "triggering_action_result_id": result_id,
+        "authority": "Engine",
+        "next_step": "Reassemble actions from this exact updated packet, then run Knife selection.",
+    }
+
+
+def replan_after_engine_update(
+    accepted_update: dict[str, Any],
+    updated_engine_packet: dict[str, Any],
+    assembled_action_pool: dict[str, Any],
+    *,
+    global_safety_status: str,
+    site_reviews: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Select again only from a pool assembled against the accepted new Engine state."""
+    if not isinstance(accepted_update, dict) or accepted_update.get("status") != "engine_update_accepted":
+        return _error("a validated Engine update is required before replanning")
+    if (not isinstance(updated_engine_packet, dict)
+            or updated_engine_packet.get("owner") != "Engine"
+            or updated_engine_packet.get("state_version") != accepted_update.get("accepted_state_version")
+            or updated_engine_packet.get("state_sequence") != accepted_update.get("accepted_state_sequence")):
+        return _error("updated Engine packet does not match the accepted update")
+    if not isinstance(assembled_action_pool, dict) or assembled_action_pool.get("status") != "assembled":
+        return _error("a newly assembled action pool is required")
+    plan = assembled_action_pool.get("plan")
+    if (not isinstance(plan, dict)
+            or plan.get("case_id") != updated_engine_packet.get("case_id")
+            or plan.get("run_id") != updated_engine_packet.get("run_id")
+            or plan.get("engine_state_version") != updated_engine_packet.get("state_version")
+            or plan.get("engine_state_sequence") != updated_engine_packet.get("state_sequence")):
+        return _error("replanning refused: action pool was not assembled from the exact updated Engine state")
+    selection = select_next_action(
+        assembled_action_pool,
+        global_safety_status=global_safety_status,
+        site_reviews=site_reviews,
+    )
+    return {
+        "status": "replanned",
+        "engine_state_version": updated_engine_packet["state_version"],
+        "engine_state_sequence": updated_engine_packet["state_sequence"],
+        "selection": selection,
+        "authority_notice": "Knife selects an action only; Engine retains evidence and candidate-state authority.",
+    }
