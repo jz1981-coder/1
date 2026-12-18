@@ -1119,5 +1119,339 @@
         "min_any_matches": 1
       }
     }
-  ]
+  ],
+  "signal_vocabulary": {
+    "version": "1.0.0",
+    "description": "Closed vocabulary of Engine-owned structural signals. A tag may be emitted only when its evidence_requirement is satisfied and supporting fact IDs are registered in the current Engine snapshot.",
+    "tags": {
+      "automatic_path_failed": {
+        "meaning": "自动/远程模式未能完成命令或动作，而另一模式表现不同。",
+        "evidence_requirement": "Engine 记录的模式对照事实；不能仅凭用户说“自动不好用”推断。"
+      },
+      "bench_test_platform_available": {
+        "meaning": "存在经确认适配的台架电源、限流/保护、负载与测量条件。",
+        "evidence_requirement": "Engine 已核验测试平台能力和边界；不得把普通电源等同于安全台架。"
+      },
+      "black_screen_or_no_boot": {
+        "meaning": "设备或板卡上电后无显示、无启动或无法进入工作状态。",
+        "evidence_requirement": "现场现象或可靠记录；不能直接推断CPU/主板损坏。"
+      },
+      "board_has_rework_or_missing_parts": {
+        "meaning": "板卡存在可见飞线、拆件、缺件、补焊、焊盘损伤等既往维修痕迹。",
+        "evidence_requirement": "照片/实物或可定位维修记录；不得把正常设计跳线误判为维修痕迹。"
+      },
+      "board_level_boot_progress_stalled": {
+        "meaning": "板级启动流程已开始但停在某阶段，且有可观察的阶段证据。",
+        "evidence_requirement": "跑码、复位灯、启动状态或电源轨等本案事实；不能跨板型套用代码。"
+      },
+      "board_level_electronics": {
+        "meaning": "故障对象明确属于电子控制板/PCB/板卡电路。",
+        "evidence_requirement": "设备结构或现场信息已确认板卡对象；不能仅凭“设备不工作”推断板级故障。"
+      },
+      "board_level_fault_requires_module_isolation": {
+        "meaning": "现有证据已将问题缩小到板卡/模块层，且模块隔离可能提供区分信息。",
+        "evidence_requirement": "Engine 已确认模块依赖和可恢复边界；不是默认拔卡。"
+      },
+      "board_level_powerup_or_boot_issue": {
+        "meaning": "板卡上电、启动或重复重启阶段出现异常。",
+        "evidence_requirement": "启动状态、电流/电源轨/显示记录；不能直接推断某个芯片损坏。"
+      },
+      "board_topology_unknown_or_no_schematic": {
+        "meaning": "板卡实际拓扑未知，且没有可用或可信的对应图纸。",
+        "evidence_requirement": "已核对图纸缺失/不符及当前板卡身份；不能把不愿查图纸当作无图纸。"
+      },
+      "cable_or_branch_path_suspected": {
+        "meaning": "故障证据指向某段电缆、支路或线路路径。",
+        "evidence_requirement": "线路拓扑、上下游状态或测量覆盖支持；不能仅凭跳闸就认定电缆故障。"
+      },
+      "chip_replacement_considered": {
+        "meaning": "当前维修讨论已进入芯片更换/替换选项。",
+        "evidence_requirement": "有明确芯片身份和故障证据；不得将考虑更换等同于已判坏。"
+      },
+      "clock_reset_bus_io_stage_unknown": {
+        "meaning": "时钟、复位、总线、片选或IO阶段中至少一段尚未被证实。",
+        "evidence_requirement": "当前板型的接口定义和测量事实；不得跨架构套信号顺序。"
+      },
+      "coil_command_present_or_unknown": {
+        "meaning": "接触器/执行器线圈命令或线圈端电压状态尚未确定。",
+        "evidence_requirement": "当前控制图/端子定义与对应状态下的测量或PLC输出记录。"
+      },
+      "common_node_possible": {
+        "meaning": "多个异常可能依赖同一电源、回流、地、通讯或联锁节点。",
+        "evidence_requirement": "至少两个症状/支路及其共享依赖关系；单一症状不触发。"
+      },
+      "contactor_or_actuator_not_energizing": {
+        "meaning": "接触器或电气执行器未按预期吸合/得电/动作。",
+        "evidence_requirement": "现场观察或状态记录；不能直接判定接触器本体损坏。"
+      },
+      "controlled_signal_test_needed": {
+        "meaning": "要区分模块自身与外部控制链，需要在已知接口边界下施加受控输入。",
+        "evidence_requirement": "接口定义、额定范围、极性、限流和资格条件已明确；否则不得标记为可测试。"
+      },
+      "current_time_series_available": {
+        "meaning": "存在同一设备/测量链下按时间记录的上电电流变化。",
+        "evidence_requirement": "至少有时间顺序和测量位置/供电信息；单一瞬时读数不算时间序列。"
+      },
+      "electrical_control_fault": {
+        "meaning": "当前故障对象属于电气供电、控制、信号或执行链。",
+        "evidence_requirement": "由现场结构和症状支持；不能把机械故障强行归入电气控制。"
+      },
+      "electrical_fault_method_selection": {
+        "meaning": "需要在多种电气诊断方法中按失效类型和安全边界选择方法。",
+        "evidence_requirement": "Engine 已给出故障类别或关键未知量；不等于固定方法流程。"
+      },
+      "electrical_mechanical_coexistence": {
+        "meaning": "现有证据支持电气问题与机械问题可能同时存在。",
+        "evidence_requirement": "至少分别有电气和机械线索；不能仅因一个故障未解释全部症状就宣称双故障。"
+      },
+      "electrical_symptom_family_present": {
+        "meaning": "出现可归入短路、断路、漏电、过载、缺相、接触不良等电气症状族的现象。",
+        "evidence_requirement": "现场症状/读数；症状族仅作入口，不作为根因判定。"
+      },
+      "event_timing_unknown": {
+        "meaning": "故障首次发生、触发动作、持续时间或消失条件尚不清楚。",
+        "evidence_requirement": "用户/操作人员信息或记录显示时间窗缺失；不把模型猜测补成事实。"
+      },
+      "expansion_modules_present": {
+        "meaning": "系统存在可识别的扩展卡、外围模块或可插拔板卡。",
+        "evidence_requirement": "设备结构/实物清单确认；不得假设所有外设都可拔除。"
+      },
+      "fault_class_unresolved": {
+        "meaning": "已知存在故障，但短路、开路、漏电、信号、机械等类别尚未区分。",
+        "evidence_requirement": "当前事实不能唯一归类；不能用症状词替代分类证据。"
+      },
+      "feedback_path_suspected": {
+        "meaning": "传感器、反馈信号或反馈接线可能解释命令与动作不一致。",
+        "evidence_requirement": "模式对照、反馈读数或信号链事实支持；不能因自动模式失败就默认反馈故障。"
+      },
+      "firmware_backup_uncertain": {
+        "meaning": "原程序/固件是否存在、可读、可校验或可恢复尚不明确。",
+        "evidence_requirement": "备份清单/读回校验/客户记录；不得假设存在可用备份。"
+      },
+      "functional_boundary_unclear": {
+        "meaning": "故障发生在主回路、控制回路、信号回路或功能传递链的哪一边界尚不清楚。",
+        "evidence_requirement": "现有结构与现象无法确定边界；不能把分层当成拆线指令。"
+      },
+      "fuse_or_protection_operation": {
+        "meaning": "保险、断路器、热继电器或其他保护装置发生动作。",
+        "evidence_requirement": "保护装置状态/指示/现场记录；必须区分动作类型。"
+      },
+      "hardware_replacement_or_compatibility_required": {
+        "meaning": "设备/系统维修涉及硬件替换、迁移或兼容性确认。",
+        "evidence_requirement": "原硬件身份、功能和兼容要求已记录；不是简单换件。"
+      },
+      "igbt_or_bridge_repeat_damage": {
+        "meaning": "IGBT、整流桥或类似功率器件发生重复损坏。",
+        "evidence_requirement": "有至少一次更换后再次损坏或多次损坏记录；不得仅凭单次烧毁标记为重复。"
+      },
+      "input_output_comparison_available": {
+        "meaning": "可在同一状态/触发窗口下比较某功能边界的输入与输出。",
+        "evidence_requirement": "边界两端可识别且测量/记录条件可比；不能比较不同状态的读数。"
+      },
+      "instrument_fault_suspected": {
+        "meaning": "测量结果与独立物理关系冲突，仪表自身故障成为待核解释。",
+        "evidence_requirement": "仪表档位、表笔、保险或独立标准核验线索；读数异常本身不证明仪表坏。"
+      },
+      "insulation_fault_suspected": {
+        "meaning": "线路/设备绝缘性能异常成为待核机理。",
+        "evidence_requirement": "符合设备测试条件的绝缘读数或可核的漏电现象；不得随意对敏感电子设备摇绝缘。"
+      },
+      "insulation_leakage_suspected": {
+        "meaning": "剩余电流或对地泄漏可能导致保护动作。",
+        "evidence_requirement": "保护类型、测量对象和回路边界明确；普通钳表读数不可替代专用剩余电流测量。"
+      },
+      "intermittent_or_unclear": {
+        "meaning": "故障出现不稳定、难复现或用户描述不清。",
+        "evidence_requirement": "多次发生/消失记录或明确不确定描述；不能将偶发等同于某种特定失效。"
+      },
+      "intermittent_trip": {
+        "meaning": "保护装置存在无固定规律或条件触发的间歇动作。",
+        "evidence_requirement": "至少有跳闸时间/条件或历史记录；不把“跳闸一次”当作间歇。"
+      },
+      "legacy_equipment_or_rewire_history": {
+        "meaning": "设备老旧，或有多次改线/临时线/维修变更史。",
+        "evidence_requirement": "操作人员/维修记录/实物痕迹支持；不能因设备年代久远就假设乱改线。"
+      },
+      "manual_auto_or_local_remote_divergence": {
+        "meaning": "手动/自动或本地/远程模式表现不同。",
+        "evidence_requirement": "同设备、相近工况下的明确模式对照；不能只凭单次模式试验。"
+      },
+      "manual_path_operational": {
+        "meaning": "手动路径已在相同设备上被证实能够完成相关动作。",
+        "evidence_requirement": "实际运行/记录；不能把手动按钮有电当作手动路径正常。"
+      },
+      "measurement_conflict_or_untrusted_reading": {
+        "meaning": "读数之间不自洽，或测量条件/仪表可信度不足。",
+        "evidence_requirement": "具体测点、参考点、档位、设备状态存在矛盾或缺失。"
+      },
+      "meter_range_or_lead_uncertain": {
+        "meaning": "万用表档位、表笔、保险、接法或量程适配性尚未核实。",
+        "evidence_requirement": "仪表检查/用户描述；不因一次读数不合预期就认定档位错误。"
+      },
+      "minimum_configuration_possible": {
+        "meaning": "已识别核心运行必需模块，并确认可安全、可恢复地使用最小配置。",
+        "evidence_requirement": "板卡依赖关系和恢复路径明确；不能将未知模块全部拔掉。"
+      },
+      "module_input_output_test_required": {
+        "meaning": "模块输入/输出需要被单独验证以区分模块本体与外围系统。",
+        "evidence_requirement": "接口定义和可观察输出已确认；测试条件必须受控。"
+      },
+      "motor_overload_or_imbalance": {
+        "meaning": "电机存在过载、电流不平衡或机械负载相关异常。",
+        "evidence_requirement": "电流/保护动作/负载状态等事实；不能仅凭电机发热判断过载。"
+      },
+      "multiple_independent_symptoms": {
+        "meaning": "存在多个症状，且当前证据未证明它们由同一机理解释。",
+        "evidence_requirement": "逐项记录症状与触发窗口；不得自动把多症状判成多故障。"
+      },
+      "multiple_symptoms_or_branches": {
+        "meaning": "多个动作、支路、设备或报警同时异常。",
+        "evidence_requirement": "至少两个可区分症状/支路；仅同一症状重复描述不算。"
+      },
+      "neutral_or_reference_fault": {
+        "meaning": "零线、回流、接地或测量参考点故障成为待核解释。",
+        "evidence_requirement": "参考点/拓扑和相应测量支持；不得把保护地当作零线。"
+      },
+      "new_part_failed_again": {
+        "meaning": "更换后的新件再次失效或重复出现同类损坏。",
+        "evidence_requirement": "更换记录和再次失效记录；不得只因怀疑新件质量就触发。"
+      },
+      "original_baseline_uncertain": {
+        "meaning": "前次维修后设备原始故障状态或原始接线基线不清。",
+        "evidence_requirement": "维修记录缺失/矛盾或实物多处改动；不得将全面重做当首选动作。"
+      },
+      "original_fault_window_not_retested": {
+        "meaning": "维修后尚未覆盖原故障发生的负载、模式、温度或时间窗口。",
+        "evidence_requirement": "验收记录明确未覆盖原触发条件；不能把短时空载正常算作完成。"
+      },
+      "path_boundary_unknown": {
+        "meaning": "功能路径已部分识别，但哪一级输入/输出首次失效仍未知。",
+        "evidence_requirement": "至少有源/中间/输出角色或路径关系；不能凭空构造路径。"
+      },
+      "permission_boundary": {
+        "meaning": "拟议检查涉及用户权限、资格、危险能量或需专业人员操作的边界。",
+        "evidence_requirement": "设备风险、人员资质或法规/现场权限事实；不能把无资格用户派去做高危操作。"
+      },
+      "permissive_chain_unknown": {
+        "meaning": "接触器/驱动/自动动作所需的许可、联锁或使能链尚未核实。",
+        "evidence_requirement": "控制逻辑或状态事实显示存在许可链且当前状态未知。"
+      },
+      "phase_loss_or_imbalance": {
+        "meaning": "三相系统存在缺相、电压/电流不平衡或相序问题线索。",
+        "evidence_requirement": "同一状态下的三相测量或保护/运行记录；不能跨设备套相别数值。"
+      },
+      "port_pin_comparison_possible": {
+        "meaning": "存在同型号/同版本/同状态的好板，可比较同一端口针脚。",
+        "evidence_requirement": "好板身份与测量条件已核实；不同版本不构成有效基准。"
+      },
+      "port_pin_network_unresolved": {
+        "meaning": "已定位到异常端口/针脚，但其后续网络连接仍未知。",
+        "evidence_requirement": "针脚身份与异常读数已记录；不得随机扫所有针脚。"
+      },
+      "post_code_or_diagnostic_card_present": {
+        "meaning": "当前设备有可读取的POST码、诊断卡代码或启动状态指示。",
+        "evidence_requirement": "现场显示/视频/记录；代码语义必须按目标板型解释。"
+      },
+      "power_device_repeat_failure": {
+        "meaning": "功率器件/电源模块在同一系统中反复损坏。",
+        "evidence_requirement": "至少有更换后再次失效或多个相同损坏记录；不是单次故障。"
+      },
+      "power_sequence_incomplete": {
+        "meaning": "启动过程中某个必要电源轨/时序阶段未建立或不稳定。",
+        "evidence_requirement": "同一启动窗口的电源轨测量/状态记录；不凭芯片名推断。"
+      },
+      "prior_repair_history_present": {
+        "meaning": "存在可定位的既往拆修、换件、改线、参数调整或维修记录。",
+        "evidence_requirement": "维修记录/现场标记/照片；不得把普通生产装配痕迹当维修史。"
+      },
+      "program_or_bound_chip_asset_present": {
+        "meaning": "板卡包含程序、配置、授权或绑定数据可能不可替代的芯片/存储器。",
+        "evidence_requirement": "芯片功能/程序存储结构有依据；不能凭封装推断。"
+      },
+      "program_or_state_comparison_possible": {
+        "meaning": "存在同版本备份/好板/配置，可比较程序或状态数据。",
+        "evidence_requirement": "来源、版本、授权及读回条件已确认。"
+      },
+      "program_transfer_needed": {
+        "meaning": "当前维修处置明确涉及程序迁移、克隆或转存。",
+        "evidence_requirement": "硬件故障及程序迁移前置条件已核验；不是初始诊断动作。"
+      },
+      "protective_device_trip": {
+        "meaning": "断路器、漏保、热继电器或其他保护器动作，需先辨别类型和时序。",
+        "evidence_requirement": "保护装置状态/记录；不直接等同于短路。"
+      },
+      "repair_completed": {
+        "meaning": "已执行维修/替换/调整，进入验收阶段。",
+        "evidence_requirement": "有维修干预记录；不等于已证明根因或修复成功。"
+      },
+      "repair_history_unknown": {
+        "meaning": "当前设备既往维修/改线/换件史尚不清楚。",
+        "evidence_requirement": "用户/记录无法提供历史；不凭设备年龄猜测。"
+      },
+      "repeated_power_cycle": {
+        "meaning": "设备出现周期性掉电、重启或启动反复。",
+        "evidence_requirement": "时间序列/日志/现场观察；不把一次重启当重复循环。"
+      },
+      "replacement_did_not_change_symptom": {
+        "meaning": "更换/替换部件后原故障现象没有实质变化。",
+        "evidence_requirement": "更换前后同工况对比；不能只依据用户推测。"
+      },
+      "residual_current_protection_trip": {
+        "meaning": "RCD/RCBO等剩余电流保护装置动作。",
+        "evidence_requirement": "装置类型或动作指示已确认；不能将普通过流断路器归入。"
+      },
+      "same_version_good_board_available": {
+        "meaning": "存在同型号、同硬件版本/修订版的已知正常板卡。",
+        "evidence_requirement": "板卡身份和工作状态有可核依据；仅外观相似不够。"
+      },
+      "schematic_missing_or_mismatch": {
+        "meaning": "没有图纸，或图纸与实物线路/版本明显不符。",
+        "evidence_requirement": "图纸来源与设备版本已比对；不能只因未上传图纸就标记。"
+      },
+      "shared_dependency_candidate": {
+        "meaning": "多个异常可能共同依赖同一节点/供给/回流/联锁/通讯路径。",
+        "evidence_requirement": "结构关系和多症状映射支持；单一症状不能触发。"
+      },
+      "signal_or_energy_chain": {
+        "meaning": "当前问题涉及从信号源/能量源到执行端的传递链。",
+        "evidence_requirement": "Engine 已识别链路角色；不能把所有电气故障都标成链路故障。"
+      },
+      "star_delta_transition_fault": {
+        "meaning": "星—三角启动切换时出现跳闸、异常电流或连接状态异常。",
+        "evidence_requirement": "启动方式和切换时序已确认；端子对应必须按当前电机核实。"
+      },
+      "startup_stage_unknown": {
+        "meaning": "启动流程已发生但当前停滞阶段尚未定位。",
+        "evidence_requirement": "启动状态证据不完整；不可用跨架构代码推断。"
+      },
+      "system_migration_or_clone_required": {
+        "meaning": "现有系统需迁移/克隆以恢复原设备功能或替代停产硬件。",
+        "evidence_requirement": "客户需求、原系统配置与兼容性要求已记录。"
+      },
+      "temporary_wiring_suspected": {
+        "meaning": "存在后加临时线、飞线或未经记录的线路变更嫌疑。",
+        "evidence_requirement": "维修史/实物线路标记支持；不能仅凭线色或走向猜测。"
+      },
+      "three_phase_motor_fault": {
+        "meaning": "三相电机或其启动/供电/负载链存在异常。",
+        "evidence_requirement": "电机相关现象、三相测量或控制链事实；不能把电机症状直接归结为电机本体。"
+      },
+      "upstream_drive_cause_suspected": {
+        "meaning": "重复损坏可能由上游驱动、控制、反馈或外围元件引起。",
+        "evidence_requirement": "有更换后再次损坏或上游状态线索；须保留为待核而非根因结论。"
+      },
+      "upstream_trip_path": {
+        "meaning": "上级保护动作可能由下游某支路/设备故障引起。",
+        "evidence_requirement": "上下级保护关系和支路拓扑已确认；不凭跳闸层级直接判定。"
+      },
+      "verification_pending": {
+        "meaning": "维修后尚未完成原工况/原触发窗口的独立验收。",
+        "evidence_requirement": "验收记录显示缺少负载、模式、时间或流程覆盖。"
+      },
+      "voltage_drop_or_anomaly": {
+        "meaning": "供电/参考点/末端电压存在异常或压降疑点。",
+        "evidence_requirement": "明确测点、参考点、设备状态与测量条件；单点读数不构成压降结论。"
+      }
+    }
+  }
 }
