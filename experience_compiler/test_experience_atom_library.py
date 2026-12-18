@@ -221,8 +221,8 @@ class StaticAtomCatalogTests(unittest.TestCase):
     def test_individual_source_cases_keep_independent_evidence_grades(self):
         result = validate_source_case_evidence_ledger(self.case_ledger, self.catalog)
         self.assertEqual(result["status"], "validated_case_evidence_ledger", result)
-        self.assertEqual(result["case_count"], 13)
-        self.assertEqual(result["grade_counts"], {"A": 8, "B": 4, "C": 1})
+        self.assertEqual(result["case_count"], 20)
+        self.assertEqual(result["grade_counts"], {"A": 14, "B": 4, "C": 2})
         q1 = {row["source_case_id"]: row for row in self.case_ledger["cases"]
               if "Q1" in row["linked_atom_ids"]}
         self.assertEqual(q1["Q-9"]["evidence_grade"], "A")
