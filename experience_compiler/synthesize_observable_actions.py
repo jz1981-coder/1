@@ -24,16 +24,24 @@ def _err(message: str) -> dict[str, Any]:
 def synthesize_observable_actions(
     mechanisms: list[str], predictions: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    if not isinstance(mechanisms, list) or not mechanisms or len(mechanisms) != len(set(mechanisms)):
-        return _err("mechanisms must be a non-empty unique Engine-owned list")
+    if (not isinstance(mechanisms, list) or not mechanisms
+            or any(not isinstance(mid, str) or not mid.strip() for mid in mechanisms)
+            or len(mechanisms) != len(set(mechanisms))):
+        return _err("mechanisms must be a non-empty unique list of Engine-owned string IDs")
+    if not isinstance(predictions, list):
+        return _err("predictions must be a list")
     allowed = set(mechanisms)
+    seen_prediction_ids: set[str] = set()
     groups: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
     for index, prediction in enumerate(predictions):
         if not isinstance(prediction, dict):
             return _err(f"predictions[{index}] must be an object")
         pid, mid = prediction.get("prediction_id"), prediction.get("mechanism_id")
-        if not isinstance(pid, str) or not pid.strip() or mid not in allowed:
+        if not isinstance(pid, str) or not pid.strip() or not isinstance(mid, str) or mid not in allowed:
             return _err(f"predictions[{index}] requires a valid prediction_id and Engine mechanism_id")
+        if pid in seen_prediction_ids:
+            return _err(f"duplicate Engine prediction_id: {pid}")
+        seen_prediction_ids.add(pid)
         observables = prediction.get("observables", [])
         if not isinstance(observables, list):
             return _err(f"prediction {pid}.observables must be a list")
@@ -70,6 +78,7 @@ def synthesize_observable_actions(
             groups.setdefault(key, []).append((prediction, obs))
 
     actions, skipped = [], []
+    generated_ids: set[str] = set()
     for key, entries in groups.items():
         mids = [p["mechanism_id"] for p, _ in entries]
         if len(set(mids)) < 2:
@@ -104,6 +113,10 @@ def synthesize_observable_actions(
             safe_key = re.sub(r"[^A-Za-z0-9_-]+", "-", key).strip("-")
             if not safe_key:
                 return _err(f"observable_id {key} cannot form a stable action ID")
+            action_id = f"OBS-{safe_key}"
+            if action_id in generated_ids:
+                return _err("observable IDs collide after action ID normalization")
+            generated_ids.add(action_id)
             branches = []
             for prediction, obs, lo, hi in expanded:
                 branches.append({
@@ -125,7 +138,7 @@ def synthesize_observable_actions(
             })
             pids = sorted(p["prediction_id"] for p, _ in entries)
             actions.append({
-                "action_id": f"OBS-{safe_key}",
+                "action_id": action_id,
                 "origin": "engine_observable",
                 "safety_status": "unknown",
                 "purpose": f"Discriminate Engine mechanisms using shared observable {first['measurand']}",
