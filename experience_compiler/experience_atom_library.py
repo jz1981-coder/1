@@ -1,7 +1,7 @@
-"""Validation boundary for immutable, source-grounded static experience atoms.
+"""Validation and compilation boundary for immutable static experience atoms.
 
-Static strategy knowledge is intentionally separated from Engine-snapshot-bound
-case applications. This module never creates actions or infers target mappings.
+Static strategy knowledge is separate from Engine-snapshot-bound case applications.
+The wrapper joins them only in memory for the existing strict action compiler.
 """
 from __future__ import annotations
 
@@ -81,3 +81,82 @@ def validate_static_atom_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
         "atoms": atoms,
         "action_generation": "prohibited_without_separate_case_application",
     }
+
+
+def compile_static_atom_applications(
+    catalog: dict[str, Any],
+    applications: list[dict[str, Any]],
+    case_context: dict[str, Any],
+    engine_mechanism_ids: list[str],
+    engine_prediction_ids: list[str],
+) -> dict[str, Any]:
+    """Bind case applications to static atoms without mutating the source catalog."""
+    validated = validate_static_atom_catalog(catalog)
+    if validated.get("status") != "validated_static_catalog":
+        return {"status": "error", "actions": [], "audit": [], "errors": validated.get("errors", [])}
+    if not isinstance(applications, list):
+        return {"status": "error", "actions": [], "audit": [], "errors": ["applications must be a list"]}
+    if not isinstance(case_context, dict) or case_context.get("owner") != "Engine":
+        return {"status": "error", "actions": [], "audit": [], "errors": ["case_context must be Engine-owned"]}
+    snapshot_id = case_context.get("snapshot_id")
+    if not _text(snapshot_id):
+        return {"status": "error", "actions": [], "audit": [], "errors": ["case_context snapshot_id is required"]}
+
+    static_by_id = {atom["atom_id"]: atom for atom in validated["atoms"]}
+    application_fields = (
+        "atom_id", "snapshot_id", "trigger_signature", "required_structure",
+        "predicted_observables", "contrary_observables", "trigger", "target_mapping",
+    )
+    seen: set[str] = set()
+    bound_atoms: list[dict[str, Any]] = []
+    errors: list[str] = []
+    for index, application in enumerate(applications):
+        prefix = f"applications[{index}]"
+        if not isinstance(application, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        missing = [field for field in application_fields if field not in application]
+        if missing:
+            errors.append(f"{prefix} missing fields: {missing}")
+            continue
+        atom_id = application.get("atom_id")
+        if not _text(atom_id) or atom_id not in static_by_id:
+            errors.append(f"{prefix}.atom_id does not reference a catalog atom")
+            continue
+        if atom_id in seen:
+            errors.append(f"{prefix}.atom_id duplicates another application")
+            continue
+        seen.add(atom_id)
+        if application.get("snapshot_id") != snapshot_id:
+            errors.append(f"{prefix}.snapshot_id does not match current Engine snapshot")
+            continue
+        if not _text(application.get("trigger_signature")):
+            errors.append(f"{prefix}.trigger_signature must be non-empty")
+            continue
+        if not isinstance(application.get("required_structure"), list) or not application["required_structure"]:
+            errors.append(f"{prefix}.required_structure must be a non-empty list")
+            continue
+        if not isinstance(application.get("predicted_observables"), list) or not application["predicted_observables"]:
+            errors.append(f"{prefix}.predicted_observables must be a non-empty list")
+            continue
+        if not isinstance(application.get("contrary_observables"), list) or not application["contrary_observables"]:
+            errors.append(f"{prefix}.contrary_observables must be a non-empty list")
+            continue
+        if not isinstance(application.get("trigger"), dict) or not isinstance(application.get("target_mapping"), dict):
+            errors.append(f"{prefix}.trigger and target_mapping must be objects")
+            continue
+        # Static provenance stays authoritative; only case-bound fields come from this application.
+        bound = dict(static_by_id[atom_id])
+        bound.update({key: application[key] for key in application_fields if key not in ("atom_id", "snapshot_id")})
+        bound_atoms.append(bound)
+    if errors:
+        return {"status": "error", "actions": [], "audit": [], "errors": errors}
+    if not bound_atoms:
+        return {"status": "compiled", "actions": [], "audit": [],
+                "notice": "No static atoms were applied to this Engine snapshot."}
+
+    from experience_atom_runtime import compile_experience_atoms
+    result = compile_experience_atoms(bound_atoms, case_context, engine_mechanism_ids, engine_prediction_ids)
+    result["application_binding"] = "static atom catalog + separate Engine-snapshot-bound case application"
+    result["catalog_id"] = validated.get("catalog_id")
+    return result
