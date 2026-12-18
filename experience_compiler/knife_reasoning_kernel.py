@@ -154,6 +154,7 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
             requests,
             packet.get("engine_fact_registry", []),
             path if _is_obj(path) else {},
+            packet.get("experience_atom_operator_retrieval", []),
         ))
 
     operator_rows = packet.get("experience_atom_operator_retrieval", [])
