@@ -96,14 +96,12 @@ def validate_method_execution_trace(
                 errors.append(f"non-applied application {aid} cannot claim generated requests")
             continue
 
-        for field in ("transferable_invariant", "nontransferable_boundary", "target_mapping"):
-            value = app.get(field)
-            if isinstance(value, str):
-                if not _text(value):
-                    errors.append(f"application {aid} requires {field}")
-            elif field == "target_mapping":
-                errors.append(f"application {aid} requires target_mapping")
+        for field in ("transferable_invariant", "nontransferable_boundary"):
+            if not _text(app.get(field)):
+                errors.append(f"application {aid} requires {field}")
         mapping = app.get("target_mapping")
+        if not isinstance(mapping, dict):
+            errors.append(f"application {aid} requires target_mapping")
         if isinstance(mapping, dict):
             if not _text(mapping.get("source_role")) or mapping.get("target_role") not in path_roles:
                 errors.append(f"application {aid} target_mapping must map to a role in the current functional path")
