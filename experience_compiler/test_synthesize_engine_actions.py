@@ -89,6 +89,13 @@ class EngineActionSynthesisTests(unittest.TestCase):
         result = synthesize_engine_prediction_actions(["M1", "M2"], p)
         self.assertEqual(result["status"], "error")
 
+    def test_rejects_multiple_predictions_from_same_mechanism_for_one_test(self):
+        p = predictions()
+        p.append({"prediction_id": "P3", "mechanism_id": "M1", "diagnostic_tests": [spec()]})
+        result = synthesize_engine_prediction_actions(["M1", "M2"], p)
+        self.assertEqual(result["status"], "error")
+        self.assertIn("same mechanism", result["errors"][0])
+
 
 if __name__ == "__main__":
     unittest.main()
