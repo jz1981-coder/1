@@ -122,7 +122,7 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
         if not _is_text(rid) or rid in request_ids:
             errors.append(f"information_requests[{i}].request_id must be unique non-empty text")
         request_ids.add(rid)
-        for field in ("target_unknown", "question", "source_type", "availability",
+        for field in ("target_unknown", "question", "action_id", "source_type", "availability",
                       "access_status", "safety_status", "burden_level", "intrusion_level"):
             if req.get(field) is None:
                 errors.append(f"request {rid}: {field} is required")
@@ -200,6 +200,8 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
     return {
         "status": "selected",
         "selected_request_id": winner["request_id"],
+        "ranked_request_ids": [req["request_id"] for req in ranked],
+        "ranked_action_ids": [req["action_id"] for req in ranked],
         "selection_basis": {
             "worst_case_compatible_mechanisms": _request_metrics(winner, mechanism_ids)[0],
             "burden_intrusion_tiebreak": _request_metrics(winner, mechanism_ids)[1],
