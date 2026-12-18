@@ -166,3 +166,76 @@ def compile_static_atom_applications(
     result["application_binding"] = "static atom catalog + separate Engine-snapshot-bound case application"
     result["catalog_id"] = validated.get("catalog_id")
     return result
+
+def validate_experience_atom_evidence_map(
+    evidence_map: dict[str, Any], static_catalog: dict[str, Any]
+) -> dict[str, Any]:
+    """Validate case-source provenance separately from static strategy atoms."""
+    catalog_result = validate_static_atom_catalog(static_catalog)
+    if catalog_result.get("status") != "validated_static_catalog":
+        return {"status": "error", "errors": ["static catalog is invalid"], "grade_counts": {}}
+    if not isinstance(evidence_map, dict):
+        return {"status": "error", "errors": ["evidence_map must be an object"], "grade_counts": {}}
+    if evidence_map.get("schema_version") != "1.0.0":
+        return {"status": "error", "errors": ["unsupported evidence-map schema_version"], "grade_counts": {}}
+    if evidence_map.get("status") != "experimental_evidence_map_not_production":
+        return {"status": "error", "errors": ["evidence map must remain experimental"], "grade_counts": {}}
+    rows = evidence_map.get("atoms")
+    if not isinstance(rows, list) or not rows:
+        return {"status": "error", "errors": ["evidence-map atoms must be a non-empty list"], "grade_counts": {}}
+
+    required = (
+        "atom_id", "source_file", "source_case_ids", "evidence_grade",
+        "source_observation", "source_intervention", "source_result",
+        "source_resolution", "transfer_boundary", "asr_notes",
+    )
+    errors: list[str] = []
+    seen: set[str] = set()
+    grade_counts: dict[str, int] = {}
+    for index, row in enumerate(rows):
+        prefix = f"atoms[{index}]"
+        if not isinstance(row, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        missing = [field for field in required if field not in row]
+        if missing:
+            errors.append(f"{prefix} missing fields: {missing}")
+            continue
+        atom_id = row.get("atom_id")
+        if not _text(atom_id) or atom_id in seen:
+            errors.append(f"{prefix}.atom_id must be unique non-empty text")
+            continue
+        seen.add(atom_id)
+        if not _text(row.get("source_file")):
+            errors.append(f"{prefix}.source_file must be non-empty")
+        case_ids = row.get("source_case_ids")
+        if not isinstance(case_ids, list) or not case_ids or any(not _text(item) for item in case_ids):
+            errors.append(f"{prefix}.source_case_ids must be a non-empty text list")
+        grade = row.get("evidence_grade")
+        if grade not in ("A", "B", "C", "D", "U"):
+            errors.append(f"{prefix}.evidence_grade is invalid")
+        else:
+            grade_counts[grade] = grade_counts.get(grade, 0) + 1
+        for field in ("source_observation", "source_intervention", "source_result",
+                      "source_resolution", "transfer_boundary", "asr_notes"):
+            if not _text(row.get(field)):
+                errors.append(f"{prefix}.{field} must be non-empty")
+        if "target_mapping" in row:
+            errors.append(f"{prefix} must not contain case target_mapping; this map is provenance only")
+
+    expected_ids = {atom["atom_id"] for atom in catalog_result["atoms"]}
+    if seen != expected_ids:
+        errors.append(
+            f"evidence-map atom coverage mismatch: missing={sorted(expected_ids - seen)}, "
+            f"unknown={sorted(seen - expected_ids)}"
+        )
+    if errors:
+        return {"status": "error", "errors": errors, "grade_counts": grade_counts}
+    return {
+        "status": "validated_evidence_map",
+        "map_id": evidence_map.get("map_id"),
+        "atom_count": len(rows),
+        "grade_counts": grade_counts,
+        "runtime_effect": "provenance_only_not_used_to_generate_actions",
+    }
+
