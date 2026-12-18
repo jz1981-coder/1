@@ -68,6 +68,7 @@ def execution(**overrides):
             "instrument_id": "METER-7",
             "range": "0-600V DC",
             "calibration_status": "valid",
+            "measurement_status": "valid",
             "observed_at": "2026-12-18T10:00:02-08:00",
             "window_id": "FAULT-WINDOW-1",
         }],
@@ -126,6 +127,20 @@ class KnifeResultProtocolTests(unittest.TestCase):
         del obs["window_id"]
         result = record_action_result(packet(), action_pool(), selection(), execution(observations=[obs]))
         self.assertEqual(result["status"], "error")
+
+    def test_saturated_measurement_is_preserved_but_flagged_for_engine_review(self):
+        obs = execution()["observations"][0]
+        obs["measurement_status"] = "saturated"
+        result = record_action_result(packet(), action_pool(), selection(), execution(observations=[obs]))
+        self.assertEqual(result["status"], "facts_recorded_engine_review_required")
+        self.assertIn("measurement_quality_not_valid", result["result_record"]["quality_flags"])
+
+    def test_requires_reason_when_calibration_is_not_applicable(self):
+        obs = execution()["observations"][0]
+        obs["calibration_status"] = "not_applicable_with_reason"
+        result = record_action_result(packet(), action_pool(), selection(), execution(observations=[obs]))
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("calibration_reason" in e for e in result["errors"]))
 
     def test_nonexecuted_action_cannot_be_submitted_as_result(self):
         result = record_action_result(packet(), action_pool(), selection(), execution(execution_status="not_executed"))
