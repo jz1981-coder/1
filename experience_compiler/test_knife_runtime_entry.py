@@ -102,6 +102,35 @@ def packet():
             base_action("PHY-1", "physical_model", ["M1"], ["P1"]),
             base_action("EVD-1", "existing_evidence", ["M2"], ["P2"]),
         ],
+        "strategy_reasoning": {
+            "functional_path": {
+                "nodes": [
+                    {"role": "input", "description": "control/input boundary", "epistemic_status": "observed"},
+                    {"role": "transfer", "description": "transmission boundary", "epistemic_status": "unknown"},
+                    {"role": "constraint", "description": "external constraint", "epistemic_status": "unknown"},
+                    {"role": "output", "description": "expected output", "epistemic_status": "observed"}
+                ],
+                "coverage_limit": "internal topology remains unknown",
+                "unresolved_boundaries": ["transfer", "constraint"]
+            },
+            "mentor_operations": [
+                {"mentor": "道电份子", "operation": "trace_path", "status": "applied", "grounding": "input/output discrepancy", "target_boundary": "transfer", "changed_unknown": "transfer continuity", "strategy_effect": "trace boundary", "generated_request_ids": ["R1"]},
+                {"mentor": "布衣说电气", "operation": "outside_in", "status": "applied", "grounding": "external conditions may block output", "target_boundary": "constraint", "changed_unknown": "external enable state", "strategy_effect": "check external condition first", "generated_request_ids": ["R2"]},
+                {"mentor": "钱佬说实操", "operation": "reconstruct_from_field", "status": "applied", "grounding": "drawings may not be available", "target_boundary": "visible interface", "changed_unknown": "actual field structure", "strategy_effect": "use field-accessible evidence", "generated_request_ids": ["R1"]}
+            ],
+            "information_requests": [
+                {"request_id": "R1", "action_id": "PHY-1", "target_unknown": "transfer continuity", "question": "Where does the input cease to produce the expected output?", "source_type": "approved_measurement", "availability": "confirmed", "access_status": "pass", "safety_status": "pass", "burden_level": 2, "intrusion_level": 1,
+                 "expected_outcomes": [
+                    {"outcome": "input present output absent", "next_path": "inspect transfer", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"}, {"mechanism_id": "M2", "interpretation": "conflicts"}]},
+                    {"outcome": "input and output absent", "next_path": "inspect source", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"}, {"mechanism_id": "M2", "interpretation": "supports"}]}
+                 ]},
+                {"request_id": "R2", "action_id": "EVD-1", "target_unknown": "external constraint", "question": "Can the external enable state be confirmed from an existing status indicator?", "source_type": "operator_question", "availability": "confirmed", "access_status": "pass", "safety_status": "pass", "burden_level": 1, "intrusion_level": 0,
+                 "expected_outcomes": [
+                    {"outcome": "constraint active", "next_path": "resolve external constraint", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"}, {"mechanism_id": "M2", "interpretation": "supports"}]},
+                    {"outcome": "constraint inactive", "next_path": "inspect internal transfer", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"}, {"mechanism_id": "M2", "interpretation": "conflicts"}]}
+                 ]}
+            ]
+        }
     }
 
 
