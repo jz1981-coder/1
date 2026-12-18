@@ -16,53 +16,96 @@ def _err(message: str) -> dict[str, Any]:
     return {"status": "error", "errors": [message]}
 
 
-def _action_ambiguity(action: dict[str, Any], mechanism_ids: list[str]) -> int:
-    """Worst-case indistinguishable mechanisms across modeled valid outcomes.
-
-    Missing/irrelevant mechanism predictions are treated as unknown wildcards,
-    not as a unique signature. Otherwise a one-mechanism measurement could
-    falsely appear to distinguish itself from every unmeasured candidate.
-    """
+def _candidate_effects(action: dict[str, Any], candidate_rows: list[dict[str, Any]]) -> dict[str, str]:
     matrix = action.get("prediction_matrix")
-    relevant = action.get("relevant_mechanism_ids")
-    if not isinstance(matrix, list) or len(matrix) < 2:
-        return len(mechanism_ids)
-    if not isinstance(relevant, list) or not relevant:
-        return len(mechanism_ids)
+    if not isinstance(matrix, list):
+        return {}
+    result: dict[str, str] = {}
+    for branch in matrix:
+        if not isinstance(branch, dict) or branch.get("outcome_type") == "model_miss":
+            continue
+        raw_effects = branch.get("mechanism_effects")
+        mechanism_effects = {
+            effect.get("mechanism_id"): effect.get("interpretation")
+            for effect in raw_effects if isinstance(effect, dict)
+        } if isinstance(raw_effects, list) else {}
+        for row in candidate_rows:
+            row_id = row.get("view_row_id")
+            members = row.get("member_registrations", [])
+            member_effects = [mechanism_effects.get(member.get("mechanism_id"), "unresolved")
+                              for member in members if isinstance(member, dict)]
+            if row.get("composition_type") == "single_mechanism":
+                raw = member_effects[0] if len(member_effects) == 1 else "unresolved"
+                normalized = "supports" if raw in ("supports", "consistent") else (
+                    "conflicts" if raw in ("conflicts", "inconsistent") else "unresolved"
+                )
+            elif row.get("composition_type") == "jointly_required":
+                normalized_effects = [
+                    "supports" if effect in ("supports", "consistent") else (
+                        "conflicts" if effect in ("conflicts", "inconsistent") else "unresolved"
+                    )
+                    for effect in member_effects
+                ]
+                if normalized_effects and all(effect == "supports" for effect in normalized_effects):
+                    normalized = "supports"
+                elif any(effect == "conflicts" for effect in normalized_effects):
+                    normalized = "conflicts"
+                else:
+                    normalized = "unresolved"
+            else:
+                normalized = "unresolved"
+            result[f"{branch.get('outcome')}::{row_id}"] = normalized
+    return result
 
+
+def _action_ambiguity(action: dict[str, Any], candidate_rows: list[dict[str, Any]]) -> int:
+    """Worst-case indistinguishable Engine candidate hypotheses across modeled outcomes."""
+    matrix = action.get("prediction_matrix")
+    if not isinstance(matrix, list) or not candidate_rows:
+        return len(candidate_rows)
     worst_case = 0
     modeled_branch_count = 0
     for branch in matrix:
         if not isinstance(branch, dict):
-            return len(mechanism_ids)
+            return len(candidate_rows)
         # A model-miss outcome is not a predicted physical signature. It
-        # triggers Engine model review and must not be mistaken for evidence
-        # against any current mechanism. Rank discrimination over modeled
-        # valid outcomes, while surfacing this contingency separately.
+        # triggers Engine model review and is surfaced separately.
         if branch.get("outcome_type") == "model_miss":
             continue
         modeled_branch_count += 1
-        effects = branch.get("mechanism_effects")
-        if not isinstance(effects, list):
-            return len(mechanism_ids)
-        effect_map = {
-            item.get("mechanism_id"): item.get("interpretation")
-            for item in effects if isinstance(item, dict)
-        }
-        known_buckets: dict[str, int] = {}
-        unknown_count = 0
-        for cid in mechanism_ids:
-            interpretation = effect_map.get(cid) if cid in relevant else None
-            if not isinstance(interpretation, str) or not interpretation.strip() or interpretation.lower() in ("unknown", "unresolved", "not_applicable"):
-                unknown_count += 1
+        raw_effects = branch.get("mechanism_effects")
+        mechanism_effects = {
+            effect.get("mechanism_id"): effect.get("interpretation")
+            for effect in raw_effects if isinstance(effect, dict)
+        } if isinstance(raw_effects, list) else {}
+        buckets: dict[str, int] = {}
+        for row in candidate_rows:
+            members = row.get("member_registrations", [])
+            member_effects = [mechanism_effects.get(member.get("mechanism_id"), "unresolved")
+                              for member in members if isinstance(member, dict)]
+            if row.get("composition_type") == "single_mechanism":
+                raw = member_effects[0] if len(member_effects) == 1 else "unresolved"
+                interpretation = "supports" if raw in ("supports", "consistent") else (
+                    "conflicts" if raw in ("conflicts", "inconsistent") else "unresolved"
+                )
+            elif row.get("composition_type") == "jointly_required":
+                normalized = [
+                    "supports" if effect in ("supports", "consistent") else (
+                        "conflicts" if effect in ("conflicts", "inconsistent") else "unresolved"
+                    )
+                    for effect in member_effects
+                ]
+                if normalized and all(effect == "supports" for effect in normalized):
+                    interpretation = "supports"
+                elif any(effect == "conflicts" for effect in normalized):
+                    interpretation = "conflicts"
+                else:
+                    interpretation = "unresolved"
             else:
-                known_buckets[interpretation] = known_buckets.get(interpretation, 0) + 1
-        largest_known_group = max(known_buckets.values(), default=0)
-        # Unknown candidates could share the largest known interpretation, or
-        # could all remain mutually indistinguishable if no prediction is known.
-        remaining = unknown_count + largest_known_group
-        worst_case = max(worst_case, remaining)
-    return worst_case if modeled_branch_count else len(mechanism_ids)
+                interpretation = "unresolved"
+            buckets[interpretation] = buckets.get(interpretation, 0) + 1
+        worst_case = max(worst_case, max(buckets.values(), default=0))
+    return worst_case if modeled_branch_count else len(candidate_rows)
 
 
 def _model_miss_outcomes(action: dict[str, Any]) -> list[str]:
@@ -89,12 +132,22 @@ def select_next_action(
     if not isinstance(plan, dict):
         return _err("action_pool.plan is missing")
     mechanism_ids = plan.get("engine_mechanism_ids")
+    candidate_views = plan.get("candidate_views")
     actions = plan.get("actions")
     if (not isinstance(mechanism_ids, list) or not mechanism_ids
             or any(not isinstance(x, str) or not x for x in mechanism_ids)):
         return _err("Engine mechanism table IDs must be a non-empty list of non-empty IDs")
     if len(mechanism_ids) != len(set(mechanism_ids)):
         return _err("Engine mechanism table IDs must be unique")
+    if not isinstance(candidate_views, dict) or not isinstance(candidate_views.get("rows"), list):
+        return _err("Engine candidate_views with rows are required for candidate-level action comparison")
+    candidate_rows = candidate_views["rows"]
+    if len(candidate_rows) > 5:
+        return _err("Engine candidate view exceeds the five-row limit")
+    if any(not isinstance(row, dict) or row.get("composition_type") not in ("single_mechanism", "jointly_required")
+           or not isinstance(row.get("view_row_id"), str) or not isinstance(row.get("member_registrations"), list)
+           for row in candidate_rows):
+        return _err("Engine candidate view rows are malformed")
     if not isinstance(actions, list) or not actions:
         return {"status": "no_action", "reason": "No generated diagnostic actions exist."}
     if global_safety_status != "pass":
@@ -147,13 +200,15 @@ def select_next_action(
         if (not isinstance(intrusion, int) or isinstance(intrusion, bool) or not 0 <= intrusion <= 5):
             rejected.append({"action_id": aid, "reason": "intrusion_level must be integer 0..5"})
             continue
-        ambiguity = _action_ambiguity(action, mechanism_ids)
+        ambiguity = _action_ambiguity(action, candidate_rows)
         model_miss_outcomes = _model_miss_outcomes(action)
+        candidate_effects = _candidate_effects(action, candidate_rows)
         admissible.append({
             "action_id": aid,
             "worst_case_remaining_candidates": ambiguity,
             "model_miss_possible": bool(model_miss_outcomes),
             "model_miss_outcomes": model_miss_outcomes,
+            "candidate_effects_by_outcome": candidate_effects,
             "measurement_reliability": float(reliability),
             "estimated_minutes": float(duration),
             "intrusion_level": intrusion,
