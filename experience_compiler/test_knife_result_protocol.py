@@ -20,6 +20,21 @@ def packet(version=1, sequence=1, processed=None, **extra):
             {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
         ],
+        "candidate_views": {
+            "snapshot_id": f"SNAP-{version}", "candidate_count": 2, "sigma": 0.8,
+            "rows": [
+                {"view_row_id": "CAND-1", "row_no": 1, "row_status": "active",
+                 "explanation_claim": "M1 explanation", "composition_type": "single_mechanism",
+                 "member_registrations": [{"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"}],
+                 "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
+                 "score_basis_refs": ["FACT-1"], "score_inherited": False},
+                {"view_row_id": "CAND-2", "row_no": 2, "row_status": "active",
+                 "explanation_claim": "M2 explanation", "composition_type": "single_mechanism",
+                 "member_registrations": [{"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"}],
+                 "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
+                 "score_basis_refs": ["FACT-2"], "score_inherited": False}
+            ]
+        },
         "mechanism_predictions": [
             {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
             {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
@@ -52,6 +67,21 @@ def action_pool(version=1, sequence=1):
                 {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
                 {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
             ],
+            "candidate_views": {
+                "snapshot_id": f"SNAP-{version}", "candidate_count": 2, "sigma": 0.8,
+                "rows": [
+                    {"view_row_id": "CAND-1", "row_no": 1, "row_status": "active",
+                     "explanation_claim": "M1 explanation", "composition_type": "single_mechanism",
+                     "member_registrations": [{"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"}],
+                     "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
+                     "score_basis_refs": ["FACT-1"], "score_inherited": False},
+                    {"view_row_id": "CAND-2", "row_no": 2, "row_status": "active",
+                     "explanation_claim": "M2 explanation", "composition_type": "single_mechanism",
+                     "member_registrations": [{"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"}],
+                     "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
+                     "score_basis_refs": ["FACT-2"], "score_inherited": False}
+                ]
+            },
             "actions": [{
                 "action_id": "A1",
                 "origin": "physical_model",
@@ -126,6 +156,8 @@ class KnifeResultProtocolTests(unittest.TestCase):
         self.assertEqual(record["observations"][0]["unit"], "V")
         self.assertEqual(record["mechanism_identity_refs"][0]["registration_id"], "REG-1")
         self.assertEqual(record["prediction_identity_refs"][1]["revision_id"], "REV-2")
+        self.assertEqual(record["candidate_view_snapshot_id"], "SNAP-1")
+        self.assertEqual(record["candidate_view_row_ids"], ["CAND-1", "CAND-2"])
 
     def test_rejects_numeric_observation_without_unit(self):
         obs = execution()["observations"][0]
@@ -286,6 +318,14 @@ class KnifeResultProtocolTests(unittest.TestCase):
         accepted = accept_engine_update(packet(), result, updated_packet())
         self.assertEqual(accepted["status"], "error")
         self.assertTrue(any("prediction identity" in e for e in accepted["errors"]))
+
+
+    def test_rejects_action_pool_from_different_candidate_view_snapshot(self):
+        pool = action_pool()
+        pool["plan"]["candidate_views"]["snapshot_id"] = "SNAP-OLD"
+        result = record_action_result(packet(), pool, selection(), execution())
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("candidate view snapshot" in e for e in result["errors"]))
 
 if __name__ == "__main__":
     unittest.main()
