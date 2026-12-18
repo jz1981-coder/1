@@ -109,6 +109,10 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
                 errors.append("peer_comparison_scan.reviewed must be true")
             if peer_scan.get("peer_status") not in ("present", "possible", "none", "unknown"):
                 errors.append("peer_comparison_scan.peer_status is invalid")
+            if not _nonempty(peer_scan.get("screening_basis")):
+                errors.append("peer_comparison_scan.screening_basis is required")
+            if peer_scan.get("peer_status") in ("present", "possible") and not _nonempty(peer_scan.get("trigger_basis")):
+                errors.append("present/possible peer status requires an explicit trigger_basis")
             for field in ("peer_candidates", "comparison_dimensions", "findings", "unresolved"):
                 if not _list(peer_scan.get(field)):
                     errors.append(f"peer_comparison_scan.{field} must be a list")
@@ -119,6 +123,26 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             if peer_scan.get("peer_status") == "present" and not peer_scan.get("peer_candidates"):
                 errors.append("present peer_status requires peer_candidates")
 
+        # Rotating machinery may have different cold/static and hot/dynamic geometry.
+        thermal = model.get("thermal_dynamic_scan")
+        if not _mapping(thermal):
+            errors.append("target_model.thermal_dynamic_scan is required")
+        else:
+            if thermal.get("reviewed") is not True:
+                errors.append("thermal_dynamic_scan.reviewed must be true")
+            if thermal.get("relevance") not in ("relevant", "not_indicated", "unknown"):
+                errors.append("thermal_dynamic_scan.relevance is invalid")
+            if not _nonempty(thermal.get("trigger_basis")):
+                errors.append("thermal_dynamic_scan.trigger_basis is required")
+            if not isinstance(thermal.get("cold_hot_comparison_considered"), bool):
+                errors.append("thermal_dynamic_scan.cold_hot_comparison_considered must be boolean")
+            for field in ("dynamic_observables", "findings", "unresolved"):
+                if not _list(thermal.get(field)):
+                    errors.append(f"thermal_dynamic_scan.{field} must be a list")
+            if not _nonempty(thermal.get("conclusion")):
+                errors.append("thermal_dynamic_scan.conclusion is required")
+            if thermal.get("relevance") == "not_indicated" and not _nonempty(thermal.get("no_relevance_reason")):
+                errors.append("not_indicated thermal scan requires no_relevance_reason")
     experiences = plan["experiences"]
     exp_by_id: dict[str, dict[str, Any]] = {}
     if not _list(experiences):
@@ -217,6 +241,8 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append(f"action {aid}: covers_cross_path_coupling must be boolean")
         if not isinstance(action.get("covers_peer_comparison"), bool):
             errors.append(f"action {aid}: covers_peer_comparison must be boolean")
+        if not isinstance(action.get("covers_thermal_dynamic"), bool):
+            errors.append(f"action {aid}: covers_thermal_dynamic must be boolean")
         if action.get("origin") == "natural_comparator" and not _nonempty(action.get("peer_basis")):
             errors.append(f"action {aid}: natural_comparator origin requires peer_basis")
 
@@ -274,6 +300,13 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             if coupling_relevant and not any(a.get("covers_cross_path_coupling") is True
                                              for a in action_by_id.values()):
                 errors.append("cross-path coupling was found/left unresolved but no action addresses it")
+
+    # Relevant/unknown thermal or dynamic geometry must affect the action set.
+    if _mapping(model):
+        thermal = model.get("thermal_dynamic_scan")
+        if _mapping(thermal) and thermal.get("relevance") in ("relevant", "unknown"):
+            if not any(a.get("covers_thermal_dynamic") is True for a in action_by_id.values()):
+                errors.append("thermal/dynamic geometry is relevant or unresolved but no action addresses it")
 
     dominance = plan["dominance"]
     if not _list(dominance):
