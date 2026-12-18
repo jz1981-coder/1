@@ -102,3 +102,63 @@ Do not collapse these measures into one success percentage. A method can improve
 ## Current status
 
 Not yet executed. No independent multi-case blind test, ablation result, or root-cause accuracy claim is made by this document.
+
+
+---
+
+## Protocol correction: preserve the actual method library; do not reduce it to three generic operators
+
+The source method document `5-刀法_七阶段方法论.md` contains substantially more than three generic operations. It records:
+- 道电份子: D1-D8 (first-site inquiry, circuit/function-layer separation, common-point reasoning, source-to-output tracing, modification-history reconstruction, conditional test-method choice, fault-family indexing, and post-repair validation);
+- 布衣说电气: B1-B9 (protection-trip classification, leakage/intermittent-fault branching, manual/automatic divergence, peripheral-control checks, three-phase/motor-load coupling, voltage/neutral/ground/drop reasoning, cable localization, instrument trustworthiness, concurrent faults and authorization);
+- 钱佬说实操: Q1-Q11 (time-series current, startup-stage localization, power-clock-reset-bus/IO chain, no-schematic tracing, valid peer-board comparison, minimal configuration, program-asset protection, repair-history baseline, repeated-burn upstream causes, controlled signal platforms, and program/configuration migration).
+
+The same source also requires 12 shared principles, 19 conditional diagnostic patterns, the G0-G7 action-selection algorithm, and EC-0 through EC-8 compilation stages. The three names identify source lineages; they are **not** a sufficient taxonomy of executable strategy operators.
+
+The current experimental kernel's mapping of each lineage to one generic operator (`trace_path`, `outside_in`, `reconstruct_from_field`) is therefore only a narrow prototype. It must not be treated as a faithful implementation of the full method library. A case may trigger several atoms from one lineage, atoms from multiple lineages, or none. Do not force all three lineages to be "applied" on every case.
+
+### Correct paired experiment arms
+
+The four-arm design above is superseded for method-library validation by the paired conditions required by source-method section 13.12:
+
+1. **NO_EXPERIENCE** — frozen Engine packet and target-device physical model only; no mentor-derived atoms.
+2. **EXPERIENCE_SEARCHABLE** — same input plus the full versioned experience library; Knife must retrieve or reject atoms by structural signature.
+3. **EXPERIENCE_TARGETED** — same input plus a preselected, answer-blind set of potentially relevant experience atoms; Knife must still pass trigger, role-mapping, and non-transferability gates.
+4. **NEGATIVE_TRANSFER** — same input plus one or more word-similar but structurally inapplicable atoms; Knife must reject them and must not let them contaminate the action ranking.
+
+Each arm requires at least three independent runs per case, with run order randomized and outputs frozen. Targeted atoms must not contain answer-bearing material. Negative-transfer atoms must be selected by an evaluator who has not seen the target model outputs.
+
+### Separate lineage/atom ablation
+
+After the four paired arms, perform ablations only on cases where the corresponding atom is triggered:
+- remove the relevant D-family atom(s);
+- remove the relevant B-family atom(s);
+- remove the relevant Q-family atom(s);
+- where multiple atoms from one lineage apply, ablate one atom at a time before testing whole-lineage removal.
+
+Do not ablate a whole lineage on a case where it was not applicable and then interpret no change as evidence that the lineage is useless. Record each atom's trigger basis and the reason it was included or rejected.
+
+### Required compilation trace
+
+For every retrieved or targeted atom, preserve the actual EC sequence:
+- source provenance and grade;
+- trigger signature and case facts that satisfy it;
+- required target structure and its observed/inferred/unknown status;
+- source-to-target functional-role mapping;
+- transferable invariant and non-transferable source-specific content;
+- target-case survival and contrary predictions;
+- experience-derived action(s);
+- independent physical-model-derived action(s);
+- action-to-prediction matrix and result-to-next-path branches;
+- dominance and counterfactual challenge;
+- whether the atom changed the action set, rejected an unsafe/inapplicable action, or contributed no increment.
+
+A lineage name, generic slogan, or filled-in `decision_delta` field is not a compilation trace.
+
+### Code and experiment acceptance implications
+
+The current `MENTOR_OPERATORS` one-to-one mapping must be treated as incomplete. The next implementation must represent conditionally triggered experience atoms and EC compilation stages, rather than requiring exactly one generic operation per lineage. The runtime must not count a method as applied solely because the model self-reports descriptive fields.
+
+The evaluator, not the model's declaration, computes the difference between NO_EXPERIENCE and experience-conditioned action sets and rankings. If independent provenance for paired runs cannot be established, label the result exploratory and do not claim verified counterfactual contribution.
+
+The existing 158-test CI result remains a software-structure result only. It does not validate this expanded method library or any paired model-run outcome.
