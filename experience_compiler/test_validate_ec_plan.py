@@ -1,6 +1,7 @@
 import unittest
 
 from validate_ec_plan import validate_plan
+from compile_ec_plan import compile_plan
 
 
 def valid_plan():
@@ -43,6 +44,29 @@ def valid_plan():
                 "expected": "若传递失效则界面出现相对运动",
                 "contrary": "若刚性同步则无相对运动",
                 "covered_prediction_ids": ["P1", "P2"],
+                "mapping_id": "TM-1",
+                "goal": "确认连接界面传递方式并区分竞争机理",
+                "instrument_or_source": "现有图纸/BOM及安全测量工具",
+                "cost": "低至中",
+                "blind_spots": "图纸可能与实物不符",
+                "recovery": "资料核对不改变设备状态",
+                "atomic": True,
+                "mechanism_ids": ["M1", "M2"],
+                "coverage_flags": {
+                    "covers_cross_path_coupling": False,
+                    "covers_peer_comparison": False,
+                    "covers_thermal_dynamic": False,
+                    "covers_state_dependent_path": False,
+                    "covers_fracture_material": False,
+                },
+                "outcomes": [
+                    {"outcome": "刚性连接", "next_path": "核对刚性连接约束", "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "一致"},
+                        {"mechanism_id": "M2", "interpretation": "不一致"}]},
+                    {"outcome": "摩擦连接", "next_path": "核对摩擦传递能力", "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "不一致"},
+                        {"mechanism_id": "M2", "interpretation": "一致"}]},
+                ],
             }],
         }],
         "mechanism_predictions": [
@@ -156,6 +180,43 @@ class ECValidatorTests(unittest.TestCase):
 
 
 
+
+
+    def test_compile_plan_generates_and_audits_experience_action(self):
+        p = valid_plan()
+        p["actions"] = [p["actions"][1]]
+        p["dominance"] = []
+        p["pairwise_comparisons"] = []
+        p["selected_action_id"] = "A2"
+        p["generation_audit"]["experience_action_ids"] = []
+        p["generation_audit"]["no_experience_action_reason"] = "待编译"
+        p["experience_contribution"]["action_ids"] = []
+        p["experience_contribution"]["changed_decision"] = False
+        p["experience_contribution"]["claimed_success"] = False
+        result = compile_plan(p)
+        self.assertEqual(result["status"], "compiled")
+        self.assertEqual(result["generated_action_ids"], ["EXP-E1-TM-1"])
+        generated = next(a for a in result["plan"]["actions"] if a["action_id"] == "EXP-E1-TM-1")
+        self.assertEqual(generated["origin"], "experience")
+        self.assertEqual(generated["safety_status"], "unknown")
+        self.assertEqual(result["plan"]["selected_action_id"], "A2")
+        self.assertIn("EXP-E1-TM-1", result["plan"]["generation_audit"]["experience_action_ids"])
+
+    def test_compile_plan_rejects_non_atomic_experience_mapping(self):
+        p = valid_plan()
+        p["actions"] = [p["actions"][1]]
+        p["dominance"] = []
+        p["pairwise_comparisons"] = []
+        p["selected_action_id"] = "A2"
+        p["generation_audit"]["experience_action_ids"] = []
+        p["generation_audit"]["no_experience_action_reason"] = "待编译"
+        p["experience_contribution"]["action_ids"] = []
+        p["experience_contribution"]["changed_decision"] = False
+        p["experience_contribution"]["claimed_success"] = False
+        p["experiences"][0]["target_mapping"][0]["atomic"] = False
+        result = compile_plan(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("atomic must be true" in e for e in result["errors"]))
 
     def test_engine_prediction_must_be_covered_by_action(self):
         p = valid_plan()
