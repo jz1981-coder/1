@@ -69,14 +69,13 @@ def select_next_action(
     plan = action_pool.get("plan")
     if not isinstance(plan, dict):
         return _err("action_pool.plan is missing")
-    candidate_ids = plan.get("engine_mechanism_ids")
+    mechanism_ids = plan.get("engine_mechanism_ids")
     actions = plan.get("actions")
-    if (not isinstance(candidate_ids, list) or not candidate_ids
-            or len(candidate_ids) > 5
-            or any(not isinstance(x, str) or not x for x in candidate_ids)):
-        return _err("Engine mechanism IDs must contain 1-5 non-empty IDs")
-    if len(candidate_ids) != len(set(candidate_ids)):
-        return _err("Engine mechanism IDs must be unique")
+    if (not isinstance(mechanism_ids, list) or not mechanism_ids
+            or any(not isinstance(x, str) or not x for x in mechanism_ids)):
+        return _err("Engine mechanism table IDs must be a non-empty list of non-empty IDs")
+    if len(mechanism_ids) != len(set(mechanism_ids)):
+        return _err("Engine mechanism table IDs must be unique")
     if not isinstance(actions, list) or not actions:
         return {"status": "no_action", "reason": "No generated diagnostic actions exist."}
     if global_safety_status != "pass":
@@ -129,7 +128,7 @@ def select_next_action(
         if (not isinstance(intrusion, int) or isinstance(intrusion, bool) or not 0 <= intrusion <= 5):
             rejected.append({"action_id": aid, "reason": "intrusion_level must be integer 0..5"})
             continue
-        ambiguity = _action_ambiguity(action, candidate_ids)
+        ambiguity = _action_ambiguity(action, mechanism_ids)
         admissible.append({
             "action_id": aid,
             "worst_case_remaining_candidates": ambiguity,
