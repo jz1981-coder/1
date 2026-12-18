@@ -19,7 +19,7 @@ class ExperienceAtomRetrievalTests(unittest.TestCase):
             signal["epistemic_status"] = "unknown"
             signal["fact_ids"] = ["U-BOUNDARY"]
         result = retrieve_static_atoms(load_catalog(), case)
-        self.assertEqual(result["status"], "retrieved")
+        self.assertEqual(result["status"], "retrieved", result)
         self.assertEqual(result["candidate_count"], 0)
 
     def test_observed_signal_cannot_be_backed_by_unknown_fact(self):
