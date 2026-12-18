@@ -34,12 +34,13 @@ class Blind01CaseTests(unittest.TestCase):
 
 
 
-    def test_unlisted_event_signature_keeps_all_eight_mechanisms_unresolved(self):
+    def test_unlisted_event_signature_is_model_miss_not_a_predicted_branch(self):
         packet_path = Path(__file__).resolve().parents[1] / "blind_tests" / "BLIND-01_engine_state_R1_simulated.json"
         packet = json.loads(packet_path.read_text(encoding="utf-8"))
         pool = assemble_action_pool(packet)
         action = pool["plan"]["actions"][0]
-        self.assertEqual(_action_ambiguity(action, packet["engine_mechanism_ids"]), 8)
+        self.assertTrue(any(b.get("outcome_type") == "model_miss" for b in action["prediction_matrix"]))
+        self.assertEqual(_action_ambiguity(action, packet["engine_mechanism_ids"]), 5)
 
 if __name__ == "__main__":
     unittest.main()
