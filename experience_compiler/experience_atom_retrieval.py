@@ -31,17 +31,34 @@ def retrieve_static_atoms(
         ], "candidates": [], "audit": []}
 
     fact_status: dict[str, str] = {}
-    for fact in fact_registry:
+    invalid_facts: list[str] = []
+    for index, fact in enumerate(fact_registry):
         if not isinstance(fact, dict):
+            invalid_facts.append(f"fact_registry[{index}] is not an object")
             continue
         fact_id = fact.get("fact_id")
         status = fact.get("epistemic_status")
-        if isinstance(fact_id, str) and fact_id.strip() and status in ("observed", "unknown"):
-            fact_status[fact_id] = status
+        source_ref = fact.get("source_ref")
+        if not isinstance(fact_id, str) or not fact_id.strip():
+            invalid_facts.append(f"fact_registry[{index}] has no fact_id")
+            continue
+        if fact_id in fact_status:
+            invalid_facts.append(f"fact_registry contains duplicate fact_id: {fact_id}")
+            continue
+        if status not in ("observed", "unknown"):
+            invalid_facts.append(f"fact_registry[{index}] has invalid epistemic_status")
+            continue
+        if not isinstance(source_ref, str) or not source_ref.strip():
+            invalid_facts.append(f"fact_registry[{index}] has no source_ref")
+            continue
+        fact_status[fact_id] = status
+    if invalid_facts:
+        return {"status": "error", "errors": invalid_facts, "candidates": [], "audit": []}
 
     observed_tags: set[str] = set()
     unknown_tags: set[str] = set()
     invalid_signals: list[str] = []
+    seen_signal_tags: set[str] = set()
     for index, signal in enumerate(signal_registry):
         if not isinstance(signal, dict):
             invalid_signals.append(f"signal_registry[{index}] is not an object")
@@ -52,11 +69,15 @@ def retrieve_static_atoms(
         if not isinstance(tag, str) or not tag.strip():
             invalid_signals.append(f"signal_registry[{index}] has no signal_tag")
             continue
+        if tag in seen_signal_tags:
+            invalid_signals.append(f"signal_registry contains duplicate signal_tag: {tag}")
+            continue
+        seen_signal_tags.add(tag)
         if status not in ("observed", "unknown"):
             invalid_signals.append(f"signal_registry[{index}] has invalid epistemic_status")
             continue
-        if not isinstance(fact_ids, list) or not fact_ids:
-            invalid_signals.append(f"signal_registry[{index}] requires supporting fact_ids")
+        if not isinstance(fact_ids, list) or not fact_ids or len(set(fact_ids)) != len(fact_ids):
+            invalid_signals.append(f"signal_registry[{index}] requires unique supporting fact_ids")
             continue
         if any(fact_id not in fact_status for fact_id in fact_ids):
             invalid_signals.append(f"signal_registry[{index}] references unregistered fact_ids")
