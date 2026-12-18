@@ -171,5 +171,28 @@ class KnifeSelectorTests(unittest.TestCase):
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 4)
 
+
+    def test_model_miss_is_reported_but_not_misread_as_candidate_evidence(self):
+        a = action("WITH-MODEL-MISS", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "supports"}),
+            {
+                "outcome": "outside_engine_model",
+                "outcome_type": "model_miss",
+                "mechanism_effects": [
+                    {"mechanism_id": mid, "interpretation": "unresolved"}
+                    for mid in ["M1", "M2", "M3"]
+                ],
+            },
+        ])
+        result = select_next_action(
+            pool([a]), global_safety_status="pass",
+            site_reviews={"WITH-MODEL-MISS": review()},
+        )
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 2)
+        self.assertTrue(result["selected_metrics"]["model_miss_possible"])
+        self.assertEqual(result["selected_metrics"]["model_miss_outcomes"], ["outside_engine_model"])
+
 if __name__ == "__main__":
     unittest.main()
