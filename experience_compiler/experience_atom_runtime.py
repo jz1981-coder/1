@@ -48,7 +48,8 @@ def compile_experience_atoms(
     if not _unique(facts) or not _unique(unknowns) or not _unique(path_roles) or not _unique(failure_classes) or not _unique(structure_relations):
         return {"status": "error", "actions": [], "audit": [], "errors": ["case_context identifiers must be unique"]}
     fact_set, unknown_set, role_set, class_set = set(facts), set(unknowns), set(path_roles), set(failure_classes)
-    structure_set = set(structure_relations)\n    mechanism_set, prediction_set = set(engine_mechanism_ids), set(engine_prediction_ids)
+    structure_set = set(structure_relations)
+    mechanism_set, prediction_set = set(engine_mechanism_ids), set(engine_prediction_ids)
     actions: list[dict[str, Any]] = []
     audit: list[dict[str, Any]] = []
     errors: list[str] = []
