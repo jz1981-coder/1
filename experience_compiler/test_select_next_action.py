@@ -159,6 +159,21 @@ class KnifeSelectorTests(unittest.TestCase):
         )
         self.assertEqual(result["selected_action_id"], "FAST")
 
+    def test_method_driven_strategy_breaks_complete_action_quality_tie(self):
+        matrix = [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
+        ]
+        a, b = action("A", ["M1", "M2", "M3"], matrix), action("B", ["M1", "M2", "M3"], matrix)
+        p = pool([a, b])
+        p["plan"]["strategy_evaluation"]["ranked_action_ids"] = ["B", "A"]
+        result = select_next_action(
+            p, global_safety_status="pass",
+            site_reviews={"A": review(), "B": review()},
+        )
+        self.assertEqual(result["selected_action_id"], "B")
+        self.assertEqual(result["strategy_rank"], 0)
+
     def test_fails_closed_when_global_safety_not_pass(self):
         a = action("A", ["M1", "M2", "M3"], [
             branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
