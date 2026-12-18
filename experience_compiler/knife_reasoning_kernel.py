@@ -101,9 +101,13 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
         if not _is_text(item.get("grounding")):
             errors.append(f"{mentor}: grounding in current case facts is required")
         if item.get("status") == "applied":
-            for field in ("target_boundary", "changed_unknown", "strategy_effect"):
+            for field in ("target_boundary", "changed_unknown", "strategy_effect",
+                          "causal_invariant", "target_analogue", "nontransferable_boundary",
+                          "counterfactual_without_method", "decision_delta"):
                 if not _is_text(item.get(field)):
                     errors.append(f"{mentor}: applied operation requires {field}")
+            if item.get("would_change_request_set") is not True:
+                errors.append(f"{mentor}: applied method must demonstrate a decision/request-set delta")
             if item.get("generated_request_ids") is None or not isinstance(item.get("generated_request_ids"), list):
                 errors.append(f"{mentor}: generated_request_ids must be a list")
         elif not _is_text(item.get("not_applicable_reason")):
@@ -161,13 +165,38 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
         if len(labels) < 2 or len(paths) < 2:
             errors.append(f"request {rid}: outcomes must change the next diagnostic path")
 
-    # Every applied experience operator must actually generate or reshape at least one
-    # information request; a quotation or generic 'considered' claim is insufficient.
+    # The three methods are executable operators, not citations. Each applied
+    # operator must alter a real request at the boundary it identified.
+    request_by_id = {req.get("request_id"): req for req in requests if _is_obj(req)}
+    path_nodes = path.get("nodes", []) if _is_obj(path) else []
+    path_unresolved = set(path.get("unresolved_boundaries", [])) if _is_obj(path) else set()
+    path_roles = {node.get("role") for node in path_nodes if _is_obj(node)}
     for mentor, item in by_mentor.items():
-        if item.get("status") == "applied":
-            linked = set(item.get("generated_request_ids", []))
-            if not linked or not linked.issubset(request_ids):
-                errors.append(f"{mentor}: applied method must generate/reshape an existing request")
+        if item.get("status") != "applied":
+            continue
+        linked_ids = item.get("generated_request_ids", [])
+        linked = [request_by_id[rid] for rid in linked_ids if rid in request_by_id]
+        if not linked or len(linked) != len(set(linked_ids)):
+            errors.append(f"{mentor}: applied method must generate/reshape an existing request")
+            continue
+        boundary = item.get("target_boundary")
+        if boundary not in path_unresolved and boundary not in path_roles:
+            errors.append(f"{mentor}: target_boundary must exist in the minimum functional path model")
+        if not any(req.get("target_unknown") == item.get("changed_unknown") for req in linked):
+            errors.append(f"{mentor}: changed_unknown must match a linked information request")
+        if mentor == "道电份子":
+            if not any(req.get("target_boundary") == boundary for req in linked):
+                errors.append("道电份子: request must interrogate the traced input/output boundary")
+        elif mentor == "布衣说电气":
+            peripheral = [req for req in linked
+                          if req.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo")]
+            if not peripheral or min(req.get("burden_level", 99) for req in peripheral) > 2:
+                errors.append("布衣说电气: outside-in operation must create a low-burden external/peripheral check")
+        elif mentor == "钱佬说实操":
+            field_sources = [req for req in linked
+                             if req.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo", "approved_measurement")]
+            if not field_sources:
+                errors.append("钱佬说实操: field reconstruction must yield a field-accessible request, not only a drawing request")
 
     if errors:
         return {"status": "rejected", "errors": errors}
