@@ -5,7 +5,7 @@
   "source_spec": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第10章T01-T15",
   "purpose": "Validate structural operator routing and explicit anti-pattern constraints. This matrix does not test LLM primary-operator choice, root-cause accuracy, or production performance.",
   "catalog_id": "three-master-experience-atoms-v1",
-  "signal_vocabulary_version": "1.0.0",
+  "signal_vocabulary_version": "1.1.0",
   "cases": [
     {
       "case_id": "T01",
