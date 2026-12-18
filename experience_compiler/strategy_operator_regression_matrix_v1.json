@@ -130,6 +130,7 @@
         "protective_device_trip"
       ],
       "expected_operator_ids": [
+        "K01",
         "K06",
         "K08",
         "K10"
