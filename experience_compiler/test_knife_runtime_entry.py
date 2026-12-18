@@ -786,7 +786,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p["experience_case_context"] = atom_context
         frozen_catalog = copy.deepcopy(p["experience_atom_catalog"])
         result = assemble_action_pool(p)
-        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["status"], "assembled", result)
         atom_actions = [a for a in result["plan"]["actions"] if a.get("experience_atom_id") == "D4"]
         self.assertEqual(len(atom_actions), 1)
         self.assertEqual(p["experience_atom_catalog"], frozen_catalog)
