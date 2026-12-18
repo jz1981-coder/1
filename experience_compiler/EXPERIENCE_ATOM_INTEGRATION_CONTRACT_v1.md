@@ -16,7 +16,7 @@ The retrieval layer does not infer semantic tags from raw prose or from Knife's 
 - `owner = "Engine"`
 - `snapshot_id`: exact current Engine candidate snapshot
 - `experience_catalog_id`: exact `three-master-experience-atoms-v1`
-- `signal_vocabulary_version`: exact `1.0.0`
+- `signal_vocabulary_version`: exact `1.1.0`
 - `engine_fact_registry`: registered facts with `fact_id`, `epistemic_status` (`observed` or `unknown`) and source reference
 - `engine_signal_registry`: Engine-normalized structural signals, each with:
   - `signal_tag`
