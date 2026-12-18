@@ -472,3 +472,77 @@ def validate_experience_atom_evidence_map(
         "runtime_effect": "provenance_only_not_used_to_generate_actions",
     }
 
+
+
+def validate_source_case_evidence_ledger(
+    ledger: dict[str, Any], static_catalog: dict[str, Any]
+) -> dict[str, Any]:
+    """Validate individual source-case records without promoting method atoms."""
+    catalog_result = validate_static_atom_catalog(static_catalog)
+    if catalog_result.get("status") != "validated_static_catalog":
+        return {"status": "error", "errors": ["static catalog is invalid"], "grade_counts": {}}
+    if not isinstance(ledger, dict):
+        return {"status": "error", "errors": ["case evidence ledger must be an object"], "grade_counts": {}}
+    if ledger.get("schema_version") != "1.0.0":
+        return {"status": "error", "errors": ["unsupported case evidence ledger schema_version"], "grade_counts": {}}
+    if ledger.get("status") != "experimental_case_level_provenance_not_production":
+        return {"status": "error", "errors": ["case evidence ledger must remain experimental"], "grade_counts": {}}
+    rows = ledger.get("cases")
+    if not isinstance(rows, list) or not rows:
+        return {"status": "error", "errors": ["cases must be a non-empty list"], "grade_counts": {}}
+    known_atoms = {row["atom_id"] for row in catalog_result["atoms"]}
+    required = (
+        "source_case_id", "source_file", "source_heading", "source_line",
+        "source_video_id", "source_video_url", "linked_atom_ids", "evidence_grade",
+        "fault_or_topic", "source_observations", "source_intervention", "source_result",
+        "resolution_status", "asr_uncertainty", "transfer_boundary",
+    )
+    errors: list[str] = []
+    seen: set[str] = set()
+    grade_counts: dict[str, int] = {}
+    for index, row in enumerate(rows):
+        prefix = f"cases[{index}]"
+        if not isinstance(row, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        missing = [field for field in required if field not in row]
+        if missing:
+            errors.append(f"{prefix} missing fields: {missing}")
+            continue
+        case_id = row.get("source_case_id")
+        if not _text(case_id) or case_id in seen:
+            errors.append(f"{prefix}.source_case_id must be unique non-empty text")
+        else:
+            seen.add(case_id)
+        for field in ("source_file", "source_heading", "source_video_id", "source_video_url",
+                      "fault_or_topic", "source_observations", "source_intervention",
+                      "source_result", "resolution_status", "asr_uncertainty", "transfer_boundary"):
+            if not _text(row.get(field)):
+                errors.append(f"{prefix}.{field} must be non-empty text")
+        if not isinstance(row.get("source_line"), int) or row["source_line"] < 1:
+            errors.append(f"{prefix}.source_line must be a positive 1-based line number")
+        linked = row.get("linked_atom_ids")
+        if not isinstance(linked, list) or not linked or any(atom_id not in known_atoms for atom_id in linked):
+            errors.append(f"{prefix}.linked_atom_ids must reference known static atoms")
+        grade = row.get("evidence_grade")
+        if grade not in ("A", "B", "C", "D", "U"):
+            errors.append(f"{prefix}.evidence_grade is invalid")
+        else:
+            grade_counts[grade] = grade_counts.get(grade, 0) + 1
+        if "target_mapping" in row or "mechanism_ids" in row or "prediction_ids" in row:
+            errors.append(f"{prefix} must not contain target-case mapping or Engine diagnosis state")
+        if grade == "C" and row.get("resolution_status") != "method_only_no_field_closure":
+            errors.append(f"{prefix} C-grade source case must explicitly have no field closure")
+        if grade == "A" and row.get("resolution_status") != "closed_repair_validation_reported":
+            errors.append(f"{prefix} A-grade source case must report individual repair/validation closure")
+        if grade == "B" and row.get("resolution_status") == "closed_repair_validation_reported":
+            errors.append(f"{prefix} B-grade source case cannot claim complete closure")
+    if errors:
+        return {"status": "error", "errors": errors, "grade_counts": grade_counts}
+    return {
+        "status": "validated_case_evidence_ledger",
+        "case_count": len(rows),
+        "grade_counts": grade_counts,
+        "atom_ids_covered": sorted({atom_id for row in rows for atom_id in row["linked_atom_ids"]}),
+        "runtime_effect": "provenance_only_not_used_to_generate_actions",
+    }
