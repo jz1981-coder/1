@@ -686,5 +686,57 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(branch["mechanism_effects"][0]["interpretation"], "consistent")
         self.assertEqual(branch["mechanism_effects"][1]["interpretation"], "unresolved")
 
+
+    def test_runtime_integrates_structurally_triggered_experience_atom(self):
+        p = packet()
+        p["experience_atoms"] = [{
+            "atom_id": "B4-OUTSIDE-IN-01", "source_id": "B4", "source_grade": "B",
+            "lineage": "布衣说电气", "source_domain": "electrical",
+            "transferable_invariant": "check an accessible external permissive before invasive internal inspection",
+            "nontransferable_constraints": "do not assume the target machine has the source device's relay or wiring",
+            "trigger": {"required_fact_ids": ["F_OUTPUT_MISSING"], "required_unknown_ids": ["U_EXTERNAL_PERMISSIVE"],
+                "any_fact_ids": ["F_AUTO_MODE"], "forbidden_fact_ids": [],
+                "required_path_roles": ["command", "permissive", "output"], "required_failure_classes": ["control_path_failure"]},
+            "target_mapping": {"mapping_id": "MAP-OUT", "source_role": "external permissive boundary",
+                "target_role": "target external enable boundary", "mapping_evidence_fact_ids": ["F_OUTPUT_MISSING"],
+                "target_object": "existing external enable status", "target_measure": "read existing status without changing machine state",
+                "state_window": "fault active", "goal": "separate external permissive from downstream output failure",
+                "instrument_or_source": "existing operator display or status record", "cost": "low",
+                "blind_spots": "display does not prove physical output", "recovery": "no state change", "atomic": True,
+                "mechanism_ids": ["M1", "M2"], "covered_prediction_ids": ["P1", "P2"],
+                "outcomes": [
+                    {"outcome": "permissive absent", "next_path": "Engine reviews upstream enable chain",
+                     "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"}, {"mechanism_id": "M2", "interpretation": "unresolved"}]},
+                    {"outcome": "permissive present", "next_path": "Engine reviews downstream output path",
+                     "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "unresolved"}, {"mechanism_id": "M2", "interpretation": "supports"}]}
+                ]}
+        }]
+        p["experience_case_context"] = {"observed_fact_ids": ["F_OUTPUT_MISSING", "F_AUTO_MODE"],
+            "unknown_ids": ["U_EXTERNAL_PERMISSIVE"], "path_roles": ["command", "permissive", "output"],
+            "failure_classes": ["control_path_failure"]}
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        atom_actions = [a for a in result["plan"]["actions"] if a.get("experience_atom_id") == "B4-OUTSIDE-IN-01"]
+        self.assertEqual(len(atom_actions), 1)
+        self.assertEqual(atom_actions[0]["safety_status"], "unknown")
+        self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "compiled")
+
+    def test_runtime_rejects_atom_without_required_structural_role(self):
+        p = packet()
+        p["experience_atoms"] = [{
+            "atom_id": "D4-ATOM", "source_id": "D4", "source_grade": "B", "lineage": "道电份子",
+            "source_domain": "electrical", "transferable_invariant": "trace the transfer boundary",
+            "nontransferable_constraints": "do not assume source topology",
+            "trigger": {"required_fact_ids": [], "required_unknown_ids": ["U-X"], "any_fact_ids": [],
+                "forbidden_fact_ids": [], "required_path_roles": ["input", "transfer", "output"],
+                "required_failure_classes": ["transfer_failure"]}, "target_mapping": {}
+        }]
+        p["experience_case_context"] = {"observed_fact_ids": [], "unknown_ids": ["U-X"],
+            "path_roles": ["input", "output"], "failure_classes": ["transfer_failure"]}
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "rejected")
+        self.assertFalse(any(a.get("experience_atom_id") == "D4-ATOM" for a in result["plan"]["actions"]))
+
 if __name__ == "__main__":
     unittest.main()
