@@ -94,8 +94,8 @@ def review(minutes=10, intrusion=1, reliability=0.9, **overrides):
 class KnifeSelectorTests(unittest.TestCase):
     def test_selects_action_with_best_worst_case_discrimination(self):
         broad = action("A-BROAD", ["M1", "M2", "M3"], [
-            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "neutral"}),
-            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "neutral"}),
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
         ])
         narrow = action("B-NARROW", ["M1"], [
             branch("x", {"M1": "supports"}),
@@ -129,8 +129,8 @@ class KnifeSelectorTests(unittest.TestCase):
             branch("y", {"M1": "same"}),
         ])
         complete = action("COMPLETE", ["M1", "M2", "M3"], [
-            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "neutral"}),
-            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "neutral"}),
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
         ])
         result = select_next_action(
             pool([partial, complete]),
@@ -142,8 +142,8 @@ class KnifeSelectorTests(unittest.TestCase):
 
     def test_uses_time_after_discrimination_and_reliability_tie(self):
         m = [
-            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "neutral"}),
-            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "neutral"}),
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
         ]
         a, b = action("SLOW", ["M1", "M2", "M3"], m), action("FAST", ["M1", "M2", "M3"], m)
         result = select_next_action(
@@ -155,8 +155,8 @@ class KnifeSelectorTests(unittest.TestCase):
 
     def test_fails_closed_when_global_safety_not_pass(self):
         a = action("A", ["M1", "M2", "M3"], [
-            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "neutral"}),
-            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "neutral"}),
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
         ])
         result = select_next_action(pool([a]), global_safety_status="unknown",
                                     site_reviews={"A": review()})
@@ -164,8 +164,8 @@ class KnifeSelectorTests(unittest.TestCase):
 
     def test_rejects_action_when_fault_window_not_preserved(self):
         a = action("A", ["M1", "M2", "M3"], [
-            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "neutral"}),
-            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "neutral"}),
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
         ])
         result = select_next_action(
             pool([a]), global_safety_status="pass",
@@ -176,8 +176,8 @@ class KnifeSelectorTests(unittest.TestCase):
 
     def test_rejects_action_with_unreliable_measurement_metadata(self):
         a = action("A", ["M1", "M2", "M3"], [
-            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "neutral"}),
-            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "neutral"}),
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
         ])
         result = select_next_action(
             pool([a]), global_safety_status="pass",
@@ -187,8 +187,8 @@ class KnifeSelectorTests(unittest.TestCase):
 
     def test_missing_site_review_never_selects(self):
         a = action("A", ["M1", "M2", "M3"], [
-            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "neutral"}),
-            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "neutral"}),
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
         ])
         result = select_next_action(pool([a]), global_safety_status="pass", site_reviews={})
         self.assertEqual(result["status"], "no_action")
