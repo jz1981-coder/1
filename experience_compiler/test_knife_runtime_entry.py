@@ -3,6 +3,24 @@ import unittest
 from knife_runtime_entry import assemble_action_pool
 
 
+def base_action(action_id, origin, mechanisms, predictions):
+    effects = [{"mechanism_id": mid, "interpretation": "supports or conflicts"} for mid in mechanisms]
+    return {
+        "action_id": action_id, "origin": origin, "safety_status": "unknown",
+        "purpose": "discriminating", "goal": "test a prediction",
+        "target_boundary": "relevant boundary", "state_window": "fault window",
+        "measure": "physical observable", "instrument_or_source": "appropriate instrument/source",
+        "feasibility": "requires target-site verification", "cost": "low",
+        "blind_spots": "known limits", "recovery": "restore recorded initial state",
+        "decision_basis": "candidate action for comparison", "atomic": True,
+        "relevant_mechanism_ids": mechanisms, "covered_prediction_ids": predictions,
+        "prediction_matrix": [
+            {"outcome": "outcome A", "next_path": "path A", "mechanism_effects": effects},
+            {"outcome": "outcome B", "next_path": "path B", "mechanism_effects": effects},
+        ],
+    }
+
+
 def packet():
     return {
         "case_id": "RT-01",
@@ -52,10 +70,8 @@ def packet():
             }],
         }],
         "actions": [
-            {"action_id": "PHY-1", "origin": "physical_model", "safety_status": "unknown",
-             "covered_prediction_ids": ["P1"]},
-            {"action_id": "EVD-1", "origin": "existing_evidence", "safety_status": "unknown",
-             "covered_prediction_ids": ["P2"]},
+            base_action("PHY-1", "physical_model", ["M1"], ["P1"]),
+            base_action("EVD-1", "existing_evidence", ["M2"], ["P2"]),
         ],
     }
 
