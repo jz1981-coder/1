@@ -171,6 +171,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                     {"outcome": "normal", "next_path": "Engine reviews normal raw value", "interpretation": "conflicts"},
                 ],
             }
+        p["strategy_reasoning"]["information_requests"][0]["action_id"] = "ENG-DISCRIMINATING-24V"
         p["mechanism_predictions"][0]["diagnostic_tests"] = [test_spec()]
         p["mechanism_predictions"][1]["diagnostic_tests"] = [test_spec()]
         result = assemble_action_pool(p)
