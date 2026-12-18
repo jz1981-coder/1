@@ -18,9 +18,14 @@ def engine_packet(version, sequence, processed=None, update_fields=None):
         "state_sequence": sequence,
         "processed_action_result_ids": processed or [],
         "engine_mechanism_ids": ["M1", "M2"],
+        "candidate_ids": ["CAND-1", "CAND-2"],
+        "mechanism_identity_snapshots": [
+            {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": f"REV-{version}-1"},
+            {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": f"REV-{version}-2"},
+        ],
         "mechanism_predictions": [
-            {"prediction_id": "P1", "mechanism_id": "M1"},
-            {"prediction_id": "P2", "mechanism_id": "M2"},
+            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": f"REV-{version}-1"},
+            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": f"REV-{version}-2"},
         ],
         "experiences": [],
         "actions": [{
