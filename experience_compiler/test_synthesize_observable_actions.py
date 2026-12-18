@@ -219,7 +219,7 @@ class ObservableSynthesisTests(unittest.TestCase):
         branch = next(b for b in action["prediction_matrix"] if "physical_arm_position=not_at_pick_position" in b["outcome"])
         self.assertEqual(branch["mechanism_effects"][0]["interpretation"], "consistent")
         self.assertEqual(branch["mechanism_effects"][1]["interpretation"], "inconsistent")
-        self.assertIn("time-synchronized", action["measure"])
+        self.assertIn("Time-synchronized", action["measure"])
 
     def test_rejects_synchronized_experiment_with_different_channel_definitions(self):
         a = pattern_obs([{"physical_arm_position": "home", "plc_arm_in_position": "high", "release_command": "off"}])
