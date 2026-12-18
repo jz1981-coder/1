@@ -198,6 +198,26 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         return {"status": "error", "errors": ["strategy_reasoning must be an object"]}
     # Candidate identities come from the current Engine snapshot.
     strategy_packet["engine_mechanism_ids"] = list(mechanisms)
+    # Mechanisms without a prediction in a proposed information request remain
+    # explicitly unresolved; the strategy layer may not invent a contrary effect.
+    for request in strategy_packet.get("information_requests", []):
+        if not isinstance(request, dict):
+            continue
+        for outcome in request.get("expected_outcomes", []):
+            if not isinstance(outcome, dict):
+                continue
+            effects = outcome.get("mechanism_effects")
+            if not isinstance(effects, list):
+                continue
+            effect_by_id = {item.get("mechanism_id"): item for item in effects if isinstance(item, dict)}
+            extra_ids = set(effect_by_id) - set(mechanisms)
+            if extra_ids:
+                return {"status": "strategy_rejected", "errors": [
+                    f"strategy request references mechanisms outside current Engine snapshot: {sorted(extra_ids)}"
+                ]}
+            for mid in mechanisms:
+                if mid not in effect_by_id:
+                    effects.append({"mechanism_id": mid, "interpretation": "unresolved"})
     strategy_result = evaluate_strategy(strategy_packet)
     if strategy_result.get("status") == "rejected":
         return {"status": "strategy_rejected", "errors": strategy_result.get("errors", [])}
