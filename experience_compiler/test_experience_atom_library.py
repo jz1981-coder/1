@@ -42,13 +42,30 @@ def app(snapshot="SNAP-CASE"):
             "recovery": "no state change", "atomic": True,
             "mechanism_ids": ["M1", "M2"], "covered_prediction_ids": ["P1", "P2"],
             "outcomes": [
-                {"outcome": "input present, output absent", "next_path": "Engine reviews transfer segment",
+                {"outcome_id": "OUTCOME-A", "outcome": "input present, output absent", "next_path": "Engine reviews transfer segment",
                  "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"},
                                        {"mechanism_id": "M2", "interpretation": "unresolved"}]},
-                {"outcome": "input and output present", "next_path": "Engine reviews downstream load or timing",
+                {"outcome_id": "OUTCOME-B", "outcome": "input and output present", "next_path": "Engine reviews downstream load or timing",
                  "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"},
                                        {"mechanism_id": "M2", "interpretation": "supports"}]},
             ],
+        },
+        "operator_application": {
+            "operator_id": "K04",
+            "action_realization": "在已识别输入—传递—输出路径上，选一个尚未核实的边界，在同一故障窗口比较输入与输出。",
+            "matched_trigger_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "disable_condition_checks": [
+                {"condition_index": 0, "status": "not_triggered",
+                 "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"], "application_constraint": ""},
+                {"condition_index": 1, "status": "not_triggered",
+                 "basis_fact_ids": [], "application_constraint": "输入与输出使用同一活动故障窗口比较。"},
+                {"condition_index": 2, "status": "not_triggered",
+                 "basis_fact_ids": [], "application_constraint": "只测一个命名边界，不进行全端子扫测。"}
+            ],
+            "branch_mapping": [
+                {"operator_branch_id": "A", "case_outcome_id": "OUTCOME-A"},
+                {"operator_branch_id": "B", "case_outcome_id": "OUTCOME-B"}
+            ]
         },
     }
 
