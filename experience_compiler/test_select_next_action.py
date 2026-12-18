@@ -194,5 +194,33 @@ class KnifeSelectorTests(unittest.TestCase):
         self.assertTrue(result["selected_metrics"]["model_miss_possible"])
         self.assertEqual(result["selected_metrics"]["model_miss_outcomes"], ["outside_engine_model"])
 
+
+    def test_action_with_only_model_miss_branches_gets_no_discrimination_credit(self):
+        a = action("ONLY-MODEL-MISS", ["M1", "M2", "M3"], [
+            {
+                "outcome": "unmodeled",
+                "outcome_type": "model_miss",
+                "mechanism_effects": [
+                    {"mechanism_id": mid, "interpretation": "unresolved"}
+                    for mid in ["M1", "M2", "M3"]
+                ],
+            },
+            {
+                "outcome": "also_unmodeled",
+                "outcome_type": "model_miss",
+                "mechanism_effects": [
+                    {"mechanism_id": mid, "interpretation": "unresolved"}
+                    for mid in ["M1", "M2", "M3"]
+                ],
+            },
+        ])
+        result = select_next_action(
+            pool([a]), global_safety_status="pass",
+            site_reviews={"ONLY-MODEL-MISS": review()},
+        )
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_metrics"]["worst_case_remaining_candidates"], 3)
+        self.assertTrue(result["selected_metrics"]["model_miss_possible"])
+
 if __name__ == "__main__":
     unittest.main()
