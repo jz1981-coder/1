@@ -230,13 +230,13 @@ def select_next_action(
     # Pareto dominance: no worse on all four dimensions, strictly better on >=1.
     def dominates(a: dict[str, Any], b: dict[str, Any]) -> bool:
         no_worse = (
-            a["worst_case_remaining_candidates"] <= b["worst_case_remaining_candidates"]
+            a["worst_case_compatible_candidates"] <= b["worst_case_compatible_candidates"]
             and a["measurement_reliability"] >= b["measurement_reliability"]
             and a["estimated_minutes"] <= b["estimated_minutes"]
             and a["intrusion_level"] <= b["intrusion_level"]
         )
         strictly = (
-            a["worst_case_remaining_candidates"] < b["worst_case_remaining_candidates"]
+            a["worst_case_compatible_candidates"] < b["worst_case_compatible_candidates"]
             or a["measurement_reliability"] > b["measurement_reliability"]
             or a["estimated_minutes"] < b["estimated_minutes"]
             or a["intrusion_level"] < b["intrusion_level"]
@@ -253,7 +253,7 @@ def select_next_action(
     winner = min(
         frontier,
         key=lambda x: (
-            x["worst_case_remaining_candidates"],
+            x["worst_case_compatible_candidates"],
             -x["measurement_reliability"],
             x["estimated_minutes"],
             x["intrusion_level"],
