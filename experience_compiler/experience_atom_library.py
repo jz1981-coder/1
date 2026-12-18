@@ -36,7 +36,7 @@ def validate_static_atom_catalog(catalog: dict[str, Any]) -> dict[str, Any]:
     vocabulary = catalog.get("signal_vocabulary")
     vocabulary_tags: set[str] = set()
     if not isinstance(vocabulary, dict) or vocabulary.get("version") != "1.1.0":
-        return {"status": "error", "errors": ["signal_vocabulary v1.0.0 is required"], "atoms": []}
+        return {"status": "error", "errors": ["signal_vocabulary v1.1.0 is required"], "atoms": []}
     tag_definitions = vocabulary.get("tags")
     if not isinstance(tag_definitions, dict) or not tag_definitions:
         return {"status": "error", "errors": ["signal_vocabulary.tags must be a non-empty object"], "atoms": []}
