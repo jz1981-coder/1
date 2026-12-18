@@ -1,0 +1,181 @@
+import unittest
+
+from knife_result_protocol import (
+    accept_engine_update,
+    record_action_result,
+    replan_after_engine_update,
+)
+from knife_runtime_entry import assemble_action_pool
+from select_next_action import select_next_action
+
+
+def engine_packet(version, sequence, processed=None, update_fields=None):
+    packet = {
+        "owner": "Engine",
+        "case_id": "LOOP-01",
+        "run_id": "LOOP-RUN-01",
+        "state_version": version,
+        "state_sequence": sequence,
+        "processed_action_result_ids": processed or [],
+        "engine_mechanism_ids": ["M1", "M2"],
+        "mechanism_predictions": [
+            {"prediction_id": "P1", "mechanism_id": "M1"},
+            {"prediction_id": "P2", "mechanism_id": "M2"},
+        ],
+        "experiences": [],
+        "actions": [{
+            "action_id": "A1",
+            "origin": "physical_model",
+            "safety_status": "unknown",
+            "purpose": "distinguish two Engine predictions",
+            "goal": "observe a pre-registered physical variable",
+            "target_boundary": "shared process boundary",
+            "state_window": "active fault window",
+            "measure": "DC voltage",
+            "instrument_or_source": "calibrated multimeter",
+            "feasibility": "site review required",
+            "cost": "low",
+            "blind_spots": "single-point sample",
+            "recovery": "restore normal configuration",
+            "decision_basis": "different predicted signatures",
+            "atomic": True,
+            "relevant_mechanism_ids": ["M1", "M2"],
+            "covered_prediction_ids": ["P1", "P2"],
+            "prediction_matrix": [
+                {"outcome": "high", "next_path": "Engine interprets raw result", "mechanism_effects": [
+                    {"mechanism_id": "M1", "interpretation": "supports"},
+                    {"mechanism_id": "M2", "interpretation": "conflicts"},
+                ]},
+                {"outcome": "low", "next_path": "Engine interprets raw result", "mechanism_effects": [
+                    {"mechanism_id": "M1", "interpretation": "conflicts"},
+                    {"mechanism_id": "M2", "interpretation": "supports"},
+                ]},
+            ],
+        }],
+    }
+    if update_fields:
+        packet.update(update_fields)
+    return packet
+
+
+def site_review():
+    return {
+        "A1": {
+            "safety_status": "pass",
+            "feasibility_status": "pass",
+            "measurement_validity": "pass",
+            "reversible": True,
+            "fault_window_preserved": True,
+            "measurement_reliability": 0.95,
+            "estimated_minutes": 3,
+            "intrusion_level": 0,
+        }
+    }
+
+
+def execution_result():
+    return {
+        "action_result_id": "LOOP-RESULT-1",
+        "execution_status": "executed",
+        "executed_at": "2026-12-18T11:00:00-08:00",
+        "observations": [{
+            "observation_id": "OBS-LOOP-1",
+            "kind": "numeric_measurement",
+            "value": 23.8,
+            "unit": "V",
+            "source": "terminal X1",
+            "method": "DC voltage measurement",
+            "instrument_id": "METER-1",
+            "range": "0-600V DC",
+            "calibration_status": "valid",
+            "observed_at": "2026-12-18T11:00:02-08:00",
+            "window_id": "FAULT-WINDOW-1",
+        }],
+        "fault_window_status": "preserved",
+        "deviations": [],
+        "operator_qualification": "qualified technician",
+        "restoration_status": "restored",
+        "raw_notes": "Raw reading only.",
+    }
+
+
+class KnifeClosedLoopIntegrationTests(unittest.TestCase):
+    def test_engine_knife_execution_engine_knife_full_round_trip(self):
+        first_engine = engine_packet(1, 1)
+        first_pool = assemble_action_pool(first_engine)
+        self.assertEqual(first_pool["status"], "assembled")
+
+        first_selection = select_next_action(
+            first_pool,
+            global_safety_status="pass",
+            site_reviews=site_review(),
+        )
+        self.assertEqual(first_selection["status"], "selected")
+        self.assertEqual(first_selection["selected_action_id"], "A1")
+
+        recorded = record_action_result(
+            first_engine, first_pool, first_selection, execution_result()
+        )
+        self.assertEqual(recorded["status"], "facts_recorded")
+
+        updated_engine = engine_packet(
+            2, 2, processed=["LOOP-RESULT-1"],
+            update_fields={
+                "triggering_action_result_id": "LOOP-RESULT-1",
+                "supersedes_state_version": 1,
+                "engine_update_note": "Engine-owned state update after reviewing raw facts",
+            },
+        )
+        accepted = accept_engine_update(
+            first_engine, recorded["result_record"], updated_engine
+        )
+        self.assertEqual(accepted["status"], "engine_update_accepted")
+
+        second_pool = assemble_action_pool(updated_engine)
+        self.assertEqual(second_pool["status"], "assembled")
+        self.assertEqual(second_pool["plan"]["engine_state_version"], 2)
+        self.assertEqual(second_pool["plan"]["engine_state_sequence"], 2)
+
+        replanned = replan_after_engine_update(
+            accepted,
+            updated_engine,
+            second_pool,
+            global_safety_status="pass",
+            site_reviews=site_review(),
+        )
+        self.assertEqual(replanned["status"], "replanned")
+        self.assertEqual(replanned["engine_state_version"], 2)
+        self.assertEqual(replanned["selection"]["status"], "selected")
+        self.assertEqual(replanned["selection"]["selected_action_id"], "A1")
+
+    def test_full_round_trip_rejects_reuse_of_first_round_pool(self):
+        first_engine = engine_packet(1, 1)
+        first_pool = assemble_action_pool(first_engine)
+        first_selection = select_next_action(
+            first_pool, global_safety_status="pass", site_reviews=site_review()
+        )
+        recorded = record_action_result(
+            first_engine, first_pool, first_selection, execution_result()
+        )
+        updated_engine = engine_packet(
+            2, 2, processed=["LOOP-RESULT-1"],
+            update_fields={
+                "triggering_action_result_id": "LOOP-RESULT-1",
+                "supersedes_state_version": 1,
+            },
+        )
+        accepted = accept_engine_update(
+            first_engine, recorded["result_record"], updated_engine
+        )
+        refused = replan_after_engine_update(
+            accepted,
+            updated_engine,
+            first_pool,
+            global_safety_status="pass",
+            site_reviews=site_review(),
+        )
+        self.assertEqual(refused["status"], "error")
+
+
+if __name__ == "__main__":
+    unittest.main()
