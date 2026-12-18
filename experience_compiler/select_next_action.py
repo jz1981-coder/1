@@ -142,12 +142,33 @@ def select_next_action(
     if not isinstance(candidate_views, dict) or not isinstance(candidate_views.get("rows"), list):
         return _err("Engine candidate_views with rows are required for candidate-level action comparison")
     candidate_rows = candidate_views["rows"]
+    if not candidate_rows:
+        return {"status": "no_action", "reason": "Engine candidate view has no active explanation rows"}
     if len(candidate_rows) > 5:
         return _err("Engine candidate view exceeds the five-row limit")
-    if any(not isinstance(row, dict) or row.get("composition_type") not in ("single_mechanism", "jointly_required")
-           or not isinstance(row.get("view_row_id"), str) or not isinstance(row.get("member_registrations"), list)
-           for row in candidate_rows):
-        return _err("Engine candidate view rows are malformed")
+    row_ids = []
+    for row in candidate_rows:
+        if (not isinstance(row, dict)
+                or row.get("composition_type") not in ("single_mechanism", "jointly_required")
+                or not isinstance(row.get("view_row_id"), str) or not row["view_row_id"].strip()
+                or not isinstance(row.get("member_registrations"), list)
+                or not row["member_registrations"]):
+            return _err("Engine candidate view rows are malformed")
+        row_ids.append(row["view_row_id"])
+        member_ids = [
+            member.get("mechanism_id") for member in row["member_registrations"]
+            if isinstance(member, dict)
+        ]
+        if (len(member_ids) != len(row["member_registrations"])
+                or any(mid not in set(mechanism_ids) for mid in member_ids)
+                or len(member_ids) != len(set(member_ids))):
+            return _err("Engine candidate view contains invalid mechanism members")
+        if row["composition_type"] == "single_mechanism" and len(member_ids) != 1:
+            return _err("single_mechanism candidate rows must have exactly one member")
+        if row["composition_type"] == "jointly_required" and len(member_ids) < 2:
+            return _err("jointly_required candidate rows must have at least two members")
+    if len(row_ids) != len(set(row_ids)):
+        return _err("Engine candidate view row IDs must be unique")
     if not isinstance(actions, list) or not actions:
         return {"status": "no_action", "reason": "No generated diagnostic actions exist."}
     if global_safety_status != "pass":
