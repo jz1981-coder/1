@@ -157,6 +157,35 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
                 continue
             if atom_id not in operator.get("source_atom_ids", []):
                 errors.append(f"experience atom {atom_id} is not linked to retrieved operator {operator_id}")
+            operator_app = req.get("operator_application")
+            if not _is_obj(operator_app) or operator_app.get("operator_id") != operator_id:
+                errors.append("experience action requires a case-specific operator_application bound to its strategy_operator_id")
+                continue
+            if not _is_text(operator_app.get("action_realization")):
+                errors.append("experience operator_application requires action_realization")
+            matched_facts = operator_app.get("matched_trigger_fact_ids")
+            if not isinstance(matched_facts, list) or not matched_facts or any(not _is_text(fid) for fid in matched_facts):
+                errors.append("experience operator_application requires matched Engine trigger fact IDs")
+            disable_checks = operator_app.get("disable_condition_checks")
+            if not isinstance(disable_checks, list) or len(disable_checks) != len(operator.get("disable_conditions", [])):
+                errors.append("experience operator_application must assess every retrieved operator disable condition")
+            elif any(not _is_obj(row) or row.get("status") not in ("not_triggered", "mitigated") for row in disable_checks):
+                errors.append("experience operator_application contains unknown/unresolved disable conditions")
+            branches = operator_app.get("branch_mapping")
+            expected_branch_ids = {
+                row.get("branch_id") for row in operator.get("result_branches", [])
+                if _is_obj(row) and _is_text(row.get("branch_id"))
+            }
+            if not isinstance(branches, list) or len(branches) != len(expected_branch_ids):
+                errors.append("experience operator_application must map every operator result branch")
+            else:
+                mapped_ids = [row.get("operator_branch_id") for row in branches if _is_obj(row)]
+                case_ids = [row.get("case_outcome_id") for row in branches if _is_obj(row)]
+                if (len(mapped_ids) != len(branches) or len(case_ids) != len(branches)
+                        or any(not _is_text(value) for value in mapped_ids + case_ids)
+                        or set(mapped_ids) != expected_branch_ids
+                        or len(set(case_ids)) != len(case_ids)):
+                    errors.append("experience operator_application branch mapping is incomplete or non-distinct")
 
     request_ids = set()
     for i, req in enumerate(requests):
