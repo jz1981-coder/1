@@ -349,5 +349,22 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["status"], "coverage_error")
         self.assertTrue(any("lack their own falsifiable prediction" in e for e in result["errors"]))
 
+
+    def test_rejects_engine_mechanism_prediction_without_survival_and_death_statements(self):
+        p = packet()
+        del p["mechanism_predictions"][0]["death_prediction"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("survival/death predictions" in e for e in result["errors"]))
+
+    def test_rejects_observable_not_bound_to_its_prediction_axis(self):
+        p = packet()
+        p["mechanism_predictions"][0]["observables"] = [{
+            "observable_id": "MISMATCH", "prediction_axis_id": "OTHER-AXIS",
+        }]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("prediction_axis_id" in e for e in result["errors"]))
+
 if __name__ == "__main__":
     unittest.main()
