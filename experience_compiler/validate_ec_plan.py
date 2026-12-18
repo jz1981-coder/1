@@ -158,6 +158,30 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
                 errors.append("state_dependent_path_scan.conclusion is required")
             if not state_path.get("operating_states") and not _nonempty(state_path.get("no_state_difference_reason")):
                 errors.append("no operating states requires no_state_difference_reason")
+
+        # Distinguish primary fracture from secondary damage caused by fragments/debris.
+        fracture = model.get("fracture_damage_scan")
+        if not _mapping(fracture):
+            errors.append("target_model.fracture_damage_scan is required")
+        else:
+            if fracture.get("reviewed") is not True:
+                errors.append("fracture_damage_scan.reviewed must be true")
+            for field in ("fracture_or_breakage_present", "fragments_or_debris_possible",
+                          "secondary_damage_possible", "material_structure_reviewed"):
+                if not isinstance(fracture.get(field), bool):
+                    errors.append(f"fracture_damage_scan.{field} must be boolean")
+            for field in ("material_structure_checks", "damage_sequence_hypotheses", "unresolved"):
+                if not _list(fracture.get(field)):
+                    errors.append(f"fracture_damage_scan.{field} must be a list")
+            if not _nonempty(fracture.get("conclusion")):
+                errors.append("fracture_damage_scan.conclusion is required")
+            fracture_relevant = (
+                fracture.get("fracture_or_breakage_present") is True
+                or fracture.get("fragments_or_debris_possible") is True
+                or fracture.get("secondary_damage_possible") is True
+            )
+            if not fracture_relevant and not _nonempty(fracture.get("no_fracture_reason")):
+                errors.append("no fracture/debris evidence requires no_fracture_reason")
     experiences = plan["experiences"]
     exp_by_id: dict[str, dict[str, Any]] = {}
     if not _list(experiences):
@@ -260,6 +284,8 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append(f"action {aid}: covers_thermal_dynamic must be boolean")
         if not isinstance(action.get("covers_state_dependent_path"), bool):
             errors.append(f"action {aid}: covers_state_dependent_path must be boolean")
+        if not isinstance(action.get("covers_fracture_material"), bool):
+            errors.append(f"action {aid}: covers_fracture_material must be boolean")
         if action.get("origin") == "natural_comparator" and not _nonempty(action.get("peer_basis")):
             errors.append(f"action {aid}: natural_comparator origin requires peer_basis")
 
@@ -337,6 +363,19 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             if state_path_relevant and not any(a.get("covers_state_dependent_path") is True
                                                for a in action_by_id.values()):
                 errors.append("state-dependent operating path differs/is unresolved but no action addresses it")
+
+    # Fracture, fragments or secondary damage require an action that tests the primary failure/material sequence.
+    if _mapping(model):
+        fracture = model.get("fracture_damage_scan")
+        if _mapping(fracture):
+            fracture_relevant = (
+                fracture.get("fracture_or_breakage_present") is True
+                or fracture.get("fragments_or_debris_possible") is True
+                or fracture.get("secondary_damage_possible") is True
+            )
+            if fracture_relevant and not any(a.get("covers_fracture_material") is True
+                                             for a in action_by_id.values()):
+                errors.append("fracture/secondary damage is relevant but no action tests material or damage sequence")
 
     dominance = plan["dominance"]
     if not _list(dominance):
