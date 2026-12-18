@@ -3,10 +3,10 @@ import json
 import unittest
 from pathlib import Path
 
-from experience_atom_library import compile_static_atom_applications, validate_static_atom_catalog
+from experience_atom_library import (compile_static_atom_applications, validate_static_atom_catalog,\n                                     validate_experience_atom_evidence_map)
 
 
-CATALOG_PATH = Path(__file__).with_name("experience_atom_catalog_v1.json")
+CATALOG_PATH = Path(__file__).with_name("experience_atom_catalog_v1.json")\nEVIDENCE_MAP_PATH = Path(__file__).with_name("experience_atom_evidence_map_v1.json")
 
 
 def load_catalog():
@@ -65,7 +65,7 @@ def context():
 class StaticAtomCatalogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.catalog = load_catalog()
+        cls.catalog = load_catalog()\n        cls.evidence_map = load_evidence_map()
 
     def test_real_method_catalog_is_valid_and_contains_all_28_atoms(self):
         result = validate_static_atom_catalog(self.catalog)
@@ -124,6 +124,34 @@ class StaticAtomCatalogTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("does not reference a catalog atom" in e for e in result["errors"]))
 
+
+    def test_source_evidence_map_covers_all_atoms_with_expected_grades(self):
+        result = validate_experience_atom_evidence_map(self.evidence_map, self.catalog)
+        self.assertEqual(result["status"], "validated_evidence_map", result)
+        self.assertEqual(result["atom_count"], 28)
+        self.assertEqual(result["grade_counts"], {"A": 12, "B": 7, "C": 9})
+        self.assertEqual(result["runtime_effect"], "provenance_only_not_used_to_generate_actions")
+
+    def test_evidence_map_rejects_missing_atom_coverage(self):
+        evidence_map = copy.deepcopy(self.evidence_map)
+        evidence_map["atoms"] = evidence_map["atoms"][:-1]
+        result = validate_experience_atom_evidence_map(evidence_map, self.catalog)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("coverage mismatch" in e for e in result["errors"]))
+
+    def test_evidence_map_rejects_duplicate_atom_ids(self):
+        evidence_map = copy.deepcopy(self.evidence_map)
+        evidence_map["atoms"][1]["atom_id"] = evidence_map["atoms"][0]["atom_id"]
+        result = validate_experience_atom_evidence_map(evidence_map, self.catalog)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("unique non-empty" in e for e in result["errors"]))
+
+    def test_evidence_map_cannot_contain_case_target_mapping(self):
+        evidence_map = copy.deepcopy(self.evidence_map)
+        evidence_map["atoms"][0]["target_mapping"] = {"mechanism_id": "M-LEAK"}
+        result = validate_experience_atom_evidence_map(evidence_map, self.catalog)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("must not contain case target_mapping" in e for e in result["errors"]))
 
     # Regression guard: case mappings remain external to the immutable source catalog.
 
