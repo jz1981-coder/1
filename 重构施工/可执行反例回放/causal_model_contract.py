@@ -198,6 +198,8 @@ def validate_causal_model(doc: dict[str, Any]) -> list[str]:
                         errors.append(f"{p}: unknown {field} reference {ref}")
         if not isinstance(mech.get("residuals"), list):
             errors.append(f"{p}: residuals must be a list")
+        if not isinstance(mech.get("hard_residuals"), list):
+            errors.append(f"{p}: hard_residuals must be a list")
         preds = mech.get("predictions")
         if not isinstance(preds, list) or not preds:
             errors.append(f"{p}: at least one falsifiable prediction is required")
@@ -251,6 +253,10 @@ def validate_causal_model(doc: dict[str, Any]) -> list[str]:
     for ref in conclusion.get("weakened_competitor_refs", []) if isinstance(conclusion.get("weakened_competitor_refs"), list) else []:
         if ref not in mechanism_by_id or ref == selected:
             errors.append(f"conclusion.weakened_competitor_refs contains invalid competitor {ref}")
+        elif isinstance(conclusion.get("discriminating_refs"), list):
+            competitor_counterevidence = set(mechanism_by_id[ref].get("contradiction_refs", []))
+            if not competitor_counterevidence.intersection(conclusion.get("discriminating_refs", [])):
+                errors.append(f"conclusion weakened competitor {ref} has no linked counterevidence")
 
     if resolution == "A":
         if not _text(conclusion.get("root_cause")) or not _text(selected):
@@ -281,6 +287,8 @@ def validate_causal_model(doc: dict[str, Any]) -> list[str]:
             errors.append("A requires at least one weakened competitor")
         if conclusion.get("unresolved_hard_residuals"):
             errors.append("A is forbidden while hard causal residuals remain unresolved")
+        if selected in mechanism_by_id and mechanism_by_id[selected].get("hard_residuals"):
+            errors.append("A is forbidden while the selected mechanism has hard residuals")
     elif resolution in {"B", "C", "U"} and conclusion.get("root_cause"):
         errors.append("B/C/U cannot claim a settled root_cause; use a leading hypothesis")
 
