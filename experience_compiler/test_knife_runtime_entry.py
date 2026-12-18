@@ -775,6 +775,20 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertTrue(any("exact current Engine candidate snapshot" in e for e in result["errors"]))
 
 
+    def test_runtime_stage_one_returns_operators_before_any_case_application(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        p["experience_case_context"] = atom_context
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "experience_atom_candidates_ready", result)
+        self.assertEqual(result["action_generation"], "none_stage_1_retrieval_only")
+        self.assertEqual(result["experience_atom_candidates"]["candidate_atoms"][0]["atom_id"], "D4")
+        self.assertEqual(result["experience_atom_candidates"]["candidate_operators"][0]["operator_id"], "K04")
+        self.assertNotIn("actions", result)
+
     def test_runtime_accepts_separate_static_catalog_and_case_application(self):
         p = packet()
         catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
