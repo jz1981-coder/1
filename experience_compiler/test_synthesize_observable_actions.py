@@ -116,5 +116,55 @@ class ObservableSynthesisTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertIn("collide", result["errors"][0])
 
+
+    def test_categorical_signature_sets_generate_action_without_numeric_thresholds(self):
+        a = obs(0, 0, observable_id="TOOL-RETENTION")
+        b = obs(0, 0, observable_id="TOOL-RETENTION")
+        for item, signatures in ((a, ["retention_knob_intact", "retention_knob_worn"]),
+                                 (b, ["retention_knob_fractured", "retention_knob_worn"])):
+            item.pop("expected_range")
+            item.pop("uncertainty")
+            item["expected_signatures"] = signatures
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        self.assertEqual(result["status"], "synthesized")
+        self.assertEqual(result["action_count"], 1)
+        action = result["actions"][0]
+        self.assertEqual(action["origin"], "engine_observable")
+        outcomes = {branch["outcome"]: branch for branch in action["prediction_matrix"]}
+        self.assertEqual(outcomes["retention_knob_intact"]["mechanism_effects"][0]["interpretation"], "consistent")
+        self.assertEqual(outcomes["retention_knob_intact"]["mechanism_effects"][1]["interpretation"], "inconsistent")
+        self.assertEqual(outcomes["retention_knob_worn"]["mechanism_effects"][0]["interpretation"], "consistent")
+        self.assertEqual(outcomes["retention_knob_worn"]["mechanism_effects"][1]["interpretation"], "consistent")
+
+    def test_identical_categorical_sets_are_not_called_discriminating(self):
+        a = obs(0, 0)
+        b = obs(0, 0)
+        for item in (a, b):
+            item.pop("expected_range")
+            item.pop("uncertainty")
+            item["expected_signatures"] = ["normal", "abnormal"]
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        self.assertEqual(result["action_count"], 0)
+        self.assertIn("identical", result["skipped_non_discriminating"][0]["reason"])
+
+    def test_rejects_mixed_numeric_and_categorical_predictions_for_same_observable(self):
+        a = obs(20, 22)
+        b = obs(10, 12)
+        b.pop("expected_range")
+        b.pop("uncertainty")
+        b["expected_signatures"] = ["low", "normal"]
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        self.assertEqual(result["status"], "error")
+        self.assertIn("mixes numeric and categorical", result["errors"][0])
+
+    def test_rejects_empty_categorical_signature_set(self):
+        a = obs(0, 0)
+        a.pop("expected_range")
+        a.pop("uncertainty")
+        a["expected_signatures"] = []
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, obs(0, 0)))
+        self.assertEqual(result["status"], "error")
+        self.assertIn("expected_signatures", result["errors"][0])
+
 if __name__ == "__main__":
     unittest.main()
