@@ -114,15 +114,15 @@ The executor must provide:
 Each application must include:
 - `application_id`, `operator_id`, `source_atom_id`;
 - `status`: `applied`, `not_applicable`, or `rejected`;
-- `trigger_fact_ids`: Engine-registered observed facts only;
+- `matched_signal_tags`: exact tags returned by current Engine-snapshot operator retrieval;\n- `trigger_fact_ids`: Engine-registered observed facts only;
 - `target_unknown_fact_ids`: Engine-registered unknown facts only;
 - `transferable_invariant`;
 - `nontransferable_boundary`;
-- `target_mapping` with source role and a target role present in the current functional path;
+- `target_mapping` with source role and a target role present in the current functional path;\n- `disable_condition_checks`: one result for every retrieved disable condition, preserving exact condition text and marking it `not_triggered` or `mitigated`; unresolved conditions block application;
 - `generated_request_ids`: exact IDs of the requests actually produced by this application;
 - a case-grounded `reason` for a rejected/not-applicable application.
 
-Each method-derived request must carry `method_provenance` containing the exact application ID, operator ID, source atom ID and trigger fact IDs. The deterministic kernel rejects orphan, mismatched, fabricated or incomplete provenance. It also checks that the retrieved operator set came from the current Engine-snapshot retrieval result.
+Each method-derived request must carry `method_provenance` containing the exact application ID, operator ID, source atom ID and trigger fact IDs. Each request must also map every retrieved operator result branch exactly once through `expected_outcomes[].operator_branch_id`; the outcome labels and next paths must be case-specific and distinct. The deterministic kernel rejects orphan, mismatched, fabricated or incomplete provenance. It also checks that the retrieved operator set came from the current Engine-snapshot retrieval result.
 
 The trace is an audit trail, not proof of semantic correctness. A well-formed trace can still contain bad engineering reasoning.
 
