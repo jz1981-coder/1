@@ -520,10 +520,10 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         ]
         pattern_a = {"physical_state": "not_at_position", "plc_feedback": "high", "release_output": "on"}
         pattern_b = {"physical_state": "at_position", "plc_feedback": "high", "release_output": "off"}
-        for prediction, patterns in (
-            (p["mechanism_predictions"][0], [pattern_a]),
-            (p["mechanism_predictions"][1], [pattern_a]),
-            (p["mechanism_predictions"][2], [pattern_b]),
+        for prediction, supported, contradicted in (
+            (p["mechanism_predictions"][0], [pattern_a], [pattern_b]),
+            (p["mechanism_predictions"][1], [pattern_a], [pattern_b]),
+            (p["mechanism_predictions"][2], [pattern_b], [pattern_a]),
         ):
             prediction["prediction_axis_id"] = "AXIS-SEQ"
             prediction["observables"] = [{
@@ -536,7 +536,10 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 "safe_constraints": "no interlock bypass; site authorization required",
                 "blind_spots": "channel synchronization and visibility may be incomplete",
                 "channels": shared_channels,
-                "expected_patterns": [{"channel_signatures": pattern} for pattern in patterns],
+                "expected_patterns": (
+                    [{"channel_signatures": pattern, "interpretation": "consistent"} for pattern in supported]
+                    + [{"channel_signatures": pattern, "interpretation": "inconsistent"} for pattern in contradicted]
+                ),
             }]
         joint = p["candidate_views"]["rows"][0]
         joint["view_row_id"] = "CAND-JOINT"
