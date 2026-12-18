@@ -1,4 +1,9 @@
 import unittest
+import copy
+import json
+from pathlib import Path
+
+from test_experience_atom_library import app as static_atom_app, context as static_atom_context
 
 from knife_runtime_entry import assemble_action_pool, _validate_candidate_views
 from select_next_action import select_next_action
@@ -768,6 +773,34 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "experience_atom_error")
         self.assertTrue(any("exact current Engine candidate snapshot" in e for e in result["errors"]))
+
+
+    def test_runtime_accepts_separate_static_catalog_and_case_application(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        application = static_atom_app("SNAP-1")
+        p["experience_atom_applications"] = [application]
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        p["experience_case_context"] = atom_context
+        frozen_catalog = copy.deepcopy(p["experience_atom_catalog"])
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        atom_actions = [a for a in result["plan"]["actions"] if a.get("experience_atom_id") == "D4"]
+        self.assertEqual(len(atom_actions), 1)
+        self.assertEqual(p["experience_atom_catalog"], frozen_catalog)
+        self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "compiled")
+
+    def test_runtime_rejects_mixed_legacy_and_separated_atom_inputs(self):
+        p = packet()
+        p["experience_atoms"] = [{"atom_id": "legacy"}]
+        p["experience_atom_catalog"] = {"schema_version": "1.0.0"}
+        p["experience_atom_applications"] = []
+        p["experience_case_context"] = {"owner": "Engine", "snapshot_id": "SNAP-1"}
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "experience_atom_error")
+        self.assertTrue(any("not both" in e for e in result["errors"]))
 
 if __name__ == "__main__":
     unittest.main()
