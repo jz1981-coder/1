@@ -1,0 +1,128 @@
+{
+  "schema_version": "1.0.0",
+  "ledger_id": "three-master-source-case-evidence-v1",
+  "status": "experimental_case_level_provenance_not_production",
+  "grading_policy": {
+    "A": "one individual source case reports fault, field operation or measurement, result, and repair/validation",
+    "B": "one individual source case reports field operation or measurement but lacks complete repair/validation closure",
+    "C": "method explanation without an individual field fault/measurement closure",
+    "rule": "Grade each source case independently. Never inherit the strongest grade of a method atom or a neighboring case."
+  },
+  "cases": [
+    {
+      "source_case_id": "D-7640685423438309818",
+      "source_file": "道电份子_ASR留档合并.md",
+      "source_heading": "抖音_道电份子_7640685423438309818",
+      "source_line": 49,
+      "source_video_id": "7640685423438309818",
+      "source_video_url": "https://www.douyin.com/video/7640685423438309818/",
+      "linked_atom_ids": [
+        "D4",
+        "D6"
+      ],
+      "evidence_grade": "C",
+      "fault_or_topic": "电子电路七种基础排查方法讲解，不是一个具备具体故障闭环的现场维修案例。",
+      "source_observations": "讲解直观观察、断电电阻测量、逐级电压测量、信号追踪、替换代换、分段隔离和敲击晃动七种方法；信号追踪被描述为从输入经中间级到输出，寻找信号首次消失处。",
+      "source_intervention": "讲解方法步骤；没有本次设备的现场测点、仪器读数或实际干预记录。",
+      "source_result": "没有报告某一具体设备的测量结果或修复结果。",
+      "resolution_status": "method_only_no_field_closure",
+      "asr_uncertainty": "ASR 对输入/输出等个别词句存在误识；这里只保留语义明确的策略描述，不把具体器件或阈值当作事实。",
+      "transfer_boundary": "可迁移的是按已确认功能路径定位首次传递失败边界；不能迁移源电路拓扑、端子、器件型号或数值。"
+    },
+    {
+      "source_case_id": "B-12",
+      "source_file": "布衣说电气_129条_口播全文合并.md",
+      "source_heading": "12、变频器恒压控制，工频手动正常，自动恒压不能启动",
+      "source_line": 81,
+      "source_video_id": "7639314989883341541",
+      "source_video_url": "https://www.douyin.com/video/7639314989883341541/",
+      "linked_atom_ids": [
+        "B3"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "一拖二恒压泵控制中，手动工频可运行而自动恒压不起泵。",
+      "source_observations": "现场比较手动/自动状态，检查变频器启动条件及远传压力表三端电阻/模拟量反馈；反馈被判断为持续表示压力足够，实际压力不足。",
+      "source_intervention": "检查远传压力表端子与电阻变化，更换远传压力表，并观察模拟量随压力变化。",
+      "source_result": "更换后自动运行恢复，模拟量随压力变化，泵按设定压力运行。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对压力表/电位器、端子和部分对话有误识；原端子定义、阻值和量程不得照抄。",
+      "transfer_boundary": "可迁移的是利用手动/自动分岔追踪反馈与许可链；不得把源设备端子号、阻值、量程或控制逻辑直接套到目标设备。"
+    },
+    {
+      "source_case_id": "B-76",
+      "source_file": "布衣说电气_129条_口播全文合并.md",
+      "source_heading": "76、螺丝刀捅接触器",
+      "source_line": 529,
+      "source_video_id": "7384003319724887347",
+      "source_video_url": "https://www.douyin.com/video/7384003319724887347/",
+      "linked_atom_ids": [
+        "B4"
+      ],
+      "evidence_grade": "B",
+      "fault_or_topic": "第三接触器更换后仍不吸合，手动和遥控模式均异常。",
+      "source_observations": "沟通得知第三、第四接触器应同步运行；沿二次线路追查，发现相关线路接入外围压力开关。",
+      "source_intervention": "追线确认压力开关回路；视频中用临时跨接观察外围回路对设备运行的影响。",
+      "source_result": "临时验证后手动和遥控运行正常；视频建议更换压力开关，但没有展示更换后的最终复验。",
+      "resolution_status": "partial_field_validation_no_final_repair_check",
+      "asr_uncertainty": "ASR整体可读；接线关系和操作细节仍应以原视频画面及目标设备现场核对。",
+      "transfer_boundary": "可迁移的是接触器更换无效后继续追外围许可链；视频临时跨接不是可直接下发的现场动作，不得建议旁路联锁。"
+    },
+    {
+      "source_case_id": "Q-9",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "9、维修工控主机板卡看看上电电流的变化就知道故障问题所在了",
+      "source_line": 60,
+      "source_video_id": "7703142103936716082",
+      "source_video_url": "https://www.douyin.com/video/7703142103936716082/",
+      "linked_atom_ids": [
+        "Q1"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "船用电子海图工控主机上电反复重启、黑屏。",
+      "source_observations": "观察到上电电流与多个关键电源轨在启动过程中跳变/回落；待机 3.3V 稳定，其他关键电源轨随重启波动。",
+      "source_intervention": "按启动时序检查关键电源轨，随后对欠压供电问题进行维修。",
+      "source_result": "维修后上电电流明显上升并保持，设备发出启动提示音并恢复显示。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对电流单位、芯片名称和个别电压术语误识风险较高；只采用时间变化关系，不引用为通用阈值。",
+      "transfer_boundary": "可迁移的是将电流时间序列与关键电源轨、启动阶段同步解释；不可迁移具体电流、电压阈值或板卡型号。"
+    },
+    {
+      "source_case_id": "Q-43",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "43、维修工控板卡要学会总结看电流变化来判断问题故障根源部位方法",
+      "source_line": 298,
+      "source_video_id": "7634474400560975130",
+      "source_video_url": "https://www.douyin.com/video/7634474400560975130/",
+      "linked_atom_ids": [
+        "Q1"
+      ],
+      "evidence_grade": "B",
+      "fault_or_topic": "研华工控主机上电电流反复变化、掉电重启并黑屏。",
+      "source_observations": "拆下 I/O 板后，电流表现和显示现象发生变化；讲述者认为问题更可能在核心板供电能力，但没有给出后续测量闭环。",
+      "source_intervention": "移除 I/O 板进行一次配置对照；后续根因判断主要基于经验推断。",
+      "source_result": "移除 I/O 板后不再循环掉电且出现显示；视频没有报告核心板维修后的复验或明确根因证实。",
+      "resolution_status": "partial_field_observation_hypothesis_not_closed",
+      "asr_uncertainty": "ASR 对板卡简称、数值和供电术语可能误识；不采纳未被测量证实的核心板根因判断作为事实。",
+      "transfer_boundary": "可迁移的是配置变化前后观察状态差异；不能把移除 I/O 板作为默认动作，也不能把师傅的核心板判断升级为已证实根因。"
+    },
+    {
+      "source_case_id": "Q-45",
+      "source_file": "抖音_钱佬说实操_241条_口播全文合并.md",
+      "source_heading": "45、维修就跟老中医搭搭脉一样，学会看看电流跳动变化就知问题所在了",
+      "source_line": 312,
+      "source_video_id": "7630411942288428351",
+      "source_video_url": "https://www.douyin.com/video/7630411942288428351/",
+      "linked_atom_ids": [
+        "Q1"
+      ],
+      "evidence_grade": "A",
+      "fault_or_topic": "研华 PCM-9343 工控主板上电黑屏、无显示。",
+      "source_observations": "上电电流约在 0.6A 附近，键盘指示无响应；进一步测量后判断显示芯片异常。",
+      "source_intervention": "拆下显示芯片进行对照验证，再更换正常显示芯片并装机。",
+      "source_result": "拆下后主板启动状态出现变化；更换显示芯片后进入客户显示界面。",
+      "resolution_status": "closed_repair_validation_reported",
+      "asr_uncertainty": "ASR 对电流数字、芯片称呼有误识可能；不把源设备电流值或芯片型号迁移为通用判据。",
+      "transfer_boundary": "可迁移的是把电流状态与其他启动迹象联合解释，并以可验证结果确认；不能仅凭单一电流值判断 CPU、内存或显示芯片。"
+    }
+  ]
+}
