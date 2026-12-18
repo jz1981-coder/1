@@ -81,6 +81,30 @@ class ExperienceAtomRetrievalTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("no source_ref" in e for e in result["errors"]))
 
+    def test_signal_outside_closed_vocabulary_is_rejected(self):
+        case = context()
+        case["engine_signal_registry"].append({
+            "signal_tag": "model_guess_from_keywords", "epistemic_status": "observed",
+            "fact_ids": ["F-IN"],
+        })
+        result = retrieve_static_atoms(load_catalog(), case)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("outside the closed signal vocabulary" in e for e in result["errors"]))
+
+    def test_every_profile_tag_has_a_defined_evidence_requirement(self):
+        catalog = load_catalog()
+        vocabulary = catalog["signal_vocabulary"]["tags"]
+        profile_tags = {
+            tag
+            for atom in catalog["atoms"]
+            for tag in (atom["trigger_profile"]["all_signal_tags"]
+                        + atom["trigger_profile"]["any_signal_tags"]
+                        + atom["trigger_profile"]["forbidden_signal_tags"])
+        }
+        self.assertEqual(len(vocabulary), 82)
+        self.assertTrue(profile_tags.issubset(vocabulary))
+        self.assertTrue(all(v["meaning"] and v["evidence_requirement"] for v in vocabulary.values()))
+
     def test_non_engine_context_is_rejected(self):
         case = context()
         case["owner"] = "Knife"
