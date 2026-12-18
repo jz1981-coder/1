@@ -60,11 +60,11 @@ def base_packet(domain="mechanical"):
                 "access_status": "pass", "safety_status": "pass",
                 "burden_level": 1, "intrusion_level": 0,
                 "expected_outcomes": [
-                    {"outcome": "external constraint active", "next_path": "resolve external constraint",
+                    {"outcome": "external constraint active", "operator_branch_id": "A", "next_path": "resolve external constraint",
                      "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"},
                                            {"mechanism_id": "M2", "interpretation": "supports"},
                                            {"mechanism_id": "M3", "interpretation": "unresolved"}]},
-                    {"outcome": "external constraint inactive", "next_path": "trace internal transfer",
+                    {"outcome": "external constraint inactive", "operator_branch_id": "B", "next_path": "trace internal transfer",
                      "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"},
                                            {"mechanism_id": "M2", "interpretation": "conflicts"},
                                            {"mechanism_id": "M3", "interpretation": "unresolved"}]},
@@ -214,7 +214,24 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet["experience_atom_snapshot_id"] = "SNAP-1"
         result = evaluate_strategy(packet)
         self.assertEqual(result["status"], "rejected")
-        self.assertTrue(any("actual case outcomes" in e for e in result["errors"]))
+        self.assertTrue(any("same operator_branch_id" in e for e in result["errors"]))
+
+    def test_experience_operator_rejects_swapped_semantic_branch_binding(self):
+        packet = base_packet()
+        packet["information_requests"][1]["experience_atom_id"] = "D4"
+        packet["information_requests"][1]["strategy_operator_id"] = "K04"
+        application = k04_operator_application()
+        application["branch_mapping"] = [
+            {"operator_branch_id": "A", "case_outcome_id": "external constraint inactive"},
+            {"operator_branch_id": "B", "case_outcome_id": "external constraint active"},
+        ]
+        packet["information_requests"][1]["operator_application"] = application
+        packet["experience_atom_operator_retrieval"] = [k04_candidate()]
+        packet["engine_snapshot_id"] = "SNAP-1"
+        packet["experience_atom_snapshot_id"] = "SNAP-1"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("same operator_branch_id" in e for e in result["errors"]))
 
     def test_retrieved_experience_operator_can_be_selected_and_preserved(self):
         packet = base_packet()
