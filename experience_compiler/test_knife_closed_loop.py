@@ -9,6 +9,19 @@ from knife_runtime_entry import assemble_action_pool
 from select_next_action import select_next_action
 
 
+def candidate_row(view_row_id, row_no, mechanism_id, registration_id, revision_id):
+    return {
+        "view_row_id": view_row_id, "row_no": row_no, "row_status": "active",
+        "explanation_claim": f"Mechanism {mechanism_id} explains the current symptom pattern",
+        "composition_type": "single_mechanism",
+        "member_registrations": [{
+            "mechanism_id": mechanism_id, "registration_id": registration_id, "revision_id": revision_id
+        }],
+        "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
+        "score_basis_refs": ["FACT-1"], "score_inherited": False,
+    }
+
+
 def engine_packet(version, sequence, processed=None, update_fields=None):
     packet = {
         "owner": "Engine",
@@ -19,6 +32,13 @@ def engine_packet(version, sequence, processed=None, update_fields=None):
         "processed_action_result_ids": processed or [],
         "engine_mechanism_ids": ["M1", "M2"],
         "candidate_ids": ["CAND-1", "CAND-2"],
+        "candidate_views": {
+            "snapshot_id": f"SNAP-{version}", "candidate_count": 2, "sigma": 0.8,
+            "rows": [
+                candidate_row("CAND-1", 1, "M1", "REG-1", f"REV-{version}-1"),
+                candidate_row("CAND-2", 2, "M2", "REG-2", f"REV-{version}-2"),
+            ],
+        },
         "mechanism_identity_snapshots": [
             {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": f"REV-{version}-1"},
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": f"REV-{version}-2"},
