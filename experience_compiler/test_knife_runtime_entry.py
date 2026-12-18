@@ -691,7 +691,16 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p = packet()
         p["experience_atoms"] = [{
             "atom_id": "B4-OUTSIDE-IN-01", "source_id": "B4", "source_grade": "B",
-            "lineage": "布衣说电气", "source_domain": "electrical",
+            "lineage": "布衣说电气", "source_domain": "electrical", "source_observation": "output absent after automatic command",
+            "source_intervention": "not provided", "source_result": "not provided", "source_resolution": "not closed loop",
+            "causal_invariant": "an external permissive can interrupt output without internal output-stage failure",
+            "trigger_signature": "automatic command with missing output and unresolved permissive",
+            "required_structure": ["command_to_permissive_edge", "permissive_to_output_edge"],
+            "predicted_observables": ["permissive status differs between competing paths"],
+            "contrary_observables": ["permissive remains stable and output still absent"],
+            "transferable_part": "check an accessible external permissive",
+            "nontransferable_part": "source relay identity and wiring",
+            "misuse_boundary": "do not infer a permissive device exists",
             "transferable_invariant": "check an accessible external permissive before invasive internal inspection",
             "nontransferable_constraints": "do not assume the target machine has the source device's relay or wiring",
             "trigger": {"required_fact_ids": ["F_OUTPUT_MISSING"], "required_unknown_ids": ["U_EXTERNAL_PERMISSIVE"],
@@ -713,7 +722,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         }]
         p["experience_case_context"] = {"observed_fact_ids": ["F_OUTPUT_MISSING", "F_AUTO_MODE"],
             "unknown_ids": ["U_EXTERNAL_PERMISSIVE"], "path_roles": ["command", "permissive", "output"],
-            "failure_classes": ["control_path_failure"]}
+            "failure_classes": ["control_path_failure"], "structure_relations": ["command_to_permissive_edge", "permissive_to_output_edge"]}
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "assembled")
         atom_actions = [a for a in result["plan"]["actions"] if a.get("experience_atom_id") == "B4-OUTSIDE-IN-01"]
@@ -725,14 +734,19 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p = packet()
         p["experience_atoms"] = [{
             "atom_id": "D4-ATOM", "source_id": "D4", "source_grade": "B", "lineage": "道电份子",
-            "source_domain": "electrical", "transferable_invariant": "trace the transfer boundary",
+            "source_domain": "electrical", "source_observation": "input/output discrepancy", "source_intervention": "not provided",
+            "source_result": "not provided", "source_resolution": "not closed loop", "causal_invariant": "trace the transfer boundary",
+            "trigger_signature": "input present and output absent", "required_structure": ["input_to_transfer_edge"],
+            "predicted_observables": ["input present and output absent"], "contrary_observables": ["input and output present"],
+            "transferable_part": "trace the boundary", "nontransferable_part": "source topology",
+            "misuse_boundary": "requires matching structure", "transferable_invariant": "trace the transfer boundary",
             "nontransferable_constraints": "do not assume source topology",
             "trigger": {"required_fact_ids": [], "required_unknown_ids": ["U-X"], "any_fact_ids": [],
                 "forbidden_fact_ids": [], "required_path_roles": ["input", "transfer", "output"],
                 "required_failure_classes": ["transfer_failure"]}, "target_mapping": {}
         }]
         p["experience_case_context"] = {"observed_fact_ids": [], "unknown_ids": ["U-X"],
-            "path_roles": ["input", "output"], "failure_classes": ["transfer_failure"]}
+            "path_roles": ["input", "output"], "failure_classes": ["transfer_failure"], "structure_relations": ["input_to_transfer_edge"]}
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "assembled")
         self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "rejected")
