@@ -3,10 +3,12 @@ import json
 import unittest
 from pathlib import Path
 
-from experience_atom_library import (compile_static_atom_applications, validate_static_atom_catalog,\n                                     validate_experience_atom_evidence_map)
+from experience_atom_library import (compile_static_atom_applications, validate_static_atom_catalog,
+                                     validate_experience_atom_evidence_map)
 
 
-CATALOG_PATH = Path(__file__).with_name("experience_atom_catalog_v1.json")\nEVIDENCE_MAP_PATH = Path(__file__).with_name("experience_atom_evidence_map_v1.json")
+CATALOG_PATH = Path(__file__).with_name("experience_atom_catalog_v1.json")
+EVIDENCE_MAP_PATH = Path(__file__).with_name("experience_atom_evidence_map_v1.json")
 
 
 def load_catalog():
@@ -65,7 +67,8 @@ def context():
 class StaticAtomCatalogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.catalog = load_catalog()\n        cls.evidence_map = load_evidence_map()
+        cls.catalog = load_catalog()
+        cls.evidence_map = load_evidence_map()
 
     def test_real_method_catalog_is_valid_and_contains_all_28_atoms(self):
         result = validate_static_atom_catalog(self.catalog)
