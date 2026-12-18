@@ -135,6 +135,32 @@ class StaticAtomCatalogTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("does not match current Engine snapshot" in e for e in result["errors"]))
 
+    def test_application_cannot_use_unretrieved_strategy_operator(self):
+        bad = app()
+        bad["strategy_operator_id"] = "K12"
+        result = compile_static_atom_applications(self.catalog, [bad], context(), ["M1", "M2"], ["P1", "P2"])
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("not triggered by observed Engine signals" in e for e in result["errors"]))
+
+    def test_application_atom_must_be_linked_to_selected_operator(self):
+        bad = app()
+        bad["atom_id"] = "D3"
+        case = context()
+        case["engine_signal_registry"].extend([
+            {"signal_tag": "multiple_symptoms_or_branches", "epistemic_status": "observed", "fact_ids": ["F-IN"]},
+            {"signal_tag": "shared_dependency_candidate", "epistemic_status": "observed", "fact_ids": ["F-OUT-ABSENT"]},
+        ])
+        result = compile_static_atom_applications(self.catalog, [bad], case, ["M1", "M2"], ["P1", "P2"])
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("not a source atom linked to the selected strategy operator" in e for e in result["errors"]))
+
+    def test_operator_catalog_rejects_unlinked_source_atom(self):
+        catalog = copy.deepcopy(self.catalog)
+        catalog["strategy_operators"][3]["source_atom_ids"] = ["D99"]
+        result = validate_static_atom_catalog(catalog)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("source_atom_ids must reference known static atoms" in e for e in result["errors"]))
+
     def test_application_cannot_reference_unknown_static_atom(self):
         bad = app()
         bad["atom_id"] = "D99"
