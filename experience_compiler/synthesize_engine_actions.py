@@ -87,6 +87,8 @@ def synthesize_engine_prediction_actions(
         if len(set(mids)) < 2:
             skipped.append({"test_key": key, "reason": "test is not cross-mechanism discriminating"})
             continue
+        if len(mids) != len(set(mids)):
+            return _error(f"test_key {key} has multiple predictions from the same mechanism; split or reconcile them in Engine")
         if len(pids) != len(set(pids)):
             return _error(f"test_key {key} contains duplicate prediction IDs")
         first = entries[0][1]
