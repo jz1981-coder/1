@@ -36,8 +36,8 @@ def packet():
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
         ],
         "mechanism_predictions": [
-            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
-            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
+            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1", "prediction_axis_id": "AXIS-M1", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M1 range", "death_prediction": "voltage falls outside the stated M1 range"},
+            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2", "prediction_axis_id": "AXIS-M2", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M2 range", "death_prediction": "voltage falls outside the stated M2 range"},
         ],
         "experiences": [{
             "experience_id": "E1",
@@ -201,7 +201,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
     def test_rejects_uncovered_engine_prediction(self):
         p = packet()
         p["experiences"] = []
-        p["mechanism_predictions"].append({"prediction_id": "P3", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"})
+        p["mechanism_predictions"].append({"prediction_id": "P3", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2", "prediction_axis_id": "AXIS-M2-2", "physical_variable": "control current", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "current remains within the stated range", "death_prediction": "current exceeds the stated limit"})
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "coverage_error")
 
@@ -215,7 +215,11 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         ])
         p["mechanism_predictions"].extend([
             {"prediction_id": "P-" + mid, "mechanism_id": mid,
-             "registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
+             "registration_id": "REG-" + mid, "revision_id": "REV-" + mid,
+             "prediction_axis_id": "AXIS-" + mid, "physical_variable": "control voltage",
+             "trigger_window": "fault active", "work_state": "machine enabled",
+             "survival_prediction": "variable remains in mechanism-specific range",
+             "death_prediction": "variable falls outside mechanism-specific range"}
             for mid in extra
         ])
         p["actions"].append(base_action("PHY-EXTRA", "physical_model", extra, ["P-" + mid for mid in extra]))
@@ -288,8 +292,10 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
 
     def test_runtime_derives_action_from_engine_observables_without_diagnostic_test_spec(self):
         p = packet()
+        p["mechanism_predictions"][0]["prediction_axis_id"] = "AXIS-SHARED-24V"
+        p["mechanism_predictions"][1]["prediction_axis_id"] = "AXIS-SHARED-24V"
         p["mechanism_predictions"][0]["observables"] = [{
-            "observable_id": "RUNTIME-24V", "measurand": "control voltage", "unit": "V",
+            "observable_id": "RUNTIME-24V", "prediction_axis_id": "AXIS-SHARED-24V", "measurand": "control voltage", "unit": "V",
             "target_boundary": "approved terminal X1", "operating_window": "fault active",
             "expected_range": {"lower": 22, "upper": 24}, "uncertainty": 1,
             "measurement_sources": ["existing rated meter at approved point"],
