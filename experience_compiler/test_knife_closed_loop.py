@@ -61,7 +61,7 @@ def engine_packet(version, sequence, processed=None, update_fields=None):
             },
             "mentor_operations": [
                 {"mentor": "道电份子", "operation": "trace_path", "status": "applied", "grounding": "input/output discrepancy", "target_boundary": "transfer", "changed_unknown": "transfer continuity", "strategy_effect": "trace boundary", "generated_request_ids": ["R1"]},
-                {"mentor": "布衣说电气", "operation": "outside_in", "status": "applied", "grounding": "external conditions may block output", "target_boundary": "constraint", "changed_unknown": "external enable state", "strategy_effect": "check external condition first", "generated_request_ids": ["R2"]},
+                {"mentor": "布衣说电气", "operation": "outside_in", "status": "applied", "grounding": "external conditions may block output", "target_boundary": "constraint", "changed_unknown": "external enable state", "strategy_effect": "check external condition first", "generated_request_ids": ["R1"]},
                 {"mentor": "钱佬说实操", "operation": "reconstruct_from_field", "status": "applied", "grounding": "drawings may not be available", "target_boundary": "visible interface", "changed_unknown": "actual field structure", "strategy_effect": "use field-accessible evidence", "generated_request_ids": ["R1"]}
             ],
             "information_requests": [
