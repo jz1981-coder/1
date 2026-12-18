@@ -12,6 +12,7 @@ def obs(lo, hi, uncertainty=1, **overrides):
         "unit": "V",
         "target_boundary": "approved measurement boundary X1",
         "operating_window": "fault active before reset",
+        "collection_mode": "instrumented_measurement",
         "expected_range": {"lower": lo, "upper": hi},
         "uncertainty": uncertainty,
         "measurement_sources": ["existing rated meter at approved point", "PLC trend if already available"],
