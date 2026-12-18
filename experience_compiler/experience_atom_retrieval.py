@@ -56,6 +56,7 @@ def retrieve_static_atoms(
         return {"status": "error", "errors": invalid_facts, "candidates": [], "audit": []}
 
     observed_tags: set[str] = set()
+    known_signal_tags = set(catalog["signal_vocabulary"]["tags"])
     unknown_tags: set[str] = set()
     invalid_signals: list[str] = []
     seen_signal_tags: set[str] = set()
@@ -68,6 +69,9 @@ def retrieve_static_atoms(
         fact_ids = signal.get("fact_ids")
         if not isinstance(tag, str) or not tag.strip():
             invalid_signals.append(f"signal_registry[{index}] has no signal_tag")
+            continue
+        if tag not in known_signal_tags:
+            invalid_signals.append(f"signal_registry[{index}] uses a tag outside the closed signal vocabulary: {tag}")
             continue
         if tag in seen_signal_tags:
             invalid_signals.append(f"signal_registry contains duplicate signal_tag: {tag}")
