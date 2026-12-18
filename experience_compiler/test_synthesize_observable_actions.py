@@ -54,6 +54,7 @@ def categorical_obs(signatures, outcome_space, effects, **overrides):
     value.pop("expected_range")
     value.pop("uncertainty")
     value["outcome_dimension"] = "tool_drop_phase"
+    value["outcome_partition_basis"] = "Each drop event is assigned exactly one phase at the release instant; phase boundaries are reviewed for overlap and gaps."
     value["outcome_space"] = list(outcome_space)
     value["expected_signatures"] = list(signatures)
     value["signature_effects"] = dict(effects)
@@ -301,6 +302,16 @@ class ObservableSynthesisTests(unittest.TestCase):
         result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
         self.assertEqual(result["status"], "error")
         self.assertIn("signature_effects", result["errors"][0])
+
+    def test_categorical_partition_requires_explicit_rationale(self):
+        space = ["phase_a", "phase_b"]
+        a = categorical_obs(["phase_a"], space, {"phase_a": "consistent", "phase_b": "unresolved"})
+        b = categorical_obs(["phase_b"], space, {"phase_a": "unresolved", "phase_b": "consistent"})
+        del a["outcome_partition_basis"]
+        result = synthesize_observable_actions(["M1", "M2"], preds(a, b))
+        self.assertEqual(result["status"], "error")
+        self.assertIn("outcome_partition_basis", result["errors"][0])
+
     def test_c1406_frozen_engine_packet_is_rejected_as_non_partitioned_categorical_data(self):
         fixture = Path(__file__).resolve().parents[1] / "blind_tests" / "BLIND-01_engine_state_R1_simulated.json"
         packet = json.loads(fixture.read_text(encoding="utf-8"))
