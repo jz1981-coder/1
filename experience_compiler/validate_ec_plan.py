@@ -143,6 +143,21 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
                 errors.append("thermal_dynamic_scan.conclusion is required")
             if thermal.get("relevance") == "not_indicated" and not _nonempty(thermal.get("no_relevance_reason")):
                 errors.append("not_indicated thermal scan requires no_relevance_reason")
+
+        # Different operating states may select different physical transmission paths.
+        state_path = model.get("state_dependent_path_scan")
+        if not _mapping(state_path):
+            errors.append("target_model.state_dependent_path_scan is required")
+        else:
+            if state_path.get("reviewed") is not True:
+                errors.append("state_dependent_path_scan.reviewed must be true")
+            for field in ("operating_states", "path_differences", "unresolved"):
+                if not _list(state_path.get(field)):
+                    errors.append(f"state_dependent_path_scan.{field} must be a list")
+            if not _nonempty(state_path.get("conclusion")):
+                errors.append("state_dependent_path_scan.conclusion is required")
+            if not state_path.get("operating_states") and not _nonempty(state_path.get("no_state_difference_reason")):
+                errors.append("no operating states requires no_state_difference_reason")
     experiences = plan["experiences"]
     exp_by_id: dict[str, dict[str, Any]] = {}
     if not _list(experiences):
@@ -243,6 +258,8 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append(f"action {aid}: covers_peer_comparison must be boolean")
         if not isinstance(action.get("covers_thermal_dynamic"), bool):
             errors.append(f"action {aid}: covers_thermal_dynamic must be boolean")
+        if not isinstance(action.get("covers_state_dependent_path"), bool):
+            errors.append(f"action {aid}: covers_state_dependent_path must be boolean")
         if action.get("origin") == "natural_comparator" and not _nonempty(action.get("peer_basis")):
             errors.append(f"action {aid}: natural_comparator origin requires peer_basis")
 
@@ -307,6 +324,19 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
         if _mapping(thermal) and thermal.get("relevance") in ("relevant", "unknown"):
             if not any(a.get("covers_thermal_dynamic") is True for a in action_by_id.values()):
                 errors.append("thermal/dynamic geometry is relevant or unresolved but no action addresses it")
+
+    # A speed/mode/load state change with unresolved path topology must be tested.
+    if _mapping(model):
+        state_path = model.get("state_dependent_path_scan")
+        if _mapping(state_path):
+            state_path_relevant = (
+                bool(state_path.get("path_differences"))
+                or bool(state_path.get("unresolved"))
+                or len(state_path.get("operating_states", [])) > 1
+            )
+            if state_path_relevant and not any(a.get("covers_state_dependent_path") is True
+                                               for a in action_by_id.values()):
+                errors.append("state-dependent operating path differs/is unresolved but no action addresses it")
 
     dominance = plan["dominance"]
     if not _list(dominance):
