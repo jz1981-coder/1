@@ -2025,7 +2025,8 @@
       "name": "二修基线刀",
       "source_atom_ids": [
         "D5",
-        "Q8"
+        "Q8",
+        "Q7"
       ],
       "trigger_profile": {
         "all_signal_tags": [
