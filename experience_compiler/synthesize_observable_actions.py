@@ -102,6 +102,9 @@ def synthesize_observable_actions(
                         or len(categorical) != len(set(categorical))):
                     return _err(f"prediction {pid} expected_signatures must be a unique non-empty list of categorical outcomes")
                 dimension = obs.get("outcome_dimension")
+                partition_basis = obs.get("outcome_partition_basis")
+                if not isinstance(partition_basis, str) or not partition_basis.strip():
+                    return _err(f"prediction {pid} categorical observable requires an explicit outcome_partition_basis")
                 if not isinstance(dimension, str) or not dimension.strip():
                     return _err(f"prediction {pid} categorical observable requires a non-empty outcome_dimension")
                 outcome_space = obs.get("outcome_space")
@@ -155,8 +158,9 @@ def synthesize_observable_actions(
             if obs["measurement_sources"] != first["measurement_sources"]:
                 conflicts.append("measurement_sources")
             if "expected_signatures" in first and (obs.get("outcome_dimension") != first.get("outcome_dimension")
-                    or obs.get("outcome_space") != first.get("outcome_space")):
-                conflicts.append("outcome_dimension/outcome_space")
+                    or obs.get("outcome_space") != first.get("outcome_space")
+                    or obs.get("outcome_partition_basis") != first.get("outcome_partition_basis")):
+                conflicts.append("outcome_dimension/outcome_space/partition_basis")
             if conflicts:
                 return _err(f"observable {key} has incompatible measurement context: {conflicts}")
 
@@ -410,7 +414,7 @@ def synthesize_observable_actions(
                 "cost": "Unknown; site review required",
                 "blind_spots": "; ".join(sorted({obs["blind_spots"] for _, obs in entries})),
                 "recovery": "No circuit/process change is implied; site review must define restoration before execution",
-                "decision_basis": "Complete mutually exclusive Engine outcome_space with explicit per-mechanism effect for every outcome",
+                "decision_basis": "Engine-declared exclusive outcome partition with explicit per-mechanism effect for every outcome; partition rationale requires review",
                 "atomic": True,
                 "relevant_mechanism_ids": sorted(mids),
                 "covered_prediction_ids": pids,
@@ -420,12 +424,13 @@ def synthesize_observable_actions(
                     "engine_observable_id": key,
                     "source_prediction_ids": pids,
                     "outcome_dimension": first["outcome_dimension"],
+                    "outcome_partition_basis": first["outcome_partition_basis"],
                     "outcome_space": outcome_space,
                     "signature_effects": [
                         {"mechanism_id": p["mechanism_id"], "effects": dict(obs["signature_effects"])}
                         for p, obs in entries
                     ],
-                    "note": "Categorical outcomes are treated as mutually exclusive only because Engine explicitly declares one shared outcome_dimension/outcome_space and classifies every outcome. Missing/unobservable values remain a model miss."
+                    "note": "Engine declares the exclusive outcome partition and its rationale; the compiler checks structural consistency but cannot independently prove physical exclusivity or exhaustiveness. Review the partition basis. Missing/unobservable values remain a model miss."
                 },
             })
             continue
