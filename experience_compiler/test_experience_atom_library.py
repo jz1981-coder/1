@@ -56,6 +56,8 @@ def app(snapshot="SNAP-CASE"):
 def context():
     return {
         "owner": "Engine", "snapshot_id": "SNAP-CASE",
+        "experience_catalog_id": "three-master-experience-atoms-v1",
+        "signal_vocabulary_version": "1.0.0",
         "engine_fact_registry": [
             {"fact_id": "F-IN", "epistemic_status": "observed", "source_ref": "FACT-IN"},
             {"fact_id": "F-OUT-ABSENT", "epistemic_status": "observed", "source_ref": "FACT-OUT"},
