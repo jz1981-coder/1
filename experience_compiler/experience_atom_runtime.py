@@ -167,6 +167,8 @@ def compile_experience_atoms(
             errors.append(f"{prefix} requires at least two outcome branches")
             continue
         valid = True
+        next_paths = set()
+        effect_signatures = []
         for branch_index, branch in enumerate(outcomes):
             if not isinstance(branch, dict) or not _nonempty(branch.get("outcome")) or not _nonempty(branch.get("next_path")):
                 errors.append(f"{prefix}.outcomes[{branch_index}] requires outcome and next_path")
@@ -178,7 +180,13 @@ def compile_experience_atoms(
                 errors.append(f"{prefix}.outcomes[{branch_index}] must interpret every mapped Engine mechanism")
                 valid = False
                 break
+            next_paths.add(branch["next_path"])
+            effect_by_id = {x.get("mechanism_id"): x.get("interpretation") for x in effects if isinstance(x, dict)}
+            effect_signatures.append(tuple(effect_by_id.get(mid) for mid in mechanism_ids))
         if not valid:
+            continue
+        if len(next_paths) < 2 or len(set(effect_signatures)) < 2:
+            errors.append(f"{prefix} outcome branches must produce different next paths and Engine-mechanism interpretations")
             continue
         action = {
             "action_id": f"EXPATOM-{atom_id}-{mapping['mapping_id']}",
