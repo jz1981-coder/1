@@ -170,6 +170,7 @@ def select_next_action(
     if not isinstance(site_reviews, dict):
         return _err("site_reviews must map each action_id to a site review")
 
+    strategy_rank = {action_id: index for index, action_id in enumerate(strategy_action_ids)}
     admissible: list[dict[str, Any]] = []
     rejected: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -219,6 +220,7 @@ def select_next_action(
         candidate_effects = _candidate_effects(action, candidate_rows)
         admissible.append({
             "action_id": aid,
+            "strategy_rank": strategy_rank[aid],
             "worst_case_compatible_candidates": ambiguity,
             "model_miss_possible": bool(model_miss_outcomes),
             "model_miss_outcomes": model_miss_outcomes,
@@ -263,6 +265,7 @@ def select_next_action(
         frontier,
         key=lambda x: (
             x["worst_case_compatible_candidates"],
+            x["strategy_rank"],
             -x["measurement_reliability"],
             x["estimated_minutes"],
             x["intrusion_level"],
@@ -272,6 +275,7 @@ def select_next_action(
     return {
         "status": "selected",
         "selected_action_id": winner["action_id"],
+        "strategy_rank": winner["strategy_rank"],
         "selection_state": "SELECTED_FOR_ENGINE_REVIEW_AND_SITE_AUTHORIZATION",
         "selection_basis": [
             "passed all hard site gates",
