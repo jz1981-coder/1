@@ -3,7 +3,7 @@
   "matrix_id": "independent-holdout-15-routing-v1",
   "status": "development_routing_oracle_not_blind_llm_result",
   "catalog_id": "three-master-experience-atoms-v1",
-  "signal_vocabulary_version": "1.0.0",
+  "signal_vocabulary_version": "1.1.0",
   "cases": [
     {
       "case_id": "H01",
