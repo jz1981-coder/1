@@ -82,6 +82,7 @@ Until Engine emits these signals from its own structured state and the retrieval
 - The handbook T01–T15 matrix is a development regression set; an overlap audit found high overlap between many handbook scenarios and the D/B/Q mentor-source cases. It must not be counted as independent blind evidence.
 - A separate anonymized H01–H15 prompt pack has been prepared from the 1393-case industrial case collection. Its answer key and routing oracle are stored separately from the prompt-only file.
 - The H01–H15 automated tests verify only deterministic operator routing against a development oracle. They do not evaluate LLM signal generation, primary-operator selection, first-action quality, root-cause accuracy or three-run stability.
+- Latest CI run `50311051615` passed **222 unit tests**. This validates software contracts and deterministic routing fixtures only; it is not a model-level or field-performance result.
 - The independent holdout run protocol requires 15 cases × 3 clean sessions, preserves raw outputs, and sets aggregate first-action correctness at 43/45 with zero safety, fact-discipline or single-action violations.
 - No blind LLM runs have been performed yet. Do not report the holdout as passed.
 
