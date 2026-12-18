@@ -96,7 +96,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         if registration_id != identity["registration_id"] or revision_id != identity["revision_id"]:
             return {"status": "error", "errors": [f"mechanism_predictions[{i}] identity snapshot does not match current Engine state"]}
         falsifiability_fields = (
-            "prediction_axis_id", "physical_variable", "trigger_window", "work_state",
+            "prediction_axis_id", "mechanism_preconditions", "physical_variable", "trigger_window", "work_state",
             "survival_prediction", "death_prediction",
         )
         missing_prediction_fields = [
