@@ -23,8 +23,11 @@ def base_action(action_id, origin, mechanisms, predictions):
 
 def packet():
     return {
+        "owner": "Engine",
         "case_id": "RT-01",
         "run_id": "RUN-01",
+        "state_version": 1,
+        "state_sequence": 1,
         "engine_mechanism_ids": ["M1", "M2"],
         "mechanism_predictions": [
             {"prediction_id": "P1", "mechanism_id": "M1"},
@@ -86,6 +89,20 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             "physical_model": 1, "existing_evidence": 1, "experience": 1
         })
         self.assertIsNone(result["plan"].get("selected_action_id"))
+        self.assertEqual(result["plan"]["engine_state_version"], 1)
+        self.assertEqual(result["plan"]["engine_state_sequence"], 1)
+
+    def test_rejects_missing_engine_state_version(self):
+        p = packet()
+        del p["state_version"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+
+    def test_rejects_non_engine_owner(self):
+        p = packet()
+        p["owner"] = "Knife"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
 
     def test_rejects_preselected_plan(self):
         p = packet()
