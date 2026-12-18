@@ -69,7 +69,8 @@ def record_action_result(
             or plan.get("run_id") != engine_packet.get("run_id")
             or plan.get("engine_state_version") != engine_packet.get("state_version")
             or plan.get("engine_state_sequence") != engine_packet.get("state_sequence")
-            or plan.get("engine_mechanism_identity_snapshots") != engine_packet.get("mechanism_identity_snapshots")):
+            or plan.get("engine_mechanism_identity_snapshots") != engine_packet.get("mechanism_identity_snapshots")
+            or plan.get("candidate_views") != engine_packet.get("candidate_views")):
         return _error("action pool is stale or belongs to a different Engine state/identity snapshot")
     if not isinstance(selection, dict) or selection.get("status") != "selected":
         return _error("a successful single-action selection is required")
@@ -163,6 +164,8 @@ def record_action_result(
         "engine_state_sequence_at_selection": engine_packet["state_sequence"],
         "action_id": action_id,
         "action_origin": matches[0].get("origin"),
+        "candidate_view_snapshot_id": plan["candidate_views"]["snapshot_id"],
+        "candidate_view_row_ids": [row["view_row_id"] for row in plan["candidate_views"]["rows"]],
         "mechanism_identity_refs": copy.deepcopy(mechanism_refs),
         "prediction_identity_refs": copy.deepcopy(prediction_refs),
         "pre_registered_prediction_matrix": copy.deepcopy(matches[0].get("prediction_matrix")),
@@ -206,6 +209,10 @@ def accept_engine_update(
         return _error("result record is missing selected mechanism identity snapshots")
     if not isinstance(result_record.get("prediction_identity_refs"), list) or not result_record["prediction_identity_refs"]:
         return _error("result record is missing selected prediction identity snapshots")
+    previous_views = previous_engine_packet.get("candidate_views")
+    if (not isinstance(previous_views, dict)
+            or result_record.get("candidate_view_snapshot_id") != previous_views.get("snapshot_id")):
+        return _error("result record candidate view snapshot does not match the selected Engine state")
     previous_snapshots = previous_engine_packet.get("mechanism_identity_snapshots")
     if not isinstance(previous_snapshots, list):
         return _error("previous Engine packet is missing mechanism identity snapshots")
