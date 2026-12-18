@@ -146,3 +146,65 @@ def retrieve_static_atoms(
         "action_generation": "prohibited_retrieval_only",
         "signal_source": "Engine-owned signal registry backed by observed Engine facts",
     }
+
+def retrieve_strategy_operators(
+    catalog: dict[str, Any], engine_context: dict[str, Any]
+) -> dict[str, Any]:
+    """Retrieve conditional diagnostic path operators from Engine-owned signals."""
+    base = retrieve_static_atoms(catalog, engine_context)
+    if base.get("status") != "retrieved":
+        return {"status": "error", "errors": base.get("errors", ["Engine signal validation failed"]),
+                "candidates": [], "audit": []}
+
+    observed_tags = {
+        signal["signal_tag"] for signal in engine_context.get("engine_signal_registry", [])
+        if signal.get("epistemic_status") == "observed"
+    }
+    unknown_tags = {
+        signal["signal_tag"] for signal in engine_context.get("engine_signal_registry", [])
+        if signal.get("epistemic_status") == "unknown"
+    }
+    candidates: list[dict[str, Any]] = []
+    audit: list[dict[str, Any]] = []
+    for operator in catalog.get("strategy_operators", []):
+        profile = operator["trigger_profile"]
+        required = set(profile["all_signal_tags"])
+        any_tags = set(profile["any_signal_tags"])
+        forbidden = set(profile["forbidden_signal_tags"])
+        matched_required = sorted(required & observed_tags)
+        matched_any = sorted(any_tags & observed_tags)
+        missing_required = sorted(required - observed_tags)
+        blocked = sorted(forbidden & observed_tags)
+        eligible = not blocked and not missing_required and len(matched_any) >= profile["min_any_matches"]
+        audit.append({
+            "operator_id": operator["operator_id"],
+            "eligible": eligible,
+            "matched_required_signal_tags": matched_required,
+            "matched_any_signal_tags": matched_any,
+            "missing_required_signal_tags": missing_required,
+            "blocked_by_signal_tags": blocked,
+            "unknown_relevant_signal_tags": sorted((required | any_tags) & unknown_tags),
+        })
+        if eligible:
+            candidates.append({
+                "operator_id": operator["operator_id"],
+                "name": operator["name"],
+                "source_atom_ids": operator["source_atom_ids"],
+                "matched_signal_tags": sorted(required | set(matched_any)),
+                "trigger_description": operator["trigger_description"],
+                "action_pattern": operator["action_pattern"],
+                "result_branches": operator["result_branches"],
+                "disable_conditions": operator["disable_conditions"],
+                "safety_gate": operator["safety_gate"],
+                "case_application_required": True,
+            })
+    return {
+        "status": "retrieved",
+        "snapshot_id": engine_context["snapshot_id"],
+        "candidate_count": len(candidates),
+        "candidates": candidates,
+        "audit": audit,
+        "action_generation": "prohibited_until_operator_case_application",
+        "signal_source": "Engine-owned signal registry backed by observed Engine facts",
+    }
+
