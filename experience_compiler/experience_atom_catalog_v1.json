@@ -1451,7 +1451,747 @@
       "voltage_drop_or_anomaly": {
         "meaning": "供电/参考点/末端电压存在异常或压降疑点。",
         "evidence_requirement": "明确测点、参考点、设备状态与测量条件；单点读数不构成压降结论。"
+      },
+      "vibration_or_contact_sensitive_fault_suspected": {
+        "meaning": "间歇故障与振动、线束移动、接插件接触或焊点状态存在可核的关联嫌疑。",
+        "evidence_requirement": "必须有故障在特定振动/移动/接触状态下出现或消失的现场记录；单纯间歇故障不够。"
+      },
+      "localized_perturbation_safe": {
+        "meaning": "当前部位存在经确认可安全、局部、轻微且不破坏设备状态的扰动观察条件。",
+        "evidence_requirement": "Engine 已核验停机/隔离/权限/危险能量边界和扰动对象；未核验时不得标记。"
       }
     }
-  }
+  },
+  "strategy_operators": [
+    {
+      "operator_id": "K01",
+      "name": "第一现场刀",
+      "source_atom_ids": [
+        "D1"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "event_timing_unknown",
+          "intermittent_or_unclear",
+          "repair_history_unknown"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "故障刚发生、描述不清、间歇出现或维修史未知。",
+      "action_pattern": "只围绕首次出现、触发动作、消失条件和最近变更，消费操作人员已有描述/记录；最多追问一个最能改变路径的未知量。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "已确认触发/消失窗口：据此限定后续测量时机。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "触发窗口仍未知：明确未知，不派发会破坏第一现场的动作。"
+        }
+      ],
+      "disable_conditions": [
+        "一次问多个问题；把用户推测写成仪表事实；要求用户重现危险故障。",
+        "不破坏唯一触发窗口；已有记录优先于重新操作。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K02",
+      "name": "公共点刀",
+      "source_atom_ids": [
+        "D3"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "multiple_symptoms_or_branches"
+        ],
+        "any_signal_tags": [
+          "shared_dependency_candidate",
+          "common_node_possible"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "多个动作、支路或报警同时异常，且存在共享供电/回流/地/通讯/联锁依赖线索。",
+      "action_pattern": "识别最小共享依赖，在同一状态下比较该公共节点的已有记录或输入/输出；只验证当前有事实支持的公共段。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "公共节点异常：保留共因路径并让 Engine 按覆盖范围重推。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "公共节点正常：只排除该节点实际覆盖的范围，分别保留各支路解释。"
+        }
+      ],
+      "disable_conditions": [
+        "单一症状无共享依赖证据；把多个症状先验合并为一个根因。",
+        "公共点优先是待验证假设，不是共因定罪。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K03",
+      "name": "三回路分层刀",
+      "source_atom_ids": [
+        "D2"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "functional_boundary_unclear"
+        ],
+        "any_signal_tags": [
+          "electrical_control_fault",
+          "electrical_symptom_family_present"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "电气控制设备故障边界不清，需区分主回路、控制回路和信号回路。",
+      "action_pattern": "先利用已有模式、灯态、输入输出、报警和读数判断异常属于哪一功能层；只补一个能改变层级判断的信息。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "某一层出现输入/输出或许可不一致：把后续检查限制在该层及其接口。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "三层现有信息均未形成区分：记录仍未知，不把三层变成三次拆线。"
+        }
+      ],
+      "disable_conditions": [
+        "把三回路当固定箱体或三次隔离动作；没有结构依据就拆线。",
+        "功能分层不是具体元件判据，阈值由 Engine/L1 有效判据提供。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K04",
+      "name": "能量/信号纵向追踪刀",
+      "source_atom_ids": [
+        "D4"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "path_boundary_unknown"
+        ],
+        "any_signal_tags": [
+          "signal_or_energy_chain",
+          "input_output_comparison_available"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "已识别输入—中间传递—输出路径，但不知道信号/能量在哪一级首次中断。",
+      "action_pattern": "选当前最关键的一个边界，在同一故障窗口对照该边界输入与输出；逐级推进，不全链扫端子。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "输入成立、输出缺失/变形：Engine 重点重推该传递边界及其相邻机理。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "输入与输出均成立：该边界未显示失效，沿路径向下一段或其他竞争链转移。"
+        }
+      ],
+      "disable_conditions": [
+        "路径角色未识别；不同状态下读数直接比较；无目标全端子测量。",
+        "目标测点、状态窗口和可判读结果必须由当前结构映射给出。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K05",
+      "name": "模式对比刀",
+      "source_atom_ids": [
+        "B3"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "manual_auto_or_local_remote_divergence"
+        ],
+        "any_signal_tags": [
+          "manual_path_operational",
+          "automatic_path_failed",
+          "feedback_path_suspected"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "手动/自动或本地/远程模式表现不同。",
+      "action_pattern": "利用已存在的模式差异，比较命令、反馈、许可/联锁和输出链；优先消费已有状态记录。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "仅一种模式缺命令/反馈/许可：聚焦该模式特有路径。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "两种模式在同一边界均异常：模式差异不足以解释，转查共享链。"
+        }
+      ],
+      "disable_conditions": [
+        "未建立真实模式对照；因自动异常直接换电机、泵或变频器。",
+        "模式差异是定位线索，不自动等于反馈传感器损坏。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K06",
+      "name": "时机/状态对比刀",
+      "source_atom_ids": [
+        "D1",
+        "Q1",
+        "Q2",
+        "D8"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "event_timing_unknown",
+          "repeated_power_cycle",
+          "original_fault_window_not_retested"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "故障与启动、稳态、热态、负载变化、停机或环境时机相关。",
+      "action_pattern": "在同一测点/测量布置下比较两个有意义状态，保留时间顺序和原故障窗口；优先使用已有记录。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "物理量/状态随触发窗口改变：保留状态依赖机理并限定复现窗口。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "所采窗口无差异：只排除该次采样覆盖，不排除未覆盖的热态/瞬态。"
+        }
+      ],
+      "disable_conditions": [
+        "为取数据反复危险启动；用冷态静态读数排除动态/热态故障。",
+        "若无法覆盖原窗口，明确验收/诊断仍未完成。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K07",
+      "name": "空载/带载刀",
+      "source_atom_ids": [
+        "B5",
+        "D6"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "motor_overload_or_imbalance",
+          "three_phase_motor_fault",
+          "electrical_mechanical_coexistence"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "负载侧、驱动侧或机械负载可能影响运行，且存在经确认安全的脱载/负载对照条件。",
+      "action_pattern": "只在明确隔离点、残留拓扑和恢复条件下比较空载/带载；同一物理量同一窗口对照。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "空载正常、带载异常：保留负载/驱动/机械负载相关路径。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "空载仍异常：不能把根因简单归于负载，转查供电/控制/本体链。"
+        }
+      ],
+      "disable_conditions": [
+        "默认断开全部负载；忽略公共N/PE、并联支路或残留拓扑；未确认安全就脱载。",
+        "不是每台设备都允许脱载，动作须通过 G0 和可恢复性检查。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K08",
+      "name": "保护动作刀",
+      "source_atom_ids": [
+        "B1",
+        "B2"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "protective_device_trip",
+          "fuse_or_protection_operation"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "断路器、漏保、热继电器、保险或其他保护装置动作。",
+      "action_pattern": "先识别保护器类型、动作指示/时序和上下级关系，再决定需要区分的保护机理。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "保护类型/动作机制已识别：只保留与其判据相符的竞争机理。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "类型或动作证据不足：先补信息，不凭“跳得快/上级跳”推断短路或整定问题。"
+        }
+      ],
+      "disable_conditions": [
+        "擅自调大保护器、旁路保护、反复合闸或按跳闸层级直接判根因。",
+        "保护器动作是保护结果，不是根因本身。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K09",
+      "name": "三相/电机刀",
+      "source_atom_ids": [
+        "B5",
+        "B6"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "three_phase_motor_fault",
+          "phase_loss_or_imbalance",
+          "star_delta_transition_fault"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "缺相、启动困难、嗡鸣、过载、发热、转速/转矩异常或星三角切换异常。",
+      "action_pattern": "按当前竞争机理只选一个区分点：三相电压/电流、接触器触点、绕组/绝缘、机械负载或切换时序。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "某相/某段异常：定位到该供电/连接边界，保留对应机理。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "三相输入正常：只排除该测量覆盖的供电条件，继续区分绕组、控制和机械负载。"
+        }
+      ],
+      "disable_conditions": [
+        "用三相电压正常证明电机全正常；忽略机械卡滞；凭经验调大保护整定。",
+        "电气与机械可并存，测量条件和电机接法必须按本机核实。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K10",
+      "name": "漏电/绝缘刀",
+      "source_atom_ids": [
+        "B2",
+        "B7"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [],
+        "any_signal_tags": [
+          "residual_current_protection_trip",
+          "insulation_leakage_suspected",
+          "cable_or_branch_path_suspected"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "漏保动作、外壳带电、间歇跳闸或潮湿/老化线路引发绝缘疑点。",
+      "action_pattern": "确认保护器类型、回路边界、测量对象、夹持方式和绝缘测试条件；利用已有分支信息缩小范围。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "某支路剩余电流/绝缘异常：只定位到该支路和测试覆盖范围。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "相关测量正常：不能排除未覆盖工况/间歇泄漏，按时间与负载窗口重新评估。"
+        }
+      ],
+      "disable_conditions": [
+        "用普通钳表替代专用剩余电流测量；未断开敏感电子设备就摇绝缘；普通用户执行高压电缆故障定位。",
+        "测试电压、隔离条件和人员资质必须满足设备要求。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K11",
+      "name": "仪器可信度刀",
+      "source_atom_ids": [
+        "B8"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "measurement_conflict_or_untrusted_reading"
+        ],
+        "any_signal_tags": [
+          "meter_range_or_lead_uncertain",
+          "instrument_fault_suspected"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "读数矛盾、物理关系不自洽、档位/表笔/参考点不清或仪器可能损坏。",
+      "action_pattern": "先核验仪表档位、表笔、保险、接法、测点与参考点；必要时用独立仪器/已知标准交叉核验。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "仪器链不可信：撤销该读数作为设备判据，保留原始记录并补做有效核验。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "仪器链可信：将读数重新纳入 Engine 的证据覆盖审查。"
+        }
+      ],
+      "disable_conditions": [
+        "因单一异常读数直接判设备故障；同一仪表重复读数当作独立证据。",
+        "仪表核验与设备根因诊断分开，不能混成同一结论。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K12",
+      "name": "板级上电电流时序刀",
+      "source_atom_ids": [
+        "Q1"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "board_level_powerup_or_boot_issue"
+        ],
+        "any_signal_tags": [
+          "current_time_series_available",
+          "repeated_power_cycle",
+          "black_screen_or_no_boot"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "板卡不上电、黑屏、掉电重启或启动失败，且具备适配的限流/保护测试条件。",
+      "action_pattern": "按时间记录待机电流、上电变化、峰值/爬升/回落及灯态/跑码/关键电源轨同步状态。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "电流变化与某启动阶段/电源轨同步：定位到对应阶段的供电/负载链。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "电流序列稳定但无启动：不能只凭电流判断，转查时钟/复位/总线阶段。"
+        }
+      ],
+      "disable_conditions": [
+        "跨板型套电流阈值；无保护条件反复上电；把单个瞬时电流当时间序列。",
+        "电流值必须绑定板型、供电、测量位置和时间窗口。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K13",
+      "name": "板级电源—时钟—复位刀",
+      "source_atom_ids": [
+        "Q2",
+        "Q3"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "board_level_boot_progress_stalled"
+        ],
+        "any_signal_tags": [
+          "clock_reset_bus_io_stage_unknown",
+          "power_sequence_incomplete"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "板级启动停滞、黑屏、跑码停止或通讯不建立。",
+      "action_pattern": "按当前板型依赖顺序先核电源轨/时序，再核时钟、复位、使能、总线/片选和IO。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "上游供电/时钟/复位阶段未成立：不跳到后级芯片结论，定位未成立阶段。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "上游阶段成立：将排查推进到后续总线/IO/外设阶段。"
+        }
+      ],
+      "disable_conditions": [
+        "供电/复位未成立就先换CPU/桥芯片；跨架构套诊断卡代码。",
+        "代码、灯态和启动顺序必须按当前板型解释。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K14",
+      "name": "好板逐针脚对照刀",
+      "source_atom_ids": [
+        "Q4",
+        "Q5"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "same_version_good_board_available"
+        ],
+        "any_signal_tags": [
+          "port_pin_comparison_possible",
+          "program_or_state_comparison_possible"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "存在同型号、同硬件版本、同状态的已知正常板卡。",
+      "action_pattern": "同端口、同针脚、同参考地、同测量状态比较阻值/二极管/电压或程序状态；只追踪已发现差异。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "稳定差异沿网络定位：把差异作为当前板卡待核异常。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "无差异或对照条件不一致：标不可用/不具判别力，不伪造基准。"
+        }
+      ],
+      "disable_conditions": [
+        "不同型号/版本/状态直接对比；随机扫陌生板所有针脚；将对照值当通用阈值。",
+        "好板必须先核验同一性和测量条件。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K15",
+      "name": "二修基线刀",
+      "source_atom_ids": [
+        "D5",
+        "Q8"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "prior_repair_history_present"
+        ],
+        "any_signal_tags": [
+          "board_has_rework_or_missing_parts",
+          "original_baseline_uncertain"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "设备/板卡有前次维修、飞线、缺件、焊盘损伤、程序芯片变更或多次改线。",
+      "action_pattern": "先记录原始故障和既往干预，盘点原生/后加/废弃线路、拆件和缺件，区分原始故障与维修引入故障。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "某次维修变更与当前异常结构吻合：只把该变更列为待核因果路径。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "维修痕迹与当前故障无对应关系：不因痕迹多而扩大拆修范围。"
+        }
+      ],
+      "disable_conditions": [
+        "把全面重焊/全线重做作为默认；未拍照标记就拆线；把正常装配痕迹当二修。",
+        "恢复第一现场与可追溯性优先于大范围干预。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K16",
+      "name": "重复烧毁根因刀",
+      "source_atom_ids": [
+        "Q9"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "power_device_repeat_failure"
+        ],
+        "any_signal_tags": [
+          "igbt_or_bridge_repeat_damage",
+          "new_part_failed_again",
+          "upstream_drive_cause_suspected"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "同一功率器件、整流桥、保险或电源模块反复损坏。",
+      "action_pattern": "除损坏件外，沿一个有证据的上游驱动/反馈/吸收/预充/散热/负载/接线/环境原因设计区分动作。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "上游异常被证实：保留导致重复损坏的因果链，维修前不得只换损坏件。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "上游检查未发现异常：保留未检验链，不宣布根因已排除。"
+        }
+      ],
+      "disable_conditions": [
+        "只换新功率器件就收口；无资质人员做高压/大功率测试。",
+        "重复损坏是上游原因线索，不是某个驱动件必坏的证明。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K17",
+      "name": "改线剥离回接刀",
+      "source_atom_ids": [
+        "D5"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "legacy_equipment_or_rewire_history"
+        ],
+        "any_signal_tags": [
+          "schematic_missing_or_mismatch",
+          "temporary_wiring_suspected"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "明确存在多次改线/临时线，且图纸缺失或与实物不符，故障可能与改动相关。",
+      "action_pattern": "断电并按资质要求确认安全后，标记原生/临时/废线，重建最小拓扑，再对一组可恢复改动做受控隔离。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "隔离某改动后异常消失/边界改变：保留该改动相关路径并核查恢复。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "隔离后异常不变：只排除该改动在当前测试条件下的影响。"
+        }
+      ],
+      "disable_conditions": [
+        "带电梳线；凭颜色猜线；未记录就全拆；连续盲目上电；无恢复拓扑。",
+        "仅在变化史、结构和可恢复边界都成立时启用。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K18",
+      "name": "触发窗敲击/晃动刀",
+      "source_atom_ids": [
+        "D6",
+        "B7"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "intermittent_or_unclear"
+        ],
+        "any_signal_tags": [
+          "vibration_or_contact_sensitive_fault_suspected",
+          "localized_perturbation_safe"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 2
+      },
+      "trigger_description": "故障间歇出现，且有证据提示与振动、线束、接插件或焊点接触相关；局部扰动经确认安全。",
+      "action_pattern": "仅对明确部位做轻微、局部、可控扰动，并观察是否在同一故障窗口同步复现。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "扰动与故障同步：保留该局部连接/接触路径并设计进一步核验。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "扰动未复现：只说明本次扰动未触发，不能排除间歇故障。"
+        }
+      ],
+      "disable_conditions": [
+        "静态无故障时随意敲击；碰带电高压/旋转/危险部位；无安全确认。",
+        "必须先有间歇/接触敏感线索和 G0 许可，禁止作为通用首刀。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    },
+    {
+      "operator_id": "K19",
+      "name": "反向验证刀",
+      "source_atom_ids": [
+        "D8",
+        "Q7"
+      ],
+      "trigger_profile": {
+        "all_signal_tags": [
+          "repair_completed"
+        ],
+        "any_signal_tags": [
+          "verification_pending",
+          "original_fault_window_not_retested"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      },
+      "trigger_description": "维修/替换后症状消失，但尚需确认因果关系或原故障窗口验收。",
+      "action_pattern": "在安全、可恢复且不会造成二次损坏的前提下，验证原件/原状态是否重新引入故障；不能安全复原时使用独立证据。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "原状态重新引入同一故障：加强该维修因果链的支持。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "未复现：不自动证明维修件是根因，需结合其他独立证据。"
+        }
+      ],
+      "disable_conditions": [
+        "为证明因果而重新引入危险故障；未有恢复方案就拆回旧件。",
+        "反向验证不是每案必做，安全与可逆性优先。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true,
+      "source_method_ref": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第6章",
+      "no_action_without_engine_mapping": true
+    }
+  ]
 }
