@@ -97,7 +97,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
     def test_rejects_uncovered_engine_prediction(self):
         p = packet()
         p["experiences"] = []
-        p["actions"][1]["covered_prediction_ids"] = []
+        p["mechanism_predictions"].append({"prediction_id": "P3", "mechanism_id": "M2"})
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "coverage_error")
 
@@ -120,6 +120,13 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p["experiences"][0]["target_mapping"][0]["outcomes"] = []
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "error")
+
+    def test_rejects_base_action_without_prediction_matrix(self):
+        p = packet()
+        del p["actions"][0]["prediction_matrix"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("comparable-action fields" in e for e in result["errors"]))
 
 
 if __name__ == "__main__":
