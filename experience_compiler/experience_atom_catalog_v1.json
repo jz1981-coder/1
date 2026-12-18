@@ -1459,6 +1459,18 @@
       "localized_perturbation_safe": {
         "meaning": "当前部位存在经确认可安全、局部、轻微且不破坏设备状态的扰动观察条件。",
         "evidence_requirement": "Engine 已核验停机/隔离/权限/危险能量边界和扰动对象；未核验时不得标记。"
+      },
+      "transient_vs_sustained_current_unknown": {
+        "meaning": "已知存在较大/异常电流线索，但当前无法区分瞬态峰值、衰减过程与持续大电流。",
+        "evidence_requirement": "Engine 已记录测量位置/时机缺口，或已有电流读数无法说明时间持续性；不能仅凭“电流大”标签化。"
+      },
+      "thermal_or_time_dependent_fault": {
+        "meaning": "故障与运行时间、温升、热态或持续负载窗口存在明确关联。",
+        "evidence_requirement": "操作记录或趋势显示故障在运行一段时间/温升后出现；不能把未测热态当成已证实。"
+      },
+      "good_board_version_mismatch": {
+        "meaning": "有可比较的好板，但其型号、硬件版本、修订版或配置与坏板不一致。",
+        "evidence_requirement": "Engine 已核实两板身份并确认至少一个关键版本/配置差异；此信号用于禁止直接逐针脚数值对照。"
       }
     }
   },
@@ -1667,7 +1679,9 @@
         "any_signal_tags": [
           "event_timing_unknown",
           "repeated_power_cycle",
-          "original_fault_window_not_retested"
+          "original_fault_window_not_retested",
+          "transient_vs_sustained_current_unknown",
+          "thermal_or_time_dependent_fault"
         ],
         "forbidden_signal_tags": [],
         "min_any_matches": 1
@@ -1975,7 +1989,9 @@
           "port_pin_comparison_possible",
           "program_or_state_comparison_possible"
         ],
-        "forbidden_signal_tags": [],
+        "forbidden_signal_tags": [
+          "good_board_version_mismatch"
+        ],
         "min_any_matches": 1
       },
       "trigger_description": "存在同型号、同硬件版本、同状态的已知正常板卡。",
