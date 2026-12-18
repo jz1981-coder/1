@@ -281,7 +281,7 @@ def compile_static_atom_applications(
         }
         matched_facts = operator_app.get("matched_trigger_fact_ids")
         if (not isinstance(matched_facts, list) or not matched_facts
-                or any(fact_status.get(fact_id) != "observed" for fact_id in matched_facts)):
+                or any(not _text(fact_id) or fact_status.get(fact_id) != "observed" for fact_id in matched_facts)):
             errors.append(f"{prefix}.operator_application.matched_trigger_fact_ids must reference observed Engine facts")
             continue
         disable_checks = operator_app.get("disable_condition_checks")
@@ -305,7 +305,7 @@ def compile_static_atom_applications(
             if status not in ("not_triggered", "mitigated"):
                 disable_error = True
                 break
-            if not isinstance(basis_ids, list) or any(fact_status.get(fid) != "observed" for fid in basis_ids):
+            if not isinstance(basis_ids, list) or any(not _text(fid) or fact_status.get(fid) != "observed" for fid in basis_ids):
                 disable_error = True
                 break
             if not basis_ids and not _text(constraint):
@@ -328,6 +328,8 @@ def compile_static_atom_applications(
         mapped_operator_ids = [row.get("operator_branch_id") for row in branch_mapping if isinstance(row, dict)]
         mapped_outcome_ids = [row.get("case_outcome_id") for row in branch_mapping if isinstance(row, dict)]
         if (len(mapped_operator_ids) != len(branch_mapping)
+                or any(not _text(value) for value in mapped_operator_ids)
+                or any(not _text(value) for value in mapped_outcome_ids)
                 or set(mapped_operator_ids) != expected_branch_ids
                 or len(set(mapped_outcome_ids)) != len(mapped_outcome_ids)
                 or any(outcome_id not in outcome_ids for outcome_id in mapped_outcome_ids)):
