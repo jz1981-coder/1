@@ -423,6 +423,8 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     assembled["actions"] = base_actions + generated
     assembled["experience_atom_audit"] = atom_audit
     assembled["experience_atom_operator_retrieval"] = atom_operator_retrieval
+    assembled["engine_snapshot_id"] = candidate_views["snapshot_id"]
+    assembled["experience_atom_snapshot_id"] = candidate_views["snapshot_id"] if atom_operator_retrieval else None
     if strategy_result.get("status") == "selected":
         pool_ids = {action.get("action_id") for action in assembled["actions"] if isinstance(action, dict)}
         unknown_action_ids = sorted(set(strategy_result.get("ranked_action_ids", [])) - pool_ids)
