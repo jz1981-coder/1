@@ -138,6 +138,7 @@ def synthesize_observable_actions(
                 })
             branches.append({
                 "outcome": "unlisted_or_unobservable_signature",
+                "outcome_type": "model_miss",
                 "next_path": "Preserve raw observation and context; Engine reviews model coverage",
                 "mechanism_effects": [
                     {"mechanism_id": p["mechanism_id"], "interpretation": "unresolved"}
@@ -222,6 +223,7 @@ def synthesize_observable_actions(
                 })
             branches.append({
                 "outcome": "reading_outside_all_predicted_ranges",
+                "outcome_type": "model_miss",
                 "next_path": "Preserve raw reading and operating context; Engine reviews model coverage",
                 "mechanism_effects": [
                     {"mechanism_id": p["mechanism_id"], "interpretation": "unresolved"}
