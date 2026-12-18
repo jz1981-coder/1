@@ -211,13 +211,27 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append(f"experience {exp_id}: invalid trigger_match")
         if exp.get("mapping_status") not in ("pass", "partial", "reject"):
             errors.append(f"experience {exp_id}: invalid mapping_status")
-        if not _list(exp.get("target_mapping")):
+        target_mapping = exp.get("target_mapping")
+        if not _list(target_mapping):
             errors.append(f"experience {exp_id}: target_mapping must be a list")
-        if exp.get("mapping_status") == "pass" and not exp.get("target_mapping"):
+            target_mapping = []
+        if exp.get("mapping_status") == "pass" and not target_mapping:
             errors.append(f"experience {exp_id}: passing mapping requires at least one target mapping")
+        for j, mapping in enumerate(target_mapping):
+            if not _mapping(mapping):
+                errors.append(f"experience {exp_id}: target_mapping[{j}] must be a structured object")
+                continue
+            for field in ("source_role", "target_role", "evidence", "target_object",
+                          "target_measure", "state_window", "expected", "contrary"):
+                if not _nonempty(mapping.get(field)):
+                    errors.append(f"experience {exp_id}: target_mapping[{j}].{field} is required")
+            mapped_ids = mapping.get("covered_prediction_ids")
+            if not _list(mapped_ids) or not mapped_ids:
+                errors.append(f"experience {exp_id}: target_mapping[{j}].covered_prediction_ids must be a non-empty list")
 
     predictions = plan["mechanism_predictions"]
     prediction_ids: set[str] = set()
+    prediction_by_id: dict[str, dict[str, Any]] = {}
     if not _list(predictions):
         errors.append("mechanism_predictions must be a list")
         predictions = []
@@ -225,6 +239,13 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
         if not _mapping(item):
             errors.append(f"mechanism_predictions[{i}] must be an object")
             continue
+        prediction_id = item.get("prediction_id")
+        if not _nonempty(prediction_id):
+            errors.append(f"mechanism_predictions[{i}].prediction_id is required")
+        elif prediction_id in prediction_by_id:
+            errors.append(f"duplicate prediction_id: {prediction_id}")
+        else:
+            prediction_by_id[prediction_id] = item
         mid = item.get("mechanism_id")
         if mid not in engine_ids:
             errors.append(f"mechanism prediction {mid!r} is not an Engine-owned candidate ID")
@@ -286,6 +307,16 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append(f"action {aid}: covers_state_dependent_path must be boolean")
         if not isinstance(action.get("covers_fracture_material"), bool):
             errors.append(f"action {aid}: covers_fracture_material must be boolean")
+        covered_predictions = action.get("covered_prediction_ids")
+        if not _list(covered_predictions) or not covered_predictions:
+            errors.append(f"action {aid}: covered_prediction_ids must be a non-empty list")
+        else:
+            for pid in covered_predictions:
+                prediction = prediction_by_id.get(pid)
+                if not prediction:
+                    errors.append(f"action {aid}: references unknown prediction_id {pid!r}")
+                elif prediction.get("mechanism_id") not in action.get("relevant_mechanism_ids", []):
+                    errors.append(f"action {aid}: covered prediction {pid} belongs to a mechanism not listed as relevant")
         if action.get("origin") == "natural_comparator" and not _nonempty(action.get("peer_basis")):
             errors.append(f"action {aid}: natural_comparator origin requires peer_basis")
 
@@ -469,6 +500,47 @@ def validate_plan(plan: dict[str, Any]) -> list[str]:
             errors.append("no physical-model action requires no_physical_model_action_reason")
         if not generation.get("natural_comparator_action_ids") and not _nonempty(generation.get("no_natural_comparator_action_reason")):
             errors.append("no natural-comparator action requires no_natural_comparator_action_reason")
+
+    # Every Engine prediction must be linked to at least one concrete action.
+    covered_prediction_ids = {
+        pid for action in action_by_id.values()
+        for pid in action.get("covered_prediction_ids", [])
+        if isinstance(pid, str)
+    }
+    missing_prediction_ids = set(prediction_by_id) - covered_prediction_ids
+    if missing_prediction_ids:
+        errors.append(f"Engine predictions without an action: {sorted(missing_prediction_ids)}")
+
+    # Every passing experience mapping must compile into at least one action,
+    # and the action must cover a prediction named by that mapping.
+    for exp_id, exp in exp_by_id.items():
+        if exp.get("mapping_status") == "pass" and exp.get("trigger_match") == "match":
+            derived = [a for a in action_by_id.values()
+                       if a.get("origin") == "experience" and a.get("experience_id") == exp_id]
+            if not derived:
+                errors.append(f"passing experience {exp_id} has no derived action")
+            else:
+                mapped_ids = {
+                    pid
+                    for mapping in exp.get("target_mapping", [])
+                    if _mapping(mapping)
+                    for pid in mapping.get("covered_prediction_ids", [])
+                }
+                if not any(mapped_ids.intersection(a.get("covered_prediction_ids", [])) for a in derived):
+                    errors.append(f"experience {exp_id} derived action does not cover its mapped Engine prediction")
+
+    if not _mapping(plan["experience_contribution"]):
+        errors.append("experience_contribution must be an object")
+    else:
+        contribution_ids = plan["experience_contribution"].get("action_ids")
+        if not _list(contribution_ids):
+            errors.append("experience_contribution.action_ids must be a list")
+        else:
+            for aid in contribution_ids:
+                if aid not in action_by_id:
+                    errors.append(f"experience_contribution references unknown action {aid!r}")
+        if plan["experience_contribution"].get("changed_decision") is True and not contribution_ids:
+            errors.append("changed experience contribution requires at least one action_id")
 
     # A possible/present peer group must become an explicit comparator action.
     if _mapping(model):
