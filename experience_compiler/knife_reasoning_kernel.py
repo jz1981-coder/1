@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from method_execution_audit import validate_method_execution_trace
+
 MENTOR_OPERATORS = {
     "道电份子": "trace_path",
     "布衣说电气": "outside_in",
@@ -43,7 +45,7 @@ def _survivor_signature(branch: dict[str, Any], mechanism_ids: list[str]) -> tup
     return tuple(mid for mid in mechanism_ids if effects.get(mid, "unresolved") != "conflicts")
 
 
-def _request_metrics(request: dict[str, Any], mechanism_ids: list[str]) -> tuple[int, int, int, int, int]:
+def _request_metrics(request: dict[str, Any], mechanism_ids: list[str]) -> tuple[int, int, int, int, int, int]:
     branches = request.get("expected_outcomes", [])
     signatures = [_survivor_signature(branch, mechanism_ids) for branch in branches]
     survivors = [len(signature) for signature in signatures]
@@ -105,40 +107,54 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(path.get("unresolved_boundaries"), list):
             errors.append("functional_path.unresolved_boundaries must be a list")
 
-    applications = packet.get("mentor_operations")
-    if not isinstance(applications, list):
-        errors.append("mentor_operations must list all three method operators")
+    method_v2 = packet.get("strategy_protocol_version") == "method_execution_v2"
+    if method_v2:
+        # The full method library is represented by retrieved atoms/operators,
+        # not by one forced generic operation per mentor lineage.
         applications = []
-    by_mentor = {x.get("mentor"): x for x in applications if _is_obj(x)}
-    if set(by_mentor) != set(MENTOR_OPERATORS):
-        errors.append("all three mentor operations must be explicitly accounted for exactly once")
-    for mentor, operation in MENTOR_OPERATORS.items():
-        item = by_mentor.get(mentor)
-        if not _is_obj(item):
-            continue
-        if item.get("operation") != operation:
-            errors.append(f"{mentor}: wrong strategy operator; expected {operation}")
-        if item.get("status") not in ("applied", "not_applicable"):
-            errors.append(f"{mentor}: status must be applied or not_applicable")
-        if not _is_text(item.get("grounding")):
-            errors.append(f"{mentor}: grounding in current case facts is required")
-        if item.get("status") == "applied":
-            for field in ("target_boundary", "changed_unknown", "strategy_effect",
-                          "causal_invariant", "target_analogue", "nontransferable_boundary",
-                          "counterfactual_without_method", "decision_delta"):
-                if not _is_text(item.get(field)):
-                    errors.append(f"{mentor}: applied operation requires {field}")
-            if item.get("would_change_request_set") is not True:
-                errors.append(f"{mentor}: applied method must demonstrate a decision/request-set delta")
-            if item.get("generated_request_ids") is None or not isinstance(item.get("generated_request_ids"), list):
-                errors.append(f"{mentor}: generated_request_ids must be a list")
-        elif not _is_text(item.get("not_applicable_reason")):
-            errors.append(f"{mentor}: not_applicable requires a case-grounded reason")
+        by_mentor = {}
+    else:
+        applications = packet.get("mentor_operations")
+        if not isinstance(applications, list):
+            errors.append("mentor_operations must list all three method operators")
+            applications = []
+        by_mentor = {x.get("mentor"): x for x in applications if _is_obj(x)}
+        if set(by_mentor) != set(MENTOR_OPERATORS):
+            errors.append("all three mentor operations must be explicitly accounted for exactly once")
+        for mentor, operation in MENTOR_OPERATORS.items():
+            item = by_mentor.get(mentor)
+            if not _is_obj(item):
+                continue
+            if item.get("operation") != operation:
+                errors.append(f"{mentor}: wrong strategy operator; expected {operation}")
+            if item.get("status") not in ("applied", "not_applicable"):
+                errors.append(f"{mentor}: status must be applied or not_applicable")
+            if not _is_text(item.get("grounding")):
+                errors.append(f"{mentor}: grounding in current case facts is required")
+            if item.get("status") == "applied":
+                for field in ("target_boundary", "changed_unknown", "strategy_effect",
+                              "causal_invariant", "target_analogue", "nontransferable_boundary",
+                              "counterfactual_without_method", "decision_delta"):
+                    if not _is_text(item.get(field)):
+                        errors.append(f"{mentor}: applied operation requires {field}")
+                if item.get("would_change_request_set") is not True:
+                    errors.append(f"{mentor}: applied method must demonstrate a decision/request-set delta")
+                if item.get("generated_request_ids") is None or not isinstance(item.get("generated_request_ids"), list):
+                    errors.append(f"{mentor}: generated_request_ids must be a list")
+            elif not _is_text(item.get("not_applicable_reason")):
+                errors.append(f"{mentor}: not_applicable requires a case-grounded reason")
 
     requests = packet.get("information_requests")
     if not isinstance(requests, list) or not requests:
         errors.append("at least one candidate information request is required")
         requests = []
+    if method_v2:
+        errors.extend(validate_method_execution_trace(
+            packet.get("method_execution_trace"),
+            requests,
+            packet.get("engine_fact_registry", []),
+            path if _is_obj(path) else {},
+        ))
 
     operator_rows = packet.get("experience_atom_operator_retrieval", [])
     if operator_rows is None:
@@ -279,32 +295,33 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
     path_nodes = path.get("nodes", []) if _is_obj(path) else []
     path_unresolved = set(path.get("unresolved_boundaries", [])) if _is_obj(path) else set()
     path_roles = {node.get("role") for node in path_nodes if _is_obj(node)}
-    for mentor, item in by_mentor.items():
-        if item.get("status") != "applied":
-            continue
-        linked_ids = item.get("generated_request_ids", [])
-        linked = [request_by_id[rid] for rid in linked_ids if rid in request_by_id]
-        if not linked or len(linked) != len(set(linked_ids)):
-            errors.append(f"{mentor}: applied method must generate/reshape an existing request")
-            continue
-        boundary = item.get("target_boundary")
-        if boundary not in path_unresolved and boundary not in path_roles:
-            errors.append(f"{mentor}: target_boundary must exist in the minimum functional path model")
-        if not any(req.get("target_unknown") == item.get("changed_unknown") for req in linked):
-            errors.append(f"{mentor}: changed_unknown must match a linked information request")
-        if mentor == "道电份子":
-            if not any(req.get("target_boundary") == boundary for req in linked):
-                errors.append("道电份子: request must interrogate the traced input/output boundary")
-        elif mentor == "布衣说电气":
-            peripheral = [req for req in linked
-                          if req.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo")]
-            if not peripheral or min(req.get("burden_level", 99) for req in peripheral) > 2:
-                errors.append("布衣说电气: outside-in operation must create a low-burden external/peripheral check")
-        elif mentor == "钱佬说实操":
-            field_sources = [req for req in linked
-                             if req.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo", "approved_measurement")]
-            if not field_sources:
-                errors.append("钱佬说实操: field reconstruction must yield a field-accessible request, not only a drawing request")
+    if not method_v2:
+        for mentor, item in by_mentor.items():
+            if item.get("status") != "applied":
+                continue
+            linked_ids = item.get("generated_request_ids", [])
+            linked = [request_by_id[rid] for rid in linked_ids if rid in request_by_id]
+            if not linked or len(linked) != len(set(linked_ids)):
+                errors.append(f"{mentor}: applied method must generate/reshape an existing request")
+                continue
+            boundary = item.get("target_boundary")
+            if boundary not in path_unresolved and boundary not in path_roles:
+                errors.append(f"{mentor}: target_boundary must exist in the minimum functional path model")
+            if not any(req.get("target_unknown") == item.get("changed_unknown") for req in linked):
+                errors.append(f"{mentor}: changed_unknown must match a linked information request")
+            if mentor == "道电份子":
+                if not any(req.get("target_boundary") == boundary for req in linked):
+                    errors.append("道电份子: request must interrogate the traced input/output boundary")
+            elif mentor == "布衣说电气":
+                peripheral = [req for req in linked
+                              if req.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo")]
+                if not peripheral or min(req.get("burden_level", 99) for req in peripheral) > 2:
+                    errors.append("布衣说电气: outside-in operation must create a low-burden external/peripheral check")
+            elif mentor == "钱佬说实操":
+                field_sources = [req for req in linked
+                                 if req.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo", "approved_measurement")]
+                if not field_sources:
+                    errors.append("钱佬说实操: field reconstruction must yield a field-accessible request, not only a drawing request")
 
     if errors:
         return {"status": "rejected", "errors": errors}
