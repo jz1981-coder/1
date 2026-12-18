@@ -33,13 +33,23 @@ def valid_plan():
             "transferable_part": "边界定位方法",
             "nontransferable_part": "电压值、芯片引脚",
             "misuse_boundary": "目标设备没有对应传递链时不得迁移",
-            "target_mapping": ["轴输入→扭矩输入", "传动套→链路输出"],
+            "target_mapping": [{
+                "source_role": "信号链输入/输出边界",
+                "target_role": "机械扭矩传递输入/输出边界",
+                "evidence": "题面给出轴侧转动而套侧停止",
+                "target_object": "轴—套连接界面",
+                "target_measure": "相对位移/滑差",
+                "state_window": "故障发生时",
+                "expected": "若传递失效则界面出现相对运动",
+                "contrary": "若刚性同步则无相对运动",
+                "covered_prediction_ids": ["P1", "P2"],
+            }],
         }],
         "mechanism_predictions": [
-            {"mechanism_id": "M1", "preconditions": ["刚性连接"], "predictions": [
+            {"prediction_id": "P1", "mechanism_id": "M1", "preconditions": ["刚性连接"], "predictions": [
                 {"object": "连接界面", "measure": "相对位移", "state_window": "故障时", "expected": "相对运动", "contrary": "保持刚性同步"}
             ]},
-            {"mechanism_id": "M2", "preconditions": ["摩擦传递"], "predictions": [
+            {"prediction_id": "P2", "mechanism_id": "M2", "preconditions": ["摩擦传递"], "predictions": [
                 {"object": "摩擦界面", "measure": "滑差", "state_window": "故障时", "expected": "出现滑差", "contrary": "无相对滑动"}
             ]},
         ],
@@ -52,7 +62,7 @@ def valid_plan():
                 "safety_status": "pass", "feasibility": "有资料时可执行",
                 "cost": "低", "blind_spots": "资料可能缺失",
                 "recovery": "无设备状态改变", "decision_basis": "未被其他动作支配",
-                "atomic": True, "covers_cross_path_coupling": True, "covers_peer_comparison": False, "covers_thermal_dynamic": True, "covers_state_dependent_path": False, "covers_fracture_material": False, "relevant_mechanism_ids": ["M1", "M2"],
+                "atomic": True, "covers_cross_path_coupling": True, "covers_peer_comparison": False, "covers_thermal_dynamic": True, "covers_state_dependent_path": False, "covers_fracture_material": False, "relevant_mechanism_ids": ["M1", "M2"], "covered_prediction_ids": ["P1", "P2"],
                 "prediction_matrix": [
                     {"outcome": "刚性连接", "next_path": "检查连接约束", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "适用"},
@@ -69,7 +79,7 @@ def valid_plan():
                 "instrument_or_source": "目视/量具", "safety_status": "pass",
                 "feasibility": "需要拆卸", "cost": "高", "blind_spots": "不能还原动态负载",
                 "recovery": "按图纸复装", "decision_basis": "侵入性高",
-                "atomic": True, "covers_cross_path_coupling": True, "covers_peer_comparison": False, "covers_thermal_dynamic": True, "covers_state_dependent_path": False, "covers_fracture_material": False, "relevant_mechanism_ids": ["M1", "M2"],
+                "atomic": True, "covers_cross_path_coupling": True, "covers_peer_comparison": False, "covers_thermal_dynamic": True, "covers_state_dependent_path": False, "covers_fracture_material": False, "relevant_mechanism_ids": ["M1", "M2"], "covered_prediction_ids": ["P1", "P2"],
                 "prediction_matrix": [
                     {"outcome": "连接件损伤", "next_path": "核实损伤机制", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "支持"},
@@ -92,6 +102,7 @@ def valid_plan():
         },
         "experience_contribution": {
             "changed_decision": True,
+            "action_ids": ["A1"],
             "details": "将信号链边界定位迁移为扭矩传递边界建模",
             "claimed_success": True,
         },
@@ -144,6 +155,31 @@ class ECValidatorTests(unittest.TestCase):
         self.assertTrue(any("no action addresses it" in e for e in validate_plan(p)))
 
 
+
+
+    def test_engine_prediction_must_be_covered_by_action(self):
+        p = valid_plan()
+        for action in p["actions"]:
+            action["covered_prediction_ids"] = ["P1"]
+        self.assertTrue(any("Engine predictions without an action" in e for e in validate_plan(p)))
+
+    def test_passing_experience_must_compile_to_action(self):
+        p = valid_plan()
+        p["actions"][0]["origin"] = "physical_model"
+        p["actions"][0].pop("experience_id", None)
+        p["generation_audit"]["experience_action_ids"] = []
+        p["generation_audit"]["no_experience_action_reason"] = "人为测试：未生成经验动作"
+        self.assertTrue(any("has no derived action" in e for e in validate_plan(p)))
+
+    def test_experience_mapping_must_be_structured(self):
+        p = valid_plan()
+        p["experiences"][0]["target_mapping"] = ["只写了类比，没有对象和测量量"]
+        self.assertTrue(any("must be a structured object" in e for e in validate_plan(p)))
+
+    def test_experience_action_must_cover_mapped_prediction(self):
+        p = valid_plan()
+        p["actions"][0]["covered_prediction_ids"] = ["P2"]
+        self.assertTrue(any("does not cover its mapped Engine prediction" in e for e in validate_plan(p)))
 
     def test_fracture_damage_scan_required(self):
         p = valid_plan()
