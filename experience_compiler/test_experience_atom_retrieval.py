@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from experience_atom_retrieval import retrieve_static_atoms
+from experience_atom_retrieval import retrieve_static_atoms, retrieve_strategy_operators
 from test_experience_atom_library import context, load_catalog
 
 
@@ -118,6 +118,38 @@ class ExperienceAtomRetrievalTests(unittest.TestCase):
         result = retrieve_static_atoms(load_catalog(), case)
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("signal_vocabulary_version" in e for e in result["errors"]))
+
+    def test_d4_context_retrieves_energy_signal_operator_k04(self):
+        result = retrieve_strategy_operators(load_catalog(), context())
+        self.assertEqual(result["status"], "retrieved")
+        self.assertEqual(result["candidate_count"], 1)
+        self.assertEqual(result["candidates"][0]["operator_id"], "K04")
+        self.assertEqual(result["action_generation"], "prohibited_until_operator_case_application")
+
+    def test_all_19_operators_have_fact_backed_trigger_profiles(self):
+        catalog = load_catalog()
+        for operator in catalog["strategy_operators"]:
+            case = context()
+            case["engine_signal_registry"] = []
+            profile = operator["trigger_profile"]
+            tags = list(profile["all_signal_tags"])
+            tags.extend(profile["any_signal_tags"][:profile["min_any_matches"]])
+            for tag in tags:
+                case["engine_signal_registry"].append({
+                    "signal_tag": tag, "epistemic_status": "observed",
+                    "fact_ids": ["F-IN"],
+                })
+            result = retrieve_strategy_operators(catalog, case)
+            self.assertEqual(result["status"], "retrieved", operator["operator_id"])
+            matched = {row["operator_id"] for row in result["candidates"]}
+            self.assertIn(operator["operator_id"], matched, operator["operator_id"])
+
+    def test_empty_signal_registry_retrieves_no_strategy_operators(self):
+        case = context()
+        case["engine_signal_registry"] = []
+        result = retrieve_strategy_operators(load_catalog(), case)
+        self.assertEqual(result["status"], "retrieved")
+        self.assertEqual(result["candidate_count"], 0)
 
     def test_non_engine_context_is_rejected(self):
         case = context()
