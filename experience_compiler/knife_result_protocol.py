@@ -71,7 +71,7 @@ def record_action_result(
             or plan.get("engine_state_sequence") != engine_packet.get("state_sequence")
             or plan.get("engine_mechanism_identity_snapshots") != engine_packet.get("mechanism_identity_snapshots")
             or plan.get("candidate_views") != engine_packet.get("candidate_views")):
-        return _error("action pool is stale or belongs to a different Engine state/identity snapshot")
+        return _error("action pool is stale or belongs to a different Engine state, identity or candidate view snapshot")
     if not isinstance(selection, dict) or selection.get("status") != "selected":
         return _error("a successful single-action selection is required")
     action_id = selection.get("selected_action_id")
