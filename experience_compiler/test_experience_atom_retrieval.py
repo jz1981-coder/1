@@ -31,16 +31,16 @@ class ExperienceAtomRetrievalTests(unittest.TestCase):
     def test_forbidden_signal_blocks_retrieval(self):
         catalog = load_catalog()
         atom = next(a for a in catalog["atoms"] if a["atom_id"] == "D4")
-        atom["trigger_profile"]["forbidden_signal_tags"] = ["unsafe_context"]
+        atom["trigger_profile"]["forbidden_signal_tags"] = ["repair_completed"]
         case = context()
         case["engine_signal_registry"].append({
-            "signal_tag": "unsafe_context", "epistemic_status": "observed",
+            "signal_tag": "repair_completed", "epistemic_status": "observed",
             "fact_ids": ["F-IN"],
         })
         result = retrieve_static_atoms(catalog, case)
         self.assertEqual(result["candidate_count"], 0)
         d4 = next(row for row in result["audit"] if row["atom_id"] == "D4")
-        self.assertEqual(d4["blocked_by_signal_tags"], ["unsafe_context"])
+        self.assertEqual(d4["blocked_by_signal_tags"], ["repair_completed"])
 
     def test_all_28_profiles_have_at_least_one_fact_backed_match(self):
         catalog = load_catalog()
