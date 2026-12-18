@@ -82,10 +82,10 @@ def record_action_result(
     missing = [field for field in required if field not in execution]
     if missing:
         return _error(f"execution is missing required fields: {missing}")
-    if execution.get("execution_status") != "executed":
+    if execution.get("execution_status") not in ("executed", "partially_executed"):
         return {
             "status": "not_admissible",
-            "reason": "Only a completed execution can be submitted as an action result.",
+            "reason": "An action that was not executed cannot be submitted as an action result.",
             "execution_status": execution.get("execution_status"),
         }
     if not isinstance(execution.get("action_result_id"), str) or not execution["action_result_id"].strip():
@@ -113,6 +113,8 @@ def record_action_result(
         return _error("raw_notes must be a string")
 
     quality_flags = []
+    if execution["execution_status"] == "partially_executed":
+        quality_flags.append("partial_execution")
     if execution["fault_window_status"] != "preserved":
         quality_flags.append("fault_window_not_preserved")
     if execution["deviations"]:
@@ -181,6 +183,9 @@ def accept_engine_update(
     if not isinstance(old_sequence, int) or not isinstance(new_sequence, int) or new_sequence <= old_sequence:
         return _error("updated Engine state_sequence must strictly increase")
     result_id = result_record.get("action_result_id")
+    if (result_record.get("engine_state_version_at_selection") != old_version
+            or result_record.get("engine_state_sequence_at_selection") != old_sequence):
+        return _error("result record was captured against a different Engine state version/sequence")
     if updated_engine_packet.get("triggering_action_result_id") != result_id:
         return _error("updated Engine packet is not linked to this action_result_id")
     processed = updated_engine_packet.get("processed_action_result_ids")
