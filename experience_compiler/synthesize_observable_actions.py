@@ -6,6 +6,7 @@ is invented. Numeric ranges are widened by stated uncertainty before discriminat
 """
 from __future__ import annotations
 
+import copy
 import math
 import re
 from typing import Any
@@ -62,8 +63,36 @@ def synthesize_observable_actions(
                 return _err(f"prediction {pid} measurement_sources must be a non-empty list of approved source descriptions")
             signature = obs.get("expected_range")
             categorical = obs.get("expected_signatures")
-            if signature is not None and categorical is not None:
-                return _err(f"prediction {pid} must use either expected_range or expected_signatures, not both")
+            patterns = obs.get("expected_patterns")
+            supplied_modes = sum(value is not None for value in (signature, categorical, patterns))
+            if supplied_modes != 1:
+                return _err(f"prediction {pid} must provide exactly one of expected_range, expected_signatures or expected_patterns")
+            if patterns is not None:
+                channels = obs.get("channels")
+                if not isinstance(channels, list) or not channels:
+                    return _err(f"prediction {pid} expected_patterns requires non-empty channels")
+                channel_ids = []
+                for channel_index, channel in enumerate(channels):
+                    if not isinstance(channel, dict):
+                        return _err(f"prediction {pid} channels[{channel_index}] must be an object")
+                    for field in ("channel_id", "measurand", "unit", "source"):
+                        if not isinstance(channel.get(field), str) or not channel[field].strip():
+                            return _err(f"prediction {pid} channels[{channel_index}] requires {field}")
+                    channel_ids.append(channel["channel_id"])
+                if len(channel_ids) != len(set(channel_ids)):
+                    return _err(f"prediction {pid} channel_id values must be unique")
+                if (not isinstance(patterns, list) or not patterns):
+                    return _err(f"prediction {pid} expected_patterns must be a non-empty list")
+                seen_patterns = set()
+                for pattern_index, pattern in enumerate(patterns):
+                    values = pattern.get("channel_signatures") if isinstance(pattern, dict) else None
+                    if (not isinstance(values, dict) or set(values) != set(channel_ids)
+                            or any(not isinstance(value, str) or not value.strip() for value in values.values())):
+                        return _err(f"prediction {pid} expected_patterns[{pattern_index}] must define every channel with non-empty categorical values")
+                    signature_key = tuple(sorted(values.items()))
+                    if signature_key in seen_patterns:
+                        return _err(f"prediction {pid} expected_patterns contains duplicate channel patterns")
+                    seen_patterns.add(signature_key)
             if categorical is not None:
                 if (not isinstance(categorical, list) or not categorical
                         or any(not isinstance(value, str) or not value.strip() for value in categorical)
@@ -104,6 +133,101 @@ def synthesize_observable_actions(
                 conflicts.append("measurement_sources")
             if conflicts:
                 return _err(f"observable {key} has incompatible measurement context: {conflicts}")
+
+        pattern_mode = "expected_patterns" in first
+        if pattern_mode:
+            for _, obs in entries[1:]:
+                if obs.get("channels") != first.get("channels"):
+                    return _err(f"observable {key} has incompatible synchronized channel definitions")
+            pattern_sets = []
+            for prediction, obs in entries:
+                values = {
+                    tuple(sorted(pattern["channel_signatures"].items()))
+                    for pattern in obs["expected_patterns"]
+                }
+                pattern_sets.append((prediction, obs, values))
+            unique_sets = {tuple(sorted(values)) for _, _, values in pattern_sets}
+            if len(unique_sets) == 1:
+                skipped.append({"observable_id": key, "reason": "synchronized channel patterns are identical across mechanisms"})
+                continue
+            all_patterns = sorted(set().union(*(values for _, _, values in pattern_sets)))
+            safe_key = re.sub(r"[^A-Za-z0-9_-]+", "-", key).strip("-")
+            if not safe_key:
+                return _err(f"observable_id {key} cannot form a stable action ID")
+            action_id = f"OBS-{safe_key}"
+            if action_id in generated_ids:
+                return _err("observable IDs collide after action ID normalization")
+            generated_ids.add(action_id)
+            def render_pattern(values):
+                return "; ".join(f"{channel}={value}" for channel, value in values)
+            branches = []
+            for pattern in all_patterns:
+                branches.append({
+                    "outcome": render_pattern(pattern),
+                    "next_path": "Return the synchronized raw channel values, timestamps and operating context to Engine",
+                    "mechanism_effects": [
+                        {"mechanism_id": p["mechanism_id"],
+                         "interpretation": "consistent" if pattern in values else "inconsistent"}
+                        for p, _, values in pattern_sets
+                    ],
+                })
+            branches.append({
+                "outcome": "unlisted_synchronized_channel_pattern",
+                "outcome_type": "model_miss",
+                "next_path": "Preserve all raw channel values and timing; Engine reviews model coverage",
+                "mechanism_effects": [
+                    {"mechanism_id": p["mechanism_id"], "interpretation": "unresolved"}
+                    for p, _, _ in pattern_sets
+                ],
+            })
+            pids = sorted(p["prediction_id"] for p, _, _ in pattern_sets)
+            channel_measures = "; ".join(
+                f"{channel['channel_id']}: {channel['measurand']} [{channel['unit']}]"
+                for channel in first["channels"]
+            )
+            channel_sources = "; ".join(channel["source"] for channel in first["channels"])
+            actions.append({
+                "action_id": action_id,
+                "origin": "engine_observable",
+                "safety_status": "unknown",
+                "purpose": f"Discriminate Engine mechanisms using synchronized channel pattern {key}",
+                "goal": (
+                    f"Reconstruct synchronized channel pattern for {first['measurand']} from existing records; no machine run or fault reproduction"
+                    if first["collection_mode"] == "retrospective_records"
+                    else f"Capture synchronized channel pattern for {first['measurand']} in the Engine-predicted window"
+                ),
+                "target_boundary": first["target_boundary"],
+                "state_window": first["operating_window"],
+                "measure": channel_measures,
+                "instrument_or_source": "; ".join(first["measurement_sources"] + [channel_sources]),
+                "measurement_method": (
+                    "Retrospective review of existing synchronized records and structured operator account; no machine operation or fault reproduction"
+                    if first["collection_mode"] == "retrospective_records"
+                    else "Knife-derived proposal: capture only through site-approved, time-synchronized sources; exact access and method require site review"
+                ),
+                "feasibility": "Unverified; site review required",
+                "cost": "Unknown; site review required",
+                "blind_spots": "; ".join(sorted({obs["blind_spots"] for _, obs in entries})),
+                "recovery": "No control output or interlock is to be changed; site review must define safe restoration before execution",
+                "decision_basis": "Engine synchronized channel-pattern sets differ for the same event boundary, prediction axis and operating window",
+                "atomic": True,
+                "relevant_mechanism_ids": sorted(mids),
+                "covered_prediction_ids": pids,
+                "prediction_matrix": branches,
+                "observable_synthesis_provenance": {
+                    "owner": "Knife",
+                    "engine_observable_id": key,
+                    "source_prediction_ids": pids,
+                    "channels": copy.deepcopy(first["channels"]),
+                    "pattern_sets": [
+                        {"mechanism_id": p["mechanism_id"],
+                         "expected_patterns": [dict(values) for values in sorted(patterns)]}
+                        for p, _, patterns in pattern_sets
+                    ],
+                    "note": "Knife compiles Engine-owned synchronized channel predictions into one atomic capture proposal; no field safety or authorization is asserted."
+                },
+            })
+            continue
 
         categorical_mode = "expected_signatures" in first
         if any(("expected_signatures" in obs) != categorical_mode for _, obs in entries):
