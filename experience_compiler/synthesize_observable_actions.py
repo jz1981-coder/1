@@ -98,6 +98,13 @@ def synthesize_observable_actions(
                         or any(not isinstance(value, str) or not value.strip() for value in categorical)
                         or len(categorical) != len(set(categorical))):
                     return _err(f"prediction {pid} expected_signatures must be a unique non-empty list of categorical outcomes")
+                explicit_effects = obs.get("signature_effects")
+                if explicit_effects is not None:
+                    if (not isinstance(explicit_effects, dict)
+                            or any(not isinstance(key, str) or not key.strip() for key in explicit_effects)
+                            or any(value not in ("consistent", "inconsistent", "unresolved")
+                                   for value in explicit_effects.values())):
+                        return _err(f"prediction {pid} signature_effects must map categorical outcomes to consistent/inconsistent/unresolved")
             else:
                 if (not isinstance(signature, dict)
                         or not isinstance(signature.get("lower"), (int, float))
@@ -238,15 +245,28 @@ def synthesize_observable_actions(
 
         categorical_mode = prediction_mode == "expected_signatures"
         if categorical_mode:
-            signature_sets = [
-                (prediction, obs, set(obs["expected_signatures"]))
-                for prediction, obs in entries
-            ]
-            unique_sets = {tuple(sorted(values)) for _, _, values in signature_sets}
-            if len(unique_sets) == 1:
-                skipped.append({"observable_id": key, "reason": "categorical signatures are identical across mechanisms"})
+            signature_rows = []
+            all_signatures_set: set[str] = set()
+            for prediction, obs in entries:
+                expected = set(obs["expected_signatures"])
+                explicit = obs.get("signature_effects", {})
+                all_signatures_set.update(expected)
+                all_signatures_set.update(explicit)
+                signature_rows.append((prediction, obs, expected, explicit))
+            all_signatures = sorted(all_signatures_set)
+            effect_profiles = {
+                tuple(
+                    (signature, explicit.get(
+                        signature,
+                        "consistent" if signature in expected else "unresolved"
+                    ))
+                    for signature in all_signatures
+                )
+                for _, _, expected, explicit in signature_rows
+            }
+            if len(effect_profiles) == 1:
+                skipped.append({"observable_id": key, "reason": "categorical effect profiles are identical across mechanisms"})
                 continue
-            all_signatures = sorted(set().union(*(values for _, _, values in signature_sets)))
             safe_key = re.sub(r"[^A-Za-z0-9_-]+", "-", key).strip("-")
             if not safe_key:
                 return _err(f"observable_id {key} cannot form a stable action ID")
@@ -260,9 +280,14 @@ def synthesize_observable_actions(
                     "outcome": signature,
                     "next_path": "Return the exact categorical observation, source, time and operating window to Engine",
                     "mechanism_effects": [
-                        {"mechanism_id": p["mechanism_id"],
-                         "interpretation": "consistent" if signature in values else "inconsistent"}
-                        for p, _, values in signature_sets
+                        {
+                            "mechanism_id": p["mechanism_id"],
+                            "interpretation": explicit.get(
+                                signature,
+                                "consistent" if signature in expected else "unresolved"
+                            ),
+                        }
+                        for p, _, expected, explicit in signature_rows
                     ],
                 })
             branches.append({
@@ -271,15 +296,15 @@ def synthesize_observable_actions(
                 "next_path": "Preserve raw observation and context; Engine reviews model coverage",
                 "mechanism_effects": [
                     {"mechanism_id": p["mechanism_id"], "interpretation": "unresolved"}
-                    for p, _, _ in signature_sets
+                    for p, _, _, _ in signature_rows
                 ],
             })
-            pids = sorted(p["prediction_id"] for p, _, _ in signature_sets)
+            pids = sorted(p["prediction_id"] for p, _, _, _ in signature_rows)
             actions.append({
                 "action_id": action_id,
                 "origin": "engine_observable",
                 "safety_status": "unknown",
-                "purpose": f"Discriminate Engine mechanisms using categorical observable {first['measurand']}",
+                "purpose": f"Compare Engine mechanisms using categorical observable {first['measurand']}",
                 "goal": (
                     f"Reconstruct {first['measurand']} from existing records and operator account; no machine run or fault reproduction"
                     if first["collection_mode"] == "retrospective_records"
@@ -298,7 +323,7 @@ def synthesize_observable_actions(
                 "cost": "Unknown; site review required",
                 "blind_spots": "; ".join(sorted({obs["blind_spots"] for _, obs in entries})),
                 "recovery": "No circuit/process change is implied; site review must define restoration before execution",
-                "decision_basis": "Engine categorical prediction sets differ for the same measurand, boundary, prediction axis and operating window",
+                "decision_basis": "Explicit Engine categorical effect profiles for the same measurand, boundary, prediction axis and operating window; omitted effects remain unresolved",
                 "atomic": True,
                 "relevant_mechanism_ids": sorted(mids),
                 "covered_prediction_ids": pids,
@@ -307,11 +332,15 @@ def synthesize_observable_actions(
                     "owner": "Knife",
                     "engine_observable_id": key,
                     "source_prediction_ids": pids,
-                    "signature_sets": [
-                        {"mechanism_id": p["mechanism_id"], "expected_signatures": sorted(values)}
-                        for p, _, values in signature_sets
+                    "signature_effects": [
+                        {
+                            "mechanism_id": p["mechanism_id"],
+                            "expected_signatures": sorted(expected),
+                            "explicit_signature_effects": dict(explicit),
+                        }
+                        for p, _, expected, explicit in signature_rows
                     ],
-                    "note": "Categorical outcomes are Engine-owned prediction sets; no safety, measurement suitability, or evidence verdict is asserted."
+                    "note": "Listed signatures default to consistent; omitted signatures default to unresolved, never false as a death prediction. Only explicit Engine effects may mark an outcome inconsistent."
                 },
             })
             continue
