@@ -6,6 +6,7 @@ is invented. Numeric ranges are widened by stated uncertainty before discriminat
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -55,10 +56,13 @@ def synthesize_observable_actions(
                     or isinstance(signature.get("lower"), bool)
                     or not isinstance(signature.get("upper"), (int, float))
                     or isinstance(signature.get("upper"), bool)
+                    or not math.isfinite(signature["lower"])
+                    or not math.isfinite(signature["upper"])
                     or signature["lower"] > signature["upper"]):
                 return _err(f"prediction {pid} expected_range requires numeric lower <= upper")
             uncertainty = obs.get("uncertainty")
-            if not isinstance(uncertainty, (int, float)) or isinstance(uncertainty, bool) or uncertainty < 0:
+            if (not isinstance(uncertainty, (int, float)) or isinstance(uncertainty, bool)
+                    or not math.isfinite(uncertainty) or uncertainty < 0):
                 return _err(f"prediction {pid} uncertainty must be a non-negative numeric value")
             blind = obs.get("blind_spots")
             if not isinstance(blind, str) or not blind.strip():
