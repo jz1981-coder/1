@@ -111,8 +111,8 @@ def k04_operator_application():
             {"condition_index": 2, "status": "not_triggered", "basis_fact_ids": [], "application_constraint": "one named boundary only"},
         ],
         "branch_mapping": [
-            {"operator_branch_id": "A", "case_outcome_id": "OUTCOME-A"},
-            {"operator_branch_id": "B", "case_outcome_id": "OUTCOME-B"},
+            {"operator_branch_id": "A", "case_outcome_id": "external constraint active"},
+            {"operator_branch_id": "B", "case_outcome_id": "external constraint inactive"},
         ],
     }
 
@@ -200,6 +200,20 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         result = evaluate_strategy(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("snapshot is stale" in e for e in result["errors"]))
+
+    def test_experience_operator_cannot_map_branches_to_invented_case_outcomes(self):
+        packet = base_packet()
+        packet["information_requests"][1]["experience_atom_id"] = "D4"
+        packet["information_requests"][1]["strategy_operator_id"] = "K04"
+        application = k04_operator_application()
+        application["branch_mapping"][0]["case_outcome_id"] = "OUTCOME-A"
+        packet["information_requests"][1]["operator_application"] = application
+        packet["experience_atom_operator_retrieval"] = [k04_candidate()]
+        packet["engine_snapshot_id"] = "SNAP-1"
+        packet["experience_atom_snapshot_id"] = "SNAP-1"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("actual case outcomes" in e for e in result["errors"]))
 
     def test_retrieved_experience_operator_can_be_selected_and_preserved(self):
         packet = base_packet()
