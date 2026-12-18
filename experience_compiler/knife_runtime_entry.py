@@ -29,7 +29,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         return {"status": "error", "errors": ["packet must be an object"]}
 
     required = ("owner", "case_id", "run_id", "state_version", "state_sequence",
-                "engine_mechanism_ids", "mechanism_predictions", "experiences", "actions")
+                "engine_mechanism_ids", "candidate_ids", "mechanism_identity_snapshots", "mechanism_predictions", "experiences", "actions")
     missing = [key for key in required if key not in packet]
     if missing:
         return {"status": "error", "errors": [f"missing required fields: {missing}"]}
@@ -47,8 +47,28 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     base_actions = packet["actions"]
     if not isinstance(mechanisms, list) or any(not isinstance(x, str) or not x.strip() for x in mechanisms):
         return {"status": "error", "errors": ["engine_mechanism_ids must be a list of non-empty Engine IDs"]}
-    if len(mechanisms) > 5:
-        return {"status": "error", "errors": ["Engine candidate limit exceeded: more than 5 IDs"]}
+    candidate_ids = packet["candidate_ids"]
+    if (not isinstance(candidate_ids, list) or len(candidate_ids) > 5
+            or len(candidate_ids) != len(set(candidate_ids))
+            or any(not isinstance(x, str) or x not in set(mechanisms) for x in candidate_ids)):
+        return {"status": "error", "errors": ["candidate_ids must be a unique subset of Engine mechanisms with at most 5 entries"]}
+    identity_rows = packet["mechanism_identity_snapshots"]
+    if not isinstance(identity_rows, list):
+        return {"status": "error", "errors": ["mechanism_identity_snapshots must be a list"]}
+    identity_by_mechanism = {}
+    for index, row in enumerate(identity_rows):
+        if not isinstance(row, dict):
+            return {"status": "error", "errors": [f"mechanism_identity_snapshots[{index}] must be an object"]}
+        mid, registration_id, revision_id = row.get("mechanism_id"), row.get("registration_id"), row.get("revision_id")
+        if (not isinstance(mid, str) or mid not in set(mechanisms)
+                or not isinstance(registration_id, str) or not registration_id.strip()
+                or not isinstance(revision_id, str) or not revision_id.strip()):
+            return {"status": "error", "errors": [f"mechanism_identity_snapshots[{index}] requires Engine mechanism_id, registration_id and revision_id"]}
+        if mid in identity_by_mechanism:
+            return {"status": "error", "errors": [f"duplicate identity snapshot for mechanism_id: {mid}"]}
+        identity_by_mechanism[mid] = {"mechanism_id": mid, "registration_id": registration_id, "revision_id": revision_id}
+    if set(identity_by_mechanism) != set(mechanisms):
+        return {"status": "error", "errors": ["identity snapshots must cover every Engine mechanism exactly once"]}
     if not isinstance(predictions, list) or not predictions:
         return {"status": "error", "errors": ["mechanism_predictions must be a non-empty list"]}
     if not isinstance(experiences, list) or not isinstance(base_actions, list):
@@ -68,6 +88,10 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         mechanism_id = item.get("mechanism_id")
         if not isinstance(mechanism_id, str) or mechanism_id not in mechanism_set:
             return {"status": "error", "errors": [f"mechanism_predictions[{i}] must bind to an Engine-owned mechanism_id"]}
+        registration_id, revision_id = item.get("registration_id"), item.get("revision_id")
+        identity = identity_by_mechanism.get(mechanism_id)
+        if registration_id != identity["registration_id"] or revision_id != identity["revision_id"]:
+            return {"status": "error", "errors": [f"mechanism_predictions[{i}] identity snapshot does not match current Engine state"]}
         prediction_ids.append(item["prediction_id"])
         prediction_mechanism[item["prediction_id"]] = mechanism_id
     if len(prediction_ids) != len(set(prediction_ids)):
@@ -137,6 +161,18 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     # Freeze the exact Engine state identity used to generate this action pool.
     assembled["engine_state_version"] = packet["state_version"]
     assembled["engine_state_sequence"] = packet["state_sequence"]
+    assembled["engine_mechanism_identity_snapshots"] = [
+        identity_by_mechanism[mid] for mid in mechanisms
+    ]
+    prediction_identity_refs = {
+        item["prediction_id"]: {
+            "prediction_id": item["prediction_id"],
+            "mechanism_id": item["mechanism_id"],
+            "registration_id": item["registration_id"],
+            "revision_id": item["revision_id"],
+        }
+        for item in predictions
+    }
     generated = []
     for index, experience in enumerate(experiences):
         if not isinstance(experience, dict):
@@ -156,6 +192,17 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         return {"status": "error", "errors": [f"generated action ID collision: {sorted(collisions)}"]}
 
     assembled["actions"] = base_actions + generated
+    # Bind every planned action to immutable Engine identities at planning time.
+    # This is a snapshot only; it does not mutate or settle Engine state.
+    for action in assembled["actions"]:
+        relevant_ids = action["relevant_mechanism_ids"]
+        covered_ids = action["covered_prediction_ids"]
+        action["mechanism_refs"] = [
+            identity_by_mechanism[mid] for mid in relevant_ids
+        ]
+        action["prediction_refs"] = [
+            prediction_identity_refs[pid] for pid in covered_ids
+        ]
     covered = {
         prediction_id
         for action in assembled["actions"]
@@ -184,6 +231,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         "action_count": len(assembled["actions"]),
         "action_origin_counts": origins,
         "selection_state": "NOT_SELECTED",
+        "identity_binding": "mechanism_id + registration_id + revision_id frozen on every action",
         "required_next_stage": [
             "target-site safety and authorization gate",
             "common candidate-set comparison across physical-model, existing-evidence, natural-comparator and experience actions",
