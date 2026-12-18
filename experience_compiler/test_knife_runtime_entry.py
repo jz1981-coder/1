@@ -417,6 +417,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 "operating_window": "historical reconstruction only; no machine operation or fault reproduction",
                 "collection_mode": "retrospective_records",
                 "outcome_dimension": "retention_interface_condition",
+                "outcome_partition_basis": "At the inspection boundary each retention-knob condition is classified into one mutually exclusive morphology class; uncertain morphology remains unresolved.",
                 "outcome_space": ["retention_knob_intact", "retention_knob_fractured", "retention_knob_worn"],
                 "expected_signatures": signatures,
                 "signature_effects": {
@@ -639,6 +640,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 "operating_window": "next naturally occurring drop; no forced reproduction",
                 "collection_mode": "retrospective_records",
                 "outcome_dimension": "drop_phase",
+                "outcome_partition_basis": "The exact release instant is assigned to one mutually exclusive phase interval; phase boundaries and record resolution require site review.",
                 "outcome_space": outcome_space,
                 "expected_signatures": signatures,
                 "signature_effects": effects,
