@@ -345,13 +345,13 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         if action.get("safety_status") not in ("pass", "blocked", "unknown"):
             return {"status": "error", "errors": [f"actions[{i}].safety_status is invalid"]}
         required_action_fields = (
-            "purpose", "goal", "target_boundary", "state_window", "trigger_window", "measure",
+            "purpose", "goal", "target_boundary", "state_window", "measure",
             "instrument_or_source", "feasibility", "cost", "blind_spots",
             "recovery", "decision_basis", "relevant_mechanism_ids",
             "covered_prediction_ids", "prediction_matrix",
         )
         if action_id not in synthesized_action_ids:
-            required_action_fields = required_action_fields + ("work_state", "prediction_alignment")
+            required_action_fields = required_action_fields + ("trigger_window", "work_state", "prediction_alignment")
         missing_action_fields = [field for field in required_action_fields if field not in action]
         if missing_action_fields:
             return {"status": "error", "errors": [
