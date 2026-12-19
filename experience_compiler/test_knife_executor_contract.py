@@ -270,7 +270,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_dynamic_shared_resource_capacity_gate_checks_load_dependent_source_and_receiver_conditions(self):
         result = build_executor_contract(self.context, [], [])
         gate = result["dynamic_shared_resource_capacity_gate"]
-        self.assertIn("负载变化", gate["required_review"][1])
+        self.assertIn("正常负载与故障触发负载", gate["required_review"][1])
         self.assertIn("测试条件被共享资源扰动", gate["required_review"][2])
         self.assertIn("同一自然触发窗口", gate["same_event_comparison"][0])
         self.assertIn("源端与接收端同时下降", gate["same_event_comparison"][1])
@@ -281,7 +281,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_dynamic_shared_resource_gate_does_not_assume_shared_topology_or_unsafe_testing(self):
         result = build_executor_contract(self.context, [], [])
         gate = result["dynamic_shared_resource_capacity_gate"]
-        self.assertIn("核实实际共享拓扑", gate["activation_condition"])
+        self.assertIn("Verify the actual shared topology", gate["activation_condition"])
         self.assertIn("没有核实实际共用拓扑", gate["anti_patterns"][3])
         self.assertIn("不得带压拆接", gate["safety_and_feasibility"][1])
         self.assertIn("不得打开带电危险区", gate["safety_and_feasibility"][0])
