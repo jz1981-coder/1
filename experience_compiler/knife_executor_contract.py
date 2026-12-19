@@ -462,7 +462,7 @@ def build_executor_contract(
             ],
             "decision_rules": [
                 "No second stroke command but clutch remains engaged: trace valve exhaust, silencer restriction, clutch chamber pressure and mechanical release; do not blame anti-repeat logic without command evidence.",
-                "Valve energized but clutch chamber pressure is low: trace air supply, leakage, valve transition and exhaust restriction.",
+                "Valve energized but clutch chamber pressure is low: trace air supply, leakage, valve transition and exhaust / silencer restriction.",
                 "Clutch chamber pressure is adequate but piston travel is excessive or incomplete: inspect piston stroke, seals and adjustment under approved isolation procedure.",
                 "Piston travels but torque is not transmitted: inspect clutch friction / engagement interface and mechanical force path.",
                 "Clutch releases but slide continues or stopping is unreliable: inspect brake spring, brake mechanism and stop-position chain.",
