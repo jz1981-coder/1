@@ -169,6 +169,13 @@ class StaticAtomCatalogTests(unittest.TestCase):
         self.assertEqual(catalog, before)
         self.assertIsNone(catalog["atoms"][3]["target_mapping"])
 
+    def test_disable_condition_without_observed_engine_evidence_is_rejected(self):
+        bad = app()
+        bad["operator_application"]["disable_condition_checks"][1]["basis_fact_ids"] = []
+        result = compile_static_atom_applications(self.catalog, [bad], context(), ["M1", "M2"], ["P1", "P2"])
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("unsupported" in e for e in result["errors"]))
+
     def test_stale_application_snapshot_is_rejected(self):
         result = compile_static_atom_applications(self.catalog, [app("SNAP-OLD")],
                                                   context(), ["M1", "M2"], ["P1", "P2"])
