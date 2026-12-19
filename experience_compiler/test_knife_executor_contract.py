@@ -67,6 +67,15 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("电源纹波", gate["shared_dependency_review"][3])
         self.assertIn("真实共享边界", gate["selection_rule"])
 
+    def test_fluid_actuator_chain_separates_supply_valve_chambers_load_and_feedback(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["fluid_power_actuator_protocol"]
+        self.assertIn("actuator chamber supply pressure", protocol["functional_chain"][4])
+        self.assertIn("opposite-chamber return/exhaust", protocol["functional_chain"][4])
+        self.assertIn("internal seal bypass", protocol["movement_failure_branches"][3])
+        self.assertIn("pump gauge does not prove", protocol["same_event_rule"])
+        self.assertIn("depressurize and verify", protocol["safety_boundary"])
+
     def test_interface_localization_requires_same_event_boundary_comparison(self):
         result = build_executor_contract(self.context, [], [])
         protocol = result["interface_localization_protocol"]

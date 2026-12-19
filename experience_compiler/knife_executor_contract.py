@@ -246,6 +246,29 @@ def build_executor_contract(
                 "competing explanations. A broad subsystem check or a list of plausible causes is not sufficient."
             )
         },
+        "fluid_power_actuator_protocol": {
+            "functional_chain": [
+                "operator/PLC command and sequence precondition",
+                "electrical output and valve coil energization",
+                "valve spool position and actual switching",
+                "pump/compressor supply pressure and available flow",
+                "actuator chamber supply pressure and opposite-chamber return/exhaust",
+                "cylinder/piston/rotary actuator movement and holding behavior",
+                "mechanical coupling, clamp, hook, brake or load",
+                "end-position / pressure / clamp confirmation feedback"
+            ],
+            "same_event_rule": "For a hydraulic/pneumatic actuator fault, compare command, valve state, supply pressure, both actuator chamber/return conditions, actual movement and confirmation feedback in the same cycle. A normal pump gauge does not prove chamber flow, exhaust path or actuator sealing is normal.",
+            "movement_failure_branches": [
+                "No electrical valve command: trace sequence logic, interlock and output path.",
+                "Command/coil present but valve does not shift: inspect valve actuation and spool sticking, subject to approved procedure.",
+                "Valve shifts but supply pressure/flow collapses: trace source, shared supply and upstream restriction.",
+                "Supply is normal but actuator moves slowly, returns or cannot hold: compare chamber pressure and return/exhaust flow; consider internal seal bypass, blocked return, trapped residual pressure or counterpressure.",
+                "Actuator completes motion but machine does not clamp/lock/engage: inspect downstream coupling, linkage, spring stack, hook or mechanical load.",
+                "Physical end position is reached but feedback is absent: compare sensor target, source output and PLC input; do not repeat the mechanical action."
+            ],
+            "safety_boundary": "Do not loosen pressurized fittings, defeat interlocks, or place hands in a clamp/tool-change/worktable path. Any pressure measurement or isolation must use approved test points, rated equipment, secured loads and qualified personnel; depressurize and verify before disassembly.",
+            "action_selection_rule": "Choose the earliest accessible boundary that separates command, valve, fluid supply, actuator chamber, mechanical load and feedback. Do not use a single pump-pressure reading as a proxy for the whole actuator chain."
+        },
         "physical_backtrace_scan": {
             "instruction": "逐项判定下列因果条件与本案的关系；每项标为 relevant / not_relevant / unknown，并给出依据。不是要求全部检查，更不是要求全部出刀；不得无依据将not_relevant当成已排除。",
             "dimensions": list(PHYSICAL_BACKTRACE_DIMENSIONS)
