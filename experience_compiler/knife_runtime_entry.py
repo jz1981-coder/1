@@ -326,6 +326,10 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         return {"status": "error", "errors": observable_synthesis.get("errors", ["observable synthesis failed"])}
     synthesized_actions = synthesis["actions"] + observable_synthesis["actions"]
     synthesized_action_ids = {item["action_id"] for item in synthesized_actions}
+    observable_action_by_prediction_set = {
+        frozenset(item.get("covered_prediction_ids", [])): item
+        for item in observable_synthesis["actions"]
+    }
     base_actions = base_actions + synthesized_actions
 
     seen_action_ids = set()
@@ -473,6 +477,53 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             effect_ids = {effect.get("mechanism_id") for effect in effects if isinstance(effect, dict)} if isinstance(effects, list) else set()
             if not set(relevant).issubset(effect_ids):
                 return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] must interpret every relevant Engine mechanism"]}
+
+        if action_id not in synthesized_action_ids and len(relevant) > 1:
+            claimed_effects = [
+                effect for branch in matrix for effect in branch.get("mechanism_effects", [])
+                if isinstance(effect, dict) and effect.get("interpretation") in ("supports", "conflicts")
+            ]
+            if claimed_effects:
+                observable_ids = {
+                    item.get("observable_id") for item in alignment_by_id.values()
+                }
+                if len(observable_ids) != 1:
+                    return {"status": "error", "errors": [
+                        f"actions[{i}] cannot claim cross-mechanism discrimination across different Engine observable_id values"
+                    ]}
+                canonical = observable_action_by_prediction_set.get(frozenset(covered))
+                if canonical is None:
+                    return {"status": "error", "errors": [
+                        f"actions[{i}] claims cross-mechanism effects without a non-overlapping Engine observable discriminator"
+                    ]}
+                def effect_profile(branch):
+                    by_mid = {
+                        item.get("mechanism_id"): item.get("interpretation")
+                        for item in branch.get("mechanism_effects", []) if isinstance(item, dict)
+                    }
+                    return tuple(by_mid.get(mid, "unresolved") for mid in sorted(relevant))
+                canonical_profiles = {}
+                for canonical_branch in canonical.get("prediction_matrix", []):
+                    profile = tuple(
+                        {"consistent": "supports", "inconsistent": "conflicts"}.get(
+                            item.get("interpretation"), item.get("interpretation")
+                        )
+                        for item in sorted(
+                            canonical_branch.get("mechanism_effects", []),
+                            key=lambda row: row.get("mechanism_id", ""),
+                        )
+                    )
+                    canonical_profiles[canonical_branch.get("outcome")] = profile
+                model_outcomes = {branch.get("outcome") for branch in matrix}
+                if model_outcomes != set(canonical_profiles):
+                    return {"status": "error", "errors": [
+                        f"actions[{i}].prediction_matrix outcomes must exactly match Engine-derived observable outcomes"
+                    ]}
+                for branch in matrix:
+                    if effect_profile(branch) != canonical_profiles.get(branch.get("outcome")):
+                        return {"status": "error", "errors": [
+                            f"actions[{i}].prediction_matrix effect profile is not supported by the Engine observable signature for outcome {branch.get('outcome')}"
+                        ]}
 
     assembled = copy.deepcopy(packet)
     # Freeze the exact Engine state identity used to generate this action pool.
