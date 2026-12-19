@@ -217,7 +217,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("propagation medium", gate["required_chain"][1])
         self.assertIn("exposure interface", gate["required_chain"][3])
         self.assertIn("末端损坏", gate["evidence_rules"][2])
-        self.assertIn("最早未闭合", gate["action_selection_rule"])
+        self.assertIn("最早、可达且尚未闭合", gate["action_selection_rule"])
         self.assertIn("damage_origin_and_propagation_review", result["required_intermediate_artifacts"])
 
     def test_repair_causal_closure_distinguishes_machine_recovery_from_root_cause_closure(self):
