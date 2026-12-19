@@ -23,6 +23,7 @@ from experience_atom_library import compile_static_atom_applications, prepare_ex
 from synthesize_engine_actions import synthesize_engine_prediction_actions
 from synthesize_observable_actions import synthesize_observable_actions
 from knife_reasoning_kernel import evaluate_strategy
+from action_policy_checker import check_operator_action
 
 
 ALLOWED_BASE_ORIGINS = {"physical_model", "existing_evidence", "natural_comparator", "engine_prediction", "engine_observable"}
@@ -604,6 +605,32 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         if result.get("status") != "compiled":
             return {"status": "error", "errors": result.get("errors", [result.get("reason", "experience compilation failed")])}
         generated.extend(result["actions"])
+
+    # Enforce atomized operator constraints on the compiled action itself, before
+    # strategy evaluation can rank or expose it. The contract is copied from the
+    # case-bound operator application, never accepted from a free-standing request.
+    for action_index, action in enumerate(generated):
+        operator_id = action.get("strategy_operator_id")
+        if operator_id is None:
+            if action.get("experience_atom_id") is not None:
+                return {"status": "action_policy_rejected", "errors": [
+                    f"generated[{action_index}] is an experience-atom action without a bound strategy_operator_id"
+                ]}
+            continue
+        operator_application = action.get("operator_application")
+        contract = (operator_application.get("action_policy_contract")
+                    if isinstance(operator_application, dict) else None)
+        policy_result = check_operator_action(operator_id, contract)
+        if not policy_result.get("operator_allowed"):
+            return {"status": "action_policy_rejected", "errors": [
+                f"generated[{action_index}] operator {operator_id} failed action policy: "
+                f"{policy_result.get('violations', policy_result.get('errors', []))}"
+            ]}
+        action["action_policy_check"] = {
+            "status": policy_result["status"],
+            "operator_id": operator_id,
+            "checked_before_strategy_ranking": True,
+        }
 
     # Strategy evaluation must happen after case-bound experience retrieval/compilation.
     # Otherwise the kernel cannot validate that an experience request uses an operator
