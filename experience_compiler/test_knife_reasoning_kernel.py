@@ -457,6 +457,18 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["adaptive_observation_plans"], [])
 
+    def test_adaptive_plan_does_not_route_to_duplicate_action_id(self):
+        packet = base_packet()
+        for index, request in enumerate(packet["information_requests"][:2]):
+            request["method_provenance"] = [{"application_id": f"APP{index}", "operator_id": f"K0{index+1}"}]
+            request["state_window"] = "fault_active"
+            request["trigger_window"] = "startup_transition"
+            request["work_state"] = "normal_production"
+        packet["information_requests"][1]["action_id"] = packet["information_requests"][0]["action_id"]
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["adaptive_observation_plans"], [])
+
     def test_adaptive_plan_requires_method_provenance(self):
         packet = base_packet()
         for request in packet["information_requests"][:2]:
