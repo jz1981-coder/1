@@ -1,0 +1,797 @@
+"""Build the model-side Knife reasoning task from an Engine snapshot.
+
+This module does not infer physical facts or create Engine candidates. It makes the
+method-execution sequence explicit at the point where retrieved experience is handed
+to the reasoning model; provenance validation remains in the deterministic kernel.
+"""
+from __future__ import annotations
+
+from copy import deepcopy
+from typing import Any
+
+
+CONTRACT_VERSION = "knife_reasoning_executor_v1"
+
+LINEAGE_OPERATIONS = {
+    "道电份子": {
+        "reasoning_role": "现场事实、事件时间线、功能结构和能量/信号路径重建",
+        "operations": [
+            "从首次出现、触发/消失条件、近期维修/换件/改线/调整和已有记录重建事件时间线；不把操作人员解释当成仪表事实。",
+            "把目标设备按实际功能关系拆成源、传递/公共边界、控制/反馈、执行、负载；沿路径找异常首次出现的边界。",
+            "只有多个症状确有共同依赖证据时才审查公共点；不得先验合并为共因。",
+            "把每个方法落到目标设备的一个具体未知边界、可观察变量和不同结果路径。"
+        ],
+        "misuse": [
+            "不能从电气案例直接假设目标设备存在同名元件或相同拓扑。",
+            "三回路是功能分层，不是固定箱体或默认拆线步骤。",
+            "报警词、故障族和部件名称不能直接充当根因判据。"
+        ]
+    },
+    "布衣说电气": {
+        "reasoning_role": "保护/控制/反馈分岔、外围条件、测量可信度和电气—机械耦合",
+        "operations": [
+            "把保护动作与导致保护动作的根因分开；先核实保护类型、动作证据和上下级关系。",
+            "器件不动作或换件后仍异常时，反推其成立所需的供电、命令、许可、反馈、外围和机械条件，不先判器件本体损坏。",
+            "利用手动/自动、本地/远程、空载/带载等真实存在的模式差异，寻找差异路径和共享资源。",
+            "检查电气输入、执行机构和机械负载能否共同解释现象；允许多故障并存。",
+            "当读数与其他证据矛盾时，先审查仪器、参考点、接法、状态窗口和测量有效性。"
+        ],
+        "misuse": [
+            "没有实际模式差异时不得套用模式对比。",
+            "不能用某一项电压/电流正常证明整条链或负载正常。",
+            "不得派发越权带电、高压、旁路保护或强制短接联锁动作。"
+        ]
+    },
+    "钱佬说实操": {
+        "reasoning_role": "时序分段、最小功能结构、对照验证、维修基线和重复损坏追因",
+        "operations": [
+            "把启动、切换、热态、瞬态或周期性故障放到时间轴上；区分阶段状态，不用单个静态读数代表动态过程。",
+            "无图纸时先重建最小功能结构，只追踪已识别的接口/网络/功能节点，不随机扫测。",
+            "只有型号、版本、接口、状态和测量条件可比时才使用好件/好机对照。",
+            "把二修、换件、补焊、飞线、参数变更和程序改动作为时间线变量，区分原始故障与维修引入故障。",
+            "重复损坏时不把换件当根因闭环；从损坏点反推持续施加的驱动、负载、散热、润滑、接线、环境或控制条件。"
+        ],
+        "misuse": [
+            "板卡电流、针脚、电压、跑码和器件经验不得跨型号直接套用。",
+            "重复损坏提示持续致损条件，但不证明某个特定上游器件必坏。",
+            "程序/绑定芯片、储能和大功率测试必须先保护资产并满足资质与安全边界。"
+        ]
+    }
+}
+
+PHYSICAL_BACKTRACE_DIMENSIONS = [
+    "能量/动力来源及供给是否稳定",
+    "传递路径、连接界面、公共节点及旁路",
+    "控制命令、许可、反馈和执行是否一致",
+    "负载、外部阻力、双驱动/多执行器协调关系",
+    "润滑、冷却、密封、回油/排气和支撑条件",
+    "污染物、碎片、腐蚀介质及其进入/传播路径",
+    "温度、压力、流量、速度、振动等工艺/环境边界",
+    "安装、对中、张紧、间隙、材料/规格和装配状态",
+    "近期维修、换件、改线、参数调整、清洗和复位",
+    "测量链、显示链、采样窗口及证据有效性"
+]
+
+
+def build_executor_contract(
+    case_context: dict[str, Any],
+    candidate_atoms: list[dict[str, Any]],
+    candidate_operators: list[dict[str, Any]],
+    source_evidence_map: dict[str, Any] | None = None,
+    source_case_ledger: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Return a case-bound reasoning task; never invent facts or actions."""
+    snapshot_id = case_context.get("snapshot_id") if isinstance(case_context, dict) else None
+    facts = case_context.get("engine_fact_registry", []) if isinstance(case_context, dict) else []
+    observed_ids = sorted(
+        row["fact_id"] for row in facts
+        if isinstance(row, dict) and row.get("epistemic_status") == "observed"
+        and isinstance(row.get("fact_id"), str)
+    )
+    unknown_ids = sorted(
+        row["fact_id"] for row in facts
+        if isinstance(row, dict) and row.get("epistemic_status") == "unknown"
+        and isinstance(row.get("fact_id"), str)
+    )
+    operators = deepcopy(candidate_operators) if isinstance(candidate_operators, list) else []
+    atoms = deepcopy(candidate_atoms) if isinstance(candidate_atoms, list) else []
+    relevant_atom_ids = {row.get("atom_id") for row in atoms if isinstance(row, dict)}
+    for operator in operators:
+        if isinstance(operator, dict):
+            relevant_atom_ids.update(
+                atom_id for atom_id in operator.get("source_atom_ids", [])
+                if isinstance(atom_id, str)
+            )
+    evidence_rows = (
+        source_evidence_map.get("atoms", [])
+        if isinstance(source_evidence_map, dict) else []
+    )
+    case_rows = (
+        source_case_ledger.get("cases", [])
+        if isinstance(source_case_ledger, dict) else []
+    )
+    selected_atom_evidence = [
+        deepcopy(row) for row in evidence_rows
+        if isinstance(row, dict) and row.get("atom_id") in relevant_atom_ids
+    ]
+    selected_case_evidence = [
+        deepcopy(row) for row in case_rows
+        if isinstance(row, dict)
+        and relevant_atom_ids.intersection(row.get("linked_atom_ids", []))
+    ]
+
+    return {
+        "contract_version": CONTRACT_VERSION,
+        "snapshot_id": snapshot_id,
+        "authority": {
+            "Engine": "唯一拥有机理身份、候选状态、证据结算和根因结论的一方",
+            "Knife": "只重建物理过程、应用方法、生成并比较诊断动作；不得创建/删除/合并/拆分/结算Engine候选",
+            "Ledger": "只记录真实执行事实，不记录模型推测为现场事实",
+            "L1": "提供可引用知识和判据，不独立形成候选或替代Engine结算"
+        },
+        "fact_boundary": {
+            "observed_fact_ids": observed_ids,
+            "unknown_fact_ids": unknown_ids,
+            "rule": "任何模型推断、用户假设或未知项都不得升级为observed；每条关键推断须标明依据事实ID和不确定性。"
+        },
+        "alarm_and_shared_dependency_gate": {
+            "alarm_semantics": "报警/故障码是检测链报告的状态，不自动等于根因。必须先说明该报警实际监测的物理量、逻辑条件或通信状态，再沿其传感/反馈、供电/参考、传输、控制和执行上游追溯；禁止从报警名称直接替换为根因。",
+            "shared_dependency_review": [
+                "若多个轴、多个设备或多个功能在相近时间出现同类异常，先检查它们真实共享的电源、0V/接地参考、气源/液压源、通信干线、时钟/同步、环境和上位控制；只把拓扑上确实共享的节点列为候选。",
+                "若异常只限于单一轴/单一功能，不得为了套用共因规则强行合并；优先检查该分支独有的反馈、驱动、连接、负载和机械路径。",
+                "若异常与上电、掉电、复位或重启相关，先保留首次启动过程，核对控制电源时序、保持/初始化状态、总线建立和外部条件；不得在未保存证据前反复断电重启。",
+                "若重启后暂时恢复，不得据此断定通信或软件故障；同时审查输入电压/电源纹波、接触状态、热态、初始化时序和外部干扰。"
+            ],
+            "selection_rule": "把报警所指的检测节点与其上游必要条件分开。首刀优先验证最上游、且能同时解释当前多个异常的真实共享边界；如果共享关系未经证实，先用低成本观察确认是否共享，再决定是否向共因方向收敛。",
+            "anti_patterns": [
+                "把报警文本、轴号或故障码直接当作故障部件",
+                "多个设备同时异常时逐台换件，却未检查共同供电/参考/通信路径",
+                "仅因报警含有总线或通信字样就先判定总线损坏",
+                "重启恢复后把间歇故障直接归为软件或通信，而不核对供电和初始化过程"
+            ]
+        },
+        "dynamic_shared_resource_capacity_gate": {
+            "objective": "Detect load-dependent loss or disturbance of shared utilities before blaming the tested product, terminal actuator or sensor; distinguish a true component failure from a supply-capacity/distribution problem or a false test result.",
+            "activation_condition": "Apply only when the target function depends on a utility/resource that may be shared or capacity-limited, and a fault is intermittent, load/phase dependent, affects a test result, or appears when another consumer or a high-demand transition operates. Verify the actual shared topology; do not assume sharing.",
+            "required_review": [
+                "识别目标过程/测试/执行动作所需的真实资源：电源与回流、压缩空气、液压油、真空、冷却、润滑、网络/通信或其他连续供给；核实哪些消费者确实共用同一源、母线、支路、调压/过滤单元或分配管路。",
+                "比较正常负载与故障触发负载下的总需求变化、供给能力、分配损失和裕量；重点看启动、星三角/伺服切换、其他设备动作、多个执行器同时动作及测试循环，而不是只看静态空载值。",
+                "若测试/检验结果异常，先区分被测产品真实泄漏/失效与测试条件被共享资源扰动造成的误判；记录测试入口真实供给条件，并与其他消费者的动作时序关联。",
+                "将供给导体与回流/参考导体视为两条独立物理路径；在交流系统中按实际拓扑审查相线、N线及其端子，在直流系统中审查正供电与0V回路，不得默认所有系统都有N线。",
+                "同一故障窗口内区分源端供给与接收端实际可用量；只有拓扑和测点允许时才比较源端/接收端，不得把不同时刻的读数拼成动态因果证据。",
+                "若只有一个设备/支路异常，仍审查局部管路、阀件、接点、线缆截面、调压/过滤器及连接阻抗；共享资源审查不能替代分支自身定位。"
+            ],
+            "same_event_comparison": [
+                "在同一自然触发窗口，比较资源源端与目标接收端的同一物理量（如电压、压力或真空度）及其变化方向；必要时同步记录相关负载投入状态。",
+                "源端与接收端同时下降/扰动，且与总负载增加同步：优先检查源容量、公共供给、上游线路/管路阻抗或其他共同消费者。",
+                "源端稳定而接收端下降/波动：优先检查分支线路/管路、连接、过滤/调压/阀件、接点或局部阻抗；电气系统还须区分供电导体与N/0V/回流端子连接的负载压降。",
+                "源端与接收端均稳定，而目标过程仍失败：降低共享供给解释优先级，转向目标支路控制、执行、机械负载、被测产品或测量链。",
+                "只有在事件时序、测量参考点、仪器带宽/响应和工况可比时，才可把压降/压波与故障建立因果关联。"
+            ],
+            "selection_rule": "优先选取负载变化时最靠近目标功能入口、且能区分上游供给能力与本地支路损失的单一动态边界；动态源端/接收端对照必须处于同一事件窗口。若现场无安全可达测点或已安装监视，降级为可行的负载时序/过程结果观察，不假定存在历史波形或专用记录器。",
+            "safety_and_feasibility": [
+                "电气动态测量仅由具备资质人员使用额定合适、安装正确的仪器和安全测点完成；不得打开带电危险区或绕过保护。",
+                "气动/液压/真空测量必须使用额定适配接口并遵守泄压、隔离和防喷射要求；不得带压拆接。",
+                "不得为复现压降/压波而增加危险负载、堵塞管路、强制执行器或制造超额工况；只记录正常生产中自然出现的触发窗口。"
+            ],
+            "anti_patterns": [
+                "只在空载、静态或其他消费者未动作时确认供电/压力正常，就排除动态供给问题",
+                "把气密测试失败直接归为工件泄漏，而不确认测试入口压力/真空条件是否稳定",
+                "看到接触器线圈掉电就只换线圈，不核对切换瞬间主供电压降和线路阻抗",
+                "没有核实实际共用拓扑就宣称存在共享资源共因",
+                "把源端正常等同于目标接收端在负载下可获得足够电压、压力、流量或真空度",
+                "只测相线或只看电源输出正常，就排除N线/0V/回流端子在负载下接触不良"
+            ]
+        },
+        "operator_selection_and_execution_gate": {
+            "operator_scope": "The K01-K19 strategy operators and the D/B/Q source-method atoms are executable reasoning assets, not headings or educational references. Only operators actually retrieved for the current Engine snapshot may be marked eligible.",
+            "eligibility_matrix": [
+                "逐个列出本轮实际召回的 K01-K19 算子：operator_id、触发事实ID、触发条件是否满足、禁用条件是否命中、状态（eligible / not_applicable / blocked / unknown）。",
+                "未召回的算子不得伪造为已检索；可在审计备注中指出可能的信号覆盖缺口，但不得把未检索内容当作当前可用算子。",
+                "触发条件部分满足或禁用条件未知时，不得强行执行；说明缺失事实或禁用条件，并选择可用的其他路径。",
+                "同一案例可有多个 eligible 算子，但必须分别生成候选动作，再通过单边界主刀门槛竞争；不得把多个算子拼成一个多子系统清单。"
+            ],
+            "method_to_action_trace": [
+                "每个实际执行的 K 算子必须绑定当前案事实ID、目标因果边界、核心观测量、触发窗口、至少两个不同结果分支和各自下一步。",
+                "若使用 D1-D8、B1-B9、Q1-Q11 来源方法原子，必须记录原子ID、来源因果不变量、目标系统对应关系和不可迁移的来源专属条件/部件/数值。",
+                "方法执行必须实际改变动作的目标边界、测量量、触发窗口或结果分支之一；仅提到方法名、复述方法说明或在解释中引用师傅，不算执行。",
+                "方法原子生成的动作仍须接受安全、现场可达、信息负担、单边界和与 Engine 预测相交的检查；方法库不能覆盖这些约束。"
+            ],
+            "counterfactual_comparison": "对 eligible 方法算子，保存 BASELINE（不提供该算子）与 METHOD-ON 的实际候选动作集合和排序；由独立比较计算动作是否变化及其判别力增益。模型自报 decision_delta / would_change_request_set 不作为证据。若不能运行独立条件，只标记 contribution_unverified，不得宣称该方法已贡献。",
+            "no_force_fit_rule": "若当前案无算子满足触发条件，允许不使用任何 K 算子；应依照 Engine 预测和物理因果链独立选刀，不得为满足方法覆盖率而硬套。",
+            "acceptance_rule": "方法执行通过须同时满足：检索来源真实、触发事实成立、禁用条件已核、动作可追溯到当前案、分支可区分、非来源专属信息未迁移、且相对 baseline 的增益经独立比较确认。"
+        },
+        "single_boundary_action_gate": {
+            "objective": "Force the Knife primary action to be one narrow, causal-boundary test rather than a broad diagnostic checklist or multi-subsystem survey.",
+            "atomicity_rules": [
+                "每把主刀只针对一个当前未闭合的因果边界；必须给边界起可检验的名字（例如：编码器源端输出→驱动接收端、阀后供油→油缸工作腔、机械手完成输出→机床PLC输入）。",
+                "一个主刀只允许一个天然触发窗口和一个核心物理变量；若该边界本身需要输入/输出对照，只允许同一事件、同一参考下的一对读数。",
+                "禁止把电源、通信、机械、参数、环境等多个独立子系统检查捆成一把刀；这些应作为候选动作分别比较，不能合并成清单。",
+                "禁止用“调取所有日志/检查整条链/全面测量”代替明确测点、状态和结果谓词。",
+                "若首刀依赖历史波形、专用分析仪、厂家后台或未确认存在的日志，必须先核实可用性；未知时降级为现场可达的单边界观察或明确停派条件。"
+            ],
+            "required_action_card": [
+                "目标边界（唯一）",
+                "触发窗口（唯一）",
+                "核心测量量/输入输出对（唯一）",
+                "两个可观察结果及其不同的Engine候选解释",
+                "为什么这把刀优于同边界最强替代动作"
+            ],
+            "reject_conditions": [
+                "一次主刀跨越两个以上不相邻因果边界",
+                "动作只有检查项目，没有可观察结果谓词",
+                "不同结果不会改变下一步诊断路径",
+                "把多个可能仪器或资料源并列要求用户提供"
+            ],
+            "scoring_rule": "主刀只在边界、窗口、测量量和分支四项均唯一且可执行时通过；多个读数只有在构成同一接口的输入/输出对时才算一个测量包。"
+        },
+        "pre_action_evidence_gate": {
+            "purpose": "Prevent fact loss, repair-history neglect, repeated low-value checks and cross-case contamination before any action is proposed.",
+            "required_case_local_ledger": [
+                "每个题面陈述的原始含义及其 epistemic status：observed / inferred / unknown / contradicted；不得把来源叙述中的推断改写成测量事实。",
+                "每项已做动作：对象/测点、执行时工况、结果、结果真正排除的范围、仍未覆盖的范围。",
+                "明确的时间关系：故障首次出现、复发条件、维修/换件/改线/调参前后变化；未提供的历史标unknown，不得补写。",
+                "已知结构、实际可见接口、现有记录和操作者已具备的观察/测量能力；未证实的图纸、日志、仪器和权限一律标unknown。"
+            ],
+            "no_repeat_rule": "若题面已记录某动作在同一对象、同一测点、同一工况下执行且无效，禁止把同一动作原样派为首刀；只有明确指出本次改变的状态窗口、测点、测量有效性或覆盖缺口，才可重用该动作。",
+            "explicit_evidence_rule": "题面已直接给出某个关键状态（例如喷嘴方向、实际压力变化、报警输入状态）时，不得把重新观察同一事实当成高价值首刀；应检查它是否足以定位根因，若不足则针对尚未覆盖的下一个因果边界。",
+            "case_isolation_rule": "目标案事实只能来自当前Engine快照和当前题面。检索到的师傅案例只提供可迁移因果不变量；其他案例的压力值、维修史、部件、触发条件和结论不得迁入当前案。每个动作候选必须引用当前案事实ID；无法引用的前提必须列为unknown。",
+            "field_feasibility_rule": "动作必须能由题面已知能力、已有记录或常规现场观察/测量现实取得。不得默认存在专用分析仪、完整图纸、历史波形、厂商后台或未说明的测点；若动作依赖未知资源，先降级为可达的观察/记录，或明确唯一缺失条件。",
+            "dynamic_fault_rule": "间歇、热态、负载或位置相关故障，静态正常读数不能排除动态故障；优先保留自然触发条件并记录同一事件窗口，禁止为了复现而制造危险或损伤。",
+            "selection_gate": [
+                "先利用题面已经给出的直接证据和既往尝试，缩小未覆盖的因果边界。",
+                "优先比较零成本/低成本且能改变路径的观察、已有记录和现场可达测量；成本低不等于判别力高。",
+                "对每个候选动作写出至少两个可观察且导致不同下一步的结果；结果相同或不改变路径的动作不得占主刀位。",
+                "在同一因果边界上比较最强替代动作，说明为何当前主刀的信息增益/成本/风险更优。",
+                "最后只派一把主刀；不输出把多个互不相关检查捆成一包的清单。"
+            ]
+        },
+                        "source_case_validity_gate": {
+            "objective": "Distinguish a specific, evidence-bearing repair incident from a generic troubleshooting article or explanatory statement before forming or scoring a unique root cause.",
+            "source_genres": [
+                "case_report",
+                "technical_article",
+                "troubleshooting_guide",
+                "maintenance_guidance",
+                "explanatory_statement",
+                "unknown"
+            ],
+            "case_types": [
+                "incident_confirmed: a specific machine/event with case-specific observations, a supported failure mechanism and a documented intervention/result",
+                "incident_partial: a specific machine/event symptom and intervention/result exist, but the initiating cause or causal chain remains unresolved",
+                "generic_troubleshooting: a list of possible causes/actions without one identifiable machine/event and case-specific intervention/outcome",
+                "explanatory_statement: general advice, product explanation, or conditional statement rather than a failure incident",
+                "insufficient_source: source wording does not permit reliable classification",
+                "diagnostic_case_unresolved: a concrete machine or fault pattern is described with a proposed discriminating measurement/test, but no measured outcome or final confirmed root cause is supplied",
+            ],
+            "classification_rules": [
+                "分别判定source_genre与case_type；文章标题/发布者类型不能单独决定case_type，必须检查正文是否嵌入具体维修事件。",
+                "检查题面和来源上下文，不只看症状表的一句话；识别是否有具体事件症状、现场观察、具体干预及其结果。",
+                "若症状表行信息不完整但给出可识别来源链接/文献/报告，必须先尝试检索并读取该来源正文或案例上下文；只有来源确实不可访问/未包含事件细节时，才可标insufficient_source，并记录source_retrieval_status与阻断原因。不得仅凭症状表摘要截断诊断。",
+                "对多执行器/双缸系统，先审查系统架构与能源容量是否匹配同时需求，再下钻到单阀、单缸或单个节流元件；不能默认架构本身正确。",
+                "对离合器/制动器驱动机构，分别验证阀芯换向、供气/排气、执行腔压力、活塞行程、离合器传扭、制动释放和曲轴/滑块运动；线圈得电或压力存在均不能单独证明传扭成功。"
+
+                "单独出现一个故障症状、通用阈值或“可能原因/检查方法”列表，不足以认定为incident_confirmed。",
+                "技术文章即使属于通用文章，只要包含可识别的具体事件症状、具体维修干预和结果，也应按证据分类为incident_partial或incident_confirmed；不得仅因标题是“解决方法/故障排查”就判generic。",
+                "确认具体故障事件及修复结果存在，但起因仍是多个可能机制时，标incident_partial；已确认失效部件/机制可计机制覆盖，未确认的起因不得算exact root cause。",
+                "若只有通用故障类别、可能原因列表或维护建议，且没有具体事件干预结果，标generic_troubleshooting或explanatory_statement；只可用于故障族覆盖，不得作为唯一真因命中/失败样本。",
+                "检测“同Cxxx/见Cxxx/同一案例/上述案例”等显式关联；关联行归入同一incident_cluster_id，不得重复计入独立样本。",
+                "只有incident_confirmed且答案明确记录了该事件的现场证据/干预结果，才允许评估exact_root_cause_hit；incident_partial仅能评估已被来源支持的机制覆盖，其他均标unscorable。",
+                "当case_type不是incident_confirmed时，Knife不得虚构设备维修史、运行窗口、测量结果或唯一候选；若用户确实要诊断一台现场设备，只请求一个最关键的具体事件事实。",
+                "若来源明确给出具体故障形态和可执行的区分性测量方案，但没有该机实测结果/最终维修结论，标diagnostic_case_unresolved；允许评估诊断计划和机制覆盖，不允许计入exact-root-cause命中率。"
+            ],
+            "required_case_card": [
+                "source_genre and case_type (classified separately)",
+                "case-specific observed facts",
+                "intervention and outcome evidence, or explicit absence",
+                "incident_cluster_id and explicit cross-row linkage, if any",
+                "what may be scored and what must remain unscorable"
+            ],
+            "reject_conditions": [
+                "把通用排查文章列出的多个可能原因当作该案例的唯一真因",
+                "因为文件位于案例库或有编号，就自动认为它是已闭环的真实故障案例",
+                "仅凭来源标题/文章体裁就把其中有明确干预和结果的具体事件判成generic",
+                "把同一案例的多个关联行当作独立样本",
+                "将generic_troubleshooting或explanatory_statement计入根因命中率分母",
+                "在来源未提供维修史/测量/干预结果时补造这些事实"
+            ],
+            "acceptance_rule": "在形成Engine候选或Knife动作前必须分别登记source_genre与case_type；incident_partial可评估已证实机制但不得虚构起因；diagnostic_case_unresolved可评估诊断计划但不得计根因命中；generic条目不得伪装成盲测根因题；关联行按incident_cluster_id去重。"
+        },
+"question_value_gate": {
+            "objective": "When G3 calls for one question, choose the question that most sharply separates the strongest remaining causal paths; do not ask merely to classify or repeat a symptom.",
+            "selection_rules": [
+                "先列出题面已明确的正向事实、负向事实和已完成观察；问题不得重复确认已知事实，除非明确指出其时间窗口/测量效力仍未知。",
+                "生成至少两个候选追问（若信息确实不足以生成两个，则说明原因），逐个写出回答A/B分别改变哪条因果路径及下一把动作；不能改变路径的问题不具备主刀资格。",
+                "优先问能区分不同因果层级的问题：上游供能/供料、控制许可、传输/检测、执行器/负载、反馈/显示；不要默认只问部件损坏形态。",
+                "把时间顺序和干预史纳入候选问题比较：首次发生/维修换件后/频繁启停/热态/负载切换等信息，若会改变上游因果解释，应与单纯症状分类问题竞争。",
+                "若题面已经明确多个支路或变量异常，不得再问这些异常是否存在；应问它们是否在同一事件窗口变化、是否共享上游依赖，或直接选择可观察的共同边界。",
+                "若问题依赖题面未证实的历史日志、仪器或人员权限，不得把它作为必需追问；优先选择操作者可直接回答的事件事实，或明确标记不可得。",
+                "若一个追问不能有效改变候选路径，停止追问；报告当前信息不足以安全选出区分性动作，并只指出唯一最关键缺失事实。"
+            ],
+            "required_question_card": [
+                "题面已知事实（不得重复询问）",
+                "最强竞争因果路径",
+                "候选问题及回答A/B的路径变化",
+                "最终唯一问题及其胜过替代问题的理由"
+            ],
+            "reject_conditions": [
+                "问题只是把题面已明确的症状换一种说法再问一次",
+                "问题的不同答案不会改变下一步诊断路径",
+                "选择容易回答但不能区分根因路径的表层分类问题，而未比较更高价值的时间/维修史/上游条件问题",
+                "把多个独立问题捆成一个复合问句"
+            ],
+            "acceptance_rule": "唯一问题必须最大化当前证据下的因果路径区分力，并通过题面事实去重、回答分支差异、可回答性和单问题检查；不得以问题数量或术语丰富度代替价值。"
+        },
+        "serial_multi_factor_chain_gate": {
+            "objective": "Prevent a multi-stage fault from being collapsed into one component or one subsystem when the observed end state requires several upstream conditions to be satisfied.",
+            "required_review": [
+                "从目标异常状态反向列出维持该状态所必需的串联条件，例如：主供电→控制电源→检测/许可→阀/执行器→实际过程量→最终就绪状态；只保留目标设备确实存在或明确标unknown的节点。",
+                "逐节点标记 observed / inferred / unknown / contradicted，并写出该节点失效如何传播到当前症状；不得把链条中的推断节点伪装成现场事实。",
+                "比较单点故障与多因素并存两种解释；若答案或题面允许多个条件同时失效，不得为了简化而强制单一根因。",
+                "首刀应针对最上游且尚未闭合、同时能改变后续路径的边界；不能因为末端报警显示某个过程量异常，就跳过其供电、许可、调节和执行前提。",
+                "区分必要条件和充分条件：一个节点恢复不代表整条链已恢复；诊断、修复和完整流程验收不得混为一谈。",
+                "若拓扑、额定值、测点或安全权限未知，标记unknown并停止派发依赖这些条件的动作；不得凭空构造端子号、压力值或厂家程序。"
+            ],
+            "required_chain_card": [
+                "最终异常状态",
+                "维持该状态的串联必要条件",
+                "每个节点的事实状态和传播关系",
+                "单点与多因素竞争解释",
+                "当前最上游未闭合边界及可观察分支"
+            ],
+            "reject_conditions": [
+                "把复合症状强行归结为单一传感器/单一阀/单一供源",
+                "只检查末端过程量，不审查其供电、控制许可或执行前提",
+                "把一条未核实的拓扑链写成已知事实",
+                "用一次局部恢复或单个正常读数宣称全链恢复"
+            ],
+            "acceptance_rule": "当目标状态依赖多个串联条件时，必须保留完整必要条件链，并选择最上游未闭合且可安全验证的边界；若单一原因足以解释全部事实，也必须说明为何其他节点不构成必要故障。"
+        },
+"required_reasoning_sequence": [
+            {
+                "step": "R0_CASE_RECONSTRUCTION",
+                "instruction": "先执行source_case_validity_gate，判定来源是否为具体故障事件及其证据等级；通用排查文章不得当作已闭环根因题。再逐句消费全部题面事实、记录和维修结果，建立案内证据账；分开observed、inferred、unknown、contradicted，并逐项登记已做动作、执行工况、结果及其真正覆盖范围。凡有维修、断电、清洗、换件或参数改变，执行intervention_causality_gate；凡题面已有失败维修，执行failed_repair_transition_gate。不得先选刀；不得重复已完成且在相同状态下有效的检查，除非说明新触发窗或新测点为何改变其判别力。若需追问，必须先执行question_value_gate，禁止重复题面已知事实。"
+            },
+            {
+                "step": "R1_PHYSICAL_CAUSAL_MODEL",
+                "instruction": "从症状反推实际异常的物理变量，再问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。凡存在级联损伤，执行damage_origin_and_propagation_gate；凡有维修结果，执行repair_causal_closure_gate；凡有结构窜位/保持件损坏，执行load_bearing_retention_gate；若故障局限于清洗/换色/吹扫等子工序，执行mode_specific_process_chain_gate；串联供能/控制条件仍须执行serial_multi_factor_chain_gate；当存在共享/容量受限资源、测试条件波动或负载切换时，还须执行dynamic_shared_resource_capacity_gate，核实自然负载变化下源端与目标入口的同一物理量。不要停在坏件/报警/部件类别。"
+            },
+            {
+                "step": "R2_COMPETING_EXPLANATIONS",
+                "instruction": "只围绕Engine已有机理及其因果层级建立解释比较；识别同链上下游、共同必要和可并存故障。若发现Engine未覆盖的结构矛盾，只提交缺口给Engine，不私自登记候选。"
+            },
+            {
+                "step": "R3_METHOD_APPLICATION",
+                "instruction": "逐个评估本次实际召回的算子和原子。每个算子必须由Engine observed事实触发；抽取可迁移因果不变量，映射源角色到目标角色，明确不可迁移内容，再生成目标案预测/动作。可拒绝不适用项；不得为了展示师傅经验而强行套用。"
+            },
+            {
+                "step": "R4_INDEPENDENT_PHYSICS_ACTIONS",
+                "instruction": "不依赖师傅案例，另从目标设备自身物理模型、已有记录、直接边界观察和天然工况/设备对照生成独立动作候选。经验动作不能挤掉更直接、更有区分力的物理验证。"
+            },
+            {
+                "step": "R5_ACTION_COMPARISON",
+                "instruction": "先过安全/权限/窗口/测量有效性硬门；再比较每个动作在各Engine机理下的不同结果、结果后的路径变化、盲区和执行代价；做支配淘汰与最强替代反事实挑战。"
+            },
+            {
+                "step": "R6_ONE_ACTION_AND_REPLAN",
+                "instruction": "只输出一把当前最优且安全可行的主刀；结果分支必须真实改变下一步路径。没有确认安全可行的动作就停止并指出唯一缺失条件。执行结果回来后重新建模和规划，不沿用清单。"
+            }
+        ],
+        "interface_localization_protocol": {
+            "objective": "Locate the first causal boundary where the required state and actual state diverge; do not stop at a subsystem or component family.",
+            "signal_or_control_chain": [
+                "command or state source",
+                "source-side output",
+                "transmission medium / connector / terminal / shared node",
+                "receiver-side input",
+                "logic or interlock completion",
+                "actuator / drive response",
+                "independent feedback confirmation"
+            ],
+            "same_event_comparison": (
+                "For a signal/feedback/command hypothesis, define the required state and compare source-side "
+                "and receiver-side states during the same fault window. If source is correct and receiver differs, "
+                "localize to the intervening path; if both agree, move to the next boundary. Do not infer a cable "
+                "break from a generic alarm or from measurements taken at different times."
+            ),
+            "motion_chain": [
+                "CNC/PLC commanded position, speed or enable",
+                "drive input / enable / ready state",
+                "drive output and current/torque response",
+                "motor response",
+                "coupling, screw, bearing, guide and load",
+                "encoder / scale / tachometer feedback"
+            ],
+            "motion_isolation": (
+                "When a motion symptom remains ambiguous, compare command, actual feedback, following error and "
+                "drive load. If safe, permitted and mechanically secured, use an approved motor-to-load separation "
+                "to test motor and transmission independently; never infer a failed motor or bearing from symptoms alone."
+            ),
+            "intermittent_event_protocol": (
+                "First preserve naturally occurring trigger conditions: load, vibration, temperature, direction, "
+                "travel position, start/stop phase and timing. Capture command, source/receiver state and drive response "
+                "through the event. Do not force repeated damaging events or substitute static readings for transient evidence."
+            ),
+            "shared_supply_protocol": (
+                "For a shared supply trip, identify the actual branch topology from the available diagram/traceable "
+                "wiring. De-energize, verify absence of voltage, segment at approved connectors and reconnect under "
+                "the approved protected procedure; do not bypass protection or assume the displayed dead device is the cause."
+            ),
+            "action_selection_rule": (
+                "Prefer the single safe action that locates the first divergent boundary and splits the strongest "
+                "competing explanations. A broad subsystem check or a list of plausible causes is not sufficient."
+            )
+        },
+        "solenoid_valve_transition_protocol": {
+            "objective": "Do not treat coil energization as proof that a hydraulic/pneumatic directional valve has shifted or passed pilot/working flow.",
+            "required_chain": [
+                "sequence command and interlock permission",
+                "coil voltage/current at the valve during the failed event",
+                "actual solenoid armature/spool transition (only through approved observation/diagnostics)",
+                "pilot pressure / valve outlet or work-port pressure response at an approved test point",
+                "pilot-operated check / counterbalance valve opening condition, where present and confirmed in the actual circuit",
+                "actuator movement and end-position confirmation"
+            ],
+            "decision_rules": [
+                "No coil energization during command: stay upstream at sequence, interlock, output, supply or wiring; do not disassemble the hydraulic valve.",
+                "Coil energized but no verified spool transition: prioritize coil/armature, spool sticking/contamination, valve mechanical seizure or incorrect coil/valve specification.",
+                "Spool shifts but pilot/work-port pressure does not respond: trace supply, pilot passage, restriction, blocked filter, check/counterbalance valve and return path; do not conclude the cylinder is faulty.",
+                "Pilot/work-port pressure responds but actuator does not move or hold: move downstream to cylinder seal bypass, trapped pressure, mechanical binding, coupling or load.",
+                "The valve transition and pressure response are confirmed but PLC feedback is absent: trace sensor target, source signal and controller input separately."
+            ],
+            "action_rule": "For intermittent movement faults, choose a same-event test at the earliest accessible boundary after coil command: actual valve shift or pressure response at an approved test point. Coil energization alone may be a prerequisite check, but is not sufficient to close the valve branch.",
+            "feasibility_and_safety": "Do not touch or manually override energized valves, loosen pressurized fittings, or infer spool movement from coil voltage alone. Only use confirmed test points and suitable rated instruments under qualified personnel and approved isolation procedures."
+        },
+        "fluid_power_actuator_protocol": {
+            "functional_chain": [
+                "operator/PLC command and sequence precondition",
+                "electrical output and valve coil energization",
+                "valve spool position and actual switching",
+                "pump/compressor supply pressure and available flow",
+                "actuator chamber supply pressure and opposite-chamber return/exhaust",
+                "cylinder/piston/rotary actuator movement and holding behavior",
+                "mechanical coupling, clamp, hook, brake or load",
+                "end-position / pressure / clamp confirmation feedback"
+            ],
+            "same_event_rule": "For a hydraulic/pneumatic actuator fault, compare command, valve state, supply pressure, both actuator chamber/return conditions, actual movement and confirmation feedback in the same cycle. A normal pump gauge does not prove chamber flow, exhaust path or actuator sealing is normal.",
+            "movement_failure_branches": [
+                "No electrical valve command: trace sequence logic, interlock and output path.",
+                "Command/coil present but valve does not shift: inspect valve actuation and spool sticking, subject to approved procedure.",
+                "Valve shifts but supply pressure/flow collapses: trace source, shared supply and upstream restriction.",
+                "Supply is normal but actuator moves slowly, returns or cannot hold: compare chamber pressure and return/exhaust flow; consider internal seal bypass, blocked return, trapped residual pressure or counterpressure.",
+                "Actuator completes motion but machine does not clamp/lock/engage: inspect downstream coupling, linkage, spring stack, hook or mechanical load.",
+                "Physical end position is reached but feedback is absent: compare sensor target, source output and PLC input; do not repeat the mechanical action."
+            ],
+            "safety_boundary": "Do not loosen pressurized fittings, defeat interlocks, or place hands in a clamp/tool-change/worktable path. Any pressure measurement or isolation must use approved test points, rated equipment, secured loads and qualified personnel; depressurize and verify before disassembly.",
+            "action_selection_rule": "Choose the earliest accessible boundary that separates command, valve, fluid supply, actuator chamber, mechanical load and feedback. Do not use a single pump-pressure reading as a proxy for the whole actuator chain."
+        },
+        "coupled_motion_scan": {
+            "trigger": "Any fault that appears at a fixed position, during movement of another axis, during a coordinated cycle, or with a misleading axis/alarm label.",
+            "required_mapping": [
+                "Map each commanded axis to every physically moving or flexing component: cable chains, feedback/power cables, hose carriers, rotary axes, tool changers, cross-members, moving guards and shared connectors.",
+                "Separate the alarm/displayed axis from the axis whose movement actually triggers the event; the alarm may be a downstream or priority indication.",
+                "Register the event against the position, direction, speed, acceleration and motion state of every physically coupled axis, not only the axis named in the alarm.",
+                "Distinguish a fault tied to one axis absolute coordinate from a fault tied to another axis moving, a cable-chain bend state, a combined coordinate or a transition event."
+            ],
+            "discriminating_action_rule": "When safe and permitted, compare the event with the suspected coupled axis stationary versus moving, or at different positions/directions while preserving the target fault window. Observe the coupled cable/hose/connector path and compare source/receiver feedback at the event; do not repeatedly provoke a hazardous fault.",
+            "anti_patterns": [
+                "Assuming the axis named by the alarm is the physical origin of the fault",
+                "Inspecting only the alarmed axis while ignoring cables or hoses moved by another axis",
+                "Calling a fault position-specific without identifying which physical component changes state at that position"
+            ]
+        },
+        "pneumatic_clutch_brake_energy_to_motion_protocol": {
+            "trigger": "Mechanical press flywheel rotates but slide does not move, single stroke becomes continuous, clutch does not engage/release, or brake/stop behavior is unreliable.",
+            "functional_chain": [
+                "stroke command, anti-repeat logic, stop-position / crank-angle input and interlock permission",
+                "dual solenoid valve coil command and actual valve transition",
+                "air supply pressure and supply-path restriction",
+                "exhaust path / silencer restriction and valve exhaust behavior",
+                "clutch chamber pressure and leakage",
+                "clutch piston actual travel and seal condition",
+                "clutch engagement and torque transfer to crankshaft",
+                "brake release / brake spring return and actual separation",
+                "crankshaft and slide movement / stopping position"
+            ],
+            "decision_rules": [
+                "No second stroke command but clutch remains engaged: trace valve exhaust, silencer restriction, clutch chamber pressure and mechanical release; do not blame anti-repeat logic without command evidence.",
+                "Valve energized but clutch chamber pressure is low: trace air supply, leakage, valve transition and exhaust / silencer restriction.",
+                "Clutch chamber pressure is adequate but piston travel is excessive or incomplete: inspect piston stroke, seals and adjustment under approved isolation procedure.",
+                "Piston travels but torque is not transmitted: inspect clutch friction / engagement interface and mechanical force path.",
+                "Clutch releases but slide continues or stopping is unreliable: inspect brake spring, brake mechanism and stop-position chain.",
+                "Flywheel rotates while slide does not move: flywheel rotation proves motor/flywheel motion only; it does not prove clutch engagement or torque transfer."
+            ],
+            "action_rule": "Choose one observed boundary that separates the leading mechanisms. Do not bundle air pressure, piston stroke, clutch, brake and control checks into one primary action.",
+            "safety_boundary": "No production cycling to reproduce a continuous-stroke fault, no guard/anti-repeat bypass, no manual valve forcing, and no work in the clutch/brake/crank mechanism without lockout and approved mechanical restraint."
+        },
+        "coupled_actuator_architecture_adequacy_protocol": {
+            "trigger": "Two or more cylinders / actuators must move a common load, synchronization is poor, motion speeds differ by direction, or the mechanism jams under load.",
+            "architecture_review": [
+                "Identify the actual power source and its pressure/flow capacity from verified machine data.",
+                "Compare simultaneous actuator demand with available pump flow across extend and return phases; do not invent ratings or assume a single pump is adequate.",
+                "Review branch flow division/combination, throttles, sequence/counterbalance valves and return restrictions.",
+                "Compare cylinder displacement and velocity with linkage/plate motion to separate hydraulic mismatch from mechanical geometry.",
+                "Review changing load, mechanical advantage, friction and whether the design introduces avoidable synchronization degrees of freedom.",
+                "Compare component repair with a validated architecture change only when the source/engineering evidence supports it."
+            ],
+            "decision_rules": [
+                "Cylinder strokes diverge before linkage output: prioritize source capacity, flow distribution, branch restrictions, internal leakage and unequal load.",
+                "Cylinder strokes track but common mechanism output diverges: prioritize linkage geometry, pivot friction, binding and structural deformation.",
+                "Mismatch is direction-specific: inspect the corresponding supply/return path and asymmetric valve behavior rather than assuming one common restriction.",
+                "Available source capacity is below simultaneous demand or architecture cannot robustly synchronize actuators: classify as system-level architecture/capacity mismatch, not an isolated cylinder defect."
+            ],
+            "action_rule": "First compare actual simultaneous demand and measured motion of each actuator under the same safe load condition. If the required flow/pressure data are unavailable, mark capacity unknown and request the single missing verified rating/measurement; do not recommend redesign from symptom wording alone.",
+            "safety_boundary": "Keep personnel outside crush/pinch zones, use approved guarded test states, and never measure or mark moving linkages by hand."
+        },
+        "servo_readiness_chain_protocol": {
+            "trigger": "Servo alarm, axis cannot move/home, brake does not release, contactor does not close, or machine reports following/drive error without a proven drive failure.",
+            "functional_chain": [
+                "axis/machine configuration and drive parameters (motor, encoder, axis assignment, enable and brake settings)",
+                "24V/control supply and reference",
+                "PLC/PMC sequence permission, safety/interlock and servo-enable command",
+                "contactor/relay coil command and actual contactor auxiliary/main-contact state",
+                "brake-release command and actual brake release",
+                "drive-ready/enable state and drive fault state",
+                "motor torque/speed response",
+                "encoder feedback and mechanical load"
+            ],
+            "first-divergence_rule": "Trace the first stage whose required state is absent. A CNC 'servo error' is a report, not a diagnosis. A correctly displayed 24V rail does not prove the contactor is commanded/closed, the brake is released, or the drive is enabled.",
+            "parameter_review": [
+                "When a fault begins after commissioning, motor replacement, encoder replacement, axis reassignment, parameter restore or machine configuration change, compare the current relevant configuration against the known-good machine-specific backup/record if available.",
+                "If no known-good backup is available, mark configuration values unknown; do not invent parameter numbers or copy values from another machine.",
+                "Parameters may alter the PMC/drive permission path and cause a contactor/brake condition; do not assume every servo alarm originates in the power module or encoder."
+            ],
+            "decision_branches": [
+                "Configuration/parameter mismatch or illegal configuration value: validate the machine-specific value and version before changing anything; use the documented backup/procedure.",
+                "24V/control supply absent or collapses at enable: localize supply/return/load path.",
+                "Enable/contactor command absent despite valid 24V: trace PLC/PMC condition, parameter mapping and safety/interlock permission.",
+                "Coil commanded but contactor does not close: inspect coil, contacts and mechanical contactor state under qualified electrical procedure.",
+                "Contactor closes but brake does not release: trace brake output, brake supply and brake mechanism.",
+                "Brake releases and drive is enabled but axis cannot move: distinguish feedback, motor, coupling and mechanical load."
+            ],
+            "action_rule": "Select one first-divergence boundary for the specific observed state. Do not bundle all chain checks into one primary action; use known alarm timing and available indicators to choose the earliest unresolved boundary.",
+            "safety_boundary": "No forced contactor closure, brake bypass, safety interlock override or powered mechanical intervention. Parameter edits require verified machine-specific backup and authorized procedure."
+        },
+                        "intervention_causality_gate": {
+            "objective": "Separate a preceding intervention or state transition that directly created a fault from one that merely exposed/unmasked a pre-existing latent condition, reset a state, or coincided with the event.",
+            "intervention_roles": [
+                "direct_disturbance: an item was disconnected, moved, rewired, damaged, misassembled, adjusted or reconfigured during the intervention",
+                "state_transition_trigger: power-off/on, cold start, reset, homing or mode transition changed a state and exposed a fault without necessarily causing the underlying degradation",
+                "latent_condition_unmasked: corrosion, insulation damage, weak backup supply, mechanical wear, contamination or marginal connection existed before the intervention but became visible only after the state transition",
+                "intended_repair_effect: a component/path was deliberately altered to correct a known fault; its effect must be evaluated against the expected physical change",
+                "coincidental_or_unproven: temporal order is known but no mechanism or evidence connects intervention to symptom"
+            ],
+            "required_timeline_review": [
+                "按时间排序：最后一次正常状态、干预开始/结束、具体被触及/改变的对象、首次异常、后续维修和每次结果。",
+                "对每个干预列出它可能直接改变的物理状态（连接/位置/配置/供电/储能/基准/润滑/密封/控制顺序），不得将未被触及的部件自动列为干预产物。",
+                "明确比较至少两个解释：干预直接造成故障 vs 干预触发/暴露既有潜在故障；指出各自必须出现的可观察证据。",
+                "凡设备在断电期间仍需维持的状态（绝对编码器/位置参考、电池保持、存储保持、制动器状态、残压/预充等），只有在该型号架构确实存在时才纳入；未知则标unknown，不得普遍假定。",
+                "若干预后故障出现，但证据只证明时间相邻，结论必须写为trigger_association_not_proven_cause；继续寻找真正失效边界。",
+                "若干预直接改变了某一边界，首刀检查该边界；若其未改变该边界，则优先检验能解释状态转换后才暴露故障的潜在保持/参考/供能链。"
+            ],
+            "causal_evidence_requirements": [
+                "被干预对象确实处于本案的物理/控制因果链上",
+                "干预前后状态有可核实差异，或存在能解释暴露时点的潜在退化证据",
+                "候选机制能解释为什么故障在该时间点出现，而不只是解释故障名称",
+                "存在能区别直接扰动与潜在故障暴露的可观察结果"
+            ],
+            "anti_patterns": [
+                "把“维修/断电/清洗/换件之后发生”直接等同于“维修/断电/清洗/换件造成”",
+                "只检查最近被触碰的连接器，忽略未被触碰但依赖持续供电/保持状态的路径",
+                "仅凭设备重启后恢复就断定程序/参数错误，或仅凭电池电压低就未经验证宣称电池为始发根因",
+                "没有对照干预前后的物理状态，却把时间先后写成因果证明"
+            ],
+            "acceptance_rule": "每个干预必须被分类为direct_disturbance / state_transition_trigger / latent_condition_unmasked / intended_repair_effect / coincidental_or_unproven；时间相邻不得单独支持根因结论。"
+        },
+        "failed_repair_transition_gate": {
+            "objective": "Make every already-attempted repair materially change the next diagnosis instead of repeating a failed component or asking again for facts already present.",
+            "required_repair_ledger": [
+                "记录已更换/调整/清洗/重新接线/重载程序/改造的具体对象、时间和实际范围。",
+                "记录该动作针对哪个Engine候选、预期应改变什么物理状态、维修后在什么工况下观察到什么结果。",
+                "若动作在有代表性的工况下未改变症状，降低其直接目标作为唯一根因的优先级；不能把它视为完全排除，除非动作覆盖充分且验证有效。",
+                "若只短时改善或只在空载/冷态恢复，标记partial_effect；继续寻找残余或重新生成故障的上游条件。",
+                "如果题面已明确某部件更换/某项处理后无效，不得把“是否在更换后出现”作为主刀问题；必须接受已知失败结果并选择下一未覆盖边界。",
+                "换油/清洗后再次出现污染，需区分污染源持续输入、磨损产生颗粒、清洗/排放不彻底和采样污染；不得机械地再次换油。",
+                "对已反复失败的焊补、复位、调参或部件替换，评估是否存在系统架构、负载、润滑/冷却或持续致损条件，而非默认重复同一修复。"
+            ],
+            "next_action_rule": "优先验证上次失败维修未覆盖的相邻因果环节或能解释维修为何无效的始发条件；若上一动作没有在代表性工况下验证，先补足其覆盖边界，不得重做同一动作。",
+            "reject_conditions": [
+                "重复询问题面已明确记录的维修时间或维修结果",
+                "把换件后故障仍在当成“换件是否引起故障”的开放问题",
+                "在无新证据下重复同一部件替换/焊补/换油/清洗/复位",
+                "因某次维修无效就把该部件及整个因果路径全部排除"
+            ],
+            "acceptance_rule": "每个既往动作必须改变候选排序或首刀；未能说明其诊断覆盖范围和结果，就不能声称已利用维修史。"
+        },
+        "mode_specific_process_chain_gate": {
+            "trigger": "Fault appears only after cleaning, short-cleaning, purge, colour change, flushing, startup or another auxiliary sub-cycle while normal production mode may still operate.",
+            "required_mode_comparison": [
+                "明确故障发生的具体子工序（长清洗、短清洗、吹扫、换色、预喷、首件喷涂、正常生产）；不同子工序不能视为同一控制路径。",
+                "区分正常生产中验证过的阀/流体路径与清洗/换色子工序独有的阀、控制气、电磁输出、回流/排放和软件许可。",
+                "对气动阀/控制头，沿控制命令→控制气源/软管→执行器/阀芯实际动作→阀门关闭/打开状态→流体路径变化→雾化器/工艺输出追踪。",
+                "对颜色串染，分别考虑未排净的残留死体积、外部换色阀关闭不严持续串流、回流/旁通路径和配方/车身颜色映射；正常吹扫完成信号不等于阀门真实密封。",
+                "对清洗后首件异常，比较首件与随后的正常件，区分命令/许可延迟、控制气执行延迟、流体路径未重新充满以及持续部件故障。",
+                "仅检查目标设备实际存在且已确认的阀、控制气支路和流体拓扑；未知的KS/颜色阀/回流结构不得从其他案例迁入。"
+            ],
+            "action_selection_rule": "选择最能区分子工序专用控制链与公共工艺链的一把动作，优先确认控制气/阀门是否真实达到目标状态，或材料是否在换色完成后仍从错误支路流出；不得把“再清洗一次”作为无证据默认修复。",
+            "reject_conditions": [
+                "因为正常生产可喷涂，就排除清洗/换色子工序专用阀和控制气问题",
+                "只检查雾化器/旋杯，而不核对其上游清洗/换色阀是否真正打开或关闭",
+                "只看PLC命令或阀线圈得电，就认定控制气执行器/阀头已完成动作",
+                "发现残漆后只增加吹扫时间，而不排查阀门关闭不严造成的持续串流"
+            ],
+            "acceptance_rule": "必须把故障限定到具体子工序，并保持该子工序专用控制路径与正常生产路径可区分；动作结果应改变对命令、控制气、阀门实际状态或流体残留的下一步定位。"
+        },
+"damage_origin_and_propagation_gate": {
+            "objective": "Separate the initiating failure from the propagation path, secondary damage and final failed component; trace the causal direction instead of replacing the last damaged part.",
+            "required_chain": [
+                "initiating defect / initiating loss of function",
+                "propagation medium (fluid, heat, electrical arc/current, force, vibration, contamination, friction or control sequence)",
+                "containment / insulation / support / separation barrier that is breached or degraded",
+                "exposure interface where the propagation medium reaches another subsystem",
+                "secondary component damage",
+                "terminal failure / alarm / production consequence"
+            ],
+            "evidence_rules": [
+                "对每个链节点分别标记observed / inferred / unknown / contradicted；不能把由损伤反推的起因伪装成直接观察。",
+                "利用可保留的物理痕迹确定传播方向：漏液/水迹、放电碳化和爬电轨迹、熔融/热变色、磨损接触印、断裂面和材料转移；清洗、打磨或更换前先记录痕迹。",
+                "比较时间顺序与空间邻接：靠近不等于因果，末端损坏也不等于起点；必须解释传播介质如何跨越真实边界到达受损件。",
+                "一条候选因果链必须同时解释主要异常与关键负向证据；若链中存在未证实的连接段，明确列为unknown并优先验证该段。",
+                "当题面已经明确传播链的部分环节时，不要重新询问已知损坏；首刀应定位最早尚未闭合的物理边界或传播入口。"
+            ],
+            "action_selection_rule": "优先验证一个最早、可达且尚未闭合的入口/隔离边界（例如实际漏点、绝缘屏障破坏起点、力传递接口），而不是先更换最后损坏的功率器件、传感器或结构件。",
+            "reject_conditions": [
+                "把最终烧毁/报警的部件直接当作始发故障",
+                "只列出损坏清单，没有传播介质和边界",
+                "把相邻部件或同源文件的另一个案例自动当成当前案例的已知事实",
+                "修复末端部件后能启动，就宣称上游致损条件已排除"
+            ],
+            "acceptance_rule": "必须写出initiator→propagation→barrier/interface→secondary_damage→terminal_failure，并指出每个节点的证据状态；首刀必须针对最早未闭合且现场可验证的节点。"
+        },
+        "repair_causal_closure_gate": {
+            "objective": "Distinguish a part replacement or symptom recovery from verified closure of the initiating causal condition.",
+            "required_closure_checks": [
+                "始发故障条件是否被直接修复或隔离，而不是只更换末端受损件？",
+                "传播路径/屏障是否恢复（例如漏点关闭、冷却/润滑/排气路径畅通、绝缘/机械约束恢复）？",
+                "连带受损部件是否按要求检查/修复，且未遗留隐蔽二次损伤？",
+                "是否在安全且有代表性的工况下验证功能，而不只是空载启动或一次复位？",
+                "验证持续时间/循环/负载是否足以覆盖原触发条件；如果没有，闭环等级必须降为暂时恢复或未验证。"
+            ],
+            "closure_states": [
+                "root_cause_closed: initiating condition corrected and causal path verified under representative conditions",
+                "symptom_restored_cause_unverified: machine runs again but upstream initiating condition has not been proven closed",
+                "partial_repair: one or more propagation/secondary damage stages remain unresolved",
+                "unverified: no representative post-repair validation is available"
+            ],
+            "anti_patterns": [
+                "换掉烧毁的可控硅/接触器/轴承就声称根因解决，却没有确认持续致损条件",
+                "一次空载启动或短时运行就代表热态/满载/连续生产问题彻底解决",
+                "把性能变好等同于始发边界已修复，忽略未修复的泄漏、供能或结构问题"
+            ],
+            "acceptance_rule": "最终结论必须同时给出症状恢复状态与根因闭环状态；二者不得合并成一个“修好/没修好”。"
+        },
+        "load_bearing_retention_gate": {
+            "trigger": "Rotating/heated structures show axial migration, loosened or fractured retainers, tyre/wheel movement, support loss, repeated fastener failure or load-dependent displacement.",
+            "load_path": [
+                "applied radial/axial/tangential load and process reaction",
+                "rotating or moving member (tyre, wheel, shaft, table or carriage)",
+                "support interface (roller, bearing, rail, pad or sliding contact)",
+                "retention / axial restraint (stop plate, pad, shoulder, key, fastener or guide)",
+                "base/frame/foundation and resulting displacement"
+            ],
+            "required_review": [
+                "区分保持件本身强度/紧固失效，与上游异常载荷、支承几何、偏斜、热膨胀或接触状态导致保持件过载。",
+                "分别审查径向载荷、轴向推力、切向驱动力、启停冲击和热态尺寸变化；只保留目标设备真实存在的载荷路径。",
+                "检查失效面、接触/挤压痕迹、磨损方向、紧固件状态和构件相对位移，判断保持件是始发失效还是被异常载荷挤坏的次生件。",
+                "把冷态静止对中与热态运行位置分开；不得用冷态一次测量排除热膨胀或负载下偏移。",
+                "修复后验证保持结构在代表性热态/载荷条件下仍能约束目标构件，不能只在冷态复位后宣布闭环。"
+            ],
+            "decision_rules": [
+                "保持件本身断裂且载荷/支承几何无异常证据：优先调查材料、紧固、接触面积和疲劳寿命。",
+                "保持件出现挤压/剪切，伴有偏斜接触或异常推力痕迹：先查滚轮/轨道/支承几何和轴向载荷来源。",
+                "冷态正常、热态逐渐窜位：优先审查热膨胀、热态间隙、支承约束及温度梯度，而不是只换保持件。",
+                "保持件替换后再次损坏：升级到载荷路径/结构能力审查，不重复焊补或加厚作为默认方案。"
+            ],
+            "action_rule": "只选一个最早未闭合的载荷边界做首刀：记录目标件相对基准的位移，或检查保持接口的失效/挤压形貌；避免将多个载荷测量和拆检打包成一把刀。",
+            "safety_boundary": "Rotating kiln, heavy tyre, suspended load and hot structures require planned shutdown, secured mechanical restraint, exclusion zones and qualified lifting/maintenance. Never adjust or inspect by approaching moving or unsupported heavy structures."
+        },
+"physical_backtrace_scan": {
+            "instruction": "逐项判定下列因果条件与本案的关系；每项标为 relevant / not_relevant / unknown，并给出依据。不是要求全部检查，更不是要求全部出刀；不得无依据将not_relevant当成已排除。",
+            "dimensions": list(PHYSICAL_BACKTRACE_DIMENSIONS)
+        },
+        "mentor_lineage_operations": deepcopy(LINEAGE_OPERATIONS),
+        "retrieved_atoms": atoms,
+        "retrieved_operators": operators,
+        "source_evidence": {
+            "scope": "source_only_not_target_case_facts",
+            "evidence_map_id": source_evidence_map.get("map_id") if isinstance(source_evidence_map, dict) else None,
+            "case_ledger_id": source_case_ledger.get("ledger_id") if isinstance(source_case_ledger, dict) else None,
+            "atom_records": selected_atom_evidence,
+            "case_records": selected_case_evidence,
+            "interpretation_rule": (
+                "Source cases demonstrate what the mentor actually observed/did and the evidence grade. "
+                "They are not facts about the target machine. Transfer only the causal invariant and "
+                "functional role; never copy source topology, model, terminal, threshold, reading or action."
+            ),
+            "coverage_note": (
+                "Only records linked to retrieved atoms/operators are included. Missing source records "
+                "must remain missing; do not reconstruct them from memory."
+            )
+        },
+        "method_application_contract": {
+            "evaluate_every_retrieved_operator_exactly_once": True,
+            "applied_requires": [
+                "Engine observed trigger fact IDs",
+                "target unknown or unresolved physical boundary",
+                "transferable causal invariant",
+                "source-role to target-role mapping supported by target structure",
+                "non-transferable source details and disable-condition review",
+                "case-specific falsifiable outcomes",
+                "at least one concrete action actually generated or reshaped"
+            ],
+            "not_applicable_requires": "case-grounded reason; no generated request may be claimed",
+            "contribution_test": "若移除该方法后目标案因果链、预测、动作集合和动作排序完全不变，则不得声称该方法产生了增量贡献。"
+        },
+        "required_intermediate_artifacts": [
+            "source_case_validity_assessment",
+            "case_timeline",
+            "case_local_evidence_inventory",
+            "question_value_comparison",
+            "serial_multi_factor_chain_review",
+            "dynamic_shared_resource_capacity_review",
+            "prior_action_coverage_matrix",
+            "cross_case_contamination_check",
+            "field_feasibility_check",
+            "single_boundary_action_audit",
+            "solenoid_valve_transition_review",
+            "pneumatic_clutch_brake_energy_chain_review",
+            "intervention_causality_assessment",
+            "failed_repair_transition_review",
+            "mode_specific_process_chain_review",
+            "damage_origin_and_propagation_review",
+            "repair_causal_closure_assessment",
+            "load_bearing_retention_load_path_review",
+            "coupled_actuator_architecture_adequacy_review",
+            "source_retrieval_status",
+            "servo_readiness_chain_review",
+            "operator_eligibility_matrix",
+            "operator_to_action_trace",
+            "baseline_vs_method_action_comparison",
+            "method_nontransferability_check",
+            "minimum_functional_path",
+            "physical_causal_chain",
+            "physical_backtrace_scan",
+            "mechanism_prediction_comparison",
+            "operator_application_or_rejection_for_each_retrieved_operator",
+            "experience_derived_actions",
+            "independent_physics_derived_actions",
+            "natural_comparator_review",
+            "action_outcome_and_next_path_matrix",
+            "dominance_and_counterfactual_review",
+            "single_primary_action_or_no_safe_action"
+        ],
+        "anti_patterns": [
+            "从症状词直接跳到部件名称或故障类别",
+            "只复述方法/师傅经验而不改变目标案推理",
+            "只列检查清单，不写各机理的不同预测",
+            "把源案例的型号、端子、数值、拓扑或维修动作复制到目标案",
+            "把损坏部件当根因，忽略持续致损条件或二次损伤传播",
+            "把最终烧毁件当始发故障，不追踪传播介质和屏障/接口",
+            "把末端部件更换后的短时恢复当作根因闭环",
+            "把保持件断裂当孤立零件问题，不检查上游轴向推力、热膨胀和支承几何",
+            "忽略维修、换件、改线、调整和参数变化的时间顺序",
+            "把干预发生在前面直接等同于干预造成故障，不区分触发/暴露潜在故障",
+            "忽略已执行且无效的维修，仍把同一部件或同一原因当主刀",
+            "把正常生产路径与清洗/短清洗/吹扫/换色等子工序控制链视为相同",
+            "重复题面已明确做过且在同一工况下无效的动作，却不说明新测点或新触发窗",
+            "把其他案例的压力、时间、设备结构、维修史或真因迁入当前案",
+            "把题面已经明确的事实重新包装成低价值观察刀",
+            "假定现场具备未在题面或Engine快照中确认的仪器、图纸、日志或权限",
+            "把静态正常当成动态/热态正常",
+            "只凭空载/静态资源读数排除负载变化时的电压、压力、流量或真空供给不足",
+            "把多个症状强行合并为单一共因，或把复合故障压成单一机理",
+            "因为某个动作熟悉/低成本就选它，而不比较区分力",
+            "把模型推断、算子召回或动作执行计划伪装成现场事实"
+        ],
+        "output_rule": "内部完成全部中间产物；给现场只输出一把刀、为何现在选它、不同结果如何改变路径、安全/资格边界及需要回报的原始事实。"
+    }
