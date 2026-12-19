@@ -74,5 +74,5 @@ class DisableConditionPolicyTests(unittest.TestCase):
         self.assertFalse(evaluate_disable_condition_policy(p, ctx(status="unknown"), "K04")["operator_allowed"])
 
 
-if __(name__) == "__main__":
+if __name__ == "__main__":
     unittest.main()
