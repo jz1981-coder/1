@@ -19,6 +19,29 @@ def _reject(code: str, message: str) -> dict[str, Any]:
             "violations": [{"code": code, "message": message}]}
 
 
+def _engine_observed_ids(engine_context: dict[str, Any] | None) -> set[str]:
+    if not isinstance(engine_context, dict):
+        return set()
+    registry = engine_context.get("engine_fact_registry", [])
+    if not isinstance(registry, list):
+        return set()
+    return {
+        row.get("fact_id") for row in registry
+        if isinstance(row, dict) and isinstance(row.get("fact_id"), str)
+        and row.get("epistemic_status") == "observed"
+    }
+
+
+def _has_engine_fact_basis(value: Any, engine_context: dict[str, Any] | None) -> bool:
+    if not isinstance(value, dict):
+        return False
+    fact_ids = value.get("fact_ids")
+    observed = _engine_observed_ids(engine_context)
+    return isinstance(fact_ids, list) and bool(fact_ids) and all(
+        isinstance(fid, str) and fid in observed for fid in fact_ids
+    )
+
+
 def check_operator_action(operator_id: str, contract: dict[str, Any], engine_context: dict[str, Any] | None = None) -> dict[str, Any]:
     """Check an operator-bound action contract; absent/unknown fields fail closed."""
     if operator_id not in SUPPORTED:
@@ -79,8 +102,11 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     # K02: commonality is a hypothesis until Engine has observed shared-dependency evidence.
     if operator_id == "K02":
         if contract.get("common_cause_claim") == "confirmed":
-            if contract.get("shared_dependency_evidence_status") != "Engine_observed":
-                add("K02_unproven_common_cause", "A shared-node candidate cannot be declared a confirmed common cause without Engine-observed shared-dependency evidence.")
+            shared_basis = engine_context.get("shared_dependency_assessment") if isinstance(engine_context, dict) else None
+            if (contract.get("shared_dependency_evidence_status") != "Engine_observed"
+                    or not _has_engine_fact_basis(shared_basis, engine_context)
+                    or shared_basis.get("status") != "confirmed"):
+                add("K02_unproven_common_cause", "A shared-node candidate cannot be declared a confirmed common cause without an Engine-owned assessment bound to observed shared-dependency fact IDs.")
         if contract.get("symptom_count", 0) > 1 and contract.get("shared_dependency_evidence_status") not in {"Engine_observed", "Engine_assessed"}:
             if contract.get("common_cause_claim") not in {"hypothesis", "unresolved", "none"}:
                 add("K02_premature_merge", "Multiple symptoms cannot be merged into one cause without shared-dependency evidence.")
@@ -88,9 +114,17 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     # K03: functional layering is not a component-level verdict; do not disconnect
     # conductors or replace components while the relevant boundary is unknown.
     if operator_id == "K03":
-        if contract.get("functional_boundary_status") != "Engine_mapped":
+        engine_boundary = engine_context.get("functional_boundary_mapping") if isinstance(engine_context, dict) else None
+        boundary_grounded = (
+            isinstance(engine_boundary, dict)
+            and engine_boundary.get("status") == "mapped"
+            and _has_engine_fact_basis(engine_boundary, engine_context)
+            and isinstance(engine_boundary.get("boundary_ids"), list)
+            and bool(engine_boundary["boundary_ids"])
+        )
+        if contract.get("functional_boundary_status") != "Engine_mapped" or not boundary_grounded:
             if contract.get("action_kind") in {"component_replacement", "wire_disconnection", "root_cause_declaration"}:
-                add("K03_boundary_unknown_action", "No component replacement, wire disconnection, or root-cause declaration before the functional boundary is mapped.")
+                add("K03_boundary_unknown_action", "No component replacement, wire disconnection, or root-cause declaration before an Engine fact-grounded functional boundary map exists.")
         if contract.get("three_circuit_interpretation") == "fixed_boxes_or_three_isolation_steps":
             add("K03_false_three_circuit_model", "Main/control/signal layers must not be treated as fixed boxes or three automatic isolation actions.")
         if contract.get("functional_layer_used_as_component_verdict") is True:
@@ -118,11 +152,25 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     # K05: compare real operating modes at the same boundary; mode divergence alone
     # does not identify a failed feedback sensor or justify replacing the load.
     if operator_id == "K05":
-        if contract.get("mode_comparison_status") != "Engine_observed_same_boundary":
+        engine_mode = engine_context.get("mode_comparison") if isinstance(engine_context, dict) else None
+        mode_grounded = (
+            isinstance(engine_mode, dict)
+            and engine_mode.get("status") == "same_boundary_compared"
+            and _has_engine_fact_basis(engine_mode, engine_context)
+            and isinstance(engine_mode.get("mode_ids"), list)
+            and len(set(engine_mode["mode_ids"])) >= 2
+            and isinstance(engine_mode.get("boundary_id"), str)
+            and bool(engine_mode["boundary_id"])
+        )
+        if contract.get("mode_comparison_status") != "Engine_observed_same_boundary" or not mode_grounded:
             if contract.get("action_kind") in {"component_replacement", "root_cause_declaration"}:
-                add("K05_no_real_mode_comparison", "Do not replace a motor/pump/drive or declare a root cause before a real same-boundary mode comparison.")
-        if contract.get("mode_difference_as_sensor_failure") is True and contract.get("feedback_sensor_failure_evidence") != "Engine_observed":
-            add("K05_mode_is_not_sensor_proof", "A mode difference alone does not prove feedback-sensor failure.")
+                add("K05_no_real_mode_comparison", "Do not replace a motor/pump/drive or declare a root cause before Engine has fact-grounded a same-boundary comparison of at least two modes.")
+        if contract.get("mode_difference_as_sensor_failure") is True:
+            sensor_basis = engine_context.get("feedback_sensor_assessment") if isinstance(engine_context, dict) else None
+            if (contract.get("feedback_sensor_failure_evidence") != "Engine_observed"
+                    or not _has_engine_fact_basis(sensor_basis, engine_context)
+                    or sensor_basis.get("status") != "failure_confirmed"):
+                add("K05_mode_is_not_sensor_proof", "A mode difference alone does not prove feedback-sensor failure; Engine must provide a separate fact-grounded sensor assessment.")
         if contract.get("normal_mode_generalized_to_all_paths") is True:
             add("K05_overgeneralized_normal_mode", "One mode operating normally does not establish that every command/feedback/permit/output path is normal.")
 
