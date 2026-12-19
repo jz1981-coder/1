@@ -239,6 +239,33 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("load_bearing_retention_load_path_review", result["required_intermediate_artifacts"])
 
 
+    def test_intervention_causality_separates_direct_disturbance_from_latent_fault_unmasking(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["intervention_causality_gate"]
+        self.assertIn("latent_condition_unmasked", gate["intervention_roles"][2])
+        self.assertIn("trigger_association_not_proven_cause", gate["required_timeline_review"][4])
+        self.assertIn("绝对编码器/位置参考", gate["required_timeline_review"][3])
+        self.assertIn("时间相邻", gate["acceptance_rule"])
+        self.assertIn("intervention_causality_assessment", result["required_intermediate_artifacts"])
+
+    def test_failed_prior_repair_must_reshape_next_action_and_forbid_redundant_question(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["failed_repair_transition_gate"]
+        self.assertIn("代表性的工况下未改变症状", gate["required_repair_ledger"][2])
+        self.assertIn("不得把“是否在更换后出现”", gate["required_repair_ledger"][4])
+        self.assertIn("下一未覆盖边界", gate["next_action_rule"])
+        self.assertIn("重复询问题面已明确", gate["reject_conditions"][0])
+        self.assertIn("failed_repair_transition_review", result["required_intermediate_artifacts"])
+
+    def test_mode_specific_cleaning_and_colour_change_paths_are_separate(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["mode_specific_process_chain_gate"]
+        self.assertIn("短清洗", gate["required_mode_comparison"][0])
+        self.assertIn("控制气源/软管", gate["required_mode_comparison"][2])
+        self.assertIn("外部换色阀关闭不严", gate["required_mode_comparison"][3])
+        self.assertIn("正常生产路径", gate["required_mode_comparison"][1])
+        self.assertIn("mode_specific_process_chain_review", result["required_intermediate_artifacts"])
+
 
 if __name__ == "__main__":
     unittest.main()

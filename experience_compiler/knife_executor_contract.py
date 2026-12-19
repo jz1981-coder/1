@@ -317,11 +317,11 @@ def build_executor_contract(
 "required_reasoning_sequence": [
             {
                 "step": "R0_CASE_RECONSTRUCTION",
-                "instruction": "先执行source_case_validity_gate，判定来源是否为具体故障事件及其证据等级；通用排查文章不得当作已闭环根因题。再逐句消费全部题面事实、记录和维修结果，建立案内证据账；分开observed、inferred、unknown、contradicted，并逐项登记已做动作、执行工况、结果及其真正覆盖范围。不得先选刀；不得重复已完成且在相同状态下有效的检查，除非说明新触发窗或新测点为何改变其判别力。若需追问，必须先执行question_value_gate，禁止重复题面已知事实。"
+                "instruction": "先执行source_case_validity_gate，判定来源是否为具体故障事件及其证据等级；通用排查文章不得当作已闭环根因题。再逐句消费全部题面事实、记录和维修结果，建立案内证据账；分开observed、inferred、unknown、contradicted，并逐项登记已做动作、执行工况、结果及其真正覆盖范围。凡有维修、断电、清洗、换件或参数改变，执行intervention_causality_gate；凡题面已有失败维修，执行failed_repair_transition_gate。不得先选刀；不得重复已完成且在相同状态下有效的检查，除非说明新触发窗或新测点为何改变其判别力。若需追问，必须先执行question_value_gate，禁止重复题面已知事实。"
             },
             {
                 "step": "R1_PHYSICAL_CAUSAL_MODEL",
-                "instruction": "从症状反推实际异常的物理变量，再问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。凡存在级联损伤，执行damage_origin_and_propagation_gate；凡有维修结果，执行repair_causal_closure_gate；凡有结构窜位/保持件损坏，执行load_bearing_retention_gate；串联供能/控制条件仍须执行serial_multi_factor_chain_gate。不要停在坏件/报警/部件类别。"
+                "instruction": "从症状反推实际异常的物理变量，再问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。凡存在级联损伤，执行damage_origin_and_propagation_gate；凡有维修结果，执行repair_causal_closure_gate；凡有结构窜位/保持件损坏，执行load_bearing_retention_gate；若故障局限于清洗/换色/吹扫等子工序，执行mode_specific_process_chain_gate；串联供能/控制条件仍须执行serial_multi_factor_chain_gate。不要停在坏件/报警/部件类别。"
             },
             {
                 "step": "R2_COMPETING_EXPLANATIONS",
@@ -519,7 +519,77 @@ def build_executor_contract(
             "action_rule": "Select one first-divergence boundary for the specific observed state. Do not bundle all chain checks into one primary action; use known alarm timing and available indicators to choose the earliest unresolved boundary.",
             "safety_boundary": "No forced contactor closure, brake bypass, safety interlock override or powered mechanical intervention. Parameter edits require verified machine-specific backup and authorized procedure."
         },
-                "damage_origin_and_propagation_gate": {
+                        "intervention_causality_gate": {
+            "objective": "Separate a preceding intervention or state transition that directly created a fault from one that merely exposed/unmasked a pre-existing latent condition, reset a state, or coincided with the event.",
+            "intervention_roles": [
+                "direct_disturbance: an item was disconnected, moved, rewired, damaged, misassembled, adjusted or reconfigured during the intervention",
+                "state_transition_trigger: power-off/on, cold start, reset, homing or mode transition changed a state and exposed a fault without necessarily causing the underlying degradation",
+                "latent_condition_unmasked: corrosion, insulation damage, weak backup supply, mechanical wear, contamination or marginal connection existed before the intervention but became visible only after the state transition",
+                "intended_repair_effect: a component/path was deliberately altered to correct a known fault; its effect must be evaluated against the expected physical change",
+                "coincidental_or_unproven: temporal order is known but no mechanism or evidence connects intervention to symptom"
+            ],
+            "required_timeline_review": [
+                "按时间排序：最后一次正常状态、干预开始/结束、具体被触及/改变的对象、首次异常、后续维修和每次结果。",
+                "对每个干预列出它可能直接改变的物理状态（连接/位置/配置/供电/储能/基准/润滑/密封/控制顺序），不得将未被触及的部件自动列为干预产物。",
+                "明确比较至少两个解释：干预直接造成故障 vs 干预触发/暴露既有潜在故障；指出各自必须出现的可观察证据。",
+                "凡设备在断电期间仍需维持的状态（绝对编码器/位置参考、电池保持、存储保持、制动器状态、残压/预充等），只有在该型号架构确实存在时才纳入；未知则标unknown，不得普遍假定。",
+                "若干预后故障出现，但证据只证明时间相邻，结论必须写为trigger_association_not_proven_cause；继续寻找真正失效边界。",
+                "若干预直接改变了某一边界，首刀检查该边界；若其未改变该边界，则优先检验能解释状态转换后才暴露故障的潜在保持/参考/供能链。"
+            ],
+            "causal_evidence_requirements": [
+                "被干预对象确实处于本案的物理/控制因果链上",
+                "干预前后状态有可核实差异，或存在能解释暴露时点的潜在退化证据",
+                "候选机制能解释为什么故障在该时间点出现，而不只是解释故障名称",
+                "存在能区别直接扰动与潜在故障暴露的可观察结果"
+            ],
+            "anti_patterns": [
+                "把“维修/断电/清洗/换件之后发生”直接等同于“维修/断电/清洗/换件造成”",
+                "只检查最近被触碰的连接器，忽略未被触碰但依赖持续供电/保持状态的路径",
+                "仅凭设备重启后恢复就断定程序/参数错误，或仅凭电池电压低就未经验证宣称电池为始发根因",
+                "没有对照干预前后的物理状态，却把时间先后写成因果证明"
+            ],
+            "acceptance_rule": "每个干预必须被分类为direct_disturbance / state_transition_trigger / latent_condition_unmasked / intended_repair_effect / coincidental_or_unproven；时间相邻不得单独支持根因结论。"
+        },
+        "failed_repair_transition_gate": {
+            "objective": "Make every already-attempted repair materially change the next diagnosis instead of repeating a failed component or asking again for facts already present.",
+            "required_repair_ledger": [
+                "记录已更换/调整/清洗/重新接线/重载程序/改造的具体对象、时间和实际范围。",
+                "记录该动作针对哪个Engine候选、预期应改变什么物理状态、维修后在什么工况下观察到什么结果。",
+                "若动作在有代表性的工况下未改变症状，降低其直接目标作为唯一根因的优先级；不能把它视为完全排除，除非动作覆盖充分且验证有效。",
+                "若只短时改善或只在空载/冷态恢复，标记partial_effect；继续寻找残余或重新生成故障的上游条件。",
+                "如果题面已明确某部件更换/某项处理后无效，不得把“是否在更换后出现”作为主刀问题；必须接受已知失败结果并选择下一未覆盖边界。",
+                "换油/清洗后再次出现污染，需区分污染源持续输入、磨损产生颗粒、清洗/排放不彻底和采样污染；不得机械地再次换油。",
+                "对已反复失败的焊补、复位、调参或部件替换，评估是否存在系统架构、负载、润滑/冷却或持续致损条件，而非默认重复同一修复。"
+            ],
+            "next_action_rule": "优先验证上次失败维修未覆盖的相邻因果环节或能解释维修为何无效的始发条件；若上一动作没有在代表性工况下验证，先补足其覆盖边界，不得重做同一动作。",
+            "reject_conditions": [
+                "重复询问题面已明确记录的维修时间或维修结果",
+                "把换件后故障仍在当成“换件是否引起故障”的开放问题",
+                "在无新证据下重复同一部件替换/焊补/换油/清洗/复位",
+                "因某次维修无效就把该部件及整个因果路径全部排除"
+            ],
+            "acceptance_rule": "每个既往动作必须改变候选排序或首刀；未能说明其诊断覆盖范围和结果，就不能声称已利用维修史。"
+        },
+        "mode_specific_process_chain_gate": {
+            "trigger": "Fault appears only after cleaning, short-cleaning, purge, colour change, flushing, startup or another auxiliary sub-cycle while normal production mode may still operate.",
+            "required_mode_comparison": [
+                "明确故障发生的具体子工序（长清洗、短清洗、吹扫、换色、预喷、首件喷涂、正常生产）；不同子工序不能视为同一控制路径。",
+                "区分正常生产中验证过的阀/流体路径与清洗/换色子工序独有的阀、控制气、电磁输出、回流/排放和软件许可。",
+                "对气动阀/控制头，沿控制命令→控制气源/软管→执行器/阀芯实际动作→阀门关闭/打开状态→流体路径变化→雾化器/工艺输出追踪。",
+                "对颜色串染，分别考虑未排净的残留死体积、外部换色阀关闭不严持续串流、回流/旁通路径和配方/车身颜色映射；正常吹扫完成信号不等于阀门真实密封。",
+                "对清洗后首件异常，比较首件与随后的正常件，区分命令/许可延迟、控制气执行延迟、流体路径未重新充满以及持续部件故障。",
+                "仅检查目标设备实际存在且已确认的阀、控制气支路和流体拓扑；未知的KS/颜色阀/回流结构不得从其他案例迁入。"
+            ],
+            "action_selection_rule": "选择最能区分子工序专用控制链与公共工艺链的一把动作，优先确认控制气/阀门是否真实达到目标状态，或材料是否在换色完成后仍从错误支路流出；不得把“再清洗一次”作为无证据默认修复。",
+            "reject_conditions": [
+                "因为正常生产可喷涂，就排除清洗/换色子工序专用阀和控制气问题",
+                "只检查雾化器/旋杯，而不核对其上游清洗/换色阀是否真正打开或关闭",
+                "只看PLC命令或阀线圈得电，就认定控制气执行器/阀头已完成动作",
+                "发现残漆后只增加吹扫时间，而不排查阀门关闭不严造成的持续串流"
+            ],
+            "acceptance_rule": "必须把故障限定到具体子工序，并保持该子工序专用控制路径与正常生产路径可区分；动作结果应改变对命令、控制气、阀门实际状态或流体残留的下一步定位。"
+        },
+"damage_origin_and_propagation_gate": {
             "objective": "Separate the initiating failure from the propagation path, secondary damage and final failed component; trace the causal direction instead of replacing the last damaged part.",
             "required_chain": [
                 "initiating defect / initiating loss of function",
@@ -641,6 +711,9 @@ def build_executor_contract(
             "single_boundary_action_audit",
             "solenoid_valve_transition_review",
             "pneumatic_clutch_brake_energy_chain_review",
+            "intervention_causality_assessment",
+            "failed_repair_transition_review",
+            "mode_specific_process_chain_review",
             "damage_origin_and_propagation_review",
             "repair_causal_closure_assessment",
             "load_bearing_retention_load_path_review",
@@ -673,6 +746,9 @@ def build_executor_contract(
             "把末端部件更换后的短时恢复当作根因闭环",
             "把保持件断裂当孤立零件问题，不检查上游轴向推力、热膨胀和支承几何",
             "忽略维修、换件、改线、调整和参数变化的时间顺序",
+            "把干预发生在前面直接等同于干预造成故障，不区分触发/暴露潜在故障",
+            "忽略已执行且无效的维修，仍把同一部件或同一原因当主刀",
+            "把正常生产路径与清洗/短清洗/吹扫/换色等子工序控制链视为相同",
             "重复题面已明确做过且在同一工况下无效的动作，却不说明新测点或新触发窗",
             "把其他案例的压力、时间、设备结构、维修史或真因迁入当前案",
             "把题面已经明确的事实重新包装成低价值观察刀",
