@@ -190,7 +190,12 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         action = p["actions"][0]
         action["relevant_mechanism_ids"] = ["M1", "M2"]
         action["covered_prediction_ids"] = ["P2"]
+        action["prediction_alignment"] = [{
+            "prediction_id": "P2", "physical_variable": "control supply voltage",
+            "trigger_window": "fault active", "work_state": "machine enabled"
+        }]
         for branch in action["prediction_matrix"]:
+            branch["mechanism_effects"][0] = {"mechanism_id": "M1", "interpretation": "unresolved"}
             branch["mechanism_effects"].append({
                 "mechanism_id": "M2", "interpretation": "unresolved", "prediction_id": "P2"
             })
@@ -360,7 +365,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p["mechanism_predictions"].extend([
             {"prediction_id": "P-" + mid, "mechanism_id": mid,
              "registration_id": "REG-" + mid, "revision_id": "REV-" + mid,
-             "prediction_axis_id": "AXIS-" + mid, "mechanism_preconditions": "mechanism-specific physical architecture exists as stated; requires confirmation", "physical_variable": "control voltage",
+             "prediction_axis_id": "AXIS-" + mid, "mechanism_preconditions": "mechanism-specific physical architecture exists as stated; requires confirmation", "physical_variable": "control supply voltage",
              "trigger_window": "fault active", "work_state": "machine enabled",
              "survival_prediction": "variable remains in mechanism-specific range",
              "death_prediction": "variable falls outside mechanism-specific range"}
@@ -553,6 +558,14 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 "safe_constraints": "inspect only after isolation and secure tool; no spindle access while energized",
                 "blind_spots": "external morphology may not reveal internal gripper condition",
             }]
+        for action in p["actions"]:
+            action["measure"] = "tool retention interface condition"
+            action["state_window"] = "historical reconstruction only; no machine operation or fault reproduction"
+            action["prediction_alignment"] = [
+                {"prediction_id": pid, "physical_variable": "tool retention interface condition",
+                 "trigger_window": "fault active", "work_state": "machine enabled"}
+                for pid in action["covered_prediction_ids"]
+            ]
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "assembled")
         self.assertEqual(result["engine_observable_action_ids"], ["OBS-TOOL-RETENTION"])
