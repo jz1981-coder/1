@@ -79,9 +79,9 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_coupled_motion_scan_does_not_assume_alarm_axis_is_fault_origin(self):
         result = build_executor_contract(self.context, [], [])
         scan = result["coupled_motion_scan"]
-        self.assertIn("每个 commanded axis", scan["trigger"] if "每个 commanded axis" in scan["trigger"] else scan["required_mapping"][0])
-        self.assertIn("显示的轴", scan["required_mapping"][1])
-        self.assertIn("另一个轴移动", scan["required_mapping"][2])
+        self.assertIn("Map each commanded axis", scan["required_mapping"][0])
+        self.assertIn("alarm/displayed axis", scan["required_mapping"][1])
+        self.assertIn("another axis moving", scan["required_mapping"][2])
         self.assertIn("stationary", scan["discriminating_action_rule"])
 
     def test_interface_localization_requires_same_event_boundary_comparison(self):
