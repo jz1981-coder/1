@@ -75,6 +75,70 @@ def _request_metrics(request: dict[str, Any], mechanism_ids: list[str]) -> tuple
             -discriminating_branches, total_survivors, burden * 10 + intrusion)
 
 
+def _method_derived(req: dict[str, Any]) -> bool:
+    return bool(req.get("strategy_operator_id") or req.get("experience_atom_id")
+                or req.get("method_provenance"))
+
+
+def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: list[str]) -> list[dict[str, Any]]:
+    """Build conservative two-step plans without inventing joint Engine outcomes.
+
+    The second request is routed only after a first-request branch leaves multiple
+    mechanisms compatible. Both requests must preserve the same Engine-declared
+    state and trigger window. No combined supports/conflicts are synthesized.
+    """
+    eligible = [req for req in requests
+                if _method_derived(req)
+                and req.get("availability") == "confirmed"
+                and req.get("access_status") == "pass"
+                and req.get("safety_status") == "pass"
+                and all(_is_text(req.get(field)) for field in
+                        ("state_window", "trigger_window", "work_state"))
+                and isinstance(req.get("expected_outcomes"), list)
+                and len(req["expected_outcomes"]) >= 2]
+    plans = []
+    for first in eligible:
+        routes = []
+        for branch in first["expected_outcomes"]:
+            if not _is_obj(branch):
+                continue
+            effects = {row.get("mechanism_id"): row.get("interpretation")
+                       for row in branch.get("mechanism_effects", []) if _is_obj(row)}
+            survivors = [mid for mid in mechanism_ids if effects.get(mid, "unresolved") != "conflicts"]
+            if len(survivors) <= 1:
+                continue
+            alternatives = []
+            for second in eligible:
+                if second.get("request_id") == first.get("request_id"):
+                    continue
+                if any(second.get(field) != first.get(field)
+                       for field in ("state_window", "trigger_window", "work_state")):
+                    continue
+                if _request_metrics(second, survivors)[1:4] == (0, 0, 0):
+                    continue
+                alternatives.append((_request_metrics(second, survivors), str(second.get("request_id")), second))
+            if not alternatives:
+                continue
+            _, _, chosen = min(alternatives, key=lambda row: (row[0], row[1]))
+            routes.append({
+                "first_outcome": branch.get("outcome"),
+                "compatible_mechanism_ids": survivors,
+                "next_request_id": chosen.get("request_id"),
+                "next_action_id": chosen.get("action_id"),
+                "reason": "First branch leaves multiple mechanisms; second request offers additional separation under the same Engine state and trigger window.",
+            })
+        if routes:
+            plans.append({
+                "plan_id": f"ADAPT-{first.get('request_id')}",
+                "first_request_id": first.get("request_id"),
+                "first_action_id": first.get("action_id"),
+                "branch_routes": routes,
+                "method_provenance": first.get("method_provenance", []),
+                "notice": "Conditional plan only. Each step retains its own Engine-predicted outcomes; no joint outcome or causal effect is inferred.",
+            })
+    return plans
+
+
 def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
     """Validate strategy execution and select the best currently executable request.
 
@@ -375,5 +439,6 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
             "burden_intrusion_tiebreak": _request_metrics(winner, mechanism_ids)[5],
             "other_admissible_requests": [req["request_id"] for req in ranked[1:]],
         },
+        "adaptive_observation_plans": _adaptive_observation_plans(admissible, mechanism_ids),
         "engine_authority_notice": "Selection is an information-gathering proposal only; Engine alone owns candidate/evidence state.",
     }
