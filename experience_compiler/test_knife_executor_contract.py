@@ -253,7 +253,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         gate = result["failed_repair_transition_gate"]
         self.assertIn("代表性的工况下未改变症状", gate["required_repair_ledger"][2])
         self.assertIn("不得把“是否在更换后出现”", gate["required_repair_ledger"][4])
-        self.assertIn("下一未覆盖边界", gate["next_action_rule"])
+        self.assertIn("相邻因果环节", gate["next_action_rule"])
         self.assertIn("重复询问题面已明确", gate["reject_conditions"][0])
         self.assertIn("failed_repair_transition_review", result["required_intermediate_artifacts"])
 
@@ -263,7 +263,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("短清洗", gate["required_mode_comparison"][0])
         self.assertIn("控制气源/软管", gate["required_mode_comparison"][2])
         self.assertIn("外部换色阀关闭不严", gate["required_mode_comparison"][3])
-        self.assertIn("正常生产路径", gate["required_mode_comparison"][1])
+        self.assertIn("正常生产中验证过的阀/流体路径", gate["required_mode_comparison"][1])
         self.assertIn("mode_specific_process_chain_review", result["required_intermediate_artifacts"])
 
 
