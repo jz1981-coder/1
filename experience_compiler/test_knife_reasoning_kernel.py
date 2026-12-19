@@ -429,6 +429,44 @@ class KnifeReasoningKernelTests(unittest.TestCase):
             if request["request_id"] == result["selected_request_id"]
         ])
 
+    def test_method_driven_adaptive_plan_routes_second_request_by_first_result(self):
+        packet = base_packet()
+        for index, request in enumerate(packet["information_requests"][:2]):
+            request["method_provenance"] = [{"application_id": f"APP{index}", "operator_id": f"K0{index+1}"}]
+            request["state_window"] = "fault_active"
+            request["trigger_window"] = "startup_transition"
+            request["work_state"] = "normal_production"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected")
+        plans = result["adaptive_observation_plans"]
+        self.assertTrue(plans)
+        plan = next(row for row in plans if row["first_request_id"] == "R1")
+        self.assertTrue(plan["branch_routes"])
+        self.assertTrue(all(row["next_request_id"] == "R2" for row in plan["branch_routes"]))
+        self.assertIn("no joint outcome", plan["notice"])
+
+    def test_adaptive_plan_rejects_mismatched_state_or_trigger_windows(self):
+        packet = base_packet()
+        for index, request in enumerate(packet["information_requests"][:2]):
+            request["method_provenance"] = [{"application_id": f"APP{index}", "operator_id": f"K0{index+1}"}]
+            request["state_window"] = "fault_active"
+            request["trigger_window"] = "startup_transition"
+            request["work_state"] = "normal_production"
+        packet["information_requests"][1]["trigger_window"] = "steady_state"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["adaptive_observation_plans"], [])
+
+    def test_adaptive_plan_requires_method_provenance(self):
+        packet = base_packet()
+        for request in packet["information_requests"][:2]:
+            request["state_window"] = "fault_active"
+            request["trigger_window"] = "startup_transition"
+            request["work_state"] = "normal_production"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["adaptive_observation_plans"], [])
+
     def test_all_engine_mechanisms_must_be_interpreted(self):
         packet = base_packet()
         packet["information_requests"][0]["expected_outcomes"][0]["mechanism_effects"].pop()
