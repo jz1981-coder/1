@@ -66,6 +66,11 @@ class K02Tests(unittest.TestCase):
                    common_cause_claim="hypothesis")
         self.assertTrue(check_operator_action("K02", row)["operator_allowed"])
 
+    def test_engine_observed_label_without_engine_fact_basis_is_rejected(self):
+        row = base(symptom_count=3, shared_dependency_evidence_status="Engine_observed",
+                   common_cause_claim="confirmed")
+        self.assertFalse(check_operator_action("K02", row)["operator_allowed"])
+
 
 class K03Tests(unittest.TestCase):
     def test_unknown_boundary_blocks_component_replacement(self):
@@ -74,6 +79,10 @@ class K03Tests(unittest.TestCase):
 
     def test_layer_is_not_component_verdict(self):
         row = base(functional_boundary_status="Engine_mapped", functional_layer_used_as_component_verdict=True)
+        self.assertFalse(check_operator_action("K03", row)["operator_allowed"])
+
+    def test_model_asserted_boundary_map_without_engine_facts_is_rejected(self):
+        row = base(action_kind="component_replacement", functional_boundary_status="Engine_mapped")
         self.assertFalse(check_operator_action("K03", row)["operator_allowed"])
 
 
@@ -106,6 +115,11 @@ class K05Tests(unittest.TestCase):
 
     def test_uncompared_modes_block_replacement(self):
         row = base(action_kind="component_replacement", mode_comparison_status="unknown")
+        self.assertFalse(check_operator_action("K05", row)["operator_allowed"])
+
+    def test_engine_mode_label_without_fact_grounded_comparison_is_rejected(self):
+        row = base(action_kind="component_replacement",
+                   mode_comparison_status="Engine_observed_same_boundary")
         self.assertFalse(check_operator_action("K05", row)["operator_allowed"])
 
 
