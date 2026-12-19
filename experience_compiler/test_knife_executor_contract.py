@@ -94,6 +94,17 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("同一接口的输入/输出对", gate["scoring_rule"])
         self.assertIn("single_boundary_action_audit", result["required_intermediate_artifacts"])
 
+    def test_method_operators_require_real_retrieval_trigger_disable_checks_and_action_trace(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["operator_selection_and_execution_gate"]
+        self.assertIn("K01-K19", gate["operator_scope"])
+        self.assertIn("禁用条件是否命中", gate["eligibility_matrix"][0])
+        self.assertIn("D1-D8、B1-B9、Q1-Q11", gate["method_to_action_trace"][1])
+        self.assertIn("仅提到方法名", gate["method_to_action_trace"][2])
+        self.assertIn("独立比较", gate["counterfactual_comparison"])
+        self.assertIn("no_force_fit_rule", gate)
+        self.assertIn("operator_eligibility_matrix", result["required_intermediate_artifacts"])
+
     def test_interface_localization_requires_same_event_boundary_comparison(self):
         result = build_executor_contract(self.context, [], [])
         protocol = result["interface_localization_protocol"]

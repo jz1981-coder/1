@@ -150,6 +150,24 @@ def build_executor_contract(
                 "重启恢复后把间歇故障直接归为软件或通信，而不核对供电和初始化过程"
             ]
         },
+        "operator_selection_and_execution_gate": {
+            "operator_scope": "The K01-K19 strategy operators and the D/B/Q source-method atoms are executable reasoning assets, not headings or educational references. Only operators actually retrieved for the current Engine snapshot may be marked eligible.",
+            "eligibility_matrix": [
+                "逐个列出本轮实际召回的 K01-K19 算子：operator_id、触发事实ID、触发条件是否满足、禁用条件是否命中、状态（eligible / not_applicable / blocked / unknown）。",
+                "未召回的算子不得伪造为已检索；可在审计备注中指出可能的信号覆盖缺口，但不得把未检索内容当作当前可用算子。",
+                "触发条件部分满足或禁用条件未知时，不得强行执行；说明缺失事实或禁用条件，并选择可用的其他路径。",
+                "同一案例可有多个 eligible 算子，但必须分别生成候选动作，再通过单边界主刀门槛竞争；不得把多个算子拼成一个多子系统清单。"
+            ],
+            "method_to_action_trace": [
+                "每个实际执行的 K 算子必须绑定当前案事实ID、目标因果边界、核心观测量、触发窗口、至少两个不同结果分支和各自下一步。",
+                "若使用 D1-D8、B1-B9、Q1-Q11 来源方法原子，必须记录原子ID、来源因果不变量、目标系统对应关系和不可迁移的来源专属条件/部件/数值。",
+                "方法执行必须实际改变动作的目标边界、测量量、触发窗口或结果分支之一；仅提到方法名、复述方法说明或在解释中引用师傅，不算执行。",
+                "方法原子生成的动作仍须接受安全、现场可达、信息负担、单边界和与 Engine 预测相交的检查；方法库不能覆盖这些约束。"
+            ],
+            "counterfactual_comparison": "对 eligible 方法算子，保存 BASELINE（不提供该算子）与 METHOD-ON 的实际候选动作集合和排序；由独立比较计算动作是否变化及其判别力增益。模型自报 decision_delta / would_change_request_set 不作为证据。若不能运行独立条件，只标记 contribution_unverified，不得宣称该方法已贡献。",
+            "no_force_fit_rule": "若当前案无算子满足触发条件，允许不使用任何 K 算子；应依照 Engine 预测和物理因果链独立选刀，不得为满足方法覆盖率而硬套。",
+            "acceptance_rule": "方法执行通过须同时满足：检索来源真实、触发事实成立、禁用条件已核、动作可追溯到当前案、分支可区分、非来源专属信息未迁移、且相对 baseline 的增益经独立比较确认。"
+        },
         "single_boundary_action_gate": {
             "objective": "Force the Knife primary action to be one narrow, causal-boundary test rather than a broad diagnostic checklist or multi-subsystem survey.",
             "atomicity_rules": [
@@ -352,6 +370,10 @@ def build_executor_contract(
             "cross_case_contamination_check",
             "field_feasibility_check",
             "single_boundary_action_audit",
+            "operator_eligibility_matrix",
+            "operator_to_action_trace",
+            "baseline_vs_method_action_comparison",
+            "method_nontransferability_check",
             "minimum_functional_path",
             "physical_causal_chain",
             "physical_backtrace_scan",
