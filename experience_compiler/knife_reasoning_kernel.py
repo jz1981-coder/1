@@ -109,7 +109,8 @@ def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: l
                 continue
             alternatives = []
             for second in eligible:
-                if second.get("request_id") == first.get("request_id"):
+                if (second.get("request_id") == first.get("request_id")
+                        or (first.get("action_id") and second.get("action_id") == first.get("action_id"))):
                     continue
                 if any(second.get(field) != first.get(field)
                        for field in ("state_window", "trigger_window", "work_state")):
@@ -125,6 +126,7 @@ def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: l
                 "compatible_mechanism_ids": survivors,
                 "next_request_id": chosen.get("request_id"),
                 "next_action_id": chosen.get("action_id"),
+                "next_method_provenance": chosen.get("method_provenance", []),
                 "reason": "First branch leaves multiple mechanisms; second request offers additional separation under the same Engine state and trigger window.",
             })
         if routes:
