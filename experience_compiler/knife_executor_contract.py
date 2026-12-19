@@ -228,7 +228,8 @@ def build_executor_contract(
                 "incident_partial: a specific machine/event symptom and intervention/result exist, but the initiating cause or causal chain remains unresolved",
                 "generic_troubleshooting: a list of possible causes/actions without one identifiable machine/event and case-specific intervention/outcome",
                 "explanatory_statement: general advice, product explanation, or conditional statement rather than a failure incident",
-                "insufficient_source: source wording does not permit reliable classification"
+                "insufficient_source: source wording does not permit reliable classification",
+                "diagnostic_case_unresolved: a concrete machine or fault pattern is described with a proposed discriminating measurement/test, but no measured outcome or final confirmed root cause is supplied",
             ],
             "classification_rules": [
                 "分别判定source_genre与case_type；文章标题/发布者类型不能单独决定case_type，必须检查正文是否嵌入具体维修事件。",
@@ -239,7 +240,8 @@ def build_executor_contract(
                 "若只有通用故障类别、可能原因列表或维护建议，且没有具体事件干预结果，标generic_troubleshooting或explanatory_statement；只可用于故障族覆盖，不得作为唯一真因命中/失败样本。",
                 "检测“同Cxxx/见Cxxx/同一案例/上述案例”等显式关联；关联行归入同一incident_cluster_id，不得重复计入独立样本。",
                 "只有incident_confirmed且答案明确记录了该事件的现场证据/干预结果，才允许评估exact_root_cause_hit；incident_partial仅能评估已被来源支持的机制覆盖，其他均标unscorable。",
-                "当case_type不是incident_confirmed时，Knife不得虚构设备维修史、运行窗口、测量结果或唯一候选；若用户确实要诊断一台现场设备，只请求一个最关键的具体事件事实。"
+                "当case_type不是incident_confirmed时，Knife不得虚构设备维修史、运行窗口、测量结果或唯一候选；若用户确实要诊断一台现场设备，只请求一个最关键的具体事件事实。",
+                "若来源明确给出具体故障形态和可执行的区分性测量方案，但没有该机实测结果/最终维修结论，标diagnostic_case_unresolved；允许评估诊断计划和机制覆盖，不允许计入exact-root-cause命中率。"
             ],
             "required_case_card": [
                 "source_genre and case_type (classified separately)",
@@ -256,7 +258,7 @@ def build_executor_contract(
                 "将generic_troubleshooting或explanatory_statement计入根因命中率分母",
                 "在来源未提供维修史/测量/干预结果时补造这些事实"
             ],
-            "acceptance_rule": "在形成Engine候选或Knife动作前必须分别登记source_genre与case_type；incident_partial可评估已证实机制但不得虚构起因；generic条目不得伪装成盲测根因题；关联行按incident_cluster_id去重。"
+            "acceptance_rule": "在形成Engine候选或Knife动作前必须分别登记source_genre与case_type；incident_partial可评估已证实机制但不得虚构起因；diagnostic_case_unresolved可评估诊断计划但不得计根因命中；generic条目不得伪装成盲测根因题；关联行按incident_cluster_id去重。"
         },
 "question_value_gate": {
             "objective": "When G3 calls for one question, choose the question that most sharply separates the strongest remaining causal paths; do not ask merely to classify or repeat a symptom.",
@@ -383,6 +385,26 @@ def build_executor_contract(
                 "competing explanations. A broad subsystem check or a list of plausible causes is not sufficient."
             )
         },
+        "solenoid_valve_transition_protocol": {
+            "objective": "Do not treat coil energization as proof that a hydraulic/pneumatic directional valve has shifted or passed pilot/working flow.",
+            "required_chain": [
+                "sequence command and interlock permission",
+                "coil voltage/current at the valve during the failed event",
+                "actual solenoid armature/spool transition (only through approved observation/diagnostics)",
+                "pilot pressure / valve outlet or work-port pressure response at an approved test point",
+                "pilot-operated check / counterbalance valve opening condition, where present and confirmed in the actual circuit",
+                "actuator movement and end-position confirmation"
+            ],
+            "decision_rules": [
+                "No coil energization during command: stay upstream at sequence, interlock, output, supply or wiring; do not disassemble the hydraulic valve.",
+                "Coil energized but no verified spool transition: prioritize coil/armature, spool sticking/contamination, valve mechanical seizure or incorrect coil/valve specification.",
+                "Spool shifts but pilot/work-port pressure does not respond: trace supply, pilot passage, restriction, blocked filter, check/counterbalance valve and return path; do not conclude the cylinder is faulty.",
+                "Pilot/work-port pressure responds but actuator does not move or hold: move downstream to cylinder seal bypass, trapped pressure, mechanical binding, coupling or load.",
+                "The valve transition and pressure response are confirmed but PLC feedback is absent: trace sensor target, source signal and controller input separately."
+            ],
+            "action_rule": "For intermittent movement faults, choose a same-event test at the earliest accessible boundary after coil command: actual valve shift or pressure response at an approved test point. Coil energization alone may be a prerequisite check, but is not sufficient to close the valve branch.",
+            "feasibility_and_safety": "Do not touch or manually override energized valves, loosen pressurized fittings, or infer spool movement from coil voltage alone. Only use confirmed test points and suitable rated instruments under qualified personnel and approved isolation procedures."
+        },
         "fluid_power_actuator_protocol": {
             "functional_chain": [
                 "operator/PLC command and sequence precondition",
@@ -420,6 +442,35 @@ def build_executor_contract(
                 "Inspecting only the alarmed axis while ignoring cables or hoses moved by another axis",
                 "Calling a fault position-specific without identifying which physical component changes state at that position"
             ]
+        },
+        "servo_readiness_chain_protocol": {
+            "trigger": "Servo alarm, axis cannot move/home, brake does not release, contactor does not close, or machine reports following/drive error without a proven drive failure.",
+            "functional_chain": [
+                "axis/machine configuration and drive parameters (motor, encoder, axis assignment, enable and brake settings)",
+                "24V/control supply and reference",
+                "PLC/PMC sequence permission, safety/interlock and servo-enable command",
+                "contactor/relay coil command and actual contactor auxiliary/main-contact state",
+                "brake-release command and actual brake release",
+                "drive-ready/enable state and drive fault state",
+                "motor torque/speed response",
+                "encoder feedback and mechanical load"
+            ],
+            "first-divergence_rule": "Trace the first stage whose required state is absent. A CNC 'servo error' is a report, not a diagnosis. A correctly displayed 24V rail does not prove the contactor is commanded/closed, the brake is released, or the drive is enabled.",
+            "parameter_review": [
+                "When a fault begins after commissioning, motor replacement, encoder replacement, axis reassignment, parameter restore or machine configuration change, compare the current relevant configuration against the known-good machine-specific backup/record if available.",
+                "If no known-good backup is available, mark configuration values unknown; do not invent parameter numbers or copy values from another machine.",
+                "Parameters may alter the PMC/drive permission path and cause a contactor/brake condition; do not assume every servo alarm originates in the power module or encoder."
+            ],
+            "decision_branches": [
+                "Configuration/parameter mismatch or illegal configuration value: validate the machine-specific value and version before changing anything; use the documented backup/procedure.",
+                "24V/control supply absent or collapses at enable: localize supply/return/load path.",
+                "Enable/contactor command absent despite valid 24V: trace PLC/PMC condition, parameter mapping and safety/interlock permission.",
+                "Coil commanded but contactor does not close: inspect coil, contacts and mechanical contactor state under qualified electrical procedure.",
+                "Contactor closes but brake does not release: trace brake output, brake supply and brake mechanism.",
+                "Brake releases and drive is enabled but axis cannot move: distinguish feedback, motor, coupling and mechanical load."
+            ],
+            "action_rule": "Select one first-divergence boundary for the specific observed state. Do not bundle all chain checks into one primary action; use known alarm timing and available indicators to choose the earliest unresolved boundary.",
+            "safety_boundary": "No forced contactor closure, brake bypass, safety interlock override or powered mechanical intervention. Parameter edits require verified machine-specific backup and authorized procedure."
         },
         "physical_backtrace_scan": {
             "instruction": "逐项判定下列因果条件与本案的关系；每项标为 relevant / not_relevant / unknown，并给出依据。不是要求全部检查，更不是要求全部出刀；不得无依据将not_relevant当成已排除。",
@@ -468,6 +519,8 @@ def build_executor_contract(
             "cross_case_contamination_check",
             "field_feasibility_check",
             "single_boundary_action_audit",
+            "solenoid_valve_transition_review",
+            "servo_readiness_chain_review",
             "operator_eligibility_matrix",
             "operator_to_action_trace",
             "baseline_vs_method_action_comparison",

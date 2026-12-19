@@ -159,6 +159,33 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("唯一拥有机理身份", result["authority"]["Engine"])
         self.assertIn("只输出一把", result["required_reasoning_sequence"][-1]["instruction"])
 
+    def test_solenoid_coil_energization_is_not_treated_as_valve_shift(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["solenoid_valve_transition_protocol"]
+        self.assertIn("coil energization as proof", protocol["objective"])
+        self.assertIn("actual solenoid armature/spool transition", protocol["required_chain"][2])
+        self.assertIn("pressure response", protocol["decision_rules"][2])
+        self.assertIn("not sufficient to close the valve branch", protocol["action_rule"])
+        self.assertIn("pressurized fittings", protocol["feasibility_and_safety"])
+
+    def test_servo_readiness_chain_includes_parameters_contactor_and_brake(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["servo_readiness_chain_protocol"]
+        self.assertIn("axis/machine configuration and drive parameters", protocol["functional_chain"][0])
+        self.assertIn("24V/control supply", protocol["functional_chain"][1])
+        self.assertIn("actual contactor auxiliary/main-contact state", protocol["functional_chain"][3])
+        self.assertIn("actual brake release", protocol["functional_chain"][4])
+        self.assertIn("Parameters may alter", protocol["parameter_review"][2])
+        self.assertIn("No forced contactor closure", protocol["safety_boundary"])
+        self.assertIn("servo_readiness_chain_review", result["required_intermediate_artifacts"])
+
+    def test_unresolved_diagnostic_case_is_distinct_from_generic_guidance(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["source_case_validity_gate"]
+        self.assertTrue(any(x.startswith("diagnostic_case_unresolved:") for x in gate["case_types"]))
+        self.assertTrue(any("诊断计划和机制覆盖" in x for x in gate["classification_rules"]))
+        self.assertIn("diagnostic_case_unresolved可评估诊断计划", gate["acceptance_rule"])
+
 
 if __name__ == "__main__":
     unittest.main()
