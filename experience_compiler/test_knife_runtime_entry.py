@@ -171,9 +171,11 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
     def test_rejects_action_measurement_not_aligned_to_engine_physical_variable(self):
         p = packet()
         p["mechanism_predictions"][0]["physical_variable"] = "motor phase current"
+        p["mechanism_predictions"][0]["observables"][0]["measurand"] = "motor phase current"
+        p["actions"][0]["prediction_alignment"][0]["physical_variable"] = "motor phase current"
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "error")
-        self.assertTrue(any("does not match Engine physical_variable" in e for e in result["errors"]))
+        self.assertTrue(any("measure does not match the shared Engine observable" in e for e in result["errors"]))
 
     def test_rejects_action_window_not_aligned_to_engine_trigger_window(self):
         p = packet()
