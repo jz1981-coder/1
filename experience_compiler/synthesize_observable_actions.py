@@ -13,7 +13,7 @@ from typing import Any
 
 
 IDENTITY_FIELDS = (
-    "prediction_axis_id", "measurand", "unit", "target_boundary", "operating_window",
+    "measurand", "unit", "target_boundary", "operating_window",
     "collection_mode", "safe_constraints",
 )
 
@@ -49,6 +49,8 @@ def synthesize_observable_actions(
         for oi, obs in enumerate(observables):
             if not isinstance(obs, dict):
                 return _err(f"prediction {pid}.observables[{oi}] must be an object")
+            if obs.get("prediction_axis_id") != prediction.get("prediction_axis_id"):
+                return _err(f"prediction {pid} observable must bind to its own prediction_axis_id")
             key = obs.get("observable_id")
             if not isinstance(key, str) or not key.strip():
                 return _err(f"prediction {pid} observable_id is required")
