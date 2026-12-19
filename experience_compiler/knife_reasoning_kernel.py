@@ -65,7 +65,9 @@ def _request_metrics(request: dict[str, Any], mechanism_ids: list[str]) -> tuple
         for index, left in enumerate(mechanism_ids)
         for right in mechanism_ids[index + 1:]
     )
-    discriminating_branches = sum(count < len(mechanism_ids) for count in survivors)
+    # A branch is discriminating when it differentiates mechanisms, even if it
+    # supports one while leaving others unresolved and eliminates none.
+    discriminating_branches = sum(len(set(signature)) > 1 for signature in signatures)
     total_survivors = sum(survivors)
     burden = request.get("burden_level", 3)
     intrusion = request.get("intrusion_level", 3)
