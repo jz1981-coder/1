@@ -66,6 +66,21 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     def add(code: str, message: str) -> None:
         violations.append({"code": code, "message": message})
 
+    operator_fields = {
+        "K01": (),
+        "K02": ("symptom_count", "shared_dependency_evidence_status", "common_cause_claim"),
+        "K03": ("functional_boundary_status", "three_circuit_interpretation",
+                "functional_layer_used_as_component_verdict"),
+        "K04": ("path_role_mapping_status", "same_state_comparison",
+                "target_boundary_id", "all_terminal_scan"),
+        "K05": ("mode_comparison_status", "mode_difference_as_sensor_failure",
+                "feedback_sensor_failure_evidence", "normal_mode_generalized_to_all_paths"),
+    }[operator_id]
+    missing_operator_fields = [key for key in operator_fields if key not in contract]
+    if missing_operator_fields:
+        return _reject("incomplete_operator_contract",
+                       f"Missing operator-specific action fields: {missing_operator_fields}")
+
     # K01: one diagnostic question, evidence provenance, no hazardous reproduction,
     # preserve the unique trigger window and prefer already-existing records.
     if operator_id == "K01":
@@ -101,13 +116,16 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
 
     # K02: commonality is a hypothesis until Engine has observed shared-dependency evidence.
     if operator_id == "K02":
+        symptom_count = contract.get("symptom_count")
+        if not isinstance(symptom_count, int) or isinstance(symptom_count, bool) or symptom_count < 0:
+            add("K02_invalid_symptom_count", "symptom_count must be a non-negative integer.")
         if contract.get("common_cause_claim") == "confirmed":
             shared_basis = engine_context.get("shared_dependency_assessment") if isinstance(engine_context, dict) else None
             if (contract.get("shared_dependency_evidence_status") != "Engine_observed"
                     or not _has_engine_fact_basis(shared_basis, engine_context)
                     or shared_basis.get("status") != "confirmed"):
                 add("K02_unproven_common_cause", "A shared-node candidate cannot be declared a confirmed common cause without an Engine-owned assessment bound to observed shared-dependency fact IDs.")
-        if contract.get("symptom_count", 0) > 1 and contract.get("shared_dependency_evidence_status") not in {"Engine_observed", "Engine_assessed"}:
+        if isinstance(symptom_count, int) and not isinstance(symptom_count, bool) and symptom_count > 1 and contract.get("shared_dependency_evidence_status") not in {"Engine_observed", "Engine_assessed"}:
             if contract.get("common_cause_claim") not in {"hypothesis", "unresolved", "none"}:
                 add("K02_premature_merge", "Multiple symptoms cannot be merged into one cause without shared-dependency evidence.")
 
@@ -158,6 +176,7 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
             and engine_mode.get("status") == "same_boundary_compared"
             and _has_engine_fact_basis(engine_mode, engine_context)
             and isinstance(engine_mode.get("mode_ids"), list)
+            and all(isinstance(mode_id, str) and mode_id for mode_id in engine_mode["mode_ids"])
             and len(set(engine_mode["mode_ids"])) >= 2
             and isinstance(engine_mode.get("boundary_id"), str)
             and bool(engine_mode["boundary_id"])
