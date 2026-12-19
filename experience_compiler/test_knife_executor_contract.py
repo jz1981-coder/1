@@ -48,6 +48,16 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertEqual(atom["atom_id"], "D4")
         self.assertEqual(result["retrieved_operators"], operators)
 
+    def test_interface_localization_requires_same_event_boundary_comparison(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["interface_localization_protocol"]
+        self.assertIn("source-side", protocol["same_event_comparison"])
+        self.assertIn("receiver-side", protocol["same_event_comparison"])
+        self.assertIn("approved motor-to-load separation", protocol["motion_isolation"])
+        self.assertIn("naturally occurring trigger conditions", protocol["intermittent_event_protocol"])
+        self.assertIn("segment at approved connectors", protocol["shared_supply_protocol"])
+        self.assertIn("first divergent boundary", protocol["action_selection_rule"])
+
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
         self.assertIn("唯一拥有机理身份", result["authority"]["Engine"])

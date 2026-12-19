@@ -164,6 +164,51 @@ def build_executor_contract(
                 "instruction": "只输出一把当前最优且安全可行的主刀；结果分支必须真实改变下一步路径。没有确认安全可行的动作就停止并指出唯一缺失条件。执行结果回来后重新建模和规划，不沿用清单。"
             }
         ],
+        "interface_localization_protocol": {
+            "objective": "Locate the first causal boundary where the required state and actual state diverge; do not stop at a subsystem or component family.",
+            "signal_or_control_chain": [
+                "command or state source",
+                "source-side output",
+                "transmission medium / connector / terminal / shared node",
+                "receiver-side input",
+                "logic or interlock completion",
+                "actuator / drive response",
+                "independent feedback confirmation"
+            ],
+            "same_event_comparison": (
+                "For a signal/feedback/command hypothesis, define the required state and compare source-side "
+                "and receiver-side states during the same fault window. If source is correct and receiver differs, "
+                "localize to the intervening path; if both agree, move to the next boundary. Do not infer a cable "
+                "break from a generic alarm or from measurements taken at different times."
+            ),
+            "motion_chain": [
+                "CNC/PLC commanded position, speed or enable",
+                "drive input / enable / ready state",
+                "drive output and current/torque response",
+                "motor response",
+                "coupling, screw, bearing, guide and load",
+                "encoder / scale / tachometer feedback"
+            ],
+            "motion_isolation": (
+                "When a motion symptom remains ambiguous, compare command, actual feedback, following error and "
+                "drive load. If safe, permitted and mechanically secured, use an approved motor-to-load separation "
+                "to test motor and transmission independently; never infer a failed motor or bearing from symptoms alone."
+            ),
+            "intermittent_event_protocol": (
+                "First preserve naturally occurring trigger conditions: load, vibration, temperature, direction, "
+                "travel position, start/stop phase and timing. Capture command, source/receiver state and drive response "
+                "through the event. Do not force repeated damaging events or substitute static readings for transient evidence."
+            ),
+            "shared_supply_protocol": (
+                "For a shared supply trip, identify the actual branch topology from the available diagram/traceable "
+                "wiring. De-energize, verify absence of voltage, segment at approved connectors and reconnect under "
+                "the approved protected procedure; do not bypass protection or assume the displayed dead device is the cause."
+            ),
+            "action_selection_rule": (
+                "Prefer the single safe action that locates the first divergent boundary and splits the strongest "
+                "competing explanations. A broad subsystem check or a list of plausible causes is not sufficient."
+            )
+        },
         "physical_backtrace_scan": {
             "instruction": "逐项判定下列因果条件与本案的关系；每项标为 relevant / not_relevant / unknown，并给出依据。不是要求全部检查，更不是要求全部出刀；不得无依据将not_relevant当成已排除。",
             "dimensions": list(PHYSICAL_BACKTRACE_DIMENSIONS)
