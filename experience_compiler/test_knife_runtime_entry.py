@@ -689,6 +689,9 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             (p["mechanism_predictions"][2], [pattern_b], [pattern_a]),
         ):
             prediction["prediction_axis_id"] = "AXIS-SEQ"
+            prediction["physical_variable"] = "synchronized sequence state"
+            prediction["trigger_window"] = "tool-change sequence"
+            prediction["work_state"] = "controlled diagnostic window"
             prediction["observables"] = [{
                 "observable_id": "SYNC-SEQUENCE", "prediction_axis_id": "AXIS-SEQ",
                 "measurand": "synchronized sequence state", "unit": "channel vector",
@@ -793,6 +796,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             [["during_tool_change", "during_spindle_run"], ["during_spindle_run"]],
         ):
             item["prediction_axis_id"] = "AXIS-DROP-EVENT"
+            item["physical_variable"] = "tool-drop event phase"
             outcome_space = ["during_tool_change", "during_spindle_run"]
             effects = {
                 outcome: ("consistent" if outcome in signatures else "unresolved")
