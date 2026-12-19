@@ -325,6 +325,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     if observable_synthesis.get("status") != "synthesized":
         return {"status": "error", "errors": observable_synthesis.get("errors", ["observable synthesis failed"])}
     synthesized_actions = synthesis["actions"] + observable_synthesis["actions"]
+    synthesized_action_ids = {item["action_id"] for item in synthesized_actions}
     base_actions = base_actions + synthesized_actions
 
     seen_action_ids = set()
@@ -373,29 +374,30 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         for branch_index, branch in enumerate(matrix):
             if not isinstance(branch, dict):
                 return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] must be an object"]}
-            branch_effects = branch.get("mechanism_effects")
-            if not isinstance(branch_effects, list):
-                return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}].mechanism_effects must be a list"]}
-            branch_effect_ids = set()
-            for effect_index, effect in enumerate(branch_effects):
-                if not isinstance(effect, dict):
-                    return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}].mechanism_effects[{effect_index}] must be an object"]}
-                mid = effect.get("mechanism_id")
-                interpretation = effect.get("interpretation")
-                if mid not in relevant or mid in branch_effect_ids:
-                    return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] has an unknown or duplicate mechanism effect"]}
-                branch_effect_ids.add(mid)
-                if interpretation not in ("supports", "conflicts", "unresolved"):
-                    return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] has an invalid mechanism interpretation"]}
-                prediction_id = effect.get("prediction_id")
-                if interpretation != "unresolved" and not isinstance(prediction_id, str):
-                    return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] {interpretation} for {mid} requires an Engine prediction_id"]}
-                if prediction_id is not None:
-                    cited = prediction_by_id.get(prediction_id)
-                    if not cited or cited["mechanism_id"] != mid:
-                        return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] cites an invalid or foreign Engine prediction for {mid}"]}
-            if branch_effect_ids != set(relevant):
-                return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] must interpret every relevant mechanism exactly once"]}
+            if action_id not in synthesized_action_ids:
+                branch_effects = branch.get("mechanism_effects")
+                if not isinstance(branch_effects, list):
+                    return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}].mechanism_effects must be a list"]}
+                branch_effect_ids = set()
+                for effect_index, effect in enumerate(branch_effects):
+                    if not isinstance(effect, dict):
+                        return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}].mechanism_effects[{effect_index}] must be an object"]}
+                    mid = effect.get("mechanism_id")
+                    interpretation = effect.get("interpretation")
+                    if mid not in relevant or mid in branch_effect_ids:
+                        return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] has an unknown or duplicate mechanism effect"]}
+                    branch_effect_ids.add(mid)
+                    if interpretation not in ("supports", "conflicts", "unresolved"):
+                        return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] has an invalid mechanism interpretation"]}
+                    prediction_id = effect.get("prediction_id")
+                    if interpretation != "unresolved" and not isinstance(prediction_id, str):
+                        return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] {interpretation} for {mid} requires an Engine prediction_id"]}
+                    if prediction_id is not None:
+                        cited = prediction_by_id.get(prediction_id)
+                        if not cited or cited["mechanism_id"] != mid:
+                            return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] cites an invalid or foreign Engine prediction for {mid}"]}
+                if branch_effect_ids != set(relevant):
+                    return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] must interpret every relevant mechanism exactly once"]}
             if not isinstance(branch, dict) or not isinstance(branch.get("outcome"), str) or not branch["outcome"].strip() or not isinstance(branch.get("next_path"), str) or not branch["next_path"].strip():
                 return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] requires outcome and next_path"]}
             effects = branch.get("mechanism_effects")
