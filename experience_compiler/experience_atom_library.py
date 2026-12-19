@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from knife_executor_contract import build_executor_contract
+
 
 REQUIRED_ATOM_FIELDS = (
     "atom_id", "source_id", "lineage", "source_domain", "source_ref",
@@ -190,6 +192,9 @@ def prepare_experience_atom_candidates(
         return {"status": "error", "errors": errors or ["experience retrieval failed"]}
     if atom_retrieval.get("snapshot_id") != operator_retrieval.get("snapshot_id"):
         return {"status": "error", "errors": ["atom and operator retrieval snapshots differ"]}
+    executor_contract = build_executor_contract(
+        case_context, atom_retrieval["candidates"], operator_retrieval["candidates"]
+    )
     return {
         "status": "experience_atom_candidates_ready" if operator_retrieval["candidate_count"] else "no_experience_atom_candidates",
         "snapshot_id": atom_retrieval["snapshot_id"],
@@ -199,8 +204,9 @@ def prepare_experience_atom_candidates(
         "candidate_operators": operator_retrieval["candidates"],
         "atom_retrieval_audit": atom_retrieval["audit"],
         "operator_retrieval_audit": operator_retrieval["audit"],
+        "executor_contract": executor_contract,
         "action_generation": "prohibited_stage_1_retrieval_only",
-        "next_required_step": "Knife must create a separate Engine-snapshot-bound case application; do not copy source-case values or actions.",
+        "next_required_step": "Use executor_contract to complete the model-side physical reconstruction and method execution; then submit a separate Engine-snapshot-bound case application. Do not copy source-case values or actions.",
     }
 
 

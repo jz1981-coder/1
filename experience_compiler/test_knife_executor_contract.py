@@ -1,0 +1,58 @@
+import unittest
+
+from knife_executor_contract import (
+    CONTRACT_VERSION,
+    build_executor_contract,
+)
+
+
+class KnifeExecutorContractTests(unittest.TestCase):
+    def setUp(self):
+        self.context = {
+            "owner": "Engine",
+            "snapshot_id": "SNAP-1",
+            "engine_fact_registry": [
+                {"fact_id": "F1", "epistemic_status": "observed", "source_ref": "case:F1"},
+                {"fact_id": "U1", "epistemic_status": "unknown", "source_ref": "case:U1"},
+            ],
+        }
+
+    def test_contract_is_snapshot_bound_and_preserves_fact_status(self):
+        result = build_executor_contract(self.context, [], [])
+        self.assertEqual(result["contract_version"], CONTRACT_VERSION)
+        self.assertEqual(result["snapshot_id"], "SNAP-1")
+        self.assertEqual(result["fact_boundary"]["observed_fact_ids"], ["F1"])
+        self.assertEqual(result["fact_boundary"]["unknown_fact_ids"], ["U1"])
+
+    def test_all_three_lineages_are_reasoning_operations_not_forced_steps(self):
+        result = build_executor_contract(self.context, [], [])
+        lineages = result["mentor_lineage_operations"]
+        self.assertEqual(set(lineages), {"道电份子", "布衣说电气", "钱佬说实操"})
+        self.assertIn("可拒绝不适用项", result["required_reasoning_sequence"][3]["instruction"])
+        self.assertTrue(result["method_application_contract"]["evaluate_every_retrieved_operator_exactly_once"])
+
+    def test_physical_backtrace_is_independent_of_experience_retrieval(self):
+        result = build_executor_contract(self.context, [], [])
+        dimensions = result["physical_backtrace_scan"]["dimensions"]
+        self.assertGreaterEqual(len(dimensions), 8)
+        self.assertIn("污染物、碎片、腐蚀介质及其进入/传播路径", dimensions)
+        self.assertIn("近期维修、换件、改线、参数调整、清洗和复位", dimensions)
+
+    def test_retrieved_methods_are_bound_without_mutating_inputs(self):
+        atom = {"atom_id": "D4"}
+        operator = {"operator_id": "K04"}
+        atoms = [atom]
+        operators = [operator]
+        result = build_executor_contract(self.context, atoms, operators)
+        result["retrieved_atoms"][0]["atom_id"] = "MUTATED"
+        self.assertEqual(atom["atom_id"], "D4")
+        self.assertEqual(result["retrieved_operators"], operators)
+
+    def test_engine_authority_and_single_action_boundary_are_explicit(self):
+        result = build_executor_contract(self.context, [], [])
+        self.assertIn("唯一拥有机理身份", result["authority"]["Engine"])
+        self.assertIn("只输出一把", result["required_reasoning_sequence"][-1]["instruction"])
+
+
+if __name__ == "__main__":
+    unittest.main()
