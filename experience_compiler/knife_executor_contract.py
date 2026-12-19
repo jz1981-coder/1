@@ -213,7 +213,38 @@ def build_executor_contract(
                 "最后只派一把主刀；不输出把多个互不相关检查捆成一包的清单。"
             ]
         },
-                "question_value_gate": {
+                        "source_case_validity_gate": {
+            "objective": "Distinguish a specific, evidence-bearing repair incident from a generic troubleshooting article or explanatory statement before forming or scoring a unique root cause.",
+            "case_types": [
+                "incident_confirmed: a specific machine/event with case-specific observations and a documented intervention/result",
+                "incident_partial: a specific machine/event exists, but the final cause or repair validation is incomplete",
+                "generic_troubleshooting: an article/list describing what may cause a symptom, without one identifiable machine/event and confirmed outcome",
+                "explanatory_statement: general advice, product explanation, or conditional statement rather than a failure incident",
+                "insufficient_source: source wording does not permit reliable classification"
+            ],
+            "classification_rules": [
+                "检查题面和来源上下文，不只看症状表的一句话；识别是否有具体设备/事件、发生条件、现场观察、维修干预和结果。",
+                "单独出现一个故障症状、通用阈值或“可能原因/检查方法”列表，不足以认定为incident_confirmed。",
+                "确认具体设备和故障事件存在，但来源只给可能原因而无现场结论时，标incident_partial；不得从候选列表中挑一个冒充真因。",
+                "若来源是通用故障排查文章、知识讲解或条件性建议，标generic_troubleshooting或explanatory_statement；只可用于故障族覆盖，不得作为唯一真因命中/失败样本。",
+                "只有incident_confirmed且答案明确记录了该事件的现场证据/干预结果，才允许评估exact_root_cause_hit；incident_partial仅能评估已被来源支持的机制覆盖，其他均标unscorable。",
+                "当case_type不是incident_confirmed时，Knife不得虚构设备维修史、运行窗口、测量结果或唯一候选；若用户确实要诊断一台现场设备，只请求一个最关键的具体事件事实。"
+            ],
+            "required_case_card": [
+                "source type and case_type",
+                "case-specific observed facts",
+                "intervention and outcome evidence, or explicit absence",
+                "what may be scored and what must remain unscorable"
+            ],
+            "reject_conditions": [
+                "把通用排查文章列出的多个可能原因当作该案例的唯一真因",
+                "因为文件位于案例库或有编号，就自动认为它是已闭环的真实故障案例",
+                "将generic_troubleshooting或explanatory_statement计入根因命中率分母",
+                "在来源未提供维修史/测量/干预结果时补造这些事实"
+            ],
+            "acceptance_rule": "在形成Engine候选或Knife动作前必须先登记case_type；非incident_confirmed条目不得进入exact-root-cause命中率统计，generic条目不得伪装成盲测根因题。"
+        },
+"question_value_gate": {
             "objective": "When G3 calls for one question, choose the question that most sharply separates the strongest remaining causal paths; do not ask merely to classify or repeat a symptom.",
             "selection_rules": [
                 "先列出题面已明确的正向事实、负向事实和已完成观察；问题不得重复确认已知事实，除非明确指出其时间窗口/测量效力仍未知。",
@@ -266,7 +297,7 @@ def build_executor_contract(
 "required_reasoning_sequence": [
             {
                 "step": "R0_CASE_RECONSTRUCTION",
-                "instruction": "逐句消费全部题面事实、记录和维修结果，先建案内证据账；分开observed、inferred、unknown、contradicted，并逐项登记已做动作、执行工况、结果及其真正覆盖范围。不得先选刀；不得重复已完成且在相同状态下有效的检查，除非说明新触发窗或新测点为何改变其判别力。若需追问，必须先执行question_value_gate，禁止重复题面已知事实。"
+                "instruction": "先执行source_case_validity_gate，判定来源是否为具体故障事件及其证据等级；通用排查文章不得当作已闭环根因题。再逐句消费全部题面事实、记录和维修结果，建立案内证据账；分开observed、inferred、unknown、contradicted，并逐项登记已做动作、执行工况、结果及其真正覆盖范围。不得先选刀；不得重复已完成且在相同状态下有效的检查，除非说明新触发窗或新测点为何改变其判别力。若需追问，必须先执行question_value_gate，禁止重复题面已知事实。"
             },
             {
                 "step": "R1_PHYSICAL_CAUSAL_MODEL",
@@ -414,6 +445,7 @@ def build_executor_contract(
             "contribution_test": "若移除该方法后目标案因果链、预测、动作集合和动作排序完全不变，则不得声称该方法产生了增量贡献。"
         },
         "required_intermediate_artifacts": [
+            "source_case_validity_assessment",
             "case_timeline",
             "case_local_evidence_inventory",
             "question_value_comparison",

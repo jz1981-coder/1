@@ -105,6 +105,16 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("no_force_fit_rule", gate)
         self.assertIn("operator_eligibility_matrix", result["required_intermediate_artifacts"])
 
+    def test_source_case_validity_gate_rejects_generic_articles_as_root_cause_cases(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["source_case_validity_gate"]
+        self.assertIn("generic_troubleshooting", gate["case_types"][2])
+        self.assertIn("单独出现一个故障症状", gate["classification_rules"][1])
+        self.assertIn("不得作为唯一真因", gate["classification_rules"][3])
+        self.assertIn("不得进入exact-root-cause命中率统计", gate["acceptance_rule"])
+        self.assertIn("source_case_validity_assessment", result["required_intermediate_artifacts"])
+        self.assertIn("source_case_validity_gate", result["required_reasoning_sequence"][0]["instruction"])
+
     def test_question_value_gate_rejects_redundant_and_low_discrimination_questions(self):
         result = build_executor_contract(self.context, [], [])
         gate = result["question_value_gate"]
