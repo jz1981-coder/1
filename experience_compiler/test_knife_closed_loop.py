@@ -92,12 +92,12 @@ def engine_packet(version, sequence, processed=None, update_fields=None):
             "covered_prediction_ids": ["P1", "P2"],
             "prediction_matrix": [
                 {"outcome": "high", "next_path": "Engine interprets raw result", "mechanism_effects": [
-                    {"mechanism_id": "M1", "interpretation": "supports"},
-                    {"mechanism_id": "M2", "interpretation": "conflicts"},
+                    {"mechanism_id": "M1", "interpretation": "unresolved", "prediction_id": "P1"},
+                    {"mechanism_id": "M2", "interpretation": "unresolved", "prediction_id": "P2"},
                 ]},
                 {"outcome": "low", "next_path": "Engine interprets raw result", "mechanism_effects": [
-                    {"mechanism_id": "M1", "interpretation": "conflicts"},
-                    {"mechanism_id": "M2", "interpretation": "supports"},
+                    {"mechanism_id": "M1", "interpretation": "unresolved", "prediction_id": "P1"},
+                    {"mechanism_id": "M2", "interpretation": "unresolved", "prediction_id": "P2"},
                 ]},
             ],
         }],
