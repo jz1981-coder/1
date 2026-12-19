@@ -54,7 +54,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("prior_action_coverage_matrix", result["required_intermediate_artifacts"])
         self.assertIn("同一对象、同一测点、同一工况", gate["no_repeat_rule"])
         self.assertIn("当前Engine快照和当前题面", gate["case_isolation_rule"])
-        self.assertIn("unknown", gate["field_feasibility_rule"])
+        self.assertIn("未知资源", gate["field_feasibility_rule"])
         self.assertIn("至少两个可观察", gate["selection_gate"][2])
         self.assertIn("一把主刀", gate["selection_gate"][4])
 
