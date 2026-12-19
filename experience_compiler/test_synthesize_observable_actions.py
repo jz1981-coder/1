@@ -169,6 +169,8 @@ class ObservableSynthesisTests(unittest.TestCase):
             {"prediction_id": "P4", "mechanism_id": "M2",
              "observables": [obs(10, 12, observable_id="bus-voltage")]},
         ]
+        for prediction in p:
+            prediction["prediction_axis_id"] = prediction["observables"][0]["prediction_axis_id"]
         result = synthesize_observable_actions(["M1", "M2"], p)
         self.assertEqual(result["status"], "error")
         self.assertIn("collide", result["errors"][0])
