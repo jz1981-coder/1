@@ -64,7 +64,7 @@ def app(snapshot="SNAP-CASE"):
                  "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
                  "application_constraint": "已确认输入—传递—输出角色，使用同一故障窗口，不做无目标全端子扫测。"},
                 {"condition_index": 1, "status": "not_triggered",
-                 "basis_fact_ids": [], "application_constraint": "当前案例已映射具体测量边界、状态窗口和可区分结果分支。"}
+                 "basis_fact_ids": ["F-IN"], "application_constraint": "当前案例已映射具体测量边界、状态窗口和可区分结果分支。"}
             ],
             "branch_mapping": [
                 {"operator_branch_id": "A", "case_outcome_id": "OUTCOME-A"},
