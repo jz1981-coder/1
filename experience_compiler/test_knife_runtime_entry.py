@@ -711,6 +711,8 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             action["measure"] = "synchronized sequence state"
             action["target_boundary"] = "physical actuator state, PLC feedback and release output"
             action["state_window"] = "controlled diagnostic window; no fault reproduction"
+            action["trigger_window"] = "tool-change sequence"
+            action["work_state"] = "controlled diagnostic window"
             action["prediction_alignment"] = [
                 {"prediction_id": pid, "observable_id": "SYNC-SEQUENCE",
                  "physical_variable": "synchronized sequence state",
