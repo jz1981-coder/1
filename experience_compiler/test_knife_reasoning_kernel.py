@@ -157,6 +157,33 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         self.assertEqual(result["selection_basis"]["negative_distinct_outcome_signature_count"], -2)
         self.assertEqual(result["selection_basis"]["negative_pairwise_separable_mechanism_pairs"], -3)
 
+    def test_support_and_unresolved_are_not_collapsed(self):
+        packet = base_packet()
+        # Make R3 inadmissible so the comparison is only between R1 and R2.
+        packet["information_requests"][2]["availability"] = "unavailable"
+        packet["information_requests"][2]["access_status"] = "blocked"
+        packet["information_requests"][2]["safety_status"] = "blocked"
+
+        def tri_state(m1, m2="unresolved", m3="unresolved"):
+            return [
+                {"mechanism_id": "M1", "interpretation": m1},
+                {"mechanism_id": "M2", "interpretation": m2},
+                {"mechanism_id": "M3", "interpretation": m3},
+            ]
+
+        r1 = packet["information_requests"][0]
+        r1["expected_outcomes"][0]["mechanism_effects"] = tri_state("supports")
+        r1["expected_outcomes"][1]["mechanism_effects"] = tri_state("unresolved")
+        r2 = packet["information_requests"][1]
+        r2["expected_outcomes"][0]["mechanism_effects"] = tri_state("unresolved")
+        r2["expected_outcomes"][1]["mechanism_effects"] = tri_state("unresolved")
+
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_request_id"], "R1")
+        self.assertEqual(result["selection_basis"]["negative_distinct_outcome_signature_count"], -2)
+        self.assertEqual(result["selection_basis"]["negative_pairwise_separable_mechanism_pairs"], -2)
+
     def test_experience_action_requires_retrieved_operator_and_snapshot(self):
         packet = base_packet()
         packet["information_requests"][1]["experience_atom_id"] = "D4"
