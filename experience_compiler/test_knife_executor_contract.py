@@ -58,6 +58,15 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("至少两个可观察", gate["selection_gate"][2])
         self.assertIn("一把主刀", gate["selection_gate"][4])
 
+    def test_alarm_is_not_root_cause_and_shared_dependencies_are_conditionally_checked(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["alarm_and_shared_dependency_gate"]
+        self.assertIn("不自动等于根因", gate["alarm_semantics"])
+        self.assertIn("多个轴、多个设备", gate["shared_dependency_review"][0])
+        self.assertIn("不得为了套用共因规则强行合并", gate["shared_dependency_review"][1])
+        self.assertIn("电源纹波", gate["shared_dependency_review"][3])
+        self.assertIn("真实共享边界", gate["selection_rule"])
+
     def test_interface_localization_requires_same_event_boundary_comparison(self):
         result = build_executor_contract(self.context, [], [])
         protocol = result["interface_localization_protocol"]
