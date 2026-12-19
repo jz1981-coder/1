@@ -195,7 +195,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             "trigger_window": "fault active", "work_state": "machine enabled"
         }]
         for branch in action["prediction_matrix"]:
-            branch["mechanism_effects"][0] = {"mechanism_id": "M1", "interpretation": "unresolved"}
+            branch["mechanism_effects"][0] = {"mechanism_id": "M1", "interpretation": "supports", "prediction_id": "P1"}
             branch["mechanism_effects"].append({
                 "mechanism_id": "M2", "interpretation": "unresolved", "prediction_id": "P2"
             })
