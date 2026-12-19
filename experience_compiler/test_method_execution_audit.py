@@ -32,7 +32,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
                 "transferable_invariant": "compare equivalent signal boundary",
                 "nontransferable_boundary": "do not copy source device pin numbers",
                 "target_mapping": {"source_role": "signal output", "target_role": "transfer"},
-                "disable_condition_checks": [{"condition": "unsafe access", "status": "not_triggered"}],
+                "disable_condition_checks": [{"condition": "unsafe access", "status": "not_triggered", "basis_fact_ids": ["F1"]}],
                 "generated_request_ids": ["R1"],
             }]
         }
@@ -40,6 +40,11 @@ class MethodExecutionAuditTests(unittest.TestCase):
     def test_valid_application_is_bound_to_real_request_and_engine_facts(self):
         self.assertEqual(validate_method_execution_trace(
             self.trace, self.requests, self.facts, self.path), [])
+
+    def test_disable_condition_without_observed_engine_evidence_is_rejected(self):
+        trace = {**self.trace, "applications": [{**self.trace["applications"][0], "disable_condition_checks": [{"condition": "unsafe access", "status": "not_triggered", "basis_fact_ids": []}]}]}
+        errors = validate_method_execution_trace(trace, self.requests, self.facts, self.path)
+        self.assertTrue(any("unsupported disable condition" in e for e in errors))
 
     def test_fake_generated_request_id_is_rejected(self):
         trace = {**self.trace, "applications": [
