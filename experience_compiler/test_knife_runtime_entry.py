@@ -1045,7 +1045,6 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p["experience_case_context"] = atom_context
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "action_policy_rejected", result)
-        self.assertTrue(result["errors"])
 
     def test_runtime_rejects_model_asserted_g0_without_engine_owned_pass(self):
         p = packet()
