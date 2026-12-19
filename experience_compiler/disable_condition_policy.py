@@ -80,7 +80,7 @@ def evaluate_disable_condition_policy(
             continue
 
         if kind == "action_invariant":
-            if not _text(item.get("constraint")) or item.get("overridable") is not False:
+            if not _text(item.get("constraint")) or item.get("overridable") is not False or not _text(item.get("enforcement_scope")):
                 errors.append(f"{cid} action_invariant must have a constraint and overridable=false")
                 continue
             results.append({"condition_id": cid, "kind": kind, "status": "always_enforced",
