@@ -394,8 +394,9 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
                         return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] {interpretation} for {mid} requires an Engine prediction_id"]}
                     if prediction_id is not None:
                         cited = prediction_by_id.get(prediction_id)
-                        if not cited or cited["mechanism_id"] != mid:
-                            return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] cites an invalid or foreign Engine prediction for {mid}"]}
+                        if (not cited or cited["mechanism_id"] != mid
+                                or prediction_id not in covered):
+                            return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] cites an invalid, foreign, or uncovered Engine prediction for {mid}"]}
                 if branch_effect_ids != set(relevant):
                     return {"status": "error", "errors": [f"actions[{i}].prediction_matrix[{branch_index}] must interpret every relevant mechanism exactly once"]}
             if not isinstance(branch, dict) or not isinstance(branch.get("outcome"), str) or not branch["outcome"].strip() or not isinstance(branch.get("next_path"), str) or not branch["next_path"].strip():
