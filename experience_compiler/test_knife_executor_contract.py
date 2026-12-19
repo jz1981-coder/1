@@ -76,6 +76,14 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("pump gauge does not prove", protocol["same_event_rule"])
         self.assertIn("depressurize and verify", protocol["safety_boundary"])
 
+    def test_coupled_motion_scan_does_not_assume_alarm_axis_is_fault_origin(self):
+        result = build_executor_contract(self.context, [], [])
+        scan = result["coupled_motion_scan"]
+        self.assertIn("每个 commanded axis", scan["trigger"] if "每个 commanded axis" in scan["trigger"] else scan["required_mapping"][0])
+        self.assertIn("显示的轴", scan["required_mapping"][1])
+        self.assertIn("另一个轴移动", scan["required_mapping"][2])
+        self.assertIn("stationary", scan["discriminating_action_rule"])
+
     def test_interface_localization_requires_same_event_boundary_comparison(self):
         result = build_executor_contract(self.context, [], [])
         protocol = result["interface_localization_protocol"]

@@ -269,6 +269,21 @@ def build_executor_contract(
             "safety_boundary": "Do not loosen pressurized fittings, defeat interlocks, or place hands in a clamp/tool-change/worktable path. Any pressure measurement or isolation must use approved test points, rated equipment, secured loads and qualified personnel; depressurize and verify before disassembly.",
             "action_selection_rule": "Choose the earliest accessible boundary that separates command, valve, fluid supply, actuator chamber, mechanical load and feedback. Do not use a single pump-pressure reading as a proxy for the whole actuator chain."
         },
+        "coupled_motion_scan": {
+            "trigger": "Any fault that appears at a fixed position, during movement of another axis, during a coordinated cycle, or with a misleading axis/alarm label.",
+            "required_mapping": [
+                "Map each commanded axis to every physically moving or flexing component: cable chains, feedback/power cables, hose carriers, rotary axes, tool changers, cross-members, moving guards and shared connectors.",
+                "Separate the alarm/displayed axis from the axis whose movement actually triggers the event; the alarm may be a downstream or priority indication.",
+                "Register the event against the position, direction, speed, acceleration and motion state of every physically coupled axis, not only the axis named in the alarm.",
+                "Distinguish a fault tied to one axis absolute coordinate from a fault tied to another axis moving, a cable-chain bend state, a combined coordinate or a transition event."
+            ],
+            "discriminating_action_rule": "When safe and permitted, compare the event with the suspected coupled axis stationary versus moving, or at different positions/directions while preserving the target fault window. Observe the coupled cable/hose/connector path and compare source/receiver feedback at the event; do not repeatedly provoke a hazardous fault.",
+            "anti_patterns": [
+                "Assuming the axis named by the alarm is the physical origin of the fault",
+                "Inspecting only the alarmed axis while ignoring cables or hoses moved by another axis",
+                "Calling a fault position-specific without identifying which physical component changes state at that position"
+            ]
+        },
         "physical_backtrace_scan": {
             "instruction": "逐项判定下列因果条件与本案的关系；每项标为 relevant / not_relevant / unknown，并给出依据。不是要求全部检查，更不是要求全部出刀；不得无依据将not_relevant当成已排除。",
             "dimensions": list(PHYSICAL_BACKTRACE_DIMENSIONS)
