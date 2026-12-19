@@ -124,6 +124,10 @@ class StaticAtomCatalogTests(unittest.TestCase):
             "R1_PHYSICAL_CAUSAL_MODEL",
             {row["step"] for row in contract["required_reasoning_sequence"]},
         )
+        self.assertEqual(contract["source_evidence"]["scope"], "source_only_not_target_case_facts")
+        self.assertTrue(contract["source_evidence"]["atom_records"])
+        self.assertTrue(contract["source_evidence"]["case_records"])
+        self.assertTrue(all("transfer_boundary" in row for row in contract["source_evidence"]["case_records"]))
 
     def test_case_mapping_cannot_be_written_into_static_atom(self):
         catalog = copy.deepcopy(self.catalog)

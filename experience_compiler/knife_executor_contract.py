@@ -77,6 +77,8 @@ def build_executor_contract(
     case_context: dict[str, Any],
     candidate_atoms: list[dict[str, Any]],
     candidate_operators: list[dict[str, Any]],
+    source_evidence_map: dict[str, Any] | None = None,
+    source_case_ledger: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return a case-bound reasoning task; never invent facts or actions."""
     snapshot_id = case_context.get("snapshot_id") if isinstance(case_context, dict) else None
@@ -93,6 +95,30 @@ def build_executor_contract(
     )
     operators = deepcopy(candidate_operators) if isinstance(candidate_operators, list) else []
     atoms = deepcopy(candidate_atoms) if isinstance(candidate_atoms, list) else []
+    relevant_atom_ids = {row.get("atom_id") for row in atoms if isinstance(row, dict)}
+    for operator in operators:
+        if isinstance(operator, dict):
+            relevant_atom_ids.update(
+                atom_id for atom_id in operator.get("source_atom_ids", [])
+                if isinstance(atom_id, str)
+            )
+    evidence_rows = (
+        source_evidence_map.get("atoms", [])
+        if isinstance(source_evidence_map, dict) else []
+    )
+    case_rows = (
+        source_case_ledger.get("cases", [])
+        if isinstance(source_case_ledger, dict) else []
+    )
+    selected_atom_evidence = [
+        deepcopy(row) for row in evidence_rows
+        if isinstance(row, dict) and row.get("atom_id") in relevant_atom_ids
+    ]
+    selected_case_evidence = [
+        deepcopy(row) for row in case_rows
+        if isinstance(row, dict)
+        and relevant_atom_ids.intersection(row.get("linked_atom_ids", []))
+    ]
 
     return {
         "contract_version": CONTRACT_VERSION,
@@ -145,6 +171,22 @@ def build_executor_contract(
         "mentor_lineage_operations": deepcopy(LINEAGE_OPERATIONS),
         "retrieved_atoms": atoms,
         "retrieved_operators": operators,
+        "source_evidence": {
+            "scope": "source_only_not_target_case_facts",
+            "evidence_map_id": source_evidence_map.get("map_id") if isinstance(source_evidence_map, dict) else None,
+            "case_ledger_id": source_case_ledger.get("ledger_id") if isinstance(source_case_ledger, dict) else None,
+            "atom_records": selected_atom_evidence,
+            "case_records": selected_case_evidence,
+            "interpretation_rule": (
+                "Source cases demonstrate what the mentor actually observed/did and the evidence grade. "
+                "They are not facts about the target machine. Transfer only the causal invariant and "
+                "functional role; never copy source topology, model, terminal, threshold, reading or action."
+            ),
+            "coverage_note": (
+                "Only records linked to retrieved atoms/operators are included. Missing source records "
+                "must remain missing; do not reconstruct them from memory."
+            )
+        },
         "method_application_contract": {
             "evaluate_every_retrieved_operator_exactly_once": True,
             "applied_requires": [

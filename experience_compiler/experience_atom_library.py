@@ -5,6 +5,8 @@ The wrapper joins them only in memory for the existing strict action compiler.
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 from knife_executor_contract import build_executor_contract
@@ -192,8 +194,22 @@ def prepare_experience_atom_candidates(
         return {"status": "error", "errors": errors or ["experience retrieval failed"]}
     if atom_retrieval.get("snapshot_id") != operator_retrieval.get("snapshot_id"):
         return {"status": "error", "errors": ["atom and operator retrieval snapshots differ"]}
+    evidence_map_path = Path(__file__).with_name("experience_atom_evidence_map_v1.json")
+    case_ledger_path = Path(__file__).with_name("experience_case_evidence_v1.json")
+    try:
+        evidence_map = json.loads(evidence_map_path.read_text(encoding="utf-8"))
+        case_ledger = json.loads(case_ledger_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return {"status": "error", "errors": [f"source experience evidence files are unavailable or invalid: {exc}"]}
+    evidence_validation = validate_experience_atom_evidence_map(evidence_map, catalog)
+    ledger_validation = validate_source_case_evidence_ledger(case_ledger, catalog)
+    if evidence_validation.get("status") != "validated_evidence_map":
+        return {"status": "error", "errors": evidence_validation.get("errors", ["source evidence map validation failed"])}
+    if ledger_validation.get("status") != "validated_case_evidence_ledger":
+        return {"status": "error", "errors": ledger_validation.get("errors", ["source case ledger validation failed"])}
     executor_contract = build_executor_contract(
-        case_context, atom_retrieval["candidates"], operator_retrieval["candidates"]
+        case_context, atom_retrieval["candidates"], operator_retrieval["candidates"],
+        evidence_map, case_ledger
     )
     return {
         "status": "experience_atom_candidates_ready" if operator_retrieval["candidate_count"] else "no_experience_atom_candidates",
@@ -205,6 +221,10 @@ def prepare_experience_atom_candidates(
         "atom_retrieval_audit": atom_retrieval["audit"],
         "operator_retrieval_audit": operator_retrieval["audit"],
         "executor_contract": executor_contract,
+        "source_evidence_validation": {
+            "evidence_map": evidence_validation,
+            "case_ledger": ledger_validation
+        },
         "action_generation": "prohibited_stage_1_retrieval_only",
         "next_required_step": "Use executor_contract to complete the model-side physical reconstruction and method execution; then submit a separate Engine-snapshot-bound case application. Do not copy source-case values or actions.",
     }
