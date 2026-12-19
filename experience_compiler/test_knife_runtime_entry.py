@@ -1,0 +1,980 @@
+import unittest
+import copy
+import json
+from pathlib import Path
+
+from test_experience_atom_library import app as static_atom_app, context as static_atom_context
+
+from knife_runtime_entry import assemble_action_pool, _validate_candidate_views
+from select_next_action import select_next_action
+
+
+def base_action(action_id, origin, mechanisms, predictions):
+    effects = [{"mechanism_id": mid, "interpretation": "supports or conflicts"} for mid in mechanisms]
+    return {
+        "action_id": action_id, "origin": origin, "safety_status": "unknown",
+        "purpose": "discriminating", "goal": "test a prediction",
+        "target_boundary": "relevant boundary", "state_window": "fault window",
+        "measure": "physical observable", "instrument_or_source": "appropriate instrument/source",
+        "feasibility": "requires target-site verification", "cost": "low",
+        "blind_spots": "known limits", "recovery": "restore recorded initial state",
+        "decision_basis": "candidate action for comparison", "atomic": True,
+        "relevant_mechanism_ids": mechanisms, "covered_prediction_ids": predictions,
+        "prediction_matrix": [
+            {"outcome": "outcome A", "next_path": "path A", "mechanism_effects": effects},
+            {"outcome": "outcome B", "next_path": "path B", "mechanism_effects": effects},
+        ],
+    }
+
+
+def candidate_row(view_row_id, row_no, mechanism_id, registration_id, revision_id, score=0.4):
+    return {
+        "view_row_id": view_row_id, "row_no": row_no, "row_status": "active",
+        "explanation_claim": f"Mechanism {mechanism_id} explains the current symptom pattern",
+        "composition_type": "single_mechanism",
+        "member_registrations": [{
+            "mechanism_id": mechanism_id, "registration_id": registration_id, "revision_id": revision_id
+        }],
+        "confidence_value": score, "score_owner": "candidate_hypothesis",
+        "score_basis_refs": ["FACT-1"], "score_inherited": False,
+    }
+
+
+def packet():
+    return {
+        "owner": "Engine",
+        "case_id": "RT-01",
+        "run_id": "RUN-01",
+        "state_version": 1,
+        "state_sequence": 1,
+        "engine_mechanism_ids": ["M1", "M2"],
+        "candidate_ids": ["CAND-1", "CAND-2"],
+        "candidate_views": {
+            "snapshot_id": "SNAP-1", "candidate_count": 2, "sigma": 0.8,
+            "rows": [
+                candidate_row("CAND-1", 1, "M1", "REG-1", "REV-1", 0.4),
+                candidate_row("CAND-2", 2, "M2", "REG-2", "REV-2", 0.4),
+            ],
+        },
+        "mechanism_identity_snapshots": [
+            {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
+            {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
+        ],
+        "mechanism_predictions": [
+            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1", "prediction_axis_id": "AXIS-M1", "mechanism_preconditions": "spindle uses a spring-loaded drawbar; exact design unverified", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M1 range", "death_prediction": "voltage falls outside the stated M1 range"},
+            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2", "prediction_axis_id": "AXIS-M2", "mechanism_preconditions": "spindle uses a gripper-segment tool retention assembly; exact design unverified", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M2 range", "death_prediction": "voltage falls outside the stated M2 range"},
+        ],
+        "experiences": [{
+            "experience_id": "E1",
+            "trigger_match": "match",
+            "mapping_status": "pass",
+            "target_mapping": [{
+                "mapping_id": "MAP1",
+                "source_role": "source boundary",
+                "target_role": "target boundary",
+                "evidence": "same causal boundary relation",
+                "target_object": "coupling boundary",
+                "target_measure": "relative movement",
+                "state_window": "fault window",
+                "goal": "distinguish M1 from M2",
+                "instrument_or_source": "existing drawing and safe observation",
+                "cost": "low",
+                "blind_spots": "drawing may be stale",
+                "recovery": "no state change",
+                "atomic": True,
+                "mechanism_ids": ["M1", "M2"],
+                "covered_prediction_ids": ["P1", "P2"],
+                "coverage_flags": {
+                    "covers_cross_path_coupling": False,
+                    "covers_peer_comparison": False,
+                    "covers_thermal_dynamic": False,
+                    "covers_state_dependent_path": False,
+                    "covers_fracture_material": False,
+                },
+                "outcomes": [
+                    {"outcome": "result A", "next_path": "path A", "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "supports"},
+                        {"mechanism_id": "M2", "interpretation": "conflicts"},
+                    ]},
+                    {"outcome": "result B", "next_path": "path B", "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "conflicts"},
+                        {"mechanism_id": "M2", "interpretation": "supports"},
+                    ]},
+                ],
+            }],
+        }],
+        "actions": [
+            base_action("PHY-1", "physical_model", ["M1"], ["P1"]),
+            base_action("EVD-1", "existing_evidence", ["M2"], ["P2"]),
+        ],
+        "strategy_reasoning": {
+            "functional_path": {
+                "nodes": [
+                    {"role": "input", "description": "control/input boundary", "epistemic_status": "observed"},
+                    {"role": "transfer", "description": "transmission boundary", "epistemic_status": "unknown"},
+                    {"role": "constraint", "description": "external constraint", "epistemic_status": "unknown"},
+                    {"role": "output", "description": "expected output", "epistemic_status": "observed"}
+                ],
+                "coverage_limit": "internal topology remains unknown",
+                "unresolved_boundaries": ["transfer", "constraint"]
+            },
+            "mentor_operations": [
+                {"mentor": "道电份子", "operation": "trace_path", "status": "applied", "grounding": "input/output discrepancy", "causal_invariant": "preserve causal boundary relation", "target_analogue": "corresponding target-system boundary", "nontransferable_boundary": "source-specific parts and values are not transferred", "counterfactual_without_method": "the associated request would be absent or broader", "decision_delta": "narrows one unresolved boundary into a testable request", "would_change_request_set": True, "target_boundary": "transfer", "changed_unknown": "transfer continuity", "strategy_effect": "trace boundary", "generated_request_ids": ["R1"]},
+                {"mentor": "布衣说电气", "operation": "outside_in", "status": "applied", "grounding": "external conditions may block output", "causal_invariant": "preserve causal boundary relation", "target_analogue": "corresponding target-system boundary", "nontransferable_boundary": "source-specific parts and values are not transferred", "counterfactual_without_method": "the associated request would be absent or broader", "decision_delta": "narrows one unresolved boundary into a testable request", "would_change_request_set": True, "target_boundary": "constraint", "changed_unknown": "external constraint", "strategy_effect": "check external condition first", "generated_request_ids": ["R2"]},
+                {"mentor": "钱佬说实操", "operation": "reconstruct_from_field", "status": "applied", "grounding": "drawings may not be available", "causal_invariant": "preserve causal boundary relation", "target_analogue": "corresponding target-system boundary", "nontransferable_boundary": "source-specific parts and values are not transferred", "counterfactual_without_method": "the associated request would be absent or broader", "decision_delta": "narrows one unresolved boundary into a testable request", "would_change_request_set": True, "target_boundary": "transfer", "changed_unknown": "transfer continuity", "strategy_effect": "use field-accessible evidence", "generated_request_ids": ["R1"]}
+            ],
+            "information_requests": [
+                {"request_id": "R1", "action_id": "PHY-1", "target_unknown": "transfer continuity", "target_boundary": "transfer", "question": "Where does the input cease to produce the expected output?", "source_type": "approved_measurement", "availability": "confirmed", "access_status": "pass", "safety_status": "pass", "burden_level": 2, "intrusion_level": 1,
+                 "expected_outcomes": [
+                    {"outcome": "input present output absent", "next_path": "inspect transfer", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"}, {"mechanism_id": "M2", "interpretation": "conflicts"}]},
+                    {"outcome": "input and output absent", "next_path": "inspect source", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"}, {"mechanism_id": "M2", "interpretation": "supports"}]}
+                 ]},
+                {"request_id": "R2", "action_id": "EVD-1", "target_unknown": "external constraint", "target_boundary": "constraint", "question": "Can the external enable state be confirmed from an existing status indicator?", "source_type": "operator_question", "availability": "confirmed", "access_status": "pass", "safety_status": "pass", "burden_level": 1, "intrusion_level": 0,
+                 "expected_outcomes": [
+                    {"outcome": "constraint active", "next_path": "resolve external constraint", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"}, {"mechanism_id": "M2", "interpretation": "supports"}]},
+                    {"outcome": "constraint inactive", "next_path": "inspect internal transfer", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"}, {"mechanism_id": "M2", "interpretation": "conflicts"}]}
+                 ]}
+            ]
+        }
+    }
+
+
+class KnifeRuntimeEntryTests(unittest.TestCase):
+    def test_compiles_experience_before_selection_and_keeps_all_origins(self):
+        result = assemble_action_pool(packet())
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["selection_state"], "NOT_SELECTED")
+        self.assertEqual(result["action_count"], 3)
+        self.assertEqual(result["action_origin_counts"], {
+            "physical_model": 1, "existing_evidence": 1, "experience": 1
+        })
+        self.assertIsNone(result["plan"].get("selected_action_id"))
+        self.assertEqual(result["plan"]["engine_state_version"], 1)
+        self.assertEqual(result["plan"]["engine_state_sequence"], 1)
+        self.assertEqual(result["plan"]["actions"][0]["mechanism_refs"], [{"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"}])
+        self.assertEqual(result["plan"]["actions"][0]["prediction_refs"], [{"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"}])
+
+    def test_synthesizes_diagnostic_action_from_shared_engine_predictions(self):
+        p = packet()
+        def test_spec():
+            return {
+                "test_key": "SHARED-24V",
+                "purpose": "distinguish two candidate mechanisms",
+                "goal": "measure shared 24V supply during active fault",
+                "target_boundary": "shared 24V supply and return",
+                "state_window": "fault active before reset",
+                "measure": "24V DC at approved terminal",
+                "instrument_or_source": "calibrated multimeter",
+                "method": "non-invasive voltage measurement",
+                "feasibility": "approved test point; site review required",
+                "cost": "low",
+                "blind_spots": "single-point measurement",
+                "recovery": "remove probes and restore covers",
+                "decision_basis": "Engine predicts different voltage signatures",
+                "outcomes": [
+                    {"outcome": "low", "next_path": "Engine reviews low raw value", "interpretation": "supports"},
+                    {"outcome": "normal", "next_path": "Engine reviews normal raw value", "interpretation": "conflicts"},
+                ],
+            }
+        p["mechanism_predictions"][0]["diagnostic_tests"] = [test_spec()]
+        p["mechanism_predictions"][1]["diagnostic_tests"] = [test_spec()]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["engine_synthesized_action_ids"], ["ENG-SHARED-24V"])
+        self.assertEqual(result["action_origin_counts"]["engine_prediction"], 1)
+        self.assertEqual(result["action_count"], 4)
+        synthesized = [a for a in result["plan"]["actions"] if a["origin"] == "engine_prediction"][0]
+        self.assertEqual(synthesized["covered_prediction_ids"], ["P1", "P2"])
+        self.assertEqual(synthesized["safety_status"], "unknown")
+
+    def test_selector_chooses_synthesized_action_when_it_best_separates_engine_mechanisms(self):
+        p = packet()
+        def test_spec():
+            return {
+                "test_key": "DISCRIMINATING-24V",
+                "purpose": "distinguish two candidate mechanisms",
+                "goal": "measure shared 24V supply during active fault",
+                "target_boundary": "shared 24V supply and return",
+                "state_window": "fault active before reset",
+                "measure": "24V DC at approved terminal",
+                "instrument_or_source": "calibrated multimeter",
+                "method": "non-invasive voltage measurement",
+                "feasibility": "approved test point; site review required",
+                "cost": "low",
+                "blind_spots": "single-point measurement",
+                "recovery": "remove probes and restore covers",
+                "decision_basis": "Engine predicts different voltage signatures",
+                "outcomes": [
+                    {"outcome": "low", "next_path": "Engine reviews low raw value", "interpretation": "supports"},
+                    {"outcome": "normal", "next_path": "Engine reviews normal raw value", "interpretation": "conflicts"},
+                ],
+            }
+        p["mechanism_predictions"][0]["diagnostic_tests"] = [test_spec()]
+        second_spec = test_spec()
+        second_spec["outcomes"][0]["interpretation"] = "conflicts"
+        second_spec["outcomes"][1]["interpretation"] = "supports"
+        p["mechanism_predictions"][1]["diagnostic_tests"] = [second_spec]
+        p["strategy_reasoning"]["information_requests"][0]["action_id"] = "ENG-DISCRIMINATING-24V"
+        pool_result = assemble_action_pool(p)
+        reviews = {}
+        for action in pool_result["plan"]["actions"]:
+            reviews[action["action_id"]] = {
+                "safety_status": "pass",
+                "feasibility_status": "pass",
+                "measurement_validity": "pass",
+                "reversible": True,
+                "fault_window_preserved": True,
+                "measurement_reliability": 0.95,
+                "estimated_minutes": 5 if action["origin"] == "engine_prediction" else 8,
+                "intrusion_level": 0,
+            }
+        selected = select_next_action(
+            pool_result, global_safety_status="pass", site_reviews=reviews
+        )
+        self.assertEqual(selected["status"], "selected")
+        self.assertEqual(selected["selected_action_id"], "ENG-DISCRIMINATING-24V")
+
+    def test_rejects_missing_engine_state_version(self):
+        p = packet()
+        del p["state_version"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+
+    def test_rejects_non_engine_owner(self):
+        p = packet()
+        p["owner"] = "Knife"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+
+    def test_rejects_preselected_plan(self):
+        p = packet()
+        p["selected_action_id"] = "PHY-1"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("selection must occur after" in e for e in result["errors"]))
+
+    def test_rejects_uncovered_engine_prediction(self):
+        p = packet()
+        p["experiences"] = []
+        p["mechanism_predictions"].append({"prediction_id": "P3", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2", "prediction_axis_id": "AXIS-M2-2", "mechanism_preconditions": "control current is available at an approved measurement boundary", "physical_variable": "control current", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "current remains within the stated range", "death_prediction": "current exceeds the stated limit"})
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "coverage_error")
+
+    def test_mechanism_table_may_exceed_five_while_candidate_set_remains_capped(self):
+        p = packet()
+        extra = ["M3", "M4", "M5", "M6", "M7", "M8"]
+        p["engine_mechanism_ids"].extend(extra)
+        p["mechanism_identity_snapshots"].extend([
+            {"mechanism_id": mid, "registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
+            for mid in extra
+        ])
+        p["mechanism_predictions"].extend([
+            {"prediction_id": "P-" + mid, "mechanism_id": mid,
+             "registration_id": "REG-" + mid, "revision_id": "REV-" + mid,
+             "prediction_axis_id": "AXIS-" + mid, "mechanism_preconditions": "mechanism-specific physical architecture exists as stated; requires confirmation", "physical_variable": "control voltage",
+             "trigger_window": "fault active", "work_state": "machine enabled",
+             "survival_prediction": "variable remains in mechanism-specific range",
+             "death_prediction": "variable falls outside mechanism-specific range"}
+            for mid in extra
+        ])
+        p["actions"].append(base_action("PHY-EXTRA", "physical_model", extra, ["P-" + mid for mid in extra]))
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(len(result["plan"]["engine_mechanism_identity_snapshots"]), 8)
+        self.assertEqual(result["plan"]["candidate_ids"], ["CAND-1", "CAND-2"])
+
+    def test_rejects_candidate_set_over_five(self):
+        p = packet()
+        p["engine_mechanism_ids"].extend(["M3", "M4", "M5", "M6"])
+        p["mechanism_identity_snapshots"].extend([
+            {"mechanism_id": mid, "registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
+            for mid in ["M3", "M4", "M5", "M6"]
+        ])
+        p["candidate_ids"] = ["C1", "C2", "C3", "C4", "C5", "C6"]
+        p["candidate_views"]["rows"] = [
+            candidate_row("C" + str(i), i, mid, "REG-" + mid, "REV-" + mid, 0.1)
+            for i, mid in enumerate(["M1", "M2", "M3", "M4", "M5", "M6"], 1)
+        ]
+        p["candidate_views"]["candidate_count"] = 6
+        p["candidate_views"]["sigma"] = 0.6
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("five rows" in e or "candidate_views" in e for e in result["errors"]))
+
+    def test_rejects_prediction_bound_to_stale_registration_or_revision(self):
+        p = packet()
+        p["mechanism_predictions"][0]["revision_id"] = "REV-OLD"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("identity snapshot does not match" in e for e in result["errors"]))
+
+    def test_requires_identity_snapshot_for_every_engine_mechanism(self):
+        p = packet()
+        p["mechanism_identity_snapshots"].pop()
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("cover every Engine mechanism" in e for e in result["errors"]))
+
+    def test_rejects_unrecognized_action_origin(self):
+        p = packet()
+        p["actions"][0]["origin"] = "engine_candidate"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("origin" in e for e in result["errors"]))
+
+    def test_rejects_invalid_experience_mapping(self):
+        p = packet()
+        p["experiences"][0]["target_mapping"][0]["outcomes"] = []
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+
+    def test_rejects_base_action_without_prediction_matrix(self):
+        p = packet()
+        del p["actions"][0]["prediction_matrix"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("comparable-action fields" in e for e in result["errors"]))
+
+    def test_rejects_prediction_not_bound_to_engine_mechanism(self):
+        p = packet()
+        p["mechanism_predictions"][0]["mechanism_id"] = "M-FOREIGN"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("Engine-owned mechanism_id" in e for e in result["errors"]))
+
+    def test_rejects_action_covering_prediction_of_unlisted_mechanism(self):
+        p = packet()
+        p["actions"][0]["covered_prediction_ids"] = ["P2"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("absent from relevant_mechanism_ids" in e for e in result["errors"]))
+
+
+
+    def test_runtime_derives_action_from_engine_observables_without_diagnostic_test_spec(self):
+        p = packet()
+        p["mechanism_predictions"][0]["prediction_axis_id"] = "AXIS-SHARED-24V"
+        p["mechanism_predictions"][1]["prediction_axis_id"] = "AXIS-SHARED-24V"
+        p["mechanism_predictions"][0]["observables"] = [{
+            "observable_id": "RUNTIME-24V", "prediction_axis_id": "AXIS-SHARED-24V", "measurand": "control voltage", "unit": "V",
+            "target_boundary": "approved terminal X1", "operating_window": "fault active",
+            "collection_mode": "instrumented_measurement",
+            "expected_range": {"lower": 22, "upper": 24}, "uncertainty": 1,
+            "measurement_sources": ["existing rated meter at approved point"],
+            "safe_constraints": "no disconnection or bypass",
+            "blind_spots": "single point may miss intermittent fault"
+        }]
+        p["mechanism_predictions"][1]["observables"] = [{
+            "observable_id": "RUNTIME-24V", "prediction_axis_id": "AXIS-SHARED-24V", "measurand": "control voltage", "unit": "V",
+            "target_boundary": "approved terminal X1", "operating_window": "fault active",
+            "collection_mode": "instrumented_measurement",
+            "expected_range": {"lower": 10, "upper": 12}, "uncertainty": 1,
+            "measurement_sources": ["existing rated meter at approved point"],
+            "safe_constraints": "no disconnection or bypass",
+            "blind_spots": "single point may miss intermittent fault"
+        }]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["engine_observable_action_ids"], ["OBS-RUNTIME-24V"])
+        generated = [a for a in result["plan"]["actions"] if a["origin"] == "engine_observable"]
+        self.assertEqual(len(generated), 1)
+        self.assertEqual(generated[0]["covered_prediction_ids"], ["P1", "P2"])
+
+
+    def test_candidate_ids_are_independent_of_mechanism_ids(self):
+        p = packet()
+        p["candidate_ids"] = ["DIRECTION-A", "DIRECTION-B"]
+        p["candidate_views"]["rows"][0]["view_row_id"] = "DIRECTION-A"
+        p["candidate_views"]["rows"][1]["view_row_id"] = "DIRECTION-B"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["plan"]["candidate_ids"], ["DIRECTION-A", "DIRECTION-B"])
+
+    def test_rejects_duplicate_or_malformed_candidate_ids(self):
+        p = packet()
+        p["candidate_ids"] = ["C1", "C1"]
+        self.assertEqual(assemble_action_pool(p)["status"], "error")
+        p = packet()
+        p["candidate_ids"] = [{}]
+        self.assertEqual(assemble_action_pool(p)["status"], "error")
+
+    def test_rejects_duplicate_engine_mechanism_ids(self):
+        p = packet()
+        p["engine_mechanism_ids"] = ["M1", "M1"]
+        self.assertEqual(assemble_action_pool(p)["status"], "error")
+
+
+    def test_rejects_mechanism_table_entry_without_its_own_prediction(self):
+        p = packet()
+        p["engine_mechanism_ids"].append("M3")
+        p["mechanism_identity_snapshots"].append(
+            {"mechanism_id": "M3", "registration_id": "REG-3", "revision_id": "REV-3"}
+        )
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "coverage_error")
+        self.assertTrue(any("lack their own falsifiable prediction" in e for e in result["errors"]))
+
+
+    def test_rejects_engine_mechanism_prediction_without_survival_and_death_statements(self):
+        p = packet()
+        del p["mechanism_predictions"][0]["death_prediction"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("survival/death predictions" in e for e in result["errors"]))
+
+    def test_rejects_observable_not_bound_to_its_prediction_axis(self):
+        p = packet()
+        p["mechanism_predictions"][0]["observables"] = [{
+            "observable_id": "MISMATCH", "prediction_axis_id": "OTHER-AXIS",
+        }]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("prediction_axis_id" in e for e in result["errors"]))
+
+
+    def test_runtime_derives_categorical_observation_action_without_numeric_thresholds(self):
+        p = packet()
+        for prediction, signatures in (
+            (p["mechanism_predictions"][0], ["retention_knob_intact", "retention_knob_worn"]),
+            (p["mechanism_predictions"][1], ["retention_knob_fractured", "retention_knob_worn"]),
+        ):
+            prediction["prediction_axis_id"] = "AXIS-TOOL-RETENTION"
+            prediction["mechanism_preconditions"] = "tool retention interface and pull-stud/gripper geometry exist; exact spindle design remains unverified"
+            prediction["physical_variable"] = "tool retention interface condition"
+            prediction["survival_prediction"] = "observed interface condition remains within this mechanism's allowed signatures"
+            prediction["death_prediction"] = "observed interface condition matches a signature excluded by this mechanism"
+            prediction["observables"] = [{
+                "observable_id": "TOOL-RETENTION",
+                "prediction_axis_id": "AXIS-TOOL-RETENTION",
+                "measurand": "tool retention interface condition",
+                "unit": "categorical",
+                "target_boundary": "retention knob and toolholder interface",
+                "operating_window": "historical reconstruction only; no machine operation or fault reproduction",
+                "collection_mode": "retrospective_records",
+                "outcome_dimension": "retention_interface_condition",
+                "outcome_partition_basis": "At the inspection boundary each retention-knob condition is classified into one mutually exclusive morphology class; uncertain morphology remains unresolved.",
+                "outcome_space": ["retention_knob_intact", "retention_knob_fractured", "retention_knob_worn"],
+                "expected_signatures": signatures,
+                "signature_effects": {
+                    "retention_knob_intact": ("consistent" if "retention_knob_intact" in signatures else "unresolved"),
+                    "retention_knob_fractured": ("consistent" if "retention_knob_fractured" in signatures else "unresolved"),
+                    "retention_knob_worn": ("consistent" if "retention_knob_worn" in signatures else "unresolved"),
+                },
+                "measurement_sources": ["preserved dropped tool and retention knob; approved visual inspection"],
+                "safe_constraints": "inspect only after isolation and secure tool; no spindle access while energized",
+                "blind_spots": "external morphology may not reveal internal gripper condition",
+            }]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["engine_observable_action_ids"], ["OBS-TOOL-RETENTION"])
+        generated = [a for a in result["plan"]["actions"] if a["origin"] == "engine_observable"]
+        self.assertEqual(len(generated), 1)
+        self.assertIn("outcome partition", generated[0]["decision_basis"])
+
+
+    def test_rejects_mechanism_prediction_without_explicit_design_preconditions(self):
+        p = packet()
+        del p["mechanism_predictions"][0]["mechanism_preconditions"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("mechanism_preconditions" in e for e in result["errors"]))
+
+
+    def test_accepts_engine_owned_jointly_required_candidate_hypothesis(self):
+        p = packet()
+        row = p["candidate_views"]["rows"][0]
+        row["view_row_id"] = "CAND-JOINT"
+        row["explanation_claim"] = "M1 and M2 are jointly necessary in one complete causal explanation"
+        row["composition_type"] = "jointly_required"
+        row["member_registrations"] = [
+            {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1",
+             "causal_role": "initiating physical failure", "necessity_basis_ref": "NECESSITY-1",
+             "falsification_axis_ref": "AXIS-M1"},
+            {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2",
+             "causal_role": "sequence confirmation failure", "necessity_basis_ref": "NECESSITY-2",
+             "falsification_axis_ref": "AXIS-M2"},
+        ]
+        row["joint_explanation"] = {
+            "joint_relation": "AND", "full_symptom_coverage": True,
+            "every_member_necessary": True, "independently_falsifiable": True,
+            "alternatives_separated": True, "not_multisite_same_mechanism": True,
+            "causal_links": [{
+                "from_mechanism_id": "M1", "to_mechanism_id": "M2",
+                "causal_basis_ref": "CAUSAL-LINK-1"
+            }]
+        }
+        p["candidate_views"]["rows"] = [row]
+        p["candidate_views"]["candidate_count"] = 1
+        p["candidate_views"]["sigma"] = 0.4
+        p["candidate_ids"] = ["CAND-JOINT"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["plan"]["candidate_views"]["rows"][0]["composition_type"], "jointly_required")
+
+    def test_rejects_joint_candidate_without_member_necessity(self):
+        p = packet()
+        row = p["candidate_views"]["rows"][0]
+        row["composition_type"] = "jointly_required"
+        row["member_registrations"] = [
+            {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1",
+             "causal_role": "role 1", "necessity_basis_ref": "N1", "falsification_axis_ref": "A1"},
+            {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2",
+             "causal_role": "role 2", "necessity_basis_ref": "N2", "falsification_axis_ref": "A2"},
+        ]
+        row["joint_explanation"] = {
+            "joint_relation": "AND", "full_symptom_coverage": True,
+            "every_member_necessary": False, "independently_falsifiable": True,
+            "alternatives_separated": True, "not_multisite_same_mechanism": True,
+            "causal_links": [{"from_mechanism_id": "M1", "to_mechanism_id": "M2", "causal_basis_ref": "LINK"}]
+        }
+        p["candidate_views"]["rows"] = [row]
+        p["candidate_views"]["candidate_count"] = 1
+        p["candidate_views"]["sigma"] = 0.4
+        p["candidate_ids"] = ["CAND-1"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("D1 qualification flags" in e for e in result["errors"]))
+
+    def test_candidate_view_sigma_must_equal_candidate_row_scores(self):
+        p = packet()
+        p["candidate_views"]["sigma"] = 0.9
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("sigma" in e for e in result["errors"]))
+
+
+    def test_jointly_required_candidate_can_be_separated_by_synchronized_multi_channel_action(self):
+        p = packet()
+        p["engine_mechanism_ids"].append("M3")
+        p["mechanism_identity_snapshots"].append(
+            {"mechanism_id": "M3", "registration_id": "REG-3", "revision_id": "REV-3"}
+        )
+        p["mechanism_predictions"].append({
+            "prediction_id": "P3", "mechanism_id": "M3", "registration_id": "REG-3", "revision_id": "REV-3",
+            "prediction_axis_id": "AXIS-SEQ", "mechanism_preconditions": "a third independent feedback mechanism exists; requires confirmation",
+            "physical_variable": "synchronized sequence state", "trigger_window": "tool-change sequence",
+            "work_state": "controlled diagnostic window", "survival_prediction": "sequence follows the M3-specific pattern",
+            "death_prediction": "sequence contradicts the M3-specific pattern"
+        })
+        shared_channels = [
+            {"channel_id": "physical_state", "measurand": "actual actuator state", "unit": "state", "source": "safe physical observation"},
+            {"channel_id": "plc_feedback", "measurand": "PLC feedback input", "unit": "boolean", "source": "PLC I/O monitor"},
+            {"channel_id": "release_output", "measurand": "release output", "unit": "boolean", "source": "PLC output trace"},
+        ]
+        pattern_a = {"physical_state": "not_at_position", "plc_feedback": "high", "release_output": "on"}
+        pattern_b = {"physical_state": "at_position", "plc_feedback": "high", "release_output": "off"}
+        for prediction, supported, contradicted in (
+            (p["mechanism_predictions"][0], [pattern_a], [pattern_b]),
+            (p["mechanism_predictions"][1], [pattern_a], [pattern_b]),
+            (p["mechanism_predictions"][2], [pattern_b], [pattern_a]),
+        ):
+            prediction["prediction_axis_id"] = "AXIS-SEQ"
+            prediction["observables"] = [{
+                "observable_id": "SYNC-SEQUENCE", "prediction_axis_id": "AXIS-SEQ",
+                "measurand": "synchronized sequence state", "unit": "channel vector",
+                "target_boundary": "physical actuator state, PLC feedback and release output",
+                "operating_window": "controlled diagnostic window; no fault reproduction",
+                "collection_mode": "instrumented_measurement",
+                "measurement_sources": ["time-synchronized PLC I/O and safe physical observation"],
+                "safe_constraints": "no interlock bypass; site authorization required",
+                "blind_spots": "channel synchronization and visibility may be incomplete",
+                "channels": shared_channels,
+                "expected_patterns": (
+                    [{"channel_signatures": pattern, "interpretation": "consistent"} for pattern in supported]
+                    + [{"channel_signatures": pattern, "interpretation": "inconsistent"} for pattern in contradicted]
+                ),
+            }]
+        joint = p["candidate_views"]["rows"][0]
+        joint["view_row_id"] = "CAND-JOINT"
+        joint["composition_type"] = "jointly_required"
+        joint["explanation_claim"] = "M1 and M2 are jointly necessary for the complete sequence explanation"
+        joint["member_registrations"] = [
+            {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1",
+             "causal_role": "first required causal stage", "necessity_basis_ref": "NEC-1", "falsification_axis_ref": "AXIS-SEQ"},
+            {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2",
+             "causal_role": "second required causal stage", "necessity_basis_ref": "NEC-2", "falsification_axis_ref": "AXIS-SEQ"},
+        ]
+        joint["joint_explanation"] = {
+            "joint_relation": "AND", "full_symptom_coverage": True, "every_member_necessary": True,
+            "independently_falsifiable": True, "alternatives_separated": True,
+            "not_multisite_same_mechanism": True,
+            "causal_links": [{"from_mechanism_id": "M1", "to_mechanism_id": "M2", "causal_basis_ref": "LINK-1"}],
+        }
+        alternative = candidate_row("CAND-ALT", 2, "M3", "REG-3", "REV-3", 0.4)
+        p["candidate_views"]["rows"] = [joint, alternative]
+        p["candidate_views"]["candidate_count"] = 2
+        p["candidate_views"]["sigma"] = 0.8
+        p["candidate_ids"] = ["CAND-JOINT", "CAND-ALT"]
+        p["strategy_reasoning"]["information_requests"][0]["action_id"] = "OBS-SYNC-SEQUENCE"
+        pool_result = assemble_action_pool(p)
+        self.assertEqual(pool_result["status"], "assembled", pool_result.get("errors"))
+        reviews = {
+            action["action_id"]: {
+                "safety_status": "pass", "feasibility_status": "pass", "measurement_validity": "pass",
+                "reversible": True, "fault_window_preserved": True,
+                "measurement_reliability": 0.99 if action["action_id"] == "OBS-SYNC-SEQUENCE" else 0.8,
+                "estimated_minutes": 8 if action["action_id"] == "OBS-SYNC-SEQUENCE" else 10,
+                "intrusion_level": 1,
+            }
+            for action in pool_result["plan"]["actions"]
+        }
+        selected = select_next_action(pool_result, global_safety_status="pass", site_reviews=reviews)
+        self.assertEqual(selected["status"], "selected")
+        self.assertEqual(selected["selected_action_id"], "OBS-SYNC-SEQUENCE")
+        self.assertEqual(selected["selected_metrics"]["worst_case_compatible_candidates"], 1)
+        self.assertEqual(
+            selected["selected_metrics"]["candidate_effects_by_outcome"]["physical_state=not_at_position; plc_feedback=high; release_output=on::CAND-JOINT"],
+            "supports",
+        )
+
+
+    def test_jointly_required_candidate_causal_links_must_connect_every_member(self):
+        row = candidate_row("C-JOINT", 1, "M1", "REG-1", "REV-1", 0.4)
+        row["composition_type"] = "jointly_required"
+        row["member_registrations"] = [
+            {"mechanism_id": mid, "registration_id": "REG-" + mid, "revision_id": "REV-" + mid,
+             "causal_role": "role " + mid, "necessity_basis_ref": "NEC-" + mid,
+             "falsification_axis_ref": "AXIS-" + mid}
+            for mid in ["M1", "M2", "M3"]
+        ]
+        row["joint_explanation"] = {
+            "joint_relation": "AND", "full_symptom_coverage": True,
+            "every_member_necessary": True, "independently_falsifiable": True,
+            "alternatives_separated": True, "not_multisite_same_mechanism": True,
+            "causal_links": [{"from_mechanism_id": "M1", "to_mechanism_id": "M2", "causal_basis_ref": "LINK-1"}],
+        }
+        identities = {
+            mid: {"registration_id": "REG-" + mid, "revision_id": "REV-" + mid}
+            for mid in ["M1", "M2", "M3"]
+        }
+        views, errors = _validate_candidate_views(
+            {"candidate_views": {"snapshot_id": "SNAP", "candidate_count": 1, "sigma": 0.4, "rows": [row]}},
+            ["M1", "M2", "M3"], identities,
+        )
+        self.assertIsNone(views)
+        self.assertTrue(any("do not connect every" in error for error in errors))
+
+
+    def test_runtime_preserves_unresolved_categorical_predictions(self):
+        p = packet()
+        for item, signatures in zip(
+            p["mechanism_predictions"],
+            [["during_tool_change", "during_spindle_run"], ["during_spindle_run"]],
+        ):
+            item["prediction_axis_id"] = "AXIS-DROP-EVENT"
+            outcome_space = ["during_tool_change", "during_spindle_run"]
+            effects = {
+                outcome: ("consistent" if outcome in signatures else "unresolved")
+                for outcome in outcome_space
+            }
+            item["observables"] = [{
+                "observable_id": "DROP-EVENT",
+                "prediction_axis_id": "AXIS-DROP-EVENT",
+                "measurand": "tool-drop event phase",
+                "unit": "categorical event signature",
+                "target_boundary": "CNC event sequence and tool retention boundary",
+                "operating_window": "next naturally occurring drop; no forced reproduction",
+                "collection_mode": "retrospective_records",
+                "outcome_dimension": "drop_phase",
+                "outcome_partition_basis": "The exact release instant is assigned to one mutually exclusive phase interval; phase boundaries and record resolution require site review.",
+                "outcome_space": outcome_space,
+                "expected_signatures": signatures,
+                "signature_effects": effects,
+                "measurement_sources": ["existing CNC history and operator record"],
+                "safe_constraints": "no machine operation or fault reproduction",
+                "blind_spots": "event timing may be incomplete",
+            }]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        action = next(a for a in result["plan"]["actions"] if a["origin"] == "engine_observable")
+        branch = next(b for b in action["prediction_matrix"] if b["outcome"] == "during_tool_change")
+        self.assertEqual(branch["mechanism_effects"][0]["interpretation"], "consistent")
+        self.assertEqual(branch["mechanism_effects"][1]["interpretation"], "unresolved")
+
+
+    def test_runtime_integrates_structurally_triggered_experience_atom(self):
+        p = packet()
+        p["experience_atoms"] = [{
+            "atom_id": "B4-OUTSIDE-IN-01", "source_id": "B4", "source_grade": "B",
+            "lineage": "布衣说电气", "source_domain": "electrical", "source_observation": "output absent after automatic command",
+            "source_intervention": "not provided", "source_result": "not provided", "source_resolution": "not closed loop",
+            "causal_invariant": "an external permissive can interrupt output without internal output-stage failure",
+            "trigger_signature": "automatic command with missing output and unresolved permissive",
+            "required_structure": ["command_to_permissive_edge", "permissive_to_output_edge"],
+            "predicted_observables": ["permissive status differs between competing paths"],
+            "contrary_observables": ["permissive remains stable and output still absent"],
+            "transferable_part": "check an accessible external permissive",
+            "nontransferable_part": "source relay identity and wiring",
+            "misuse_boundary": "do not infer a permissive device exists",
+            "transferable_invariant": "check an accessible external permissive before invasive internal inspection",
+            "nontransferable_constraints": "do not assume the target machine has the source device's relay or wiring",
+            "trigger": {"required_fact_ids": ["F_OUTPUT_MISSING"], "required_unknown_ids": ["U_EXTERNAL_PERMISSIVE"],
+                "any_fact_ids": ["F_AUTO_MODE"], "forbidden_fact_ids": [],
+                "required_path_roles": ["command", "permissive", "output"], "required_failure_classes": ["control_path_failure"]},
+            "target_mapping": {"mapping_id": "MAP-OUT", "source_role": "external permissive boundary",
+                "target_role": "target external enable boundary", "mapping_evidence_fact_ids": ["F_OUTPUT_MISSING"],
+                "target_object": "existing external enable status", "target_measure": "read existing status without changing machine state",
+                "state_window": "fault active", "goal": "separate external permissive from downstream output failure",
+                "instrument_or_source": "existing operator display or status record", "cost": "low",
+                "blind_spots": "display does not prove physical output", "recovery": "no state change", "atomic": True,
+                "mechanism_ids": ["M1", "M2"], "covered_prediction_ids": ["P1", "P2"],
+                "outcomes": [
+                    {"outcome": "permissive absent", "next_path": "Engine reviews upstream enable chain",
+                     "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"}, {"mechanism_id": "M2", "interpretation": "unresolved"}]},
+                    {"outcome": "permissive present", "next_path": "Engine reviews downstream output path",
+                     "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "unresolved"}, {"mechanism_id": "M2", "interpretation": "supports"}]}
+                ]}
+        }]
+        p["experience_case_context"] = {"owner": "Engine", "snapshot_id": "SNAP-1",
+            "engine_fact_registry": [
+                {"fact_id": "F_OUTPUT_MISSING", "epistemic_status": "observed", "source_ref": "FACT-1"},
+                {"fact_id": "F_AUTO_MODE", "epistemic_status": "observed", "source_ref": "FACT-2"},
+                {"fact_id": "U_EXTERNAL_PERMISSIVE", "epistemic_status": "unknown", "source_ref": "UNKNOWN-1"}
+            ],
+            "observed_fact_ids": ["F_OUTPUT_MISSING", "F_AUTO_MODE"],
+            "unknown_ids": ["U_EXTERNAL_PERMISSIVE"], "path_roles": ["command", "permissive", "output"],
+            "failure_classes": ["control_path_failure"], "structure_relations": ["command_to_permissive_edge", "permissive_to_output_edge"]}
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        atom_actions = [a for a in result["plan"]["actions"] if a.get("experience_atom_id") == "B4-OUTSIDE-IN-01"]
+        self.assertEqual(len(atom_actions), 1)
+        self.assertEqual(atom_actions[0]["safety_status"], "unknown")
+        self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "compiled")
+
+    def test_runtime_rejects_atom_without_required_structural_role(self):
+        p = packet()
+        p["experience_atoms"] = [{
+            "atom_id": "D4-ATOM", "source_id": "D4", "source_grade": "B", "lineage": "道电份子",
+            "source_domain": "electrical", "source_observation": "input/output discrepancy", "source_intervention": "not provided",
+            "source_result": "not provided", "source_resolution": "not closed loop", "causal_invariant": "trace the transfer boundary",
+            "trigger_signature": "input present and output absent", "required_structure": ["input_to_transfer_edge"],
+            "predicted_observables": ["input present and output absent"], "contrary_observables": ["input and output present"],
+            "transferable_part": "trace the boundary", "nontransferable_part": "source topology",
+            "misuse_boundary": "requires matching structure", "transferable_invariant": "trace the transfer boundary",
+            "nontransferable_constraints": "do not assume source topology",
+            "trigger": {"required_fact_ids": [], "required_unknown_ids": ["U-X"], "any_fact_ids": [],
+                "forbidden_fact_ids": [], "required_path_roles": ["input", "transfer", "output"],
+                "required_failure_classes": ["transfer_failure"]}, "target_mapping": {}
+        }]
+        p["experience_case_context"] = {"owner": "Engine", "snapshot_id": "SNAP-1",
+            "engine_fact_registry": [{"fact_id": "U-X", "epistemic_status": "unknown", "source_ref": "UNKNOWN-X"}],
+            "observed_fact_ids": [], "unknown_ids": ["U-X"],
+            "path_roles": ["input", "output"], "failure_classes": ["transfer_failure"], "structure_relations": ["input_to_transfer_edge"]}
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "rejected")
+        self.assertFalse(any(a.get("experience_atom_id") == "D4-ATOM" for a in result["plan"]["actions"]))
+
+
+    def test_runtime_rejects_atom_context_from_stale_engine_snapshot(self):
+        p = packet()
+        p["experience_atoms"] = [{"atom_id": "D4-STALE"}]
+        p["experience_case_context"] = {"owner": "Engine", "snapshot_id": "SNAP-OLD"}
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "experience_atom_error")
+        self.assertTrue(any("exact current Engine candidate snapshot" in e for e in result["errors"]))
+
+
+    def test_runtime_stage_one_returns_operators_before_any_case_application(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        p["experience_case_context"] = atom_context
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "experience_atom_candidates_ready", result)
+        self.assertEqual(result["action_generation"], "none_stage_1_retrieval_only")
+        self.assertEqual(result["experience_atom_candidates"]["candidate_atoms"][0]["atom_id"], "D4")
+        self.assertEqual(result["experience_atom_candidates"]["candidate_operators"][0]["operator_id"], "K04")
+        self.assertNotIn("actions", result)
+
+    def test_runtime_accepts_separate_static_catalog_and_case_application(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        application = static_atom_app("SNAP-1")
+        p["experience_atom_applications"] = [application]
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        p["experience_case_context"] = atom_context
+        frozen_catalog = copy.deepcopy(p["experience_atom_catalog"])
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled", result)
+        atom_actions = [a for a in result["plan"]["actions"] if a.get("experience_atom_id") == "D4"]
+        self.assertEqual(len(atom_actions), 1)
+        self.assertEqual(p["experience_atom_catalog"], frozen_catalog)
+        self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "compiled")
+
+    def test_compiled_experience_action_enters_strategy_ranking(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        application = static_atom_app("SNAP-1")
+        p["experience_atom_applications"] = [application]
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        p["experience_case_context"] = atom_context
+
+        # Existing requests remain present to satisfy the three-method audit,
+        # but are not currently executable. The case-bound experience request
+        # must be evaluated and ranked using the operator retrieved for SNAP-1.
+        for request in p["strategy_reasoning"]["information_requests"]:
+            request["availability"] = "unavailable"
+            request["access_status"] = "blocked"
+            request["safety_status"] = "blocked"
+
+        mapping = application["target_mapping"]
+        expected_outcomes = [
+            {
+                "outcome_id": row["outcome_id"],
+                "operator_branch_id": row["operator_branch_id"],
+                "outcome": row["outcome"],
+                "next_path": row["next_path"],
+                "mechanism_effects": copy.deepcopy(row["mechanism_effects"]),
+            }
+            for row in mapping["outcomes"]
+        ]
+        action_id = f"EXPATOM-{application['atom_id']}-{mapping['mapping_id']}"
+        p["strategy_reasoning"]["information_requests"].append({
+            "request_id": "R-EXP",
+            "action_id": action_id,
+            "target_unknown": "transfer boundary",
+            "target_boundary": mapping["target_role"],
+            "question": mapping["target_measure"],
+            "source_type": "approved_measurement",
+            "availability": "confirmed",
+            "access_status": "pass",
+            "safety_status": "pass",
+            "burden_level": 1,
+            "intrusion_level": 0,
+            "experience_atom_id": application["atom_id"],
+            "strategy_operator_id": application["strategy_operator_id"],
+            "operator_application": copy.deepcopy(application["operator_application"]),
+            "expected_outcomes": expected_outcomes,
+        })
+
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled", result)
+        strategy = result["plan"]["strategy_evaluation"]
+        self.assertEqual(strategy["status"], "selected", strategy)
+        self.assertEqual(strategy["selected_request_id"], "R-EXP", strategy)
+        self.assertEqual(strategy["selected_experience_atom_id"], "D4")
+        self.assertEqual(strategy["selected_strategy_operator_id"], "K04")
+        self.assertIn(action_id, strategy["ranked_action_ids"])
+        self.assertIn(action_id, [a["action_id"] for a in result["plan"]["actions"]])
+
+    def test_experience_changes_action_choice_against_same_case_without_experience(self):
+        # Paired comparison: same Engine snapshot, candidate set, base actions and
+        # mentor requests. Only the case-bound D4/K04 experience application differs.
+        baseline_packet = packet()
+        for request in baseline_packet["strategy_reasoning"]["information_requests"]:
+            for branch in request["expected_outcomes"]:
+                for effect in branch["mechanism_effects"]:
+                    effect["interpretation"] = "unresolved"
+        baseline = assemble_action_pool(baseline_packet)
+        self.assertEqual(baseline["status"], "assembled", baseline)
+        self.assertEqual(baseline["plan"]["strategy_evaluation"]["status"], "selected")
+        self.assertEqual(baseline["plan"]["strategy_evaluation"]["selected_request_id"], "R2")
+
+        experienced_packet = packet()
+        for request in experienced_packet["strategy_reasoning"]["information_requests"]:
+            for branch in request["expected_outcomes"]:
+                for effect in branch["mechanism_effects"]:
+                    effect["interpretation"] = "unresolved"
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        experienced_packet["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        application = static_atom_app("SNAP-1")
+        experienced_packet["experience_atom_applications"] = [application]
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        experienced_packet["experience_case_context"] = atom_context
+        mapping = application["target_mapping"]
+        experienced_packet["strategy_reasoning"]["information_requests"].append({
+            "request_id": "R-EXP",
+            "action_id": f"EXPATOM-{application['atom_id']}-{mapping['mapping_id']}",
+            "target_unknown": "transfer boundary",
+            "target_boundary": mapping["target_role"],
+            "question": mapping["target_measure"],
+            "source_type": "approved_measurement",
+            "availability": "confirmed",
+            "access_status": "pass",
+            "safety_status": "pass",
+            "burden_level": 0,
+            "intrusion_level": 0,
+            "experience_atom_id": application["atom_id"],
+            "strategy_operator_id": application["strategy_operator_id"],
+            "operator_application": copy.deepcopy(application["operator_application"]),
+            "expected_outcomes": [
+                {
+                    "outcome_id": row["outcome_id"],
+                    "operator_branch_id": row["operator_branch_id"],
+                    "outcome": row["outcome"],
+                    "next_path": row["next_path"],
+                    "mechanism_effects": copy.deepcopy(row["mechanism_effects"]),
+                }
+                for row in mapping["outcomes"]
+            ],
+        })
+        experienced = assemble_action_pool(experienced_packet)
+        self.assertEqual(experienced["status"], "assembled", experienced)
+        strategy = experienced["plan"]["strategy_evaluation"]
+        self.assertEqual(strategy["status"], "selected", strategy)
+        self.assertEqual(strategy["selected_request_id"], "R-EXP")
+        self.assertEqual(strategy["selected_experience_atom_id"], "D4")
+        self.assertEqual(strategy["selected_strategy_operator_id"], "K04")
+        self.assertEqual(strategy["ranked_request_ids"][0], "R-EXP")
+        self.assertNotEqual(
+            baseline["plan"]["strategy_evaluation"]["selected_request_id"],
+            strategy["selected_request_id"],
+        )
+
+    def test_similar_but_untriggered_experience_cannot_change_strategy(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        application = static_atom_app("SNAP-1")
+        p["experience_atom_applications"] = [application]
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        # Remove the Engine-observed structural trigger. The similar source
+        # experience must not be treated as applicable merely because a mapping
+        # and operator application were supplied.
+        atom_context["engine_signal_registry"] = [
+            row for row in atom_context["engine_signal_registry"]
+            if row["signal_tag"] != "path_boundary_unknown"
+        ]
+        p["experience_case_context"] = atom_context
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "experience_atom_error", result)
+        self.assertTrue(any("not structurally triggered by observed Engine signals" in error
+                            or "not triggered by observed Engine signals" in error
+                            for error in result.get("errors", [])), result)
+        self.assertNotIn("plan", result)
+
+
+    def test_runtime_rejects_method_request_without_compiled_experience_action(self):
+        p = packet()
+        request = p["strategy_reasoning"]["information_requests"][0]
+        request["method_provenance"] = [{
+            "application_id": "APP-FAKE", "operator_id": "K04",
+            "source_atom_id": "D4", "trigger_fact_ids": ["FACT-1"]
+        }]
+        p["strategy_reasoning"]["strategy_protocol_version"] = "method_execution_v2"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "strategy_rejected", result)
+        self.assertTrue(any("not a compiled case-bound experience action" in e
+                            for e in result.get("errors", [])), result)
+
+    def test_runtime_rejects_mixed_legacy_and_separated_atom_inputs(self):
+        p = packet()
+        p["experience_atoms"] = [{"atom_id": "legacy"}]
+        p["experience_atom_catalog"] = {"schema_version": "1.0.0"}
+        p["experience_atom_applications"] = []
+        p["experience_case_context"] = {"owner": "Engine", "snapshot_id": "SNAP-1"}
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "experience_atom_error")
+        self.assertTrue(any("not both" in e for e in result["errors"]))
+
+if __name__ == "__main__":
+    unittest.main()

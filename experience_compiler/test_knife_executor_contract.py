@@ -1,0 +1,125 @@
+import unittest
+
+from knife_executor_contract import (
+    CONTRACT_VERSION,
+    build_executor_contract,
+)
+
+
+class KnifeExecutorContractTests(unittest.TestCase):
+    def setUp(self):
+        self.context = {
+            "owner": "Engine",
+            "snapshot_id": "SNAP-1",
+            "engine_fact_registry": [
+                {"fact_id": "F1", "epistemic_status": "observed", "source_ref": "case:F1"},
+                {"fact_id": "U1", "epistemic_status": "unknown", "source_ref": "case:U1"},
+            ],
+        }
+
+    def test_contract_is_snapshot_bound_and_preserves_fact_status(self):
+        result = build_executor_contract(self.context, [], [])
+        self.assertEqual(result["contract_version"], CONTRACT_VERSION)
+        self.assertEqual(result["snapshot_id"], "SNAP-1")
+        self.assertEqual(result["fact_boundary"]["observed_fact_ids"], ["F1"])
+        self.assertEqual(result["fact_boundary"]["unknown_fact_ids"], ["U1"])
+
+    def test_all_three_lineages_are_reasoning_operations_not_forced_steps(self):
+        result = build_executor_contract(self.context, [], [])
+        lineages = result["mentor_lineage_operations"]
+        self.assertEqual(set(lineages), {"道电份子", "布衣说电气", "钱佬说实操"})
+        self.assertIn("可拒绝不适用项", result["required_reasoning_sequence"][3]["instruction"])
+        self.assertTrue(result["method_application_contract"]["evaluate_every_retrieved_operator_exactly_once"])
+
+    def test_physical_backtrace_is_independent_of_experience_retrieval(self):
+        result = build_executor_contract(self.context, [], [])
+        dimensions = result["physical_backtrace_scan"]["dimensions"]
+        self.assertGreaterEqual(len(dimensions), 8)
+        self.assertIn("污染物、碎片、腐蚀介质及其进入/传播路径", dimensions)
+        self.assertIn("近期维修、换件、改线、参数调整、清洗和复位", dimensions)
+
+    def test_retrieved_methods_are_bound_without_mutating_inputs(self):
+        atom = {"atom_id": "D4"}
+        operator = {"operator_id": "K04"}
+        atoms = [atom]
+        operators = [operator]
+        result = build_executor_contract(self.context, atoms, operators)
+        result["retrieved_atoms"][0]["atom_id"] = "MUTATED"
+        self.assertEqual(atom["atom_id"], "D4")
+        self.assertEqual(result["retrieved_operators"], operators)
+
+    def test_pre_action_evidence_gate_blocks_fact_loss_repetition_and_case_contamination(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["pre_action_evidence_gate"]
+        self.assertIn("prior_action_coverage_matrix", result["required_intermediate_artifacts"])
+        self.assertIn("同一对象、同一测点、同一工况", gate["no_repeat_rule"])
+        self.assertIn("当前Engine快照和当前题面", gate["case_isolation_rule"])
+        self.assertIn("未知资源", gate["field_feasibility_rule"])
+        self.assertIn("至少两个可观察", gate["selection_gate"][2])
+        self.assertIn("一把主刀", gate["selection_gate"][4])
+
+    def test_alarm_is_not_root_cause_and_shared_dependencies_are_conditionally_checked(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["alarm_and_shared_dependency_gate"]
+        self.assertIn("不自动等于根因", gate["alarm_semantics"])
+        self.assertIn("多个轴、多个设备", gate["shared_dependency_review"][0])
+        self.assertIn("不得为了套用共因规则强行合并", gate["shared_dependency_review"][1])
+        self.assertIn("电源纹波", gate["shared_dependency_review"][3])
+        self.assertIn("真实共享边界", gate["selection_rule"])
+
+    def test_fluid_actuator_chain_separates_supply_valve_chambers_load_and_feedback(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["fluid_power_actuator_protocol"]
+        self.assertIn("actuator chamber supply pressure", protocol["functional_chain"][4])
+        self.assertIn("opposite-chamber return/exhaust", protocol["functional_chain"][4])
+        self.assertIn("internal seal bypass", protocol["movement_failure_branches"][3])
+        self.assertIn("pump gauge does not prove", protocol["same_event_rule"])
+        self.assertIn("depressurize and verify", protocol["safety_boundary"])
+
+    def test_coupled_motion_scan_does_not_assume_alarm_axis_is_fault_origin(self):
+        result = build_executor_contract(self.context, [], [])
+        scan = result["coupled_motion_scan"]
+        self.assertIn("Map each commanded axis", scan["required_mapping"][0])
+        self.assertIn("alarm/displayed axis", scan["required_mapping"][1])
+        self.assertIn("physically coupled axis", scan["required_mapping"][2])
+        self.assertIn("stationary", scan["discriminating_action_rule"])
+
+    def test_primary_action_is_restricted_to_one_boundary_one_window_one_measure(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["single_boundary_action_gate"]
+        self.assertIn("一个当前未闭合的因果边界", gate["atomicity_rules"][0])
+        self.assertIn("一个天然触发窗口和一个核心物理变量", gate["atomicity_rules"][1])
+        self.assertIn("两个以上不相邻因果边界", gate["reject_conditions"][0])
+        self.assertIn("两个可观察结果", gate["required_action_card"][3])
+        self.assertIn("同一接口的输入/输出对", gate["scoring_rule"])
+        self.assertIn("single_boundary_action_audit", result["required_intermediate_artifacts"])
+
+    def test_method_operators_require_real_retrieval_trigger_disable_checks_and_action_trace(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["operator_selection_and_execution_gate"]
+        self.assertIn("K01-K19", gate["operator_scope"])
+        self.assertIn("禁用条件是否命中", gate["eligibility_matrix"][0])
+        self.assertIn("D1-D8、B1-B9、Q1-Q11", gate["method_to_action_trace"][1])
+        self.assertIn("仅提到方法名", gate["method_to_action_trace"][2])
+        self.assertIn("独立比较", gate["counterfactual_comparison"])
+        self.assertIn("no_force_fit_rule", gate)
+        self.assertIn("operator_eligibility_matrix", result["required_intermediate_artifacts"])
+
+    def test_interface_localization_requires_same_event_boundary_comparison(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["interface_localization_protocol"]
+        self.assertIn("source-side", protocol["same_event_comparison"])
+        self.assertIn("receiver-side", protocol["same_event_comparison"])
+        self.assertIn("approved motor-to-load separation", protocol["motion_isolation"])
+        self.assertIn("naturally occurring trigger conditions", protocol["intermittent_event_protocol"])
+        self.assertIn("segment at approved connectors", protocol["shared_supply_protocol"])
+        self.assertIn("first divergent boundary", protocol["action_selection_rule"])
+
+    def test_engine_authority_and_single_action_boundary_are_explicit(self):
+        result = build_executor_contract(self.context, [], [])
+        self.assertIn("唯一拥有机理身份", result["authority"]["Engine"])
+        self.assertIn("只输出一把", result["required_reasoning_sequence"][-1]["instruction"])
+
+
+if __name__ == "__main__":
+    unittest.main()

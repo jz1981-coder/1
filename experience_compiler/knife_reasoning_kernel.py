@@ -1,0 +1,370 @@
+"""Knife reasoning kernel: turn diagnostic method into executable strategy operations.
+
+This is a structural decision kernel, not a source of physical facts. The model must
+supply a grounded functional path and predicted outcomes; this module rejects plans
+that merely quote experience or rank a generic action list.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from method_execution_audit import validate_method_execution_trace
+
+MENTOR_OPERATORS = {
+    "道电份子": "trace_path",
+    "布衣说电气": "outside_in",
+    "钱佬说实操": "reconstruct_from_field",
+}
+
+
+def _is_obj(value: Any) -> bool:
+    return isinstance(value, dict)
+
+
+def _is_text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _survivors(branch: dict[str, Any], mechanism_ids: list[str]) -> int:
+    effects = {
+        item.get("mechanism_id"): item.get("interpretation")
+        for item in branch.get("mechanism_effects", [])
+        if _is_obj(item)
+    }
+    # Unresolved is deliberately retained; only Engine-declared conflict separates.
+    return sum(effects.get(mid, "unresolved") != "conflicts" for mid in mechanism_ids)
+
+
+def _survivor_signature(branch: dict[str, Any], mechanism_ids: list[str]) -> tuple[str, ...]:
+    """Return the Engine mechanisms not contradicted by one possible outcome."""
+    effects = {
+        item.get("mechanism_id"): item.get("interpretation")
+        for item in branch.get("mechanism_effects", [])
+        if _is_obj(item)
+    }
+    return tuple(mid for mid in mechanism_ids if effects.get(mid, "unresolved") != "conflicts")
+
+
+def _request_metrics(request: dict[str, Any], mechanism_ids: list[str]) -> tuple[int, int, int, int, int, int]:
+    branches = request.get("expected_outcomes", [])
+    signatures = [_survivor_signature(branch, mechanism_ids) for branch in branches]
+    survivors = [len(signature) for signature in signatures]
+    worst = max(survivors, default=len(mechanism_ids))
+    # Distinct survivor sets matter: two differently worded outcomes that leave
+    # exactly the same mechanisms alive do not provide two independent diagnoses.
+    distinct_outcome_signatures = len(set(signatures))
+    pairwise_separated = sum(
+        any((left in signature) != (right in signature) for signature in signatures)
+        for index, left in enumerate(mechanism_ids)
+        for right in mechanism_ids[index + 1:]
+    )
+    discriminating_branches = sum(count < len(mechanism_ids) for count in survivors)
+    total_survivors = sum(survivors)
+    burden = request.get("burden_level", 3)
+    intrusion = request.get("intrusion_level", 3)
+    return (worst, -pairwise_separated, -distinct_outcome_signatures,
+            -discriminating_branches, total_survivors, burden * 10 + intrusion)
+
+
+def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
+    """Validate strategy execution and select the best currently executable request.
+
+    Engine candidate state remains read-only. No physical truth is inferred here.
+    """
+    errors: list[str] = []
+    if not _is_obj(packet):
+        return {"status": "error", "errors": ["strategy packet must be an object"]}
+
+    mechanism_ids = packet.get("engine_mechanism_ids")
+    if not isinstance(mechanism_ids, list) or not mechanism_ids or len(mechanism_ids) > 5:
+        return {"status": "error", "errors": ["1..5 Engine mechanism IDs are required"]}
+    if any(not _is_text(mid) for mid in mechanism_ids) or len(set(mechanism_ids)) != len(mechanism_ids):
+        return {"status": "error", "errors": ["Engine mechanism IDs must be unique non-empty strings"]}
+
+    path = packet.get("functional_path")
+    if not _is_obj(path):
+        errors.append("functional_path is required")
+    else:
+        nodes = path.get("nodes")
+        if not isinstance(nodes, list) or len(nodes) < 2:
+            errors.append("functional_path.nodes must contain at least input and output")
+        else:
+            roles = set()
+            for i, node in enumerate(nodes):
+                if not _is_obj(node):
+                    errors.append(f"functional_path.nodes[{i}] must be an object")
+                    continue
+                for field in ("role", "description", "epistemic_status"):
+                    if not _is_text(node.get(field)):
+                        errors.append(f"functional_path.nodes[{i}].{field} is required")
+                if node.get("epistemic_status") not in ("observed", "inferred", "unknown"):
+                    errors.append(f"functional_path.nodes[{i}].epistemic_status is invalid")
+                roles.add(node.get("role"))
+            if not {"input", "output"}.issubset(roles):
+                errors.append("functional path must explicitly represent input and output roles")
+        if not _is_text(path.get("coverage_limit")):
+            errors.append("functional_path.coverage_limit must state what is not reconstructed")
+        if not isinstance(path.get("unresolved_boundaries"), list):
+            errors.append("functional_path.unresolved_boundaries must be a list")
+
+    method_v2 = packet.get("strategy_protocol_version") == "method_execution_v2"
+    if method_v2:
+        # The full method library is represented by retrieved atoms/operators,
+        # not by one forced generic operation per mentor lineage.
+        applications = []
+        by_mentor = {}
+    else:
+        applications = packet.get("mentor_operations")
+        if not isinstance(applications, list):
+            errors.append("mentor_operations must list all three method operators")
+            applications = []
+        by_mentor = {x.get("mentor"): x for x in applications if _is_obj(x)}
+        if set(by_mentor) != set(MENTOR_OPERATORS):
+            errors.append("all three mentor operations must be explicitly accounted for exactly once")
+        for mentor, operation in MENTOR_OPERATORS.items():
+            item = by_mentor.get(mentor)
+            if not _is_obj(item):
+                continue
+            if item.get("operation") != operation:
+                errors.append(f"{mentor}: wrong strategy operator; expected {operation}")
+            if item.get("status") not in ("applied", "not_applicable"):
+                errors.append(f"{mentor}: status must be applied or not_applicable")
+            if not _is_text(item.get("grounding")):
+                errors.append(f"{mentor}: grounding in current case facts is required")
+            if item.get("status") == "applied":
+                for field in ("target_boundary", "changed_unknown", "strategy_effect",
+                              "causal_invariant", "target_analogue", "nontransferable_boundary",
+                              "counterfactual_without_method", "decision_delta"):
+                    if not _is_text(item.get(field)):
+                        errors.append(f"{mentor}: applied operation requires {field}")
+                if item.get("would_change_request_set") is not True:
+                    errors.append(f"{mentor}: applied method must demonstrate a decision/request-set delta")
+                if item.get("generated_request_ids") is None or not isinstance(item.get("generated_request_ids"), list):
+                    errors.append(f"{mentor}: generated_request_ids must be a list")
+            elif not _is_text(item.get("not_applicable_reason")):
+                errors.append(f"{mentor}: not_applicable requires a case-grounded reason")
+
+    requests = packet.get("information_requests")
+    if not isinstance(requests, list) or not requests:
+        errors.append("at least one candidate information request is required")
+        requests = []
+    if method_v2:
+        errors.extend(validate_method_execution_trace(
+            packet.get("method_execution_trace"),
+            requests,
+            packet.get("engine_fact_registry", []),
+            path if _is_obj(path) else {},
+            packet.get("experience_atom_operator_retrieval", []),
+        ))
+
+    operator_rows = packet.get("experience_atom_operator_retrieval", [])
+    if operator_rows is None:
+        operator_rows = []
+    if not isinstance(operator_rows, list):
+        errors.append("experience_atom_operator_retrieval must be a list when supplied")
+        operator_rows = []
+    operator_by_id = {
+        row.get("operator_id"): row for row in operator_rows
+        if _is_obj(row) and _is_text(row.get("operator_id"))
+    }
+    experience_requests = [
+        req for req in requests if _is_obj(req)
+        and (req.get("experience_atom_id") is not None or req.get("strategy_operator_id") is not None)
+    ]
+    if experience_requests:
+        if not operator_by_id:
+            errors.append("experience action requires retrieved strategy operators from Stage 1")
+        engine_snapshot_id = packet.get("engine_snapshot_id")
+        experience_snapshot_id = packet.get("experience_atom_snapshot_id")
+        if not _is_text(engine_snapshot_id) or not _is_text(experience_snapshot_id):
+            errors.append("experience action requires Engine and experience snapshot IDs")
+        elif engine_snapshot_id != experience_snapshot_id:
+            errors.append("experience operator retrieval snapshot is stale relative to Engine snapshot")
+        for req in experience_requests:
+            atom_id = req.get("experience_atom_id")
+            operator_id = req.get("strategy_operator_id")
+            if not _is_text(atom_id) or not _is_text(operator_id):
+                errors.append("experience action must carry both experience_atom_id and strategy_operator_id")
+                continue
+            operator = operator_by_id.get(operator_id)
+            if not operator:
+                errors.append(f"experience action references operator not retrieved for this case: {operator_id}")
+                continue
+            if atom_id not in operator.get("source_atom_ids", []):
+                errors.append(f"experience atom {atom_id} is not linked to retrieved operator {operator_id}")
+            operator_app = req.get("operator_application")
+            if not _is_obj(operator_app) or operator_app.get("operator_id") != operator_id:
+                errors.append("experience action requires a case-specific operator_application bound to its strategy_operator_id")
+                continue
+            if not _is_text(operator_app.get("action_realization")):
+                errors.append("experience operator_application requires action_realization")
+            matched_facts = operator_app.get("matched_trigger_fact_ids")
+            if not isinstance(matched_facts, list) or not matched_facts or any(not _is_text(fid) for fid in matched_facts):
+                errors.append("experience operator_application requires matched Engine trigger fact IDs")
+            disable_checks = operator_app.get("disable_condition_checks")
+            if not isinstance(disable_checks, list) or len(disable_checks) != len(operator.get("disable_conditions", [])):
+                errors.append("experience operator_application must assess every retrieved operator disable condition")
+            elif any(not _is_obj(row) or row.get("status") not in ("not_triggered", "mitigated") for row in disable_checks):
+                errors.append("experience operator_application contains unknown/unresolved disable conditions")
+            branches = operator_app.get("branch_mapping")
+            expected_branch_ids = {
+                row.get("branch_id") for row in operator.get("result_branches", [])
+                if _is_obj(row) and _is_text(row.get("branch_id"))
+            }
+            if not isinstance(branches, list) or len(branches) != len(expected_branch_ids):
+                errors.append("experience operator_application must map every operator result branch")
+            else:
+                mapped_ids = [row.get("operator_branch_id") for row in branches if _is_obj(row)]
+                case_ids = [row.get("case_outcome_id") for row in branches if _is_obj(row)]
+                case_outcomes = {
+                    outcome.get("outcome_id", outcome.get("outcome")): outcome
+                    for outcome in req.get("expected_outcomes", [])
+                    if (_is_obj(outcome)
+                        and (_is_text(outcome.get("outcome_id")) or _is_text(outcome.get("outcome"))))
+                }
+                case_outcome_ids = set(case_outcomes)
+                branch_binding_errors = []
+                for row in branches:
+                    if not _is_obj(row):
+                        continue
+                    case_outcome = case_outcomes.get(row.get("case_outcome_id"))
+                    if (not _is_obj(case_outcome)
+                            or case_outcome.get("operator_branch_id") != row.get("operator_branch_id")):
+                        branch_binding_errors.append(row.get("operator_branch_id"))
+                if (len(mapped_ids) != len(branches) or len(case_ids) != len(branches)
+                        or any(not _is_text(value) for value in mapped_ids + case_ids)
+                        or set(mapped_ids) != expected_branch_ids
+                        or len(set(case_ids)) != len(case_ids)
+                        or set(case_ids) != case_outcome_ids
+                        or branch_binding_errors):
+                    errors.append(
+                        "experience operator_application branch mapping must bind each operator branch "
+                        "to the case outcome explicitly carrying the same operator_branch_id"
+                    )
+
+    request_ids = set()
+    for i, req in enumerate(requests):
+        if not _is_obj(req):
+            errors.append(f"information_requests[{i}] must be an object")
+            continue
+        rid = req.get("request_id")
+        if not _is_text(rid) or rid in request_ids:
+            errors.append(f"information_requests[{i}].request_id must be unique non-empty text")
+        request_ids.add(rid)
+        for field in ("target_unknown", "question", "action_id", "source_type", "availability",
+                      "access_status", "safety_status", "burden_level", "intrusion_level"):
+            if req.get(field) is None:
+                errors.append(f"request {rid}: {field} is required")
+        if req.get("availability") not in ("confirmed", "unknown", "unavailable"):
+            errors.append(f"request {rid}: invalid availability")
+        if req.get("access_status") not in ("pass", "unknown", "blocked"):
+            errors.append(f"request {rid}: invalid access_status")
+        if req.get("safety_status") not in ("pass", "unknown", "blocked"):
+            errors.append(f"request {rid}: invalid safety_status")
+        for field in ("burden_level", "intrusion_level"):
+            value = req.get(field)
+            if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 5:
+                errors.append(f"request {rid}: {field} must be integer 0..5")
+        branches = req.get("expected_outcomes")
+        if not isinstance(branches, list) or len(branches) < 2:
+            errors.append(f"request {rid}: at least two predicted outcomes are required")
+            continue
+        labels, paths = set(), set()
+        for j, branch in enumerate(branches):
+            if not _is_obj(branch):
+                errors.append(f"request {rid}: outcome[{j}] must be an object")
+                continue
+            labels.add(branch.get("outcome"))
+            paths.add(branch.get("next_path"))
+            effects = branch.get("mechanism_effects")
+            if not _is_text(branch.get("outcome")) or not _is_text(branch.get("next_path")):
+                errors.append(f"request {rid}: each outcome needs label and next_path")
+            if not isinstance(effects, list):
+                errors.append(f"request {rid}: outcome mechanism_effects must be a list")
+                continue
+            effect_ids = {x.get("mechanism_id") for x in effects if _is_obj(x)}
+            if effect_ids != set(mechanism_ids):
+                errors.append(f"request {rid}: every Engine mechanism must be interpreted exactly")
+            if any(not _is_obj(x) or x.get("interpretation") not in ("supports", "conflicts", "unresolved") for x in effects):
+                errors.append(f"request {rid}: effects must be supports/conflicts/unresolved")
+        if len(labels) < 2 or len(paths) < 2:
+            errors.append(f"request {rid}: outcomes must change the next diagnostic path")
+
+    # The three methods are executable operators, not citations. Each applied
+    # operator must alter a real request at the boundary it identified.
+    request_by_id = {req.get("request_id"): req for req in requests if _is_obj(req)}
+    path_nodes = path.get("nodes", []) if _is_obj(path) else []
+    path_unresolved = set(path.get("unresolved_boundaries", [])) if _is_obj(path) else set()
+    path_roles = {node.get("role") for node in path_nodes if _is_obj(node)}
+    if not method_v2:
+        for mentor, item in by_mentor.items():
+            if item.get("status") != "applied":
+                continue
+            linked_ids = item.get("generated_request_ids", [])
+            linked = [request_by_id[rid] for rid in linked_ids if rid in request_by_id]
+            if not linked or len(linked) != len(set(linked_ids)):
+                errors.append(f"{mentor}: applied method must generate/reshape an existing request")
+                continue
+            boundary = item.get("target_boundary")
+            if boundary not in path_unresolved and boundary not in path_roles:
+                errors.append(f"{mentor}: target_boundary must exist in the minimum functional path model")
+            if not any(req.get("target_unknown") == item.get("changed_unknown") for req in linked):
+                errors.append(f"{mentor}: changed_unknown must match a linked information request")
+            if mentor == "道电份子":
+                if not any(req.get("target_boundary") == boundary for req in linked):
+                    errors.append("道电份子: request must interrogate the traced input/output boundary")
+            elif mentor == "布衣说电气":
+                peripheral = [req for req in linked
+                              if req.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo")]
+                if not peripheral or min(req.get("burden_level", 99) for req in peripheral) > 2:
+                    errors.append("布衣说电气: outside-in operation must create a low-burden external/peripheral check")
+            elif mentor == "钱佬说实操":
+                field_sources = [req for req in linked
+                                 if req.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo", "approved_measurement")]
+                if not field_sources:
+                    errors.append("钱佬说实操: field reconstruction must yield a field-accessible request, not only a drawing request")
+
+    if errors:
+        return {"status": "rejected", "errors": errors}
+
+    # A request is selectable only when its access and safety are confirmed.
+    admissible = [
+        req for req in requests
+        if req.get("availability") == "confirmed"
+        and req.get("access_status") == "pass"
+        and req.get("safety_status") == "pass"
+    ]
+    if not admissible:
+        return {
+            "status": "no_action",
+            "reason": "No information request is currently confirmed accessible and safe.",
+            "best_unverified_requests": [
+                req["request_id"] for req in sorted(
+                    requests, key=lambda x: (_request_metrics(x, mechanism_ids), x["request_id"])
+                )[:2]
+            ],
+        }
+
+    ranked = sorted(
+        admissible,
+        key=lambda req: (_request_metrics(req, mechanism_ids), req["request_id"]),
+    )
+    winner = ranked[0]
+    return {
+        "status": "selected",
+        "selected_request_id": winner["request_id"],
+        "selected_strategy_operator_id": winner.get("strategy_operator_id"),
+        "selected_experience_atom_id": winner.get("experience_atom_id"),
+        "ranked_request_ids": [req["request_id"] for req in ranked],
+        "ranked_action_ids": [req["action_id"] for req in ranked],
+        "selection_basis": {
+            "worst_case_compatible_mechanisms": _request_metrics(winner, mechanism_ids)[0],
+            "negative_pairwise_separable_mechanism_pairs": _request_metrics(winner, mechanism_ids)[1],
+            "negative_distinct_outcome_signature_count": _request_metrics(winner, mechanism_ids)[2],
+            "negative_discriminating_branch_count": _request_metrics(winner, mechanism_ids)[3],
+            "total_compatible_mechanism_branches": _request_metrics(winner, mechanism_ids)[4],
+            "burden_intrusion_tiebreak": _request_metrics(winner, mechanism_ids)[5],
+            "other_admissible_requests": [req["request_id"] for req in ranked[1:]],
+        },
+        "engine_authority_notice": "Selection is an information-gathering proposal only; Engine alone owns candidate/evidence state.",
+    }
