@@ -118,8 +118,6 @@ class MethodExecutionAuditTests(unittest.TestCase):
         self.assertEqual(result['quality_judgment'], 'incomparable')
 
     def test_kernel_uses_dynamic_method_execution_protocol(self):
-
-    def test_kernel_uses_dynamic_method_execution_protocol(self):
         request = {
             "request_id": "R1", "action_id": "A1", "target_unknown": "U1",
             "question": "Compare the signal at the transfer boundary during the fault",
