@@ -267,5 +267,25 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("mode_specific_process_chain_review", result["required_intermediate_artifacts"])
 
 
+    def test_dynamic_shared_resource_capacity_gate_checks_load_dependent_source_and_receiver_conditions(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["dynamic_shared_resource_capacity_gate"]
+        self.assertIn("负载变化", gate["required_review"][1])
+        self.assertIn("测试条件被共享资源扰动", gate["required_review"][2])
+        self.assertIn("同一自然触发窗口", gate["same_event_comparison"][0])
+        self.assertIn("源端与接收端同时下降", gate["same_event_comparison"][1])
+        self.assertIn("源端稳定而接收端下降", gate["same_event_comparison"][2])
+        self.assertIn("dynamic_shared_resource_capacity_review", result["required_intermediate_artifacts"])
+        self.assertIn("dynamic_shared_resource_capacity_gate", result["required_reasoning_sequence"][1]["instruction"])
+
+    def test_dynamic_shared_resource_gate_does_not_assume_shared_topology_or_unsafe_testing(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["dynamic_shared_resource_capacity_gate"]
+        self.assertIn("核实实际共享拓扑", gate["activation_condition"])
+        self.assertIn("没有核实实际共用拓扑", gate["anti_patterns"][3])
+        self.assertIn("不得带压拆接", gate["safety_and_feasibility"][1])
+        self.assertIn("不得打开带电危险区", gate["safety_and_feasibility"][0])
+        self.assertIn("不假定存在历史波形", gate["selection_rule"])
+
 if __name__ == "__main__":
     unittest.main()
