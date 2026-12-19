@@ -44,8 +44,8 @@ def engine_packet(version, sequence, processed=None, update_fields=None):
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": f"REV-{version}-2"},
         ],
         "mechanism_predictions": [
-            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": f"REV-{version}-1", "prediction_axis_id": "AXIS-M1", "mechanism_preconditions": "machine has a spring-loaded tool retention drawbar; exact design unverified", "physical_variable": "DC voltage", "trigger_window": "active fault", "work_state": "machine enabled", "survival_prediction": "voltage remains within M1 expected range", "death_prediction": "voltage falls outside M1 expected range"},
-            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": f"REV-{version}-2", "prediction_axis_id": "AXIS-M2", "mechanism_preconditions": "machine has a gripper-segment tool retention assembly; exact design unverified", "physical_variable": "DC voltage", "trigger_window": "active fault", "work_state": "machine enabled", "survival_prediction": "voltage remains within M2 expected range", "death_prediction": "voltage falls outside M2 expected range"},
+            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": f"REV-{version}-1", "prediction_axis_id": "AXIS-M1", "mechanism_preconditions": "machine has a spring-loaded tool retention drawbar; exact design unverified", "physical_variable": "DC voltage", "trigger_window": "active fault", "work_state": "machine enabled", "survival_prediction": "voltage remains within M1 expected range", "death_prediction": "voltage falls outside M1 expected range", "observables": [{"observable_id": "OBS-P1", "prediction_axis_id": "AXIS-M1", "measurand": "DC voltage", "target_boundary": "shared process boundary", "operating_window": "active fault window", "collection_mode": "instrumented_measurement"}]},
+            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": f"REV-{version}-2", "prediction_axis_id": "AXIS-M2", "mechanism_preconditions": "machine has a gripper-segment tool retention assembly; exact design unverified", "physical_variable": "DC voltage", "trigger_window": "active fault", "work_state": "machine enabled", "survival_prediction": "voltage remains within M2 expected range", "death_prediction": "voltage falls outside M2 expected range", "observables": [{"observable_id": "OBS-P2", "prediction_axis_id": "AXIS-M2", "measurand": "DC voltage", "target_boundary": "shared process boundary", "operating_window": "active fault window", "collection_mode": "instrumented_measurement"}]},
         ],
         "experiences": [],
         "strategy_reasoning": {
@@ -84,9 +84,9 @@ def engine_packet(version, sequence, processed=None, update_fields=None):
             "work_state": "machine enabled",
             "measure": "DC voltage",
             "prediction_alignment": [
-                {"prediction_id": "P1", "physical_variable": "DC voltage",
+                {"prediction_id": "P1", "observable_id": "OBS-P1", "physical_variable": "DC voltage",
                  "trigger_window": "active fault", "work_state": "machine enabled"},
-                {"prediction_id": "P2", "physical_variable": "DC voltage",
+                {"prediction_id": "P2", "observable_id": "OBS-P2", "physical_variable": "DC voltage",
                  "trigger_window": "active fault", "work_state": "machine enabled"},
             ],
             "instrument_or_source": "calibrated multimeter",
