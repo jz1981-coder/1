@@ -134,10 +134,31 @@ def build_executor_contract(
             "unknown_fact_ids": unknown_ids,
             "rule": "任何模型推断、用户假设或未知项都不得升级为observed；每条关键推断须标明依据事实ID和不确定性。"
         },
+        "pre_action_evidence_gate": {
+            "purpose": "Prevent fact loss, repair-history neglect, repeated low-value checks and cross-case contamination before any action is proposed.",
+            "required_case_local_ledger": [
+                "每个题面陈述的原始含义及其 epistemic status：observed / inferred / unknown / contradicted；不得把来源叙述中的推断改写成测量事实。",
+                "每项已做动作：对象/测点、执行时工况、结果、结果真正排除的范围、仍未覆盖的范围。",
+                "明确的时间关系：故障首次出现、复发条件、维修/换件/改线/调参前后变化；未提供的历史标unknown，不得补写。",
+                "已知结构、实际可见接口、现有记录和操作者已具备的观察/测量能力；未证实的图纸、日志、仪器和权限一律标unknown。"
+            ],
+            "no_repeat_rule": "若题面已记录某动作在同一对象、同一测点、同一工况下执行且无效，禁止把同一动作原样派为首刀；只有明确指出本次改变的状态窗口、测点、测量有效性或覆盖缺口，才可重用该动作。",
+            "explicit_evidence_rule": "题面已直接给出某个关键状态（例如喷嘴方向、实际压力变化、报警输入状态）时，不得把重新观察同一事实当成高价值首刀；应检查它是否足以定位根因，若不足则针对尚未覆盖的下一个因果边界。",
+            "case_isolation_rule": "目标案事实只能来自当前Engine快照和当前题面。检索到的师傅案例只提供可迁移因果不变量；其他案例的压力值、维修史、部件、触发条件和结论不得迁入当前案。每个动作候选必须引用当前案事实ID；无法引用的前提必须列为unknown。",
+            "field_feasibility_rule": "动作必须能由题面已知能力、已有记录或常规现场观察/测量现实取得。不得默认存在专用分析仪、完整图纸、历史波形、厂商后台或未说明的测点；若动作依赖未知资源，先降级为可达的观察/记录，或明确唯一缺失条件。",
+            "dynamic_fault_rule": "间歇、热态、负载或位置相关故障，静态正常读数不能排除动态故障；优先保留自然触发条件并记录同一事件窗口，禁止为了复现而制造危险或损伤。",
+            "selection_gate": [
+                "先利用题面已经给出的直接证据和既往尝试，缩小未覆盖的因果边界。",
+                "优先比较零成本/低成本且能改变路径的观察、已有记录和现场可达测量；成本低不等于判别力高。",
+                "对每个候选动作写出至少两个可观察且导致不同下一步的结果；结果相同或不改变路径的动作不得占主刀位。",
+                "在同一因果边界上比较最强替代动作，说明为何当前主刀的信息增益/成本/风险更优。",
+                "最后只派一把主刀；不输出把多个互不相关检查捆成一包的清单。"
+            ]
+        },
         "required_reasoning_sequence": [
             {
                 "step": "R0_CASE_RECONSTRUCTION",
-                "instruction": "先消费全部已给事实、记录和维修结果，重建故障时间线；分开observed、inferred、unknown、contradicted。不得先选刀。"
+                "instruction": "逐句消费全部题面事实、记录和维修结果，先建案内证据账；分开observed、inferred、unknown、contradicted，并逐项登记已做动作、执行工况、结果及其真正覆盖范围。不得先选刀；不得重复已完成且在相同状态下有效的检查，除非说明新触发窗或新测点为何改变其判别力。"
             },
             {
                 "step": "R1_PHYSICAL_CAUSAL_MODEL",
@@ -248,6 +269,10 @@ def build_executor_contract(
         },
         "required_intermediate_artifacts": [
             "case_timeline",
+            "case_local_evidence_inventory",
+            "prior_action_coverage_matrix",
+            "cross_case_contamination_check",
+            "field_feasibility_check",
             "minimum_functional_path",
             "physical_causal_chain",
             "physical_backtrace_scan",
@@ -267,6 +292,10 @@ def build_executor_contract(
             "把源案例的型号、端子、数值、拓扑或维修动作复制到目标案",
             "把损坏部件当根因，忽略持续致损条件或二次损伤传播",
             "忽略维修、换件、改线、调整和参数变化的时间顺序",
+            "重复题面已明确做过且在同一工况下无效的动作，却不说明新测点或新触发窗",
+            "把其他案例的压力、时间、设备结构、维修史或真因迁入当前案",
+            "把题面已经明确的事实重新包装成低价值观察刀",
+            "假定现场具备未在题面或Engine快照中确认的仪器、图纸、日志或权限",
             "把静态正常当成动态/热态正常",
             "把多个症状强行合并为单一共因，或把复合故障压成单一机理",
             "因为某个动作熟悉/低成本就选它，而不比较区分力",

@@ -48,6 +48,16 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertEqual(atom["atom_id"], "D4")
         self.assertEqual(result["retrieved_operators"], operators)
 
+    def test_pre_action_evidence_gate_blocks_fact_loss_repetition_and_case_contamination(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["pre_action_evidence_gate"]
+        self.assertIn("prior_action_coverage_matrix", result["required_intermediate_artifacts"])
+        self.assertIn("same object, same measurement point, and same operating condition", gate["no_repeat_rule"])
+        self.assertIn("current Engine snapshot and current case prompt", gate["case_isolation_rule"])
+        self.assertIn("unknown", gate["field_feasibility_rule"])
+        self.assertIn("two observable outcomes", gate["selection_gate"][2])
+        self.assertIn("one primary action", gate["selection_gate"][4])
+
     def test_interface_localization_requires_same_event_boundary_comparison(self):
         result = build_executor_contract(self.context, [], [])
         protocol = result["interface_localization_protocol"]
