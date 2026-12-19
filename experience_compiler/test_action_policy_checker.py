@@ -74,29 +74,29 @@ class K02Tests(unittest.TestCase):
 
 class K03Tests(unittest.TestCase):
     def test_unknown_boundary_blocks_component_replacement(self):
-        row = base(action_kind="component_replacement", functional_boundary_status="unknown")
+        row = base(action_kind="component_replacement", functional_boundary_status="unknown", three_circuit_interpretation="unresolved", functional_layer_used_as_component_verdict=False)
         self.assertFalse(check_operator_action("K03", row)["operator_allowed"])
 
     def test_layer_is_not_component_verdict(self):
-        row = base(functional_boundary_status="Engine_mapped", functional_layer_used_as_component_verdict=True)
+        row = base(functional_boundary_status="Engine_mapped", three_circuit_interpretation="mapped", functional_layer_used_as_component_verdict=True)
         self.assertFalse(check_operator_action("K03", row)["operator_allowed"])
 
     def test_model_asserted_boundary_map_without_engine_facts_is_rejected(self):
-        row = base(action_kind="component_replacement", functional_boundary_status="Engine_mapped")
+        row = base(action_kind="component_replacement", functional_boundary_status="Engine_mapped", three_circuit_interpretation="mapped", functional_layer_used_as_component_verdict=False)
         self.assertFalse(check_operator_action("K03", row)["operator_allowed"])
 
 
 class K04Tests(unittest.TestCase):
     def test_unmapped_path_rejected(self):
-        row = base(path_role_mapping_status="unknown", same_state_comparison=True, target_boundary_id="B1")
+        row = base(path_role_mapping_status="unknown", same_state_comparison=True, target_boundary_id="B1", all_terminal_scan=False)
         self.assertFalse(check_operator_action("K04", row)["operator_allowed"])
 
     def test_different_state_comparison_rejected(self):
-        row = base(path_role_mapping_status="Engine_mapped", same_state_comparison=False, target_boundary_id="B1")
+        row = base(path_role_mapping_status="Engine_mapped", same_state_comparison=False, target_boundary_id="B1", all_terminal_scan=False)
         self.assertFalse(check_operator_action("K04", row)["operator_allowed"])
 
     def test_targeted_same_state_boundary_passes(self):
-        row = base(path_role_mapping_status="Engine_mapped", same_state_comparison=True, target_boundary_id="transfer")
+        row = base(path_role_mapping_status="Engine_mapped", same_state_comparison=True, target_boundary_id="transfer", all_terminal_scan=False)
         engine_context = {"path_roles": ["input", "transfer", "output"],
                           "structure_relations": ["input_to_transfer", "transfer_to_output"],
                           "same_state_comparison": True}
@@ -105,21 +105,24 @@ class K04Tests(unittest.TestCase):
 
 class K05Tests(unittest.TestCase):
     def test_mode_divergence_does_not_prove_sensor_failure(self):
-        row = base(feedback_sensor_failure_evidence="candidate_only",
-                   mode_difference_as_sensor_failure=True)
+        row = base(mode_comparison_status="unknown", feedback_sensor_failure_evidence="candidate_only",
+                   mode_difference_as_sensor_failure=True, normal_mode_generalized_to_all_paths=False)
         self.assertFalse(check_operator_action("K05", row)["operator_allowed"])
 
     def test_one_normal_mode_not_generalized(self):
-        row = base(normal_mode_generalized_to_all_paths=True)
+        row = base(mode_comparison_status="unknown", mode_difference_as_sensor_failure=False, feedback_sensor_failure_evidence="unknown", normal_mode_generalized_to_all_paths=True)
         self.assertFalse(check_operator_action("K05", row)["operator_allowed"])
 
     def test_uncompared_modes_block_replacement(self):
-        row = base(action_kind="component_replacement", mode_comparison_status="unknown")
+        row = base(action_kind="component_replacement", mode_comparison_status="unknown", mode_difference_as_sensor_failure=False, feedback_sensor_failure_evidence="unknown", normal_mode_generalized_to_all_paths=False)
         self.assertFalse(check_operator_action("K05", row)["operator_allowed"])
 
     def test_engine_mode_label_without_fact_grounded_comparison_is_rejected(self):
         row = base(action_kind="component_replacement",
-                   mode_comparison_status="Engine_observed_same_boundary")
+                   mode_comparison_status="Engine_observed_same_boundary",
+                   mode_difference_as_sensor_failure=False,
+                   feedback_sensor_failure_evidence="unknown",
+                   normal_mode_generalized_to_all_paths=False)
         self.assertFalse(check_operator_action("K05", row)["operator_allowed"])
 
 
