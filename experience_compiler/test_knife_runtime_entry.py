@@ -14,7 +14,7 @@ def base_action(action_id, origin, mechanisms, predictions):
     return {
         "action_id": action_id, "origin": origin, "safety_status": "unknown",
         "purpose": "discriminating", "goal": "test a prediction",
-        "target_boundary": "relevant boundary", "state_window": "fault active",
+        "target_boundary": "relevant boundary", "state_window": "fault active", "trigger_window": "fault active",
         "work_state": "machine enabled", "measure": "control supply voltage",
         "prediction_alignment": [
             {"prediction_id": pid, "physical_variable": "control supply voltage",
