@@ -1033,6 +1033,12 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(p["experience_atom_catalog"], frozen_catalog)
         self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "compiled")
 
+    def test_runtime_checks_operator_tagged_base_actions_not_only_experience_actions(self):
+        p = packet()
+        p["actions"][0]["strategy_operator_id"] = "K01"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "action_policy_rejected", result)
+
     def test_runtime_rejects_operator_action_without_structured_policy_contract(self):
         p = packet()
         catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
