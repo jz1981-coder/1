@@ -429,16 +429,28 @@ class KnifeReasoningKernelTests(unittest.TestCase):
             if request["request_id"] == result["selected_request_id"]
         ])
 
-    def test_method_driven_adaptive_plan_routes_second_request_by_first_result(self):
+    def _adaptive_requests(self):
         packet = base_packet()
         for index, request in enumerate(packet["information_requests"][:2]):
-            request["method_provenance"] = [{"application_id": f"APP{index}", "operator_id": f"K0{index+1}"}]
+            operator_id = f"K0{index+1}"
+            request["strategy_operator_id"] = operator_id
+            request["experience_atom_id"] = f"D{index+1}"
+            request["operator_application"] = {
+                "operator_id": operator_id,
+                "action_realization": "Apply the retrieved method to this case boundary.",
+                "matched_trigger_fact_ids": [f"F{index+1}"],
+            }
             request["state_window"] = "fault_active"
             request["trigger_window"] = "startup_transition"
             request["work_state"] = "normal_production"
-        result = evaluate_strategy(packet)
-        self.assertEqual(result["status"], "selected")
-        plans = result["adaptive_observation_plans"]
+            request["measure"] = f"measure_{index+1}"
+            request["instrument_or_source"] = "existing approved source"
+        return packet["information_requests"][:2]
+
+    def test_method_driven_adaptive_plan_routes_second_request_by_first_result(self):
+        from knife_reasoning_kernel import _adaptive_observation_plans
+        requests = self._adaptive_requests()
+        plans = _adaptive_observation_plans(requests, ["M1", "M2", "M3"])
         self.assertTrue(plans)
         plan = next(row for row in plans if row["first_request_id"] == "R1")
         self.assertTrue(plan["branch_routes"])
@@ -446,38 +458,35 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         self.assertIn("no joint outcome", plan["notice"])
 
     def test_adaptive_plan_rejects_mismatched_state_or_trigger_windows(self):
-        packet = base_packet()
-        for index, request in enumerate(packet["information_requests"][:2]):
-            request["method_provenance"] = [{"application_id": f"APP{index}", "operator_id": f"K0{index+1}"}]
-            request["state_window"] = "fault_active"
-            request["trigger_window"] = "startup_transition"
-            request["work_state"] = "normal_production"
-        packet["information_requests"][1]["trigger_window"] = "steady_state"
-        result = evaluate_strategy(packet)
-        self.assertEqual(result["status"], "selected")
-        self.assertEqual(result["adaptive_observation_plans"], [])
+        from knife_reasoning_kernel import _adaptive_observation_plans
+        requests = self._adaptive_requests()
+        requests[1]["trigger_window"] = "steady_state"
+        self.assertEqual(_adaptive_observation_plans(requests, ["M1", "M2", "M3"]), [])
 
     def test_adaptive_plan_does_not_route_to_duplicate_action_id(self):
-        packet = base_packet()
-        for index, request in enumerate(packet["information_requests"][:2]):
-            request["method_provenance"] = [{"application_id": f"APP{index}", "operator_id": f"K0{index+1}"}]
-            request["state_window"] = "fault_active"
-            request["trigger_window"] = "startup_transition"
-            request["work_state"] = "normal_production"
-        packet["information_requests"][1]["action_id"] = packet["information_requests"][0]["action_id"]
-        result = evaluate_strategy(packet)
-        self.assertEqual(result["status"], "selected")
-        self.assertEqual(result["adaptive_observation_plans"], [])
+        from knife_reasoning_kernel import _adaptive_observation_plans
+        requests = self._adaptive_requests()
+        requests[1]["action_id"] = requests[0]["action_id"]
+        self.assertEqual(_adaptive_observation_plans(requests, ["M1", "M2", "M3"]), [])
 
-    def test_adaptive_plan_requires_method_provenance(self):
-        packet = base_packet()
-        for request in packet["information_requests"][:2]:
-            request["state_window"] = "fault_active"
-            request["trigger_window"] = "startup_transition"
-            request["work_state"] = "normal_production"
-        result = evaluate_strategy(packet)
-        self.assertEqual(result["status"], "selected")
-        self.assertEqual(result["adaptive_observation_plans"], [])
+    def test_adaptive_plan_rejects_same_measurement_with_different_ids(self):
+        from knife_reasoning_kernel import _adaptive_observation_plans
+        requests = self._adaptive_requests()
+        for request in requests:
+            request["target_unknown"] = "same unknown"
+            request["target_boundary"] = "same boundary"
+            request["measure"] = "same physical measurement"
+            request["instrument_or_source"] = "same existing source"
+            request["source_type"] = "approved_measurement"
+        requests[1]["request_id"] = "DIFFERENT-ID"
+        requests[1]["action_id"] = "DIFFERENT-ACTION"
+        self.assertEqual(_adaptive_observation_plans(requests, ["M1", "M2", "M3"]), [])
+
+    def test_adaptive_plan_requires_bound_method_application_not_a_provenance_label(self):
+        from knife_reasoning_kernel import _adaptive_observation_plans
+        requests = self._adaptive_requests()
+        requests[0].pop("operator_application")
+        self.assertEqual(_adaptive_observation_plans(requests, ["M1", "M2", "M3"]), [])
 
     def test_all_engine_mechanisms_must_be_interpreted(self):
         packet = base_packet()
