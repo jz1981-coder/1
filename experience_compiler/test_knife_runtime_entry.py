@@ -158,6 +158,19 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("invalid or foreign Engine prediction" in e for e in result["errors"]))
 
+    def test_rejects_action_matrix_effect_citing_uncovered_prediction(self):
+        p = packet()
+        action = p["actions"][0]
+        action["relevant_mechanism_ids"] = ["M1", "M2"]
+        action["covered_prediction_ids"] = ["P2"]
+        for branch in action["prediction_matrix"]:
+            branch["mechanism_effects"].append({
+                "mechanism_id": "M2", "interpretation": "unresolved", "prediction_id": "P2"
+            })
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("uncovered Engine prediction" in e for e in result["errors"]))
+
     def test_rejects_strategy_effect_without_engine_prediction_reference(self):
         p = packet()
         del p["strategy_reasoning"]["information_requests"][0]["expected_outcomes"][0]["mechanism_effects"][0]["prediction_id"]
