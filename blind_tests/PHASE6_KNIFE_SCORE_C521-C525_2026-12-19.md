@@ -20,7 +20,7 @@ Predictions were committed before answer lookup.
 **Answer:** The cylinder-to-slide connection nut is loose, destabilizing position reference and angle repeatability; retightening the connection nut resolved the stated problem.
 
 - Case type: **incident_confirmed** (specific mechanical fault and repair action recorded).
-- Exact root cause: **hit at the named failure-interface level** — loose cylinder/slide connection fastening. The prediction said inspect the same coupling and verify mechanical play; the answer names the connection nut. The exact nut itself was not named in prediction.
+- Exact root cause: **partial, not an exact hit**. The prediction identified the correct cylinder/slide connection interface and asked to inspect its play, but did not name the specific loose connection nut.
 - Causal family: **hit**.
 - First action: **strong**. It targeted the explicitly stated mechanical force/motion interface rather than changing compensation or parameters.
 - Method execution: **partially evidenced** as mechanical force-transfer reasoning, but no real retrieved source atom/action-ablation evidence. Do not claim verified mentor-method contribution.
@@ -57,12 +57,12 @@ Predictions were committed before answer lookup.
 | Confirmed incidents | 3 (C521–C523) |
 | Diagnostic case unresolved | 1 (C525) |
 | Generic troubleshooting | 1 (C524) |
-| Exact root-cause hits | 1/3 confirmed incidents (C522 at named interface level) |
-| Causal-family coverage | 1 full, 2 partial |
+| Strict exact root-cause hits | 0/3 confirmed incidents |
+| Causal-family / interface coverage | 1 full (C522 interface), 2 partial |
 | First-action quality | 1 strong, 3 partial/weak across incident/diagnostic entries, 1 correct abstention |
 | Diagnostic-plan quality C525 | partial |
 
-This small set is not a stable performance estimate. It confirms that choosing a plausible first boundary is not enough: Knife must test the physical action of the element, not infer action from its electrical command, and must include parameters/configuration as a cause of permission/sequence state.
+This small set is not a stable performance estimate. It confirms that choosing a plausible first boundary is not enough; the named interface match in C522 is not a strict exact-cause hit because the failed fastening element was not named: Knife must test the physical action of the element, not infer action from its electrical command, and must include parameters/configuration as a cause of permission/sequence state.
 
 ## Generalizable corrections required
 1. For hydraulic/pneumatic solenoid valves, distinguish coil energization from actual spool shift and downstream pilot/working-port pressure; select a same-event discriminator at the first accessible boundary.
