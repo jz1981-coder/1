@@ -93,12 +93,12 @@ def packet():
                 },
                 "outcomes": [
                     {"outcome": "result A", "next_path": "path A", "mechanism_effects": [
-                        {"mechanism_id": "M1", "interpretation": "supports"},
-                        {"mechanism_id": "M2", "interpretation": "conflicts"},
+                        {"mechanism_id": "M1", "interpretation": "supports", "prediction_id": "P1"},
+                        {"mechanism_id": "M2", "interpretation": "conflicts", "prediction_id": "P2"},
                     ]},
                     {"outcome": "result B", "next_path": "path B", "mechanism_effects": [
-                        {"mechanism_id": "M1", "interpretation": "conflicts"},
-                        {"mechanism_id": "M2", "interpretation": "supports"},
+                        {"mechanism_id": "M1", "interpretation": "conflicts", "prediction_id": "P1"},
+                        {"mechanism_id": "M2", "interpretation": "supports", "prediction_id": "P2"},
                     ]},
                 ],
             }],
@@ -126,13 +126,13 @@ def packet():
             "information_requests": [
                 {"request_id": "R1", "action_id": "PHY-1", "target_unknown": "transfer continuity", "target_boundary": "transfer", "question": "Where does the input cease to produce the expected output?", "source_type": "approved_measurement", "availability": "confirmed", "access_status": "pass", "safety_status": "pass", "burden_level": 2, "intrusion_level": 1,
                  "expected_outcomes": [
-                    {"outcome": "input present output absent", "next_path": "inspect transfer", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"}, {"mechanism_id": "M2", "interpretation": "conflicts"}]},
-                    {"outcome": "input and output absent", "next_path": "inspect source", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"}, {"mechanism_id": "M2", "interpretation": "supports"}]}
+                    {"outcome": "input present output absent", "next_path": "inspect transfer", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports", "prediction_id": "P1"}, {"mechanism_id": "M2", "interpretation": "conflicts", "prediction_id": "P2"}]},
+                    {"outcome": "input and output absent", "next_path": "inspect source", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts", "prediction_id": "P1"}, {"mechanism_id": "M2", "interpretation": "supports", "prediction_id": "P2"}]}
                  ]},
                 {"request_id": "R2", "action_id": "EVD-1", "target_unknown": "external constraint", "target_boundary": "constraint", "question": "Can the external enable state be confirmed from an existing status indicator?", "source_type": "operator_question", "availability": "confirmed", "access_status": "pass", "safety_status": "pass", "burden_level": 1, "intrusion_level": 0,
                  "expected_outcomes": [
-                    {"outcome": "constraint active", "next_path": "resolve external constraint", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"}, {"mechanism_id": "M2", "interpretation": "supports"}]},
-                    {"outcome": "constraint inactive", "next_path": "inspect internal transfer", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"}, {"mechanism_id": "M2", "interpretation": "conflicts"}]}
+                    {"outcome": "constraint active", "next_path": "resolve external constraint", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts", "prediction_id": "P1"}, {"mechanism_id": "M2", "interpretation": "supports", "prediction_id": "P2"}]},
+                    {"outcome": "constraint inactive", "next_path": "inspect internal transfer", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports", "prediction_id": "P1"}, {"mechanism_id": "M2", "interpretation": "conflicts", "prediction_id": "P2"}]}
                  ]}
             ]
         }
@@ -140,6 +140,37 @@ def packet():
 
 
 class KnifeRuntimeEntryTests(unittest.TestCase):
+    def test_rejects_strategy_effect_without_engine_prediction_reference(self):
+        p = packet()
+        del p["strategy_reasoning"]["information_requests"][0]["expected_outcomes"][0]["mechanism_effects"][0]["prediction_id"]
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "strategy_rejected")
+        self.assertTrue(any("requires an exact Engine prediction_id" in e for e in result["errors"]))
+
+    def test_rejects_strategy_effect_citing_prediction_owned_by_another_mechanism(self):
+        p = packet()
+        effect = p["strategy_reasoning"]["information_requests"][0]["expected_outcomes"][0]["mechanism_effects"][0]
+        effect["prediction_id"] = "P2"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "strategy_rejected")
+        self.assertTrue(any("belongs to M2, not M1" in e for e in result["errors"]))
+
+    def test_rejects_strategy_effect_citing_unknown_prediction(self):
+        p = packet()
+        effect = p["strategy_reasoning"]["information_requests"][0]["expected_outcomes"][0]["mechanism_effects"][0]
+        effect["prediction_id"] = "P-NOT-IN-ENGINE"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "strategy_rejected")
+        self.assertTrue(any("requires an exact Engine prediction_id" in e for e in result["errors"]))
+
+    def test_unresolved_strategy_effect_does_not_require_prediction_reference(self):
+        p = packet()
+        effect = p["strategy_reasoning"]["information_requests"][0]["expected_outcomes"][0]["mechanism_effects"][0]
+        effect["interpretation"] = "unresolved"
+        effect.pop("prediction_id")
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled", result)
+
     def test_compiles_experience_before_selection_and_keeps_all_origins(self):
         result = assemble_action_pool(packet())
         self.assertEqual(result["status"], "assembled")
