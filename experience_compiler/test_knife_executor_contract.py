@@ -81,7 +81,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         scan = result["coupled_motion_scan"]
         self.assertIn("Map each commanded axis", scan["required_mapping"][0])
         self.assertIn("alarm/displayed axis", scan["required_mapping"][1])
-        self.assertIn("another axis moving", scan["required_mapping"][2])
+        self.assertIn("physically coupled axis", scan["required_mapping"][2])
         self.assertIn("stationary", scan["discriminating_action_rule"])
 
     def test_interface_localization_requires_same_event_boundary_comparison(self):
