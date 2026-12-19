@@ -10,7 +10,7 @@ from select_next_action import select_next_action
 
 
 def base_action(action_id, origin, mechanisms, predictions):
-    effects = [{"mechanism_id": mid, "interpretation": "supports or conflicts"} for mid in mechanisms]
+    effects = [{"mechanism_id": mid, "interpretation": "unresolved", "prediction_id": pid} for mid, pid in zip(mechanisms, predictions)]
     return {
         "action_id": action_id, "origin": origin, "safety_status": "unknown",
         "purpose": "discriminating", "goal": "test a prediction",
@@ -140,6 +140,24 @@ def packet():
 
 
 class KnifeRuntimeEntryTests(unittest.TestCase):
+    def test_rejects_action_matrix_effect_without_engine_prediction_reference(self):
+        p = packet()
+        effect = p["actions"][0]["prediction_matrix"][0]["mechanism_effects"][0]
+        effect["interpretation"] = "supports"
+        effect.pop("prediction_id")
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("requires an Engine prediction_id" in e for e in result["errors"]))
+
+    def test_rejects_action_matrix_effect_citing_foreign_prediction(self):
+        p = packet()
+        effect = p["actions"][0]["prediction_matrix"][0]["mechanism_effects"][0]
+        effect["interpretation"] = "conflicts"
+        effect["prediction_id"] = "P2"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("invalid or foreign Engine prediction" in e for e in result["errors"]))
+
     def test_rejects_strategy_effect_without_engine_prediction_reference(self):
         p = packet()
         del p["strategy_reasoning"]["information_requests"][0]["expected_outcomes"][0]["mechanism_effects"][0]["prediction_id"]
