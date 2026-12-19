@@ -87,7 +87,7 @@ class CatalogPolicyMappingTests(unittest.TestCase):
         policy_path = Path(__file__).with_name("disable_condition_policy_v1.json")
         catalog = json.loads(base.read_text(encoding="utf-8"))
         policy = json.loads(policy_path.read_text(encoding="utf-8"))
-        self.assertEqual(policy["status"], "experimental_typed_policy_mapping_not_yet_runtime_integrated")
+        self.assertEqual(policy["status"], "K01-K05_atomized_structural_checks_experimental_not_runtime_integrated")
         self.assertEqual({x["operator_id"] for x in policy["operators"]},
                          {x["operator_id"] for x in catalog["strategy_operators"]})
         source = {x["operator_id"]: x for x in catalog["strategy_operators"]}
