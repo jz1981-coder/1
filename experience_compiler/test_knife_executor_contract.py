@@ -84,6 +84,16 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("physically coupled axis", scan["required_mapping"][2])
         self.assertIn("stationary", scan["discriminating_action_rule"])
 
+    def test_primary_action_is_restricted_to_one_boundary_one_window_one_measure(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["single_boundary_action_gate"]
+        self.assertIn("一个当前未闭合的因果边界", gate["atomicity_rules"][0])
+        self.assertIn("一个天然触发窗口和一个核心物理变量", gate["atomicity_rules"][1])
+        self.assertIn("两个以上不相邻因果边界", gate["reject_conditions"][0])
+        self.assertIn("两个可观察结果", gate["required_action_card"][3])
+        self.assertIn("同一接口的输入/输出对", gate["scoring_rule"])
+        self.assertIn("single_boundary_action_audit", result["required_intermediate_artifacts"])
+
     def test_interface_localization_requires_same_event_boundary_comparison(self):
         result = build_executor_contract(self.context, [], [])
         protocol = result["interface_localization_protocol"]

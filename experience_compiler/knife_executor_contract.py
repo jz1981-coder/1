@@ -150,6 +150,30 @@ def build_executor_contract(
                 "重启恢复后把间歇故障直接归为软件或通信，而不核对供电和初始化过程"
             ]
         },
+        "single_boundary_action_gate": {
+            "objective": "Force the Knife primary action to be one narrow, causal-boundary test rather than a broad diagnostic checklist or multi-subsystem survey.",
+            "atomicity_rules": [
+                "每把主刀只针对一个当前未闭合的因果边界；必须给边界起可检验的名字（例如：编码器源端输出→驱动接收端、阀后供油→油缸工作腔、机械手完成输出→机床PLC输入）。",
+                "一个主刀只允许一个天然触发窗口和一个核心物理变量；若该边界本身需要输入/输出对照，只允许同一事件、同一参考下的一对读数。",
+                "禁止把电源、通信、机械、参数、环境等多个独立子系统检查捆成一把刀；这些应作为候选动作分别比较，不能合并成清单。",
+                "禁止用“调取所有日志/检查整条链/全面测量”代替明确测点、状态和结果谓词。",
+                "若首刀依赖历史波形、专用分析仪、厂家后台或未确认存在的日志，必须先核实可用性；未知时降级为现场可达的单边界观察或明确停派条件。"
+            ],
+            "required_action_card": [
+                "目标边界（唯一）",
+                "触发窗口（唯一）",
+                "核心测量量/输入输出对（唯一）",
+                "两个可观察结果及其不同的Engine候选解释",
+                "为什么这把刀优于同边界最强替代动作"
+            ],
+            "reject_conditions": [
+                "一次主刀跨越两个以上不相邻因果边界",
+                "动作只有检查项目，没有可观察结果谓词",
+                "不同结果不会改变下一步诊断路径",
+                "把多个可能仪器或资料源并列要求用户提供"
+            ],
+            "scoring_rule": "主刀只在边界、窗口、测量量和分支四项均唯一且可执行时通过；多个读数只有在构成同一接口的输入/输出对时才算一个测量包。"
+        },
         "pre_action_evidence_gate": {
             "purpose": "Prevent fact loss, repair-history neglect, repeated low-value checks and cross-case contamination before any action is proposed.",
             "required_case_local_ledger": [
@@ -327,6 +351,7 @@ def build_executor_contract(
             "prior_action_coverage_matrix",
             "cross_case_contamination_check",
             "field_feasibility_check",
+            "single_boundary_action_audit",
             "minimum_functional_path",
             "physical_causal_chain",
             "physical_backtrace_scan",
