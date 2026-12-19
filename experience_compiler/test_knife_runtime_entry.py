@@ -1028,8 +1028,37 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["status"], "assembled", result)
         atom_actions = [a for a in result["plan"]["actions"] if a.get("experience_atom_id") == "D4"]
         self.assertEqual(len(atom_actions), 1)
+        self.assertEqual(atom_actions[0]["action_policy_check"]["status"], "accepted_for_planning_only")
+        self.assertTrue(atom_actions[0]["action_policy_check"]["checked_before_strategy_ranking"])
         self.assertEqual(p["experience_atom_catalog"], frozen_catalog)
         self.assertEqual(result["plan"]["experience_atom_audit"][0]["status"], "compiled")
+
+    def test_runtime_rejects_operator_action_without_structured_policy_contract(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        application = static_atom_app("SNAP-1")
+        application["operator_application"].pop("action_policy_contract")
+        p["experience_atom_applications"] = [application]
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        p["experience_case_context"] = atom_context
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "action_policy_rejected", result)
+        self.assertTrue(any("incomplete_contract" in str(error) for error in result["errors"]))
+
+    def test_runtime_rejects_model_asserted_g0_without_engine_owned_pass(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        p["experience_atom_applications"] = [static_atom_app("SNAP-1")]
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        atom_context["safety_assessment"]["G0_status"] = "unknown"
+        p["experience_case_context"] = atom_context
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "action_policy_rejected", result)
+        self.assertTrue(any("G0_not_passed" in str(error) for error in result["errors"]))
 
     def test_compiled_experience_action_enters_strategy_ranking(self):
         p = packet()
