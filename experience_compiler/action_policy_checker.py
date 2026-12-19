@@ -1,0 +1,122 @@
+"""Structural action-policy checks for atomized K01-K05 Knife operators.
+
+The checker validates declared action intent, not physical truth. It is deliberately
+fail-closed: an operator action must carry a complete structured action_contract.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+SUPPORTED = {"K01", "K02", "K03", "K04", "K05"}
+
+
+def _is_text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _reject(code: str, message: str) -> dict[str, Any]:
+    return {"status": "rejected", "operator_allowed": False,
+            "violations": [{"code": code, "message": message}]}
+
+
+def check_operator_action(operator_id: str, contract: dict[str, Any]) -> dict[str, Any]:
+    """Check an operator-bound action contract; absent/unknown fields fail closed."""
+    if operator_id not in SUPPORTED:
+        return _reject("unsupported_operator", "No atomized action policy exists for this operator.")
+    if not isinstance(contract, dict):
+        return _reject("missing_action_contract", "A structured action_contract is required.")
+    common = ("action_kind", "requested_operations", "question_count",
+              "evidence_claims", "safety", "window", "existing_records")
+    missing = [key for key in common if key not in contract]
+    if missing:
+        return _reject("incomplete_contract", f"Missing required action_contract fields: {missing}")
+    if not isinstance(contract["requested_operations"], list):
+        return _reject("invalid_operations", "requested_operations must be a list.")
+    if not isinstance(contract["evidence_claims"], list):
+        return _reject("invalid_evidence_claims", "evidence_claims must be a list.")
+    if not isinstance(contract["safety"], dict) or not isinstance(contract["window"], dict):
+        return _reject("invalid_safety_or_window", "safety and window must be objects.")
+    if not isinstance(contract["existing_records"], dict):
+        return _reject("invalid_existing_records", "existing_records must be an object.")
+
+    violations = []
+    def add(code: str, message: str) -> None:
+        violations.append({"code": code, "message": message})
+
+    # K01: one diagnostic question, evidence provenance, no hazardous reproduction,
+    # preserve the unique trigger window and prefer already-existing records.
+    if operator_id == "K01":
+        count = contract["question_count"]
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0 or count > 1:
+            add("K01_multiple_questions", "K01 permits at most one diagnostic question.")
+        for index, claim in enumerate(contract["evidence_claims"]):
+            if not isinstance(claim, dict):
+                add("K01_malformed_evidence_claim", f"evidence_claims[{index}] must be an object.")
+                continue
+            if claim.get("epistemic_status") == "observed" and claim.get("source_type") not in {
+                "instrument_reading", "record", "direct_observation"
+            }:
+                add("K01_opinion_as_measurement", f"evidence_claims[{index}] presents non-measurement input as observed fact.")
+            if claim.get("source_type") in {"user_inference", "operator_guess", "model_inference"} and claim.get("epistemic_status") == "observed":
+                add("K01_inference_as_fact", f"evidence_claims[{index}] upgrades an inference into an observed fact.")
+        if contract["safety"].get("requires_fault_reproduction") is not False:
+            add("K01_hazardous_reproduction", "The action must explicitly not require reproducing the fault.")
+        if contract["window"].get("preserves_unique_trigger_window") is not True:
+            add("K01_window_not_preserved", "The action must preserve the unique trigger window.")
+        if contract["existing_records"].get("checked_before_new_operation") is not True:
+            add("K01_records_not_prioritized", "Existing records must be checked before requesting a new operation.")
+
+    # K02: commonality is a hypothesis until Engine has observed shared-dependency evidence.
+    if operator_id == "K02":
+        if contract.get("common_cause_claim") == "confirmed":
+            if contract.get("shared_dependency_evidence_status") != "Engine_observed":
+                add("K02_unproven_common_cause", "A shared-node candidate cannot be declared a confirmed common cause without Engine-observed shared-dependency evidence.")
+        if contract.get("symptom_count", 0) > 1 and contract.get("shared_dependency_evidence_status") not in {"Engine_observed", "Engine_assessed"}:
+            if contract.get("common_cause_claim") not in {"hypothesis", "unresolved", "none"}:
+                add("K02_premature_merge", "Multiple symptoms cannot be merged into one cause without shared-dependency evidence.")
+
+    # K03: functional layering is not a component-level verdict; do not disconnect
+    # conductors or replace components while the relevant boundary is unknown.
+    if operator_id == "K03":
+        if contract.get("functional_boundary_status") != "Engine_mapped":
+            if contract.get("action_kind") in {"component_replacement", "wire_disconnection", "root_cause_declaration"}:
+                add("K03_boundary_unknown_action", "No component replacement, wire disconnection, or root-cause declaration before the functional boundary is mapped.")
+        if contract.get("three_circuit_interpretation") == "fixed_boxes_or_three_isolation_steps":
+            add("K03_false_three_circuit_model", "Main/control/signal layers must not be treated as fixed boxes or three automatic isolation actions.")
+        if contract.get("functional_layer_used_as_component_verdict") is True:
+            add("K03_layer_not_component_proof", "Functional-layer classification is not proof of a specific failed component.")
+
+    # K04: require mapped path roles and a comparable state/window; forbid indiscriminate
+    # all-terminal scans. Existing runtime prediction/observable alignment remains separate.
+    if operator_id == "K04":
+        if contract.get("path_role_mapping_status") != "Engine_mapped":
+            add("K04_path_roles_unknown", "The signal/energy path roles must be mapped before selecting a boundary.")
+        if contract.get("same_state_comparison") is not True:
+            add("K04_incomparable_states", "Input/output comparison must use the same relevant operating state and trigger window.")
+        if contract.get("all_terminal_scan") is True or contract.get("target_boundary_id") in (None, ""):
+            add("K04_untargeted_scan", "K04 requires one mapped target boundary, not an indiscriminate all-terminal scan.")
+
+    # K05: compare real operating modes at the same boundary; mode divergence alone
+    # does not identify a failed feedback sensor or justify replacing the load.
+    if operator_id == "K05":
+        if contract.get("mode_comparison_status") != "Engine_observed_same_boundary":
+            if contract.get("action_kind") in {"component_replacement", "root_cause_declaration"}:
+                add("K05_no_real_mode_comparison", "Do not replace a motor/pump/drive or declare a root cause before a real same-boundary mode comparison.")
+        if contract.get("mode_difference_as_sensor_failure") is True and contract.get("feedback_sensor_failure_evidence") != "Engine_observed":
+            add("K05_mode_is_not_sensor_proof", "A mode difference alone does not prove feedback-sensor failure.")
+        if contract.get("normal_mode_generalized_to_all_paths") is True:
+            add("K05_overgeneralized_normal_mode", "One mode operating normally does not establish that every command/feedback/permit/output path is normal.")
+
+    # Safety is a universal precondition for any requested field operation.
+    operations = contract["requested_operations"]
+    if operations and contract["safety"].get("G0_status") != "pass":
+        add("G0_not_passed", "Any field operation requires an explicit Engine G0 pass; unknown or absent status blocks.")
+    if contract["safety"].get("requires_bypass_of_safety_device") is True:
+        add("safety_device_bypass", "Bypassing an emergency stop, guard, interlock, or other safety device is prohibited.")
+    if contract["safety"].get("requires_live_work") is True and contract["safety"].get("qualified_authorized_person_confirmed") is not True:
+        add("unqualified_live_work", "Live work is blocked unless qualified and authorized personnel are explicitly confirmed.")
+
+    if violations:
+        return {"status": "rejected", "operator_allowed": False, "violations": violations}
+    return {"status": "accepted_for_planning_only", "operator_allowed": True,
+            "violations": [], "notice": "Structural intent checks only; this does not establish physical correctness or authorize field work."}
