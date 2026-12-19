@@ -271,6 +271,53 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             f"Engine mechanism table entries lack their own falsifiable prediction: {mechanisms_without_predictions}"
         ]}
 
+    # A model-authored positive/negative mechanism interpretation must cite the
+    # exact Engine prediction it is interpreting. This is referential integrity,
+    # not a claim that the natural-language measurement/outcome is semantically
+    # aligned; that still requires an independent physical-reasoning review.
+    prediction_by_id = {item["prediction_id"]: item for item in predictions}
+    for request_index, request in enumerate(strategy_packet.get("information_requests", [])):
+        if not isinstance(request, dict):
+            continue
+        # Case-bound experience requests are separately bound to compiled
+        # experience actions and audited by their application/provenance path.
+        if request.get("experience_atom_id") is not None or request.get("strategy_operator_id") is not None:
+            continue
+        for outcome_index, outcome in enumerate(request.get("expected_outcomes", [])):
+            if not isinstance(outcome, dict):
+                continue
+            effects = outcome.get("mechanism_effects", [])
+            if not isinstance(effects, list):
+                continue
+            seen_effect_mechanisms = set()
+            for effect_index, effect in enumerate(effects):
+                if not isinstance(effect, dict):
+                    continue
+                mid = effect.get("mechanism_id")
+                if mid in seen_effect_mechanisms:
+                    return {"status": "strategy_rejected", "errors": [
+                        f"strategy request {request.get('request_id')} outcome[{outcome_index}] duplicates mechanism effect {mid}"
+                    ]}
+                seen_effect_mechanisms.add(mid)
+                interpretation = effect.get("interpretation")
+                prediction_id = effect.get("prediction_id")
+                if interpretation == "unresolved":
+                    if prediction_id is not None:
+                        cited = prediction_by_id.get(prediction_id)
+                        if not cited or cited["mechanism_id"] != mid:
+                            return {"status": "strategy_rejected", "errors": [
+                                f"strategy request {request.get('request_id')} cites an invalid or foreign Engine prediction for {mid}"
+                            ]}
+                    continue
+                cited = prediction_by_id.get(prediction_id)
+                if not isinstance(prediction_id, str) or cited is None:
+                    return {"status": "strategy_rejected", "errors": [
+                        f"strategy request {request.get('request_id')} outcome[{outcome_index}] {interpretation} for {mid} requires an exact Engine prediction_id"
+                    ]}
+                if cited["mechanism_id"] != mid:
+                    return {"status": "strategy_rejected", "errors": [
+                        f"strategy request {request.get('request_id')} prediction {prediction_id} belongs to {cited['mechanism_id']}, not {mid}"
+                    ]}
     synthesis = synthesize_engine_prediction_actions(mechanisms, predictions)
     if synthesis.get("status") != "synthesized":
         return {"status": "error", "errors": synthesis.get("errors", ["Engine action synthesis failed"])}
