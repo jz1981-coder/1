@@ -52,11 +52,11 @@ class KnifeExecutorContractTests(unittest.TestCase):
         result = build_executor_contract(self.context, [], [])
         gate = result["pre_action_evidence_gate"]
         self.assertIn("prior_action_coverage_matrix", result["required_intermediate_artifacts"])
-        self.assertIn("same object, same measurement point, and same operating condition", gate["no_repeat_rule"])
-        self.assertIn("current Engine snapshot and current case prompt", gate["case_isolation_rule"])
+        self.assertIn("同一对象、同一测点、同一工况", gate["no_repeat_rule"])
+        self.assertIn("当前Engine快照和当前题面", gate["case_isolation_rule"])
         self.assertIn("unknown", gate["field_feasibility_rule"])
-        self.assertIn("two observable outcomes", gate["selection_gate"][2])
-        self.assertIn("one primary action", gate["selection_gate"][4])
+        self.assertIn("至少两个可观察", gate["selection_gate"][2])
+        self.assertIn("一把主刀", gate["selection_gate"][4])
 
     def test_interface_localization_requires_same_event_boundary_comparison(self):
         result = build_executor_contract(self.context, [], [])
