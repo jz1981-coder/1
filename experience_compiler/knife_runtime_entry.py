@@ -345,11 +345,13 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         if action.get("safety_status") not in ("pass", "blocked", "unknown"):
             return {"status": "error", "errors": [f"actions[{i}].safety_status is invalid"]}
         required_action_fields = (
-            "purpose", "goal", "target_boundary", "state_window", "work_state", "measure",
+            "purpose", "goal", "target_boundary", "state_window", "measure",
             "instrument_or_source", "feasibility", "cost", "blind_spots",
             "recovery", "decision_basis", "relevant_mechanism_ids",
-            "covered_prediction_ids", "prediction_alignment", "prediction_matrix",
+            "covered_prediction_ids", "prediction_matrix",
         )
+        if action_id not in synthesized_action_ids:
+            required_action_fields = required_action_fields + ("work_state", "prediction_alignment")
         missing_action_fields = [field for field in required_action_fields if field not in action]
         if missing_action_fields:
             return {"status": "error", "errors": [
@@ -369,39 +371,40 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             return {"status": "error", "errors": [
                 f"actions[{i}] covers predictions owned by mechanisms absent from relevant_mechanism_ids: {mismatched}"
             ]}
-        # An action must expose the exact Engine prediction conditions it will
-        # observe. These checks enforce structured correspondence, not semantic
-        # understanding of arbitrary prose.
-        alignment = action.get("prediction_alignment")
-        if not isinstance(alignment, list):
-            return {"status": "error", "errors": [f"actions[{i}].prediction_alignment must be a list"]}
-        alignment_by_id = {}
-        for alignment_index, item in enumerate(alignment):
-            if not isinstance(item, dict):
-                return {"status": "error", "errors": [f"actions[{i}].prediction_alignment[{alignment_index}] must be an object"]}
-            pid = item.get("prediction_id")
-            if not isinstance(pid, str) or pid not in covered or pid in alignment_by_id:
-                return {"status": "error", "errors": [f"actions[{i}].prediction_alignment has an unknown, uncovered, or duplicate prediction_id"]}
-            prediction = prediction_by_id[pid]
-            expected = {
-                "physical_variable": prediction["physical_variable"],
-                "trigger_window": prediction["trigger_window"],
-                "work_state": prediction["work_state"],
-            }
-            for field, value in expected.items():
-                if item.get(field) != value:
-                    return {"status": "error", "errors": [
-                        f"actions[{i}].prediction_alignment for {pid} does not match Engine {field}"
-                    ]}
-            alignment_by_id[pid] = item
-        if set(alignment_by_id) != set(covered):
-            return {"status": "error", "errors": [f"actions[{i}].prediction_alignment must cover every covered_prediction_id exactly once"]}
-        if action.get("measure") not in {item["physical_variable"] for item in alignment_by_id.values()}:
-            return {"status": "error", "errors": [f"actions[{i}].measure does not match any aligned Engine physical_variable"]}
-        if action.get("state_window") not in {item["trigger_window"] for item in alignment_by_id.values()}:
-            return {"status": "error", "errors": [f"actions[{i}].state_window does not match any aligned Engine trigger_window"]}
-        if action.get("work_state") not in {item["work_state"] for item in alignment_by_id.values()}:
-            return {"status": "error", "errors": [f"actions[{i}].work_state does not match any aligned Engine work_state"]}
+        if action_id not in synthesized_action_ids:
+            # An action must expose the exact Engine prediction conditions it will
+            # observe. These checks enforce structured correspondence, not semantic
+            # understanding of arbitrary prose.
+            alignment = action.get("prediction_alignment")
+            if not isinstance(alignment, list):
+                return {"status": "error", "errors": [f"actions[{i}].prediction_alignment must be a list"]}
+            alignment_by_id = {}
+            for alignment_index, item in enumerate(alignment):
+                if not isinstance(item, dict):
+                    return {"status": "error", "errors": [f"actions[{i}].prediction_alignment[{alignment_index}] must be an object"]}
+                pid = item.get("prediction_id")
+                if not isinstance(pid, str) or pid not in covered or pid in alignment_by_id:
+                    return {"status": "error", "errors": [f"actions[{i}].prediction_alignment has an unknown, uncovered, or duplicate prediction_id"]}
+                prediction = prediction_by_id[pid]
+                expected = {
+                    "physical_variable": prediction["physical_variable"],
+                    "trigger_window": prediction["trigger_window"],
+                    "work_state": prediction["work_state"],
+                }
+                for field, value in expected.items():
+                    if item.get(field) != value:
+                        return {"status": "error", "errors": [
+                            f"actions[{i}].prediction_alignment for {pid} does not match Engine {field}"
+                        ]}
+                alignment_by_id[pid] = item
+            if set(alignment_by_id) != set(covered):
+                return {"status": "error", "errors": [f"actions[{i}].prediction_alignment must cover every covered_prediction_id exactly once"]}
+            if action.get("measure") not in {item["physical_variable"] for item in alignment_by_id.values()}:
+                return {"status": "error", "errors": [f"actions[{i}].measure does not match any aligned Engine physical_variable"]}
+            if action.get("state_window") not in {item["trigger_window"] for item in alignment_by_id.values()}:
+                return {"status": "error", "errors": [f"actions[{i}].state_window does not match any aligned Engine trigger_window"]}
+            if action.get("work_state") not in {item["work_state"] for item in alignment_by_id.values()}:
+                return {"status": "error", "errors": [f"actions[{i}].work_state does not match any aligned Engine work_state"]}
         if not isinstance(matrix, list) or len(matrix) < 2:
             return {"status": "error", "errors": [f"actions[{i}].prediction_matrix must contain at least two result branches"]}
         for branch_index, branch in enumerate(matrix):
