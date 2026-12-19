@@ -87,8 +87,11 @@ class K04Tests(unittest.TestCase):
         self.assertFalse(check_operator_action("K04", row)["operator_allowed"])
 
     def test_targeted_same_state_boundary_passes(self):
-        row = base(path_role_mapping_status="Engine_mapped", same_state_comparison=True, target_boundary_id="B1")
-        self.assertTrue(check_operator_action("K04", row)["operator_allowed"])
+        row = base(path_role_mapping_status="Engine_mapped", same_state_comparison=True, target_boundary_id="transfer")
+        engine_context = {"path_roles": ["input", "transfer", "output"],
+                          "structure_relations": ["input_to_transfer", "transfer_to_output"],
+                          "same_state_comparison": True}
+        self.assertTrue(check_operator_action("K04", row, engine_context)["operator_allowed"])
 
 
 class K05Tests(unittest.TestCase):
