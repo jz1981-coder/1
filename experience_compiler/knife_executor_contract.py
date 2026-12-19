@@ -213,14 +213,64 @@ def build_executor_contract(
                 "最后只派一把主刀；不输出把多个互不相关检查捆成一包的清单。"
             ]
         },
-        "required_reasoning_sequence": [
+                "question_value_gate": {
+            "objective": "When G3 calls for one question, choose the question that most sharply separates the strongest remaining causal paths; do not ask merely to classify or repeat a symptom.",
+            "selection_rules": [
+                "先列出题面已明确的正向事实、负向事实和已完成观察；问题不得重复确认已知事实，除非明确指出其时间窗口/测量效力仍未知。",
+                "生成至少两个候选追问（若信息确实不足以生成两个，则说明原因），逐个写出回答A/B分别改变哪条因果路径及下一把动作；不能改变路径的问题不具备主刀资格。",
+                "优先问能区分不同因果层级的问题：上游供能/供料、控制许可、传输/检测、执行器/负载、反馈/显示；不要默认只问部件损坏形态。",
+                "把时间顺序和干预史纳入候选问题比较：首次发生/维修换件后/频繁启停/热态/负载切换等信息，若会改变上游因果解释，应与单纯症状分类问题竞争。",
+                "若题面已经明确多个支路或变量异常，不得再问这些异常是否存在；应问它们是否在同一事件窗口变化、是否共享上游依赖，或直接选择可观察的共同边界。",
+                "若问题依赖题面未证实的历史日志、仪器或人员权限，不得把它作为必需追问；优先选择操作者可直接回答的事件事实，或明确标记不可得。",
+                "若一个追问不能有效改变候选路径，停止追问；报告当前信息不足以安全选出区分性动作，并只指出唯一最关键缺失事实。"
+            ],
+            "required_question_card": [
+                "题面已知事实（不得重复询问）",
+                "最强竞争因果路径",
+                "候选问题及回答A/B的路径变化",
+                "最终唯一问题及其胜过替代问题的理由"
+            ],
+            "reject_conditions": [
+                "问题只是把题面已明确的症状换一种说法再问一次",
+                "问题的不同答案不会改变下一步诊断路径",
+                "选择容易回答但不能区分根因路径的表层分类问题，而未比较更高价值的时间/维修史/上游条件问题",
+                "把多个独立问题捆成一个复合问句"
+            ],
+            "acceptance_rule": "唯一问题必须最大化当前证据下的因果路径区分力，并通过题面事实去重、回答分支差异、可回答性和单问题检查；不得以问题数量或术语丰富度代替价值。"
+        },
+        "serial_multi_factor_chain_gate": {
+            "objective": "Prevent a multi-stage fault from being collapsed into one component or one subsystem when the observed end state requires several upstream conditions to be satisfied.",
+            "required_review": [
+                "从目标异常状态反向列出维持该状态所必需的串联条件，例如：主供电→控制电源→检测/许可→阀/执行器→实际过程量→最终就绪状态；只保留目标设备确实存在或明确标unknown的节点。",
+                "逐节点标记 observed / inferred / unknown / contradicted，并写出该节点失效如何传播到当前症状；不得把链条中的推断节点伪装成现场事实。",
+                "比较单点故障与多因素并存两种解释；若答案或题面允许多个条件同时失效，不得为了简化而强制单一根因。",
+                "首刀应针对最上游且尚未闭合、同时能改变后续路径的边界；不能因为末端报警显示某个过程量异常，就跳过其供电、许可、调节和执行前提。",
+                "区分必要条件和充分条件：一个节点恢复不代表整条链已恢复；诊断、修复和完整流程验收不得混为一谈。",
+                "若拓扑、额定值、测点或安全权限未知，标记unknown并停止派发依赖这些条件的动作；不得凭空构造端子号、压力值或厂家程序。"
+            ],
+            "required_chain_card": [
+                "最终异常状态",
+                "维持该状态的串联必要条件",
+                "每个节点的事实状态和传播关系",
+                "单点与多因素竞争解释",
+                "当前最上游未闭合边界及可观察分支"
+            ],
+            "reject_conditions": [
+                "把复合症状强行归结为单一传感器/单一阀/单一供源",
+                "只检查末端过程量，不审查其供电、控制许可或执行前提",
+                "把一条未核实的拓扑链写成已知事实",
+                "用一次局部恢复或单个正常读数宣称全链恢复"
+            ],
+            "acceptance_rule": "当目标状态依赖多个串联条件时，必须保留完整必要条件链，并选择最上游未闭合且可安全验证的边界；若单一原因足以解释全部事实，也必须说明为何其他节点不构成必要故障。"
+        },
+"required_reasoning_sequence": [
             {
                 "step": "R0_CASE_RECONSTRUCTION",
-                "instruction": "逐句消费全部题面事实、记录和维修结果，先建案内证据账；分开observed、inferred、unknown、contradicted，并逐项登记已做动作、执行工况、结果及其真正覆盖范围。不得先选刀；不得重复已完成且在相同状态下有效的检查，除非说明新触发窗或新测点为何改变其判别力。"
+                "instruction": "逐句消费全部题面事实、记录和维修结果，先建案内证据账；分开observed、inferred、unknown、contradicted，并逐项登记已做动作、执行工况、结果及其真正覆盖范围。不得先选刀；不得重复已完成且在相同状态下有效的检查，除非说明新触发窗或新测点为何改变其判别力。若需追问，必须先执行question_value_gate，禁止重复题面已知事实。"
             },
             {
                 "step": "R1_PHYSICAL_CAUSAL_MODEL",
-                "instruction": "从症状反推实际异常的物理变量，再问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。不要停在坏件/报警/部件类别。"
+                "instruction": "从症状反推实际异常的物理变量，再问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。凡最终状态依赖串联供能/控制/检测/执行条件，必须执行serial_multi_factor_chain_gate；不要停在坏件/报警/部件类别。"
             },
             {
                 "step": "R2_COMPETING_EXPLANATIONS",
@@ -366,6 +416,8 @@ def build_executor_contract(
         "required_intermediate_artifacts": [
             "case_timeline",
             "case_local_evidence_inventory",
+            "question_value_comparison",
+            "serial_multi_factor_chain_review",
             "prior_action_coverage_matrix",
             "cross_case_contamination_check",
             "field_feasibility_check",

@@ -105,6 +105,24 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("no_force_fit_rule", gate)
         self.assertIn("operator_eligibility_matrix", result["required_intermediate_artifacts"])
 
+    def test_question_value_gate_rejects_redundant_and_low_discrimination_questions(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["question_value_gate"]
+        self.assertIn("不得重复确认已知事实", gate["selection_rules"][0])
+        self.assertIn("至少两个候选追问", gate["selection_rules"][1])
+        self.assertIn("多个支路或变量异常", gate["selection_rules"][4])
+        self.assertIn("不同答案不会改变", gate["reject_conditions"][1])
+        self.assertIn("question_value_comparison", result["required_intermediate_artifacts"])
+
+    def test_serial_multi_factor_gate_preserves_upstream_dependencies(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["serial_multi_factor_chain_gate"]
+        self.assertIn("主供电→控制电源→检测/许可", gate["required_review"][0])
+        self.assertIn("单点故障与多因素并存", gate["required_review"][2])
+        self.assertIn("最上游且尚未闭合", gate["required_review"][3])
+        self.assertIn("serial_multi_factor_chain_review", result["required_intermediate_artifacts"])
+        self.assertIn("serial_multi_factor_chain_gate", result["required_reasoning_sequence"][1]["instruction"])
+
     def test_interface_localization_requires_same_event_boundary_comparison(self):
         result = build_executor_contract(self.context, [], [])
         protocol = result["interface_localization_protocol"]
