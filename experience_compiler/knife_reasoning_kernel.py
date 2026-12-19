@@ -76,8 +76,25 @@ def _request_metrics(request: dict[str, Any], mechanism_ids: list[str]) -> tuple
 
 
 def _method_derived(req: dict[str, Any]) -> bool:
-    return bool(req.get("strategy_operator_id") or req.get("experience_atom_id")
-                or req.get("method_provenance"))
+    operator_id = req.get("strategy_operator_id")
+    atom_id = req.get("experience_atom_id")
+    application = req.get("operator_application")
+    return bool(
+        _is_text(operator_id) and _is_text(atom_id)
+        and _is_obj(application)
+        and application.get("operator_id") == operator_id
+        and _is_text(application.get("action_realization"))
+        and isinstance(application.get("matched_trigger_fact_ids"), list)
+        and bool(application.get("matched_trigger_fact_ids"))
+    )
+
+
+def _observation_identity(req: dict[str, Any]) -> tuple[str, ...] | None:
+    fields = ("target_unknown", "target_boundary", "measure", "instrument_or_source")
+    values = [req.get(field) for field in fields]
+    if not all(_is_text(value) for value in values):
+        return None
+    return tuple(values + [str(req.get("source_type", ""))])
 
 
 def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: list[str]) -> list[dict[str, Any]]:
@@ -111,6 +128,10 @@ def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: l
             for second in eligible:
                 if (second.get("request_id") == first.get("request_id")
                         or (first.get("action_id") and second.get("action_id") == first.get("action_id"))):
+                    continue
+                first_identity = _observation_identity(first)
+                second_identity = _observation_identity(second)
+                if first_identity is not None and first_identity == second_identity:
                     continue
                 if any(second.get(field) != first.get(field)
                        for field in ("state_window", "trigger_window", "work_state")):
