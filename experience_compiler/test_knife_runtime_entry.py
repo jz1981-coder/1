@@ -146,7 +146,61 @@ def packet():
     }
 
 
+def shared_discriminator_packet():
+    p = packet()
+    p["mechanism_predictions"][1]["observables"][0]["observable_id"] = "OBS-P1"
+    p["mechanism_predictions"][1]["observables"][0]["expected_range"] = {"lower": 10, "upper": 12}
+    action = p["actions"][0]
+    action["relevant_mechanism_ids"] = ["M1", "M2"]
+    action["covered_prediction_ids"] = ["P1", "P2"]
+    action["prediction_alignment"] = [
+        {"prediction_id": "P1", "observable_id": "OBS-P1",
+         "physical_variable": "control supply voltage", "trigger_window": "fault active",
+         "work_state": "machine enabled"},
+        {"prediction_id": "P2", "observable_id": "OBS-P1",
+         "physical_variable": "control supply voltage", "trigger_window": "fault active",
+         "work_state": "machine enabled"},
+    ]
+    action["prediction_matrix"] = [
+        {"outcome": "reading_in_M1_expected_range", "next_path": "review M1 range",
+         "mechanism_effects": [
+             {"mechanism_id": "M1", "interpretation": "supports", "prediction_id": "P1"},
+             {"mechanism_id": "M2", "interpretation": "conflicts", "prediction_id": "P2"},
+         ]},
+        {"outcome": "reading_in_M2_expected_range", "next_path": "review M2 range",
+         "mechanism_effects": [
+             {"mechanism_id": "M1", "interpretation": "conflicts", "prediction_id": "P1"},
+             {"mechanism_id": "M2", "interpretation": "supports", "prediction_id": "P2"},
+         ]},
+        {"outcome": "reading_outside_all_predicted_ranges", "next_path": "return to Engine",
+         "mechanism_effects": [
+             {"mechanism_id": "M1", "interpretation": "unresolved"},
+             {"mechanism_id": "M2", "interpretation": "unresolved"},
+         ]},
+    ]
+    return p
+
+
 class KnifeRuntimeEntryTests(unittest.TestCase):
+    def test_accepts_cross_mechanism_matrix_derived_from_disjoint_engine_observable_ranges(self):
+        result = assemble_action_pool(shared_discriminator_packet())
+        self.assertEqual(result["status"], "assembled", result)
+
+    def test_rejects_cross_mechanism_matrix_with_invented_effect_profile(self):
+        p = shared_discriminator_packet()
+        p["actions"][0]["prediction_matrix"][0]["mechanism_effects"][0]["interpretation"] = "conflicts"
+        p["actions"][0]["prediction_matrix"][0]["mechanism_effects"][1]["interpretation"] = "supports"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("not supported by the Engine observable signature" in e for e in result["errors"]))
+
+    def test_rejects_cross_mechanism_claim_when_engine_observable_ranges_overlap(self):
+        p = shared_discriminator_packet()
+        p["mechanism_predictions"][1]["observables"][0]["expected_range"] = {"lower": 22, "upper": 24}
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("without a non-overlapping Engine observable discriminator" in e for e in result["errors"]))
+
     def test_rejects_action_target_boundary_different_from_engine_observable(self):
         p = packet()
         p["actions"][0]["target_boundary"] = "unrelated terminal"
