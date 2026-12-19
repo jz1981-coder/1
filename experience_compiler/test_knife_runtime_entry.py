@@ -518,7 +518,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         p["candidate_views"]["rows"][0]["view_row_id"] = "DIRECTION-A"
         p["candidate_views"]["rows"][1]["view_row_id"] = "DIRECTION-B"
         result = assemble_action_pool(p)
-        self.assertEqual(result["status"], "assembled")
+        self.assertEqual(result["status"], "assembled", result)
         self.assertEqual(result["plan"]["candidate_ids"], ["DIRECTION-A", "DIRECTION-B"])
 
     def test_rejects_duplicate_or_malformed_candidate_ids(self):
