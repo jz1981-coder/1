@@ -3,8 +3,9 @@ import json
 import unittest
 from pathlib import Path
 
-from experience_atom_library import (compile_static_atom_applications, validate_static_atom_catalog,
-                                     validate_experience_atom_evidence_map, validate_source_case_evidence_ledger)
+from experience_atom_library import (compile_static_atom_applications, prepare_experience_atom_candidates,
+                                     validate_static_atom_catalog, validate_experience_atom_evidence_map,
+                                     validate_source_case_evidence_ledger)
 
 
 CATALOG_PATH = Path(__file__).with_name("experience_atom_catalog_v1.json")
@@ -108,6 +109,21 @@ class StaticAtomCatalogTests(unittest.TestCase):
         self.assertEqual(result["atom_count"], 28)
         self.assertEqual(result["operator_count"], 19)
         self.assertEqual(result["action_generation"], "prohibited_without_separate_case_application")
+
+    def test_stage1_retrieval_exposes_the_model_side_executor_contract(self):
+        result = prepare_experience_atom_candidates(self.catalog, context())
+        self.assertIn(result["status"], ("experience_atom_candidates_ready", "no_experience_atom_candidates"))
+        contract = result["executor_contract"]
+        self.assertEqual(contract["contract_version"], "knife_reasoning_executor_v1")
+        self.assertEqual(contract["snapshot_id"], "SNAP-CASE")
+        self.assertEqual(
+            {row["operator_id"] for row in contract["retrieved_operators"]},
+            {row["operator_id"] for row in result["candidate_operators"]},
+        )
+        self.assertIn(
+            "R1_PHYSICAL_CAUSAL_MODEL",
+            {row["step"] for row in contract["required_reasoning_sequence"]},
+        )
 
     def test_case_mapping_cannot_be_written_into_static_atom(self):
         catalog = copy.deepcopy(self.catalog)
