@@ -5,6 +5,7 @@ The wrapper joins them only in memory for the existing strict action compiler.
 """
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 from typing import Any
