@@ -19,7 +19,7 @@ def _reject(code: str, message: str) -> dict[str, Any]:
             "violations": [{"code": code, "message": message}]}
 
 
-def check_operator_action(operator_id: str, contract: dict[str, Any]) -> dict[str, Any]:
+def check_operator_action(operator_id: str, contract: dict[str, Any], engine_context: dict[str, Any] | None = None) -> dict[str, Any]:
     """Check an operator-bound action contract; absent/unknown fields fail closed."""
     if operator_id not in SUPPORTED:
         return _reject("unsupported_operator", "No atomized action policy exists for this operator.")
@@ -49,6 +49,11 @@ def check_operator_action(operator_id: str, contract: dict[str, Any]) -> dict[st
         count = contract["question_count"]
         if not isinstance(count, int) or isinstance(count, bool) or count < 0 or count > 1:
             add("K01_multiple_questions", "K01 permits at most one diagnostic question.")
+        engine_fact_status = {
+            row.get("fact_id"): row.get("epistemic_status")
+            for row in (engine_context.get("engine_fact_registry", []) if isinstance(engine_context, dict) else [])
+            if isinstance(row, dict)
+        }
         for index, claim in enumerate(contract["evidence_claims"]):
             if not isinstance(claim, dict):
                 add("K01_malformed_evidence_claim", f"evidence_claims[{index}] must be an object.")
@@ -59,6 +64,11 @@ def check_operator_action(operator_id: str, contract: dict[str, Any]) -> dict[st
                 add("K01_opinion_as_measurement", f"evidence_claims[{index}] presents non-measurement input as observed fact.")
             if claim.get("source_type") in {"user_inference", "operator_guess", "model_inference"} and claim.get("epistemic_status") == "observed":
                 add("K01_inference_as_fact", f"evidence_claims[{index}] upgrades an inference into an observed fact.")
+            if isinstance(engine_context, dict) and claim.get("epistemic_status") == "observed":
+                fact_ids = claim.get("engine_fact_ids")
+                if (not isinstance(fact_ids, list) or not fact_ids
+                        or any(engine_fact_status.get(fid) != "observed" for fid in fact_ids)):
+                    add("K01_unbound_observed_claim", f"evidence_claims[{index}] must cite Engine-registered observed fact IDs.")
         if contract["safety"].get("requires_fault_reproduction") is not False:
             add("K01_hazardous_reproduction", "The action must explicitly not require reproducing the fault.")
         if contract["window"].get("preserves_unique_trigger_window") is not True:
@@ -89,11 +99,20 @@ def check_operator_action(operator_id: str, contract: dict[str, Any]) -> dict[st
     # K04: require mapped path roles and a comparable state/window; forbid indiscriminate
     # all-terminal scans. Existing runtime prediction/observable alignment remains separate.
     if operator_id == "K04":
-        if contract.get("path_role_mapping_status") != "Engine_mapped":
-            add("K04_path_roles_unknown", "The signal/energy path roles must be mapped before selecting a boundary.")
-        if contract.get("same_state_comparison") is not True:
-            add("K04_incomparable_states", "Input/output comparison must use the same relevant operating state and trigger window.")
-        if contract.get("all_terminal_scan") is True or contract.get("target_boundary_id") in (None, ""):
+        engine_roles = engine_context.get("path_roles", []) if isinstance(engine_context, dict) else []
+        engine_relations = engine_context.get("structure_relations", []) if isinstance(engine_context, dict) else []
+        if (contract.get("path_role_mapping_status") != "Engine_mapped"
+                or not isinstance(engine_roles, list) or not engine_roles
+                or not isinstance(engine_relations, list) or not engine_relations):
+            add("K04_path_roles_unknown", "The signal/energy path roles must be mapped in the Engine case context before selecting a boundary.")
+        target_boundary = contract.get("target_boundary_id")
+        if not isinstance(target_boundary, str) or target_boundary not in engine_roles:
+            add("K04_target_not_engine_mapped", "The selected target boundary must be an Engine-mapped path role.")
+        if (contract.get("same_state_comparison") is not True
+                or not isinstance(engine_context, dict)
+                or engine_context.get("same_state_comparison") is not True):
+            add("K04_incomparable_states", "Input/output comparison must be confirmed by Engine as the same relevant operating state and trigger window.")
+        if contract.get("all_terminal_scan") is True or target_boundary in (None, ""):
             add("K04_untargeted_scan", "K04 requires one mapped target boundary, not an indiscriminate all-terminal scan.")
 
     # K05: compare real operating modes at the same boundary; mode divergence alone
@@ -109,8 +128,11 @@ def check_operator_action(operator_id: str, contract: dict[str, Any]) -> dict[st
 
     # Safety is a universal precondition for any requested field operation.
     operations = contract["requested_operations"]
-    if operations and contract["safety"].get("G0_status") != "pass":
-        add("G0_not_passed", "Any field operation requires an explicit Engine G0 pass; unknown or absent status blocks.")
+    if operations:
+        engine_safety = engine_context.get("safety_assessment", {}) if isinstance(engine_context, dict) else {}
+        engine_g0 = engine_safety.get("G0_status") if isinstance(engine_safety, dict) else None
+        if engine_g0 != "pass" or contract["safety"].get("G0_status") != engine_g0:
+            add("G0_not_passed", "Any field operation requires a matching explicit Engine-owned G0 pass; a model/application assertion alone is insufficient.")
     if contract["safety"].get("requires_bypass_of_safety_device") is True:
         add("safety_device_bypass", "Bypassing an emergency stop, guard, interlock, or other safety device is prohibited.")
     if contract["safety"].get("requires_live_work") is True and contract["safety"].get("qualified_authorized_person_confirmed") is not True:
