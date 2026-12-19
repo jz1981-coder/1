@@ -396,11 +396,43 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
                         return {"status": "error", "errors": [
                             f"actions[{i}].prediction_alignment for {pid} does not match Engine {field}"
                         ]}
-                alignment_by_id[pid] = item
+                observable_id = item.get("observable_id")
+                observables = prediction.get("observables", [])
+                observable = next(
+                    (obs for obs in observables if isinstance(obs, dict)
+                     and obs.get("observable_id") == observable_id),
+                    None,
+                ) if isinstance(observables, list) else None
+                if not isinstance(observable_id, str) or observable is None:
+                    return {"status": "error", "errors": [
+                        f"actions[{i}].prediction_alignment for {pid} must cite an observable owned by that Engine prediction"
+                    ]}
+                if observable.get("prediction_axis_id") != prediction["prediction_axis_id"]:
+                    return {"status": "error", "errors": [
+                        f"actions[{i}] observable {observable_id} is not bound to prediction axis for {pid}"
+                    ]}
+                for field in ("measurand", "target_boundary", "operating_window", "collection_mode"):
+                    if not isinstance(observable.get(field), str) or not observable[field].strip():
+                        return {"status": "error", "errors": [
+                            f"actions[{i}] Engine observable {observable_id} lacks {field}"
+                        ]}
+                if observable["measurand"] != prediction["physical_variable"]:
+                    return {"status": "error", "errors": [
+                        f"actions[{i}] Engine observable {observable_id} measurand does not match prediction physical_variable"
+                    ]}
+                alignment_by_id[pid] = {**item, "_observable": observable}
             if set(alignment_by_id) != set(covered):
                 return {"status": "error", "errors": [f"actions[{i}].prediction_alignment must cover every covered_prediction_id exactly once"]}
-            if action.get("measure") not in {item["physical_variable"] for item in alignment_by_id.values()}:
-                return {"status": "error", "errors": [f"actions[{i}].measure does not match any aligned Engine physical_variable"]}
+            aligned_observables = [item["_observable"] for item in alignment_by_id.values()]
+            for action_field, observable_field in (
+                ("measure", "measurand"), ("target_boundary", "target_boundary"),
+                ("state_window", "operating_window"),
+            ):
+                values = {obs[observable_field] for obs in aligned_observables}
+                if len(values) != 1 or action.get(action_field) not in values:
+                    return {"status": "error", "errors": [
+                        f"actions[{i}].{action_field} does not match the shared Engine observable {observable_field}"
+                    ]}
             if action.get("trigger_window") not in {item["trigger_window"] for item in alignment_by_id.values()}:
                 return {"status": "error", "errors": [f"actions[{i}].trigger_window does not match any aligned Engine trigger_window"]}
             if action.get("work_state") not in {item["work_state"] for item in alignment_by_id.values()}:
