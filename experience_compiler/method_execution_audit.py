@@ -206,26 +206,87 @@ def validate_method_execution_trace(
     return errors
 
 
+def _diagnostic_quality(requests: list[dict[str, Any]], mechanism_ids: list[str]) -> tuple[Any, ...] | None:
+    if not requests:
+        return None
+    ranked = []
+    for req in requests:
+        branches = req.get('expected_outcomes', []) if isinstance(req, dict) else []
+        if not isinstance(branches, list) or not branches:
+            continue
+        signatures = []
+        valid = True
+        for branch in branches:
+            effects = branch.get('mechanism_effects') if isinstance(branch, dict) else None
+            if not isinstance(effects, list):
+                valid = False
+                break
+            by_id = {row.get('mechanism_id'): row.get('interpretation') for row in effects if isinstance(row, dict)}
+            if set(by_id) != set(mechanism_ids) or any(value not in ('supports', 'conflicts', 'unresolved') for value in by_id.values()):
+                valid = False
+                break
+            signatures.append(tuple(by_id[mid] for mid in mechanism_ids))
+        if not valid:
+            continue
+        survivors = [sum(value != 'conflicts' for value in sig) for sig in signatures]
+        profiles = {mid: tuple(sig[index] for sig in signatures) for index, mid in enumerate(mechanism_ids)}
+        separated = sum(profiles[a] != profiles[b] for index, a in enumerate(mechanism_ids) for b in mechanism_ids[index + 1:])
+        distinct = len(set(signatures))
+        discriminating = sum(len(set(sig)) > 1 for sig in signatures)
+        total = sum(survivors)
+        burden = req.get('burden_level', 3)
+        intrusion = req.get('intrusion_level', 3)
+        if not isinstance(burden, int) or isinstance(burden, bool) or not 0 <= burden <= 5:
+            burden = 3
+        if not isinstance(intrusion, int) or isinstance(intrusion, bool) or not 0 <= intrusion <= 5:
+            intrusion = 3
+        ranked.append((max(survivors), -separated, -distinct, -discriminating, total, burden * 10 + intrusion))
+    return min(ranked) if ranked else None
+
+
 def compare_method_runs(baseline_requests: list[dict[str, Any]],
-                        experience_requests: list[dict[str, Any]]) -> dict[str, Any]:
-    """Calculate observed request-set changes; never trust model-declared deltas."""
+                        experience_requests: list[dict[str, Any]],
+                        mechanism_ids: list[str] | None = None) -> dict[str, Any]:
+    """Compare paired runs for both request-set change and actual diagnostic utility."""
     def signature(req: dict[str, Any]) -> tuple[Any, ...]:
         outcomes = tuple(sorted(
-            (str(row.get("outcome")), str(row.get("next_path")),
-             tuple(sorted((str(e.get("mechanism_id")), str(e.get("interpretation")))
-                          for e in row.get("mechanism_effects", []) if isinstance(e, dict))))
-            for row in req.get("expected_outcomes", []) if isinstance(row, dict)
+            (str(row.get('outcome')), str(row.get('next_path')),
+             tuple(sorted((str(e.get('mechanism_id')), str(e.get('interpretation')))
+                          for e in row.get('mechanism_effects', []) if isinstance(e, dict))))
+            for row in req.get('expected_outcomes', []) if isinstance(row, dict)
         ))
-        return (req.get("target_unknown"), req.get("question"), req.get("source_type"), outcomes)
+        return (req.get('target_unknown'), req.get('question'), req.get('source_type'), outcomes)
 
-    base = {signature(x) for x in baseline_requests if isinstance(x, dict)}
-    exp = {signature(x) for x in experience_requests if isinstance(x, dict)}
+    base_rows = [x for x in baseline_requests if isinstance(x, dict)]
+    exp_rows = [x for x in experience_requests if isinstance(x, dict)]
+    base = {signature(x) for x in base_rows}
+    exp = {signature(x) for x in exp_rows}
+    if mechanism_ids is None:
+        ids = {row.get('mechanism_id') for req in base_rows + exp_rows
+               for branch in req.get('expected_outcomes', []) if isinstance(branch, dict)
+               for row in branch.get('mechanism_effects', []) if isinstance(row, dict)}
+        mechanism_ids = sorted(ids) if ids and all(isinstance(x, str) and x for x in ids) else []
+    else:
+        mechanism_ids = list(mechanism_ids)
+    base_quality = _diagnostic_quality(base_rows, mechanism_ids) if mechanism_ids else None
+    exp_quality = _diagnostic_quality(exp_rows, mechanism_ids) if mechanism_ids else None
+    if base_quality is None or exp_quality is None:
+        judgment = 'incomparable'
+    elif exp_quality < base_quality:
+        judgment = 'improved'
+    elif exp_quality > base_quality:
+        judgment = 'degraded'
+    else:
+        judgment = 'unchanged'
     return {
-        "baseline_request_count": len(base),
-        "experience_request_count": len(exp),
-        "added_request_signatures": sorted(map(repr, exp - base)),
-        "removed_request_signatures": sorted(map(repr, base - exp)),
-        "request_set_changed": base != exp,
-        "quality_judgment": "not_evaluated",
-        "note": "A changed request set is observable contribution evidence, not proof of improved diagnostic quality."
+        'baseline_request_count': len(base),
+        'experience_request_count': len(exp),
+        'added_request_signatures': sorted(map(repr, exp - base)),
+        'removed_request_signatures': sorted(map(repr, base - exp)),
+        'request_set_changed': base != exp,
+        'mechanism_ids': mechanism_ids,
+        'baseline_best_quality': list(base_quality) if base_quality is not None else None,
+        'experience_best_quality': list(exp_quality) if exp_quality is not None else None,
+        'quality_judgment': judgment,
+        'note': 'Paired-run quality compares the best request using common Engine mechanisms; it does not prove semantic correctness or field safety.'
     }
