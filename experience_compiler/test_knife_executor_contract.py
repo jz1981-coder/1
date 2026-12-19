@@ -287,5 +287,13 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("不得打开带电危险区", gate["safety_and_feasibility"][0])
         self.assertIn("不假定存在历史波形", gate["selection_rule"])
 
+    def test_dynamic_shared_resource_gate_separates_supply_and_return_reference_paths(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["dynamic_shared_resource_capacity_gate"]
+        self.assertIn("供给导体与回流/参考导体视为两条独立物理路径", gate["required_review"][3])
+        self.assertIn("不得默认所有系统都有N线", gate["required_review"][3])
+        self.assertIn("N/0V/回流端子连接的负载压降", gate["same_event_comparison"][2])
+        self.assertIn("只测相线或只看电源输出正常", gate["anti_patterns"][5])
+
 if __name__ == "__main__":
     unittest.main()
