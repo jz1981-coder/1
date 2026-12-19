@@ -35,26 +35,33 @@ def _survivors(branch: dict[str, Any], mechanism_ids: list[str]) -> int:
     return sum(effects.get(mid, "unresolved") != "conflicts" for mid in mechanism_ids)
 
 
-def _survivor_signature(branch: dict[str, Any], mechanism_ids: list[str]) -> tuple[str, ...]:
-    """Return the Engine mechanisms not contradicted by one possible outcome."""
+def _effect_signature(branch: dict[str, Any], mechanism_ids: list[str]) -> tuple[str, ...]:
+    """Preserve all three Engine interpretations; support is not the same as unresolved."""
     effects = {
         item.get("mechanism_id"): item.get("interpretation")
         for item in branch.get("mechanism_effects", [])
         if _is_obj(item)
     }
-    return tuple(mid for mid in mechanism_ids if effects.get(mid, "unresolved") != "conflicts")
+    return tuple(effects.get(mid, "unresolved") for mid in mechanism_ids)
 
 
 def _request_metrics(request: dict[str, Any], mechanism_ids: list[str]) -> tuple[int, int, int, int, int, int]:
     branches = request.get("expected_outcomes", [])
-    signatures = [_survivor_signature(branch, mechanism_ids) for branch in branches]
-    survivors = [len(signature) for signature in signatures]
+    signatures = [_effect_signature(branch, mechanism_ids) for branch in branches]
+    survivors = [sum(effect != "conflicts" for effect in signature) for signature in signatures]
     worst = max(survivors, default=len(mechanism_ids))
-    # Distinct survivor sets matter: two differently worded outcomes that leave
-    # exactly the same mechanisms alive do not provide two independent diagnoses.
+    # Distinct tri-state signatures preserve positive support, contradiction and
+    # unresolved evidence separately. Collapsing support into "still alive" loses
+    # information that can materially change the next diagnostic decision.
     distinct_outcome_signatures = len(set(signatures))
+    profiles = {
+        mid: tuple(signature[index] for signature in signatures)
+        for index, mid in enumerate(mechanism_ids)
+    }
+    # Two mechanisms are separated when the predicted outcomes affect their
+    # compatibility profiles differently, including supports vs unresolved.
     pairwise_separated = sum(
-        any((left in signature) != (right in signature) for signature in signatures)
+        profiles[left] != profiles[right]
         for index, left in enumerate(mechanism_ids)
         for right in mechanism_ids[index + 1:]
     )
