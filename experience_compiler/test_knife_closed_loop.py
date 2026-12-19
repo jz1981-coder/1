@@ -67,8 +67,8 @@ def engine_packet(version, sequence, processed=None, update_fields=None):
             "information_requests": [
                 {"request_id": "R1", "action_id": "A1", "target_unknown": "transfer continuity", "target_boundary": "transfer", "question": "Where does input cease to produce expected output?", "source_type": "approved_measurement", "availability": "confirmed", "access_status": "pass", "safety_status": "pass", "burden_level": 2, "intrusion_level": 1,
                  "expected_outcomes": [
-                    {"outcome": "input present output absent", "next_path": "inspect transfer", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"}, {"mechanism_id": "M2", "interpretation": "conflicts"}]},
-                    {"outcome": "input and output absent", "next_path": "inspect source", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"}, {"mechanism_id": "M2", "interpretation": "supports"}]}
+                    {"outcome": "input present output absent", "next_path": "inspect transfer", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports", "prediction_id": "P1"}, {"mechanism_id": "M2", "interpretation": "conflicts", "prediction_id": "P2"}]},
+                    {"outcome": "input and output absent", "next_path": "inspect source", "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts", "prediction_id": "P1"}, {"mechanism_id": "M2", "interpretation": "supports", "prediction_id": "P2"}]}
                  ]}
             ]
         },
