@@ -14,10 +14,11 @@ def base_action(action_id, origin, mechanisms, predictions):
     return {
         "action_id": action_id, "origin": origin, "safety_status": "unknown",
         "purpose": "discriminating", "goal": "test a prediction",
-        "target_boundary": "relevant boundary", "state_window": "fault active", "trigger_window": "fault active",
+        "target_boundary": "control supply terminal", "state_window": "fault active", "trigger_window": "fault active",
         "work_state": "machine enabled", "measure": "control supply voltage",
         "prediction_alignment": [
-            {"prediction_id": pid, "physical_variable": "control supply voltage",
+            {"prediction_id": pid, "observable_id": "OBS-" + pid,
+             "physical_variable": "control supply voltage",
              "trigger_window": "fault active", "work_state": "machine enabled"}
             for pid in predictions
         ],
@@ -67,8 +68,8 @@ def packet():
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
         ],
         "mechanism_predictions": [
-            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1", "prediction_axis_id": "AXIS-M1", "mechanism_preconditions": "spindle uses a spring-loaded drawbar; exact design unverified", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M1 range", "death_prediction": "voltage falls outside the stated M1 range"},
-            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2", "prediction_axis_id": "AXIS-M2", "mechanism_preconditions": "spindle uses a gripper-segment tool retention assembly; exact design unverified", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M2 range", "death_prediction": "voltage falls outside the stated M2 range"},
+            {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1", "prediction_axis_id": "AXIS-M1", "mechanism_preconditions": "spindle uses a spring-loaded drawbar; exact design unverified", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M1 range", "death_prediction": "voltage falls outside the stated M1 range", "observables": [{"observable_id": "OBS-P1", "prediction_axis_id": "AXIS-M1", "measurand": "control supply voltage", "target_boundary": "control supply terminal", "operating_window": "fault active", "collection_mode": "instrumented_measurement"}]},
+            {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2", "prediction_axis_id": "AXIS-M2", "mechanism_preconditions": "spindle uses a gripper-segment tool retention assembly; exact design unverified", "physical_variable": "control supply voltage", "trigger_window": "fault active", "work_state": "machine enabled", "survival_prediction": "voltage remains within the stated M2 range", "death_prediction": "voltage falls outside the stated M2 range", "observables": [{"observable_id": "OBS-P2", "prediction_axis_id": "AXIS-M2", "measurand": "control supply voltage", "target_boundary": "control supply terminal", "operating_window": "fault active", "collection_mode": "instrumented_measurement"}]},
         ],
         "experiences": [{
             "experience_id": "E1",
