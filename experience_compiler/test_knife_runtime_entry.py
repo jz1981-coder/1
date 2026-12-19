@@ -150,6 +150,7 @@ def shared_discriminator_packet():
     p = packet()
     p["mechanism_predictions"][1]["observables"][0]["observable_id"] = "OBS-P1"
     p["mechanism_predictions"][1]["observables"][0]["expected_range"] = {"lower": 10, "upper": 12}
+    p["actions"][1]["prediction_alignment"][0]["observable_id"] = "OBS-P1"
     action = p["actions"][0]
     action["relevant_mechanism_ids"] = ["M1", "M2"]
     action["covered_prediction_ids"] = ["P1", "P2"]
