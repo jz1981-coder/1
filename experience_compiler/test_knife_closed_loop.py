@@ -79,7 +79,8 @@ def engine_packet(version, sequence, processed=None, update_fields=None):
             "purpose": "distinguish two Engine predictions",
             "goal": "observe a pre-registered physical variable",
             "target_boundary": "shared process boundary",
-            "state_window": "active fault",
+            "state_window": "active fault window",
+            "trigger_window": "active fault",
             "work_state": "machine enabled",
             "measure": "DC voltage",
             "prediction_alignment": [
