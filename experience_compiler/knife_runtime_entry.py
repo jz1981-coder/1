@@ -345,7 +345,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         if action.get("safety_status") not in ("pass", "blocked", "unknown"):
             return {"status": "error", "errors": [f"actions[{i}].safety_status is invalid"]}
         required_action_fields = (
-            "purpose", "goal", "target_boundary", "state_window", "measure",
+            "purpose", "goal", "target_boundary", "state_window", "trigger_window", "measure",
             "instrument_or_source", "feasibility", "cost", "blind_spots",
             "recovery", "decision_basis", "relevant_mechanism_ids",
             "covered_prediction_ids", "prediction_matrix",
@@ -401,8 +401,8 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
                 return {"status": "error", "errors": [f"actions[{i}].prediction_alignment must cover every covered_prediction_id exactly once"]}
             if action.get("measure") not in {item["physical_variable"] for item in alignment_by_id.values()}:
                 return {"status": "error", "errors": [f"actions[{i}].measure does not match any aligned Engine physical_variable"]}
-            if action.get("state_window") not in {item["trigger_window"] for item in alignment_by_id.values()}:
-                return {"status": "error", "errors": [f"actions[{i}].state_window does not match any aligned Engine trigger_window"]}
+            if action.get("trigger_window") not in {item["trigger_window"] for item in alignment_by_id.values()}:
+                return {"status": "error", "errors": [f"actions[{i}].trigger_window does not match any aligned Engine trigger_window"]}
             if action.get("work_state") not in {item["work_state"] for item in alignment_by_id.values()}:
                 return {"status": "error", "errors": [f"actions[{i}].work_state does not match any aligned Engine work_state"]}
         if not isinstance(matrix, list) or len(matrix) < 2:
