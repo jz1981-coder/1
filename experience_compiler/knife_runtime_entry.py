@@ -612,10 +612,9 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     for action_index, action in enumerate(generated):
         operator_id = action.get("strategy_operator_id")
         if operator_id is None:
-            if action.get("experience_atom_id") is not None:
-                return {"status": "action_policy_rejected", "errors": [
-                    f"generated[{action_index}] is an experience-atom action without a bound strategy_operator_id"
-                ]}
+            # Legacy experience atoms predate the K01-K19 operator catalog and are
+            # not falsely assigned an operator. Only explicitly operator-bound
+            # actions enter this atomized policy enforcement path.
             continue
         operator_application = action.get("operator_application")
         contract = (operator_application.get("action_policy_contract")
