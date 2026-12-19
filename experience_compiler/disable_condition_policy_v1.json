@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "status": "K01-K05_atomized_structural_checks_experimental_not_runtime_integrated",
+  "status": "K01-K05_atomized_and_enforced_in_experimental_assembly_runtime_not_field_authorization",
   "source_catalog_id": "three-master-experience-atoms-v1",
-  "classification_note": "K01-K05 have atomized structural action-intent checks in action_policy_checker.py; K06-K19 retain first-pass typed mappings only. The checker is not yet integrated into the runtime authorization path. No physical correctness is implied.",
+  "classification_note": "K01-K05 have atomized structural action-intent checks enforced on the complete experimental Knife action pool before strategy ranking. Operator-bound actions must carry the contract on the compiled action; key Engine evidence, path mapping and G0 claims are checked against the Engine case context. This is not field-work authorization or proof of physical correctness. K06-K19 retain first-pass typed mappings only and remain pending atomization/runtime enforcement.",
   "operators": [
     {
       "operator_id": "K01",
