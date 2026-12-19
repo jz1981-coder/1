@@ -609,7 +609,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     # Enforce atomized operator constraints on the compiled action itself, before
     # strategy evaluation can rank or expose it. The contract is copied from the
     # case-bound operator application, never accepted from a free-standing request.
-    for action_index, action in enumerate(generated):
+    for action_index, action in enumerate(base_actions + generated):
         operator_id = action.get("strategy_operator_id")
         if operator_id is None:
             # Legacy experience atoms predate the K01-K19 operator catalog and are
@@ -624,7 +624,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         )
         if not policy_result.get("operator_allowed"):
             return {"status": "action_policy_rejected", "errors": [
-                f"generated[{action_index}] operator {operator_id} failed action policy: "
+                f"action_pool[{action_index}] operator {operator_id} failed action policy: "
                 f"{policy_result.get('violations', policy_result.get('errors', []))}"
             ]}
         action["action_policy_check"] = {
