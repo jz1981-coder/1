@@ -58,6 +58,20 @@ def app(snapshot="SNAP-CASE"):
         "operator_application": {
             "operator_id": "K04",
             "action_realization": "在已识别输入—传递—输出路径上，选一个尚未核实的边界，在同一故障窗口比较输入与输出。",
+            "action_policy_contract": {
+                "action_kind": "information_request",
+                "requested_operations": ["measure"],
+                "question_count": 1,
+                "evidence_claims": [],
+                "safety": {"G0_status": "pass", "requires_fault_reproduction": False,
+                           "requires_bypass_of_safety_device": False, "requires_live_work": False},
+                "window": {"preserves_unique_trigger_window": True},
+                "existing_records": {"checked_before_new_operation": True},
+                "path_role_mapping_status": "Engine_mapped",
+                "target_boundary_id": "transfer",
+                "same_state_comparison": True,
+                "all_terminal_scan": False
+            },
             "matched_trigger_fact_ids": ["F-IN", "F-OUT-ABSENT"],
             "disable_condition_checks": [
                 {"condition_index": 0, "status": "not_triggered",
@@ -87,6 +101,8 @@ def context():
         "observed_fact_ids": ["F-IN", "F-OUT-ABSENT"], "unknown_ids": ["U-BOUNDARY"],
         "path_roles": ["input", "transfer", "output"], "failure_classes": ["transfer_failure"],
         "structure_relations": ["input_to_transfer_edge", "transfer_to_output_edge"],
+        "same_state_comparison": True,
+        "safety_assessment": {"G0_status": "pass"},
         "engine_signal_registry": [
             {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed",
              "fact_ids": ["F-IN", "F-OUT-ABSENT"]},
