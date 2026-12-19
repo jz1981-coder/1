@@ -215,34 +215,48 @@ def build_executor_contract(
         },
                         "source_case_validity_gate": {
             "objective": "Distinguish a specific, evidence-bearing repair incident from a generic troubleshooting article or explanatory statement before forming or scoring a unique root cause.",
+            "source_genres": [
+                "case_report",
+                "technical_article",
+                "troubleshooting_guide",
+                "maintenance_guidance",
+                "explanatory_statement",
+                "unknown"
+            ],
             "case_types": [
-                "incident_confirmed: a specific machine/event with case-specific observations and a documented intervention/result",
-                "incident_partial: a specific machine/event exists, but the final cause or repair validation is incomplete",
-                "generic_troubleshooting: an article/list describing what may cause a symptom, without one identifiable machine/event and confirmed outcome",
+                "incident_confirmed: a specific machine/event with case-specific observations, a supported failure mechanism and a documented intervention/result",
+                "incident_partial: a specific machine/event symptom and intervention/result exist, but the initiating cause or causal chain remains unresolved",
+                "generic_troubleshooting: a list of possible causes/actions without one identifiable machine/event and case-specific intervention/outcome",
                 "explanatory_statement: general advice, product explanation, or conditional statement rather than a failure incident",
                 "insufficient_source: source wording does not permit reliable classification"
             ],
             "classification_rules": [
-                "检查题面和来源上下文，不只看症状表的一句话；识别是否有具体设备/事件、发生条件、现场观察、维修干预和结果。",
+                "分别判定source_genre与case_type；文章标题/发布者类型不能单独决定case_type，必须检查正文是否嵌入具体维修事件。",
+                "检查题面和来源上下文，不只看症状表的一句话；识别是否有具体事件症状、现场观察、具体干预及其结果。",
                 "单独出现一个故障症状、通用阈值或“可能原因/检查方法”列表，不足以认定为incident_confirmed。",
-                "确认具体设备和故障事件存在，但来源只给可能原因而无现场结论时，标incident_partial；不得从候选列表中挑一个冒充真因。",
-                "若来源是通用故障排查文章、知识讲解或条件性建议，标generic_troubleshooting或explanatory_statement；只可用于故障族覆盖，不得作为唯一真因命中/失败样本。",
+                "技术文章即使属于通用文章，只要包含可识别的具体事件症状、具体维修干预和结果，也应按证据分类为incident_partial或incident_confirmed；不得仅因标题是“解决方法/故障排查”就判generic。",
+                "确认具体故障事件及修复结果存在，但起因仍是多个可能机制时，标incident_partial；已确认失效部件/机制可计机制覆盖，未确认的起因不得算exact root cause。",
+                "若只有通用故障类别、可能原因列表或维护建议，且没有具体事件干预结果，标generic_troubleshooting或explanatory_statement；只可用于故障族覆盖，不得作为唯一真因命中/失败样本。",
+                "检测“同Cxxx/见Cxxx/同一案例/上述案例”等显式关联；关联行归入同一incident_cluster_id，不得重复计入独立样本。",
                 "只有incident_confirmed且答案明确记录了该事件的现场证据/干预结果，才允许评估exact_root_cause_hit；incident_partial仅能评估已被来源支持的机制覆盖，其他均标unscorable。",
                 "当case_type不是incident_confirmed时，Knife不得虚构设备维修史、运行窗口、测量结果或唯一候选；若用户确实要诊断一台现场设备，只请求一个最关键的具体事件事实。"
             ],
             "required_case_card": [
-                "source type and case_type",
+                "source_genre and case_type (classified separately)",
                 "case-specific observed facts",
                 "intervention and outcome evidence, or explicit absence",
+                "incident_cluster_id and explicit cross-row linkage, if any",
                 "what may be scored and what must remain unscorable"
             ],
             "reject_conditions": [
                 "把通用排查文章列出的多个可能原因当作该案例的唯一真因",
                 "因为文件位于案例库或有编号，就自动认为它是已闭环的真实故障案例",
+                "仅凭来源标题/文章体裁就把其中有明确干预和结果的具体事件判成generic",
+                "把同一案例的多个关联行当作独立样本",
                 "将generic_troubleshooting或explanatory_statement计入根因命中率分母",
                 "在来源未提供维修史/测量/干预结果时补造这些事实"
             ],
-            "acceptance_rule": "在形成Engine候选或Knife动作前必须先登记case_type；非incident_confirmed条目不得进入exact-root-cause命中率统计，generic条目不得伪装成盲测根因题。"
+            "acceptance_rule": "在形成Engine候选或Knife动作前必须分别登记source_genre与case_type；incident_partial可评估已证实机制但不得虚构起因；generic条目不得伪装成盲测根因题；关联行按incident_cluster_id去重。"
         },
 "question_value_gate": {
             "objective": "When G3 calls for one question, choose the question that most sharply separates the strongest remaining causal paths; do not ask merely to classify or repeat a symptom.",
