@@ -471,6 +471,18 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             "safe_constraints": "no disconnection or bypass",
             "blind_spots": "single point may miss intermittent fault"
         }]
+        for prediction in p["mechanism_predictions"]:
+            prediction["physical_variable"] = "control voltage"
+        for action in p["actions"]:
+            action["measure"] = "control voltage"
+            action["target_boundary"] = "approved terminal X1"
+            action["state_window"] = "fault active"
+            action["prediction_alignment"] = [
+                {"prediction_id": pid, "observable_id": "RUNTIME-24V",
+                 "physical_variable": "control voltage", "trigger_window": "fault active",
+                 "work_state": "machine enabled"}
+                for pid in action["covered_prediction_ids"]
+            ]
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "assembled")
         self.assertEqual(result["engine_observable_action_ids"], ["OBS-RUNTIME-24V"])
@@ -564,9 +576,11 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             }]
         for action in p["actions"]:
             action["measure"] = "tool retention interface condition"
+            action["target_boundary"] = "retention knob and toolholder interface"
             action["state_window"] = "historical reconstruction only; no machine operation or fault reproduction"
             action["prediction_alignment"] = [
-                {"prediction_id": pid, "physical_variable": "tool retention interface condition",
+                {"prediction_id": pid, "observable_id": "TOOL-RETENTION",
+                 "physical_variable": "tool retention interface condition",
                  "trigger_window": "fault active", "work_state": "machine enabled"}
                 for pid in action["covered_prediction_ids"]
             ]
