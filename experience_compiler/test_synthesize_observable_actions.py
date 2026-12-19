@@ -62,13 +62,31 @@ def categorical_obs(signatures, outcome_space, effects, **overrides):
 
 
 def preds(a=None, b=None):
+    first, second = a or obs(22, 24), b or obs(10, 12)
     return [
-        {"prediction_id": "P1", "mechanism_id": "M1", "observables": [a or obs(22, 24)]},
-        {"prediction_id": "P2", "mechanism_id": "M2", "observables": [b or obs(10, 12)]},
+        {"prediction_id": "P1", "mechanism_id": "M1",
+         "prediction_axis_id": first["prediction_axis_id"], "observables": [first]},
+        {"prediction_id": "P2", "mechanism_id": "M2",
+         "prediction_axis_id": second["prediction_axis_id"], "observables": [second]},
     ]
 
 
 class ObservableSynthesisTests(unittest.TestCase):
+    def test_distinct_engine_prediction_axes_can_share_one_physical_observable(self):
+        first = obs(22, 24, prediction_axis_id="AXIS-M1")
+        second = obs(10, 12, prediction_axis_id="AXIS-M2")
+        result = synthesize_observable_actions(["M1", "M2"], preds(first, second))
+        self.assertEqual(result["status"], "synthesized")
+        self.assertEqual(result["action_count"], 1)
+        self.assertEqual(result["actions"][0]["covered_prediction_ids"], ["P1", "P2"])
+
+    def test_observable_must_bind_to_its_own_engine_prediction_axis(self):
+        p = preds()
+        p[0]["observables"][0]["prediction_axis_id"] = "AXIS-OTHER"
+        result = synthesize_observable_actions(["M1", "M2"], p)
+        self.assertEqual(result["status"], "error")
+        self.assertIn("bind to its own prediction_axis_id", result["errors"][0])
+
     def test_derives_atomic_action_from_minimal_engine_observables(self):
         result = synthesize_observable_actions(["M1", "M2"], preds())
         self.assertEqual(result["status"], "synthesized")
