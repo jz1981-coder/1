@@ -111,7 +111,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("technical_article", gate["source_genres"])
         self.assertIn("incident_partial", gate["case_types"][1])
         self.assertIn("source_genre与case_type", gate["classification_rules"][0])
-        self.assertIn("文章标题", gate["classification_rules"][3])
+        self.assertIn("不得仅因标题", gate["classification_rules"][3])
         self.assertIn("incident_cluster_id", gate["required_case_card"][3])
         self.assertIn("关联行", gate["reject_conditions"][2])
         self.assertIn("incident_partial可评估已证实机制", gate["acceptance_rule"])
@@ -121,7 +121,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         gate = result["source_case_validity_gate"]
         self.assertIn("generic_troubleshooting", gate["case_types"][2])
         self.assertIn("单独出现一个故障症状", gate["classification_rules"][2])
-        self.assertIn("不得作为唯一真因", gate["classification_rules"][3])
+        self.assertIn("未确认的起因不得算exact root cause", gate["classification_rules"][4])
         self.assertIn("不得进入exact-root-cause命中率统计", gate["acceptance_rule"])
         self.assertIn("source_case_validity_assessment", result["required_intermediate_artifacts"])
         self.assertIn("source_case_validity_gate", result["required_reasoning_sequence"][0]["instruction"])
