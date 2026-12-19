@@ -369,7 +369,10 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
              "prediction_axis_id": "AXIS-" + mid, "mechanism_preconditions": "mechanism-specific physical architecture exists as stated; requires confirmation", "physical_variable": "control supply voltage",
              "trigger_window": "fault active", "work_state": "machine enabled",
              "survival_prediction": "variable remains in mechanism-specific range",
-             "death_prediction": "variable falls outside mechanism-specific range"}
+             "death_prediction": "variable falls outside mechanism-specific range",
+             "observables": [{"observable_id": "OBS-P-" + mid, "prediction_axis_id": "AXIS-" + mid,
+                 "measurand": "control supply voltage", "target_boundary": "control supply terminal",
+                 "operating_window": "fault active", "collection_mode": "instrumented_measurement"}]}
             for mid in extra
         ])
         p["actions"].append(base_action("PHY-EXTRA", "physical_model", extra, ["P-" + mid for mid in extra]))
