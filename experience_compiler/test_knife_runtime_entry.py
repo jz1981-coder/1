@@ -147,6 +147,27 @@ def packet():
 
 
 class KnifeRuntimeEntryTests(unittest.TestCase):
+    def test_rejects_action_target_boundary_different_from_engine_observable(self):
+        p = packet()
+        p["actions"][0]["target_boundary"] = "unrelated terminal"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("target_boundary does not match the shared Engine observable" in e for e in result["errors"]))
+
+    def test_rejects_action_observable_reference_not_owned_by_prediction(self):
+        p = packet()
+        p["actions"][0]["prediction_alignment"][0]["observable_id"] = "OBS-FROM-OTHER-PREDICTION"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("must cite an observable owned by that Engine prediction" in e for e in result["errors"]))
+
+    def test_rejects_action_observation_window_different_from_engine_observable(self):
+        p = packet()
+        p["actions"][0]["state_window"] = "wrong time window"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("state_window does not match the shared Engine observable" in e for e in result["errors"]))
+
     def test_rejects_action_measurement_not_aligned_to_engine_physical_variable(self):
         p = packet()
         p["mechanism_predictions"][0]["physical_variable"] = "motor phase current"
