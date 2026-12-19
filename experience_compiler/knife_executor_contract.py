@@ -234,6 +234,10 @@ def build_executor_contract(
             "classification_rules": [
                 "分别判定source_genre与case_type；文章标题/发布者类型不能单独决定case_type，必须检查正文是否嵌入具体维修事件。",
                 "检查题面和来源上下文，不只看症状表的一句话；识别是否有具体事件症状、现场观察、具体干预及其结果。",
+                "若症状表行信息不完整但给出可识别来源链接/文献/报告，必须先尝试检索并读取该来源正文或案例上下文；只有来源确实不可访问/未包含事件细节时，才可标insufficient_source，并记录source_retrieval_status与阻断原因。不得仅凭症状表摘要截断诊断。",
+                "对多执行器/双缸系统，先审查系统架构与能源容量是否匹配同时需求，再下钻到单阀、单缸或单个节流元件；不能默认架构本身正确。",
+                "对离合器/制动器驱动机构，分别验证阀芯换向、供气/排气、执行腔压力、活塞行程、离合器传扭、制动释放和曲轴/滑块运动；线圈得电或压力存在均不能单独证明传扭成功。"
+
                 "单独出现一个故障症状、通用阈值或“可能原因/检查方法”列表，不足以认定为incident_confirmed。",
                 "技术文章即使属于通用文章，只要包含可识别的具体事件症状、具体维修干预和结果，也应按证据分类为incident_partial或incident_confirmed；不得仅因标题是“解决方法/故障排查”就判generic。",
                 "确认具体故障事件及修复结果存在，但起因仍是多个可能机制时，标incident_partial；已确认失效部件/机制可计机制覆盖，未确认的起因不得算exact root cause。",
@@ -443,6 +447,49 @@ def build_executor_contract(
                 "Calling a fault position-specific without identifying which physical component changes state at that position"
             ]
         },
+        "pneumatic_clutch_brake_energy_to_motion_protocol": {
+            "trigger": "Mechanical press flywheel rotates but slide does not move, single stroke becomes continuous, clutch does not engage/release, or brake/stop behavior is unreliable.",
+            "functional_chain": [
+                "stroke command, anti-repeat logic, stop-position / crank-angle input and interlock permission",
+                "dual solenoid valve coil command and actual valve transition",
+                "air supply pressure and supply-path restriction",
+                "exhaust path / silencer restriction and valve exhaust behavior",
+                "clutch chamber pressure and leakage",
+                "clutch piston actual travel and seal condition",
+                "clutch engagement and torque transfer to crankshaft",
+                "brake release / brake spring return and actual separation",
+                "crankshaft and slide movement / stopping position"
+            ],
+            "decision_rules": [
+                "No second stroke command but clutch remains engaged: trace valve exhaust, silencer restriction, clutch chamber pressure and mechanical release; do not blame anti-repeat logic without command evidence.",
+                "Valve energized but clutch chamber pressure is low: trace air supply, leakage, valve transition and exhaust restriction.",
+                "Clutch chamber pressure is adequate but piston travel is excessive or incomplete: inspect piston stroke, seals and adjustment under approved isolation procedure.",
+                "Piston travels but torque is not transmitted: inspect clutch friction / engagement interface and mechanical force path.",
+                "Clutch releases but slide continues or stopping is unreliable: inspect brake spring, brake mechanism and stop-position chain.",
+                "Flywheel rotates while slide does not move: flywheel rotation proves motor/flywheel motion only; it does not prove clutch engagement or torque transfer."
+            ],
+            "action_rule": "Choose one observed boundary that separates the leading mechanisms. Do not bundle air pressure, piston stroke, clutch, brake and control checks into one primary action.",
+            "safety_boundary": "No production cycling to reproduce a continuous-stroke fault, no guard/anti-repeat bypass, no manual valve forcing, and no work in the clutch/brake/crank mechanism without lockout and approved mechanical restraint."
+        },
+        "coupled_actuator_architecture_adequacy_protocol": {
+            "trigger": "Two or more cylinders / actuators must move a common load, synchronization is poor, motion speeds differ by direction, or the mechanism jams under load.",
+            "architecture_review": [
+                "Identify the actual power source and its pressure/flow capacity from verified machine data.",
+                "Compare simultaneous actuator demand with available pump flow across extend and return phases; do not invent ratings or assume a single pump is adequate.",
+                "Review branch flow division/combination, throttles, sequence/counterbalance valves and return restrictions.",
+                "Compare cylinder displacement and velocity with linkage/plate motion to separate hydraulic mismatch from mechanical geometry.",
+                "Review changing load, mechanical advantage, friction and whether the design introduces avoidable synchronization degrees of freedom.",
+                "Compare component repair with a validated architecture change only when the source/engineering evidence supports it."
+            ],
+            "decision_rules": [
+                "Cylinder strokes diverge before linkage output: prioritize source capacity, flow distribution, branch restrictions, internal leakage and unequal load.",
+                "Cylinder strokes track but common mechanism output diverges: prioritize linkage geometry, pivot friction, binding and structural deformation.",
+                "Mismatch is direction-specific: inspect the corresponding supply/return path and asymmetric valve behavior rather than assuming one common restriction.",
+                "Available source capacity is below simultaneous demand or architecture cannot robustly synchronize actuators: classify as system-level architecture/capacity mismatch, not an isolated cylinder defect."
+            ],
+            "action_rule": "First compare actual simultaneous demand and measured motion of each actuator under the same safe load condition. If the required flow/pressure data are unavailable, mark capacity unknown and request the single missing verified rating/measurement; do not recommend redesign from symptom wording alone.",
+            "safety_boundary": "Keep personnel outside crush/pinch zones, use approved guarded test states, and never measure or mark moving linkages by hand."
+        },
         "servo_readiness_chain_protocol": {
             "trigger": "Servo alarm, axis cannot move/home, brake does not release, contactor does not close, or machine reports following/drive error without a proven drive failure.",
             "functional_chain": [
@@ -520,6 +567,9 @@ def build_executor_contract(
             "field_feasibility_check",
             "single_boundary_action_audit",
             "solenoid_valve_transition_review",
+            "pneumatic_clutch_brake_energy_chain_review",
+            "coupled_actuator_architecture_adequacy_review",
+            "source_retrieval_status",
             "servo_readiness_chain_review",
             "operator_eligibility_matrix",
             "operator_to_action_trace",

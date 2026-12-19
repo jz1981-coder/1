@@ -186,6 +186,30 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertTrue(any("诊断计划和机制覆盖" in x for x in gate["classification_rules"]))
         self.assertIn("diagnostic_case_unresolved可评估诊断计划", gate["acceptance_rule"])
 
+    def test_pneumatic_clutch_brake_chain_separates_pressure_stroke_and_torque(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["pneumatic_clutch_brake_energy_to_motion_protocol"]
+        self.assertIn("clutch piston actual travel", protocol["functional_chain"][5])
+        self.assertIn("silencer restriction", protocol["decision_rules"][1])
+        self.assertIn("torque transfer", protocol["decision_rules"][5])
+        self.assertIn("No production cycling", protocol["safety_boundary"])
+        self.assertIn("pneumatic_clutch_brake_energy_chain_review", result["required_intermediate_artifacts"])
+
+    def test_coupled_actuator_protocol_checks_architecture_capacity_before_parts(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["coupled_actuator_architecture_adequacy_protocol"]
+        self.assertIn("simultaneous actuator demand", protocol["architecture_review"][1])
+        self.assertIn("avoidably synchronization degrees", protocol["architecture_review"][4])
+        self.assertIn("system-level architecture/capacity mismatch", protocol["decision_rules"][3])
+        self.assertIn("mark capacity unknown", protocol["action_rule"])
+        self.assertIn("coupled_actuator_architecture_adequacy_review", result["required_intermediate_artifacts"])
+
+    def test_incomplete_symptom_row_requires_source_context_retrieval(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["source_case_validity_gate"]
+        self.assertTrue(any("必须先尝试检索并读取该来源正文" in x for x in gate["classification_rules"]))
+        self.assertTrue(any("source_retrieval_status" in x for x in gate["classification_rules"]))
+
 
 if __name__ == "__main__":
     unittest.main()
