@@ -616,9 +616,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             # not falsely assigned an operator. Only explicitly operator-bound
             # actions enter this atomized policy enforcement path.
             continue
-        operator_application = action.get("operator_application")
-        contract = (operator_application.get("action_policy_contract")
-                    if isinstance(operator_application, dict) else None)
+        contract = action.get("action_policy_contract")
         policy_result = check_operator_action(
             operator_id, contract, packet.get("experience_case_context")
         )
