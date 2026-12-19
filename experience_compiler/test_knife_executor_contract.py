@@ -164,7 +164,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         protocol = result["solenoid_valve_transition_protocol"]
         self.assertIn("coil energization as proof", protocol["objective"])
         self.assertIn("actual solenoid armature/spool transition", protocol["required_chain"][2])
-        self.assertIn("pressure response", protocol["decision_rules"][2])
+        self.assertIn("pressure does not respond", protocol["decision_rules"][2])
         self.assertIn("not sufficient to close the valve branch", protocol["action_rule"])
         self.assertIn("pressurized fittings", protocol["feasibility_and_safety"])
 
