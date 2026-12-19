@@ -321,7 +321,7 @@ def build_executor_contract(
             },
             {
                 "step": "R1_PHYSICAL_CAUSAL_MODEL",
-                "instruction": "从症状反推实际异常的物理变量，再问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。凡最终状态依赖串联供能/控制/检测/执行条件，必须执行serial_multi_factor_chain_gate；不要停在坏件/报警/部件类别。"
+                "instruction": "从症状反推实际异常的物理变量，再问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。凡存在级联损伤，执行damage_origin_and_propagation_gate；凡有维修结果，执行repair_causal_closure_gate；凡有结构窜位/保持件损坏，执行load_bearing_retention_gate；串联供能/控制条件仍须执行serial_multi_factor_chain_gate。不要停在坏件/报警/部件类别。"
             },
             {
                 "step": "R2_COMPETING_EXPLANATIONS",
@@ -519,7 +519,80 @@ def build_executor_contract(
             "action_rule": "Select one first-divergence boundary for the specific observed state. Do not bundle all chain checks into one primary action; use known alarm timing and available indicators to choose the earliest unresolved boundary.",
             "safety_boundary": "No forced contactor closure, brake bypass, safety interlock override or powered mechanical intervention. Parameter edits require verified machine-specific backup and authorized procedure."
         },
-        "physical_backtrace_scan": {
+                "damage_origin_and_propagation_gate": {
+            "objective": "Separate the initiating failure from the propagation path, secondary damage and final failed component; trace the causal direction instead of replacing the last damaged part.",
+            "required_chain": [
+                "initiating defect / initiating loss of function",
+                "propagation medium (fluid, heat, electrical arc/current, force, vibration, contamination, friction or control sequence)",
+                "containment / insulation / support / separation barrier that is breached or degraded",
+                "exposure interface where the propagation medium reaches another subsystem",
+                "secondary component damage",
+                "terminal failure / alarm / production consequence"
+            ],
+            "evidence_rules": [
+                "对每个链节点分别标记observed / inferred / unknown / contradicted；不能把由损伤反推的起因伪装成直接观察。",
+                "利用可保留的物理痕迹确定传播方向：漏液/水迹、放电碳化和爬电轨迹、熔融/热变色、磨损接触印、断裂面和材料转移；清洗、打磨或更换前先记录痕迹。",
+                "比较时间顺序与空间邻接：靠近不等于因果，末端损坏也不等于起点；必须解释传播介质如何跨越真实边界到达受损件。",
+                "一条候选因果链必须同时解释主要异常与关键负向证据；若链中存在未证实的连接段，明确列为unknown并优先验证该段。",
+                "当题面已经明确传播链的部分环节时，不要重新询问已知损坏；首刀应定位最早尚未闭合的物理边界或传播入口。"
+            ],
+            "action_selection_rule": "优先验证一个最早、可达且尚未闭合的入口/隔离边界（例如实际漏点、绝缘屏障破坏起点、力传递接口），而不是先更换最后损坏的功率器件、传感器或结构件。",
+            "reject_conditions": [
+                "把最终烧毁/报警的部件直接当作始发故障",
+                "只列出损坏清单，没有传播介质和边界",
+                "把相邻部件或同源文件的另一个案例自动当成当前案例的已知事实",
+                "修复末端部件后能启动，就宣称上游致损条件已排除"
+            ],
+            "acceptance_rule": "必须写出initiator→propagation→barrier/interface→secondary_damage→terminal_failure，并指出每个节点的证据状态；首刀必须针对最早未闭合且现场可验证的节点。"
+        },
+        "repair_causal_closure_gate": {
+            "objective": "Distinguish a part replacement or symptom recovery from verified closure of the initiating causal condition.",
+            "required_closure_checks": [
+                "始发故障条件是否被直接修复或隔离，而不是只更换末端受损件？",
+                "传播路径/屏障是否恢复（例如漏点关闭、冷却/润滑/排气路径畅通、绝缘/机械约束恢复）？",
+                "连带受损部件是否按要求检查/修复，且未遗留隐蔽二次损伤？",
+                "是否在安全且有代表性的工况下验证功能，而不只是空载启动或一次复位？",
+                "验证持续时间/循环/负载是否足以覆盖原触发条件；如果没有，闭环等级必须降为暂时恢复或未验证。"
+            ],
+            "closure_states": [
+                "root_cause_closed: initiating condition corrected and causal path verified under representative conditions",
+                "symptom_restored_cause_unverified: machine runs again but upstream initiating condition has not been proven closed",
+                "partial_repair: one or more propagation/secondary damage stages remain unresolved",
+                "unverified: no representative post-repair validation is available"
+            ],
+            "anti_patterns": [
+                "换掉烧毁的可控硅/接触器/轴承就声称根因解决，却没有确认持续致损条件",
+                "一次空载启动或短时运行就代表热态/满载/连续生产问题彻底解决",
+                "把性能变好等同于始发边界已修复，忽略未修复的泄漏、供能或结构问题"
+            ],
+            "acceptance_rule": "最终结论必须同时给出症状恢复状态与根因闭环状态；二者不得合并成一个“修好/没修好”。"
+        },
+        "load_bearing_retention_gate": {
+            "trigger": "Rotating/heated structures show axial migration, loosened or fractured retainers, tyre/wheel movement, support loss, repeated fastener failure or load-dependent displacement.",
+            "load_path": [
+                "applied radial/axial/tangential load and process reaction",
+                "rotating or moving member (tyre, wheel, shaft, table or carriage)",
+                "support interface (roller, bearing, rail, pad or sliding contact)",
+                "retention / axial restraint (stop plate, pad, shoulder, key, fastener or guide)",
+                "base/frame/foundation and resulting displacement"
+            ],
+            "required_review": [
+                "区分保持件本身强度/紧固失效，与上游异常载荷、支承几何、偏斜、热膨胀或接触状态导致保持件过载。",
+                "分别审查径向载荷、轴向推力、切向驱动力、启停冲击和热态尺寸变化；只保留目标设备真实存在的载荷路径。",
+                "检查失效面、接触/挤压痕迹、磨损方向、紧固件状态和构件相对位移，判断保持件是始发失效还是被异常载荷挤坏的次生件。",
+                "把冷态静止对中与热态运行位置分开；不得用冷态一次测量排除热膨胀或负载下偏移。",
+                "修复后验证保持结构在代表性热态/载荷条件下仍能约束目标构件，不能只在冷态复位后宣布闭环。"
+            ],
+            "decision_rules": [
+                "保持件本身断裂且载荷/支承几何无异常证据：优先调查材料、紧固、接触面积和疲劳寿命。",
+                "保持件出现挤压/剪切，伴有偏斜接触或异常推力痕迹：先查滚轮/轨道/支承几何和轴向载荷来源。",
+                "冷态正常、热态逐渐窜位：优先审查热膨胀、热态间隙、支承约束及温度梯度，而不是只换保持件。",
+                "保持件替换后再次损坏：升级到载荷路径/结构能力审查，不重复焊补或加厚作为默认方案。"
+            ],
+            "action_rule": "只选一个最早未闭合的载荷边界做首刀：记录目标件相对基准的位移，或检查保持接口的失效/挤压形貌；避免将多个载荷测量和拆检打包成一把刀。",
+            "safety_boundary": "Rotating kiln, heavy tyre, suspended load and hot structures require planned shutdown, secured mechanical restraint, exclusion zones and qualified lifting/maintenance. Never adjust or inspect by approaching moving or unsupported heavy structures."
+        },
+"physical_backtrace_scan": {
             "instruction": "逐项判定下列因果条件与本案的关系；每项标为 relevant / not_relevant / unknown，并给出依据。不是要求全部检查，更不是要求全部出刀；不得无依据将not_relevant当成已排除。",
             "dimensions": list(PHYSICAL_BACKTRACE_DIMENSIONS)
         },
@@ -568,6 +641,9 @@ def build_executor_contract(
             "single_boundary_action_audit",
             "solenoid_valve_transition_review",
             "pneumatic_clutch_brake_energy_chain_review",
+            "damage_origin_and_propagation_review",
+            "repair_causal_closure_assessment",
+            "load_bearing_retention_load_path_review",
             "coupled_actuator_architecture_adequacy_review",
             "source_retrieval_status",
             "servo_readiness_chain_review",
@@ -593,6 +669,9 @@ def build_executor_contract(
             "只列检查清单，不写各机理的不同预测",
             "把源案例的型号、端子、数值、拓扑或维修动作复制到目标案",
             "把损坏部件当根因，忽略持续致损条件或二次损伤传播",
+            "把最终烧毁件当始发故障，不追踪传播介质和屏障/接口",
+            "把末端部件更换后的短时恢复当作根因闭环",
+            "把保持件断裂当孤立零件问题，不检查上游轴向推力、热膨胀和支承几何",
             "忽略维修、换件、改线、调整和参数变化的时间顺序",
             "重复题面已明确做过且在同一工况下无效的动作，却不说明新测点或新触发窗",
             "把其他案例的压力、时间、设备结构、维修史或真因迁入当前案",

@@ -210,6 +210,35 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertTrue(any("必须先尝试检索并读取该来源正文" in x for x in gate["classification_rules"]))
         self.assertTrue(any("source_retrieval_status" in x for x in gate["classification_rules"]))
 
+    def test_damage_origin_gate_separates_initiator_propagation_and_terminal_damage(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["damage_origin_and_propagation_gate"]
+        self.assertIn("initiating defect", gate["required_chain"][0])
+        self.assertIn("propagation medium", gate["required_chain"][1])
+        self.assertIn("exposure interface", gate["required_chain"][3])
+        self.assertIn("末端损坏", gate["evidence_rules"][2])
+        self.assertIn("最早未闭合", gate["action_selection_rule"])
+        self.assertIn("damage_origin_and_propagation_review", result["required_intermediate_artifacts"])
+
+    def test_repair_causal_closure_distinguishes_machine_recovery_from_root_cause_closure(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["repair_causal_closure_gate"]
+        self.assertIn("始发故障条件是否被直接修复", gate["required_closure_checks"][0])
+        self.assertIn("symptom_restored_cause_unverified", gate["closure_states"][1])
+        self.assertIn("一次空载启动", gate["anti_patterns"][1])
+        self.assertIn("根因闭环状态", gate["acceptance_rule"])
+        self.assertIn("repair_causal_closure_assessment", result["required_intermediate_artifacts"])
+
+    def test_load_bearing_retention_gate_includes_axial_load_and_hot_state(self):
+        result = build_executor_contract(self.context, [], [])
+        gate = result["load_bearing_retention_gate"]
+        self.assertIn("axial", gate["load_path"][0])
+        self.assertIn("热膨胀", gate["required_review"][0])
+        self.assertIn("热态逐渐窜位", gate["decision_rules"][2])
+        self.assertIn("planned shutdown", gate["safety_boundary"])
+        self.assertIn("load_bearing_retention_load_path_review", result["required_intermediate_artifacts"])
+
+
 
 if __name__ == "__main__":
     unittest.main()
