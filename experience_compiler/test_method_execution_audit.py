@@ -68,8 +68,56 @@ class MethodExecutionAuditTests(unittest.TestCase):
                                    "source_type": "external_visual", "expected_outcomes": []}]
         result = compare_method_runs(baseline, experienced)
         self.assertTrue(result["request_set_changed"])
-        self.assertEqual(result["quality_judgment"], "not_evaluated")
+        self.assertEqual(result["quality_judgment"], "incomparable")
 
+
+    def test_method_run_is_only_credited_when_discrimination_improves(self):
+        def request(rid, profiles):
+            return {
+                'request_id': rid, 'target_unknown': 'U1', 'question': 'compare boundary',
+                'source_type': 'approved_measurement', 'burden_level': 1, 'intrusion_level': 1,
+                'expected_outcomes': [
+                    {'outcome': f'O{index}', 'next_path': f'P{index}', 'mechanism_effects': [
+                        {'mechanism_id': 'M1', 'interpretation': pair[0]},
+                        {'mechanism_id': 'M2', 'interpretation': pair[1]},
+                    ]} for index, pair in enumerate(profiles)
+                ]
+            }
+        baseline = [request('B1', [('unresolved', 'unresolved'), ('unresolved', 'unresolved')])]
+        method_on = [request('M1', [('supports', 'conflicts'), ('conflicts', 'supports')])]
+        result = compare_method_runs(baseline, method_on, ['M1', 'M2'])
+        self.assertTrue(result['request_set_changed'])
+        self.assertEqual(result['quality_judgment'], 'improved')
+        self.assertLess(result['experience_best_quality'], result['baseline_best_quality'])
+
+    def test_method_run_that_changes_requests_but_worsens_discrimination_is_not_credited(self):
+        def request(rid, profiles):
+            return {
+                'request_id': rid, 'target_unknown': 'U1', 'question': 'compare boundary',
+                'source_type': 'approved_measurement', 'burden_level': 1, 'intrusion_level': 1,
+                'expected_outcomes': [
+                    {'outcome': f'O{index}', 'next_path': f'P{index}', 'mechanism_effects': [
+                        {'mechanism_id': 'M1', 'interpretation': pair[0]},
+                        {'mechanism_id': 'M2', 'interpretation': pair[1]},
+                    ]} for index, pair in enumerate(profiles)
+                ]
+            }
+        baseline = [request('B1', [('supports', 'conflicts'), ('conflicts', 'supports')])]
+        method_on = [request('M1', [('unresolved', 'unresolved'), ('unresolved', 'unresolved')])]
+        result = compare_method_runs(baseline, method_on, ['M1', 'M2'])
+        self.assertTrue(result['request_set_changed'])
+        self.assertEqual(result['quality_judgment'], 'degraded')
+
+    def test_method_run_quality_is_incomparable_when_mechanism_coverage_differs(self):
+        baseline = [{'request_id': 'B1', 'expected_outcomes': [{'mechanism_effects': [
+            {'mechanism_id': 'M1', 'interpretation': 'supports'}]}]}]
+        method_on = [{'request_id': 'M1', 'expected_outcomes': [{'mechanism_effects': [
+            {'mechanism_id': 'M1', 'interpretation': 'supports'},
+            {'mechanism_id': 'M2', 'interpretation': 'conflicts'}]}]}]
+        result = compare_method_runs(baseline, method_on, ['M1', 'M2'])
+        self.assertEqual(result['quality_judgment'], 'incomparable')
+
+    def test_kernel_uses_dynamic_method_execution_protocol(self):
 
     def test_kernel_uses_dynamic_method_execution_protocol(self):
         request = {
