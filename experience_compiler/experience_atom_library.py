@@ -422,6 +422,9 @@ def compile_static_atom_applications(
             action["strategy_operator_disable_conditions"] = operator["disable_conditions"]
             action["strategy_operator_safety_gate"] = operator["safety_gate"]
             action["operator_application"] = next(app["operator_application"] for app in applications if app["atom_id"] == atom_id)
+            action["action_policy_contract"] = copy.deepcopy(
+                action["operator_application"].get("action_policy_contract")
+            )
     return result
 
 def validate_experience_atom_evidence_map(
