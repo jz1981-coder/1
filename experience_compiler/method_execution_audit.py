@@ -122,10 +122,13 @@ def validate_method_execution_trace(
             errors.append(f"application {aid} must assess every retrieved operator disable condition")
         else:
             for check_index, check in enumerate(disable_checks):
+                basis_ids = check.get("basis_fact_ids", []) if isinstance(check, dict) else []
                 if (not isinstance(check, dict)
                         or check.get("condition") != disable_conditions[check_index]
-                        or check.get("status") not in ("not_triggered", "mitigated")):
-                    errors.append(f"application {aid} has unresolved or mismatched disable condition {check_index}")
+                        or check.get("status") not in ("not_triggered", "mitigated")
+                        or not isinstance(basis_ids, list) or not basis_ids
+                        or any(not _text(fid) or facts.get(fid) != "observed" for fid in basis_ids)):
+                    errors.append(f"application {aid} has unresolved, mismatched or unsupported disable condition {check_index}")
         unknown_ids = app.get("target_unknown_fact_ids", [])
         if not isinstance(unknown_ids, list):
             errors.append(f"application {aid} target_unknown_fact_ids must be a list")
