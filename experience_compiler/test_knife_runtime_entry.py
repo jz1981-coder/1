@@ -156,7 +156,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         effect["prediction_id"] = "P2"
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "error")
-        self.assertTrue(any("invalid or foreign Engine prediction" in e for e in result["errors"]))
+        self.assertTrue(any("invalid, foreign, or uncovered Engine prediction" in e for e in result["errors"]))
 
     def test_rejects_action_matrix_effect_citing_uncovered_prediction(self):
         p = packet()
