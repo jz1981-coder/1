@@ -215,7 +215,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         action["relevant_mechanism_ids"] = ["M1", "M2"]
         action["covered_prediction_ids"] = ["P2"]
         action["prediction_alignment"] = [{
-            "prediction_id": "P2", "physical_variable": "control supply voltage",
+            "prediction_id": "P2", "observable_id": "OBS-P2", "physical_variable": "control supply voltage",
             "trigger_window": "fault active", "work_state": "machine enabled"
         }]
         for branch in action["prediction_matrix"]:
