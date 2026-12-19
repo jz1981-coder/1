@@ -150,6 +150,37 @@ def build_executor_contract(
                 "重启恢复后把间歇故障直接归为软件或通信，而不核对供电和初始化过程"
             ]
         },
+        "dynamic_shared_resource_capacity_gate": {
+            "objective": "Detect load-dependent loss or disturbance of shared utilities before blaming the tested product, terminal actuator or sensor; distinguish a true component failure from a supply-capacity/distribution problem or a false test result.",
+            "activation_condition": "Apply only when the target function depends on a utility/resource that may be shared or capacity-limited, and a fault is intermittent, load/phase dependent, affects a test result, or appears when another consumer or a high-demand transition operates. Verify the actual shared topology; do not assume sharing.",
+            "required_review": [
+                "识别目标过程/测试/执行动作所需的真实资源：电源与回流、压缩空气、液压油、真空、冷却、润滑、网络/通信或其他连续供给；核实哪些消费者确实共用同一源、母线、支路、调压/过滤单元或分配管路。",
+                "比较正常负载与故障触发负载下的总需求变化、供给能力、分配损失和裕量；重点看启动、星三角/伺服切换、其他设备动作、多个执行器同时动作及测试循环，而不是只看静态空载值。",
+                "若测试/检验结果异常，先区分被测产品真实泄漏/失效与测试条件被共享资源扰动造成的误判；记录测试入口真实供给条件，并与其他消费者的动作时序关联。",
+                "同一故障窗口内区分源端供给与接收端实际可用量；只有拓扑和测点允许时才比较源端/接收端，不得把不同时刻的读数拼成动态因果证据。",
+                "若只有一个设备/支路异常，仍审查局部管路、阀件、接点、线缆截面、调压/过滤器及连接阻抗；共享资源审查不能替代分支自身定位。"
+            ],
+            "same_event_comparison": [
+                "在同一自然触发窗口，比较资源源端与目标接收端的同一物理量（如电压、压力或真空度）及其变化方向；必要时同步记录相关负载投入状态。",
+                "源端与接收端同时下降/扰动，且与总负载增加同步：优先检查源容量、公共供给、上游线路/管路阻抗或其他共同消费者。",
+                "源端稳定而接收端下降/波动：优先检查分支线路/管路、连接、过滤/调压/阀件、接点或局部阻抗。",
+                "源端与接收端均稳定，而目标过程仍失败：降低共享供给解释优先级，转向目标支路控制、执行、机械负载、被测产品或测量链。",
+                "只有在事件时序、测量参考点、仪器带宽/响应和工况可比时，才可把压降/压波与故障建立因果关联。"
+            ],
+            "selection_rule": "优先选取负载变化时最靠近目标功能入口、且能区分上游供给能力与本地支路损失的单一动态边界；动态源端/接收端对照必须处于同一事件窗口。若现场无安全可达测点或已安装监视，降级为可行的负载时序/过程结果观察，不假定存在历史波形或专用记录器。",
+            "safety_and_feasibility": [
+                "电气动态测量仅由具备资质人员使用额定合适、安装正确的仪器和安全测点完成；不得打开带电危险区或绕过保护。",
+                "气动/液压/真空测量必须使用额定适配接口并遵守泄压、隔离和防喷射要求；不得带压拆接。",
+                "不得为复现压降/压波而增加危险负载、堵塞管路、强制执行器或制造超额工况；只记录正常生产中自然出现的触发窗口。"
+            ],
+            "anti_patterns": [
+                "只在空载、静态或其他消费者未动作时确认供电/压力正常，就排除动态供给问题",
+                "把气密测试失败直接归为工件泄漏，而不确认测试入口压力/真空条件是否稳定",
+                "看到接触器线圈掉电就只换线圈，不核对切换瞬间主供电压降和线路阻抗",
+                "没有核实实际共用拓扑就宣称存在共享资源共因",
+                "把源端正常等同于目标接收端在负载下可获得足够电压、压力、流量或真空度"
+            ]
+        },
         "operator_selection_and_execution_gate": {
             "operator_scope": "The K01-K19 strategy operators and the D/B/Q source-method atoms are executable reasoning assets, not headings or educational references. Only operators actually retrieved for the current Engine snapshot may be marked eligible.",
             "eligibility_matrix": [
@@ -321,7 +352,7 @@ def build_executor_contract(
             },
             {
                 "step": "R1_PHYSICAL_CAUSAL_MODEL",
-                "instruction": "从症状反推实际异常的物理变量，再问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。凡存在级联损伤，执行damage_origin_and_propagation_gate；凡有维修结果，执行repair_causal_closure_gate；凡有结构窜位/保持件损坏，执行load_bearing_retention_gate；若故障局限于清洗/换色/吹扫等子工序，执行mode_specific_process_chain_gate；串联供能/控制条件仍须执行serial_multi_factor_chain_gate。不要停在坏件/报警/部件类别。"
+                "instruction": "从症状反推实际异常的物理变量，再问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。凡存在级联损伤，执行damage_origin_and_propagation_gate；凡有维修结果，执行repair_causal_closure_gate；凡有结构窜位/保持件损坏，执行load_bearing_retention_gate；若故障局限于清洗/换色/吹扫等子工序，执行mode_specific_process_chain_gate；串联供能/控制条件仍须执行serial_multi_factor_chain_gate；当存在共享/容量受限资源、测试条件波动或负载切换时，还须执行dynamic_shared_resource_capacity_gate，核实自然负载变化下源端与目标入口的同一物理量。不要停在坏件/报警/部件类别。"
             },
             {
                 "step": "R2_COMPETING_EXPLANATIONS",
@@ -705,6 +736,7 @@ def build_executor_contract(
             "case_local_evidence_inventory",
             "question_value_comparison",
             "serial_multi_factor_chain_review",
+            "dynamic_shared_resource_capacity_review",
             "prior_action_coverage_matrix",
             "cross_case_contamination_check",
             "field_feasibility_check",
@@ -754,6 +786,7 @@ def build_executor_contract(
             "把题面已经明确的事实重新包装成低价值观察刀",
             "假定现场具备未在题面或Engine快照中确认的仪器、图纸、日志或权限",
             "把静态正常当成动态/热态正常",
+            "只凭空载/静态资源读数排除负载变化时的电压、压力、流量或真空供给不足",
             "把多个症状强行合并为单一共因，或把复合故障压成单一机理",
             "因为某个动作熟悉/低成本就选它，而不比较区分力",
             "把模型推断、算子召回或动作执行计划伪装成现场事实"
