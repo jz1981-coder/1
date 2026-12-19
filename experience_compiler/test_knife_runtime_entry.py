@@ -704,6 +704,17 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                     + [{"channel_signatures": pattern, "interpretation": "inconsistent"} for pattern in contradicted]
                 ),
             }]
+        for action in p["actions"]:
+            action["measure"] = "synchronized sequence state"
+            action["target_boundary"] = "physical actuator state, PLC feedback and release output"
+            action["state_window"] = "controlled diagnostic window; no fault reproduction"
+            action["prediction_alignment"] = [
+                {"prediction_id": pid, "observable_id": "SYNC-SEQUENCE",
+                 "physical_variable": "synchronized sequence state",
+                 "trigger_window": "tool-change sequence",
+                 "work_state": "controlled diagnostic window"}
+                for pid in action["covered_prediction_ids"]
+            ]
         joint = p["candidate_views"]["rows"][0]
         joint["view_row_id"] = "CAND-JOINT"
         joint["composition_type"] = "jointly_required"
@@ -804,6 +815,16 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 "safe_constraints": "no machine operation or fault reproduction",
                 "blind_spots": "event timing may be incomplete",
             }]
+        for action in p["actions"]:
+            action["measure"] = "tool-drop event phase"
+            action["target_boundary"] = "CNC event sequence and tool retention boundary"
+            action["state_window"] = "next naturally occurring drop; no forced reproduction"
+            action["prediction_alignment"] = [
+                {"prediction_id": pid, "observable_id": "DROP-EVENT",
+                 "physical_variable": "tool-drop event phase",
+                 "trigger_window": "fault active", "work_state": "machine enabled"}
+                for pid in action["covered_prediction_ids"]
+            ]
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "assembled")
         action = next(a for a in result["plan"]["actions"] if a["origin"] == "engine_observable")
