@@ -331,12 +331,10 @@ def compile_static_atom_applications(
             if status not in ("not_triggered", "mitigated"):
                 disable_error = True
                 break
-            if not isinstance(basis_ids, list) or any(not _text(fid) or fact_status.get(fid) != "observed" for fid in basis_ids):
+            if (not isinstance(basis_ids, list) or not basis_ids or any(not _text(fid) or fact_status.get(fid) != "observed" for fid in basis_ids)):
                 disable_error = True
                 break
-            if not basis_ids and not _text(constraint):
-                disable_error = True
-                break
+            # A prose-only constraint cannot replace Engine-observed evidence.
         if disable_error or sorted(check_indices) != list(range(len(operator["disable_conditions"]))):
             errors.append(f"{prefix}.operator_application disable-condition checks are incomplete or unsupported")
             continue
