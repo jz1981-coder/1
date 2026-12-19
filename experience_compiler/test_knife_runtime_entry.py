@@ -14,8 +14,14 @@ def base_action(action_id, origin, mechanisms, predictions):
     return {
         "action_id": action_id, "origin": origin, "safety_status": "unknown",
         "purpose": "discriminating", "goal": "test a prediction",
-        "target_boundary": "relevant boundary", "state_window": "fault window",
-        "measure": "physical observable", "instrument_or_source": "appropriate instrument/source",
+        "target_boundary": "relevant boundary", "state_window": "fault active",
+        "work_state": "machine enabled", "measure": "control supply voltage",
+        "prediction_alignment": [
+            {"prediction_id": pid, "physical_variable": "control supply voltage",
+             "trigger_window": "fault active", "work_state": "machine enabled"}
+            for pid in predictions
+        ],
+        "instrument_or_source": "appropriate instrument/source",
         "feasibility": "requires target-site verification", "cost": "low",
         "blind_spots": "known limits", "recovery": "restore recorded initial state",
         "decision_basis": "candidate action for comparison", "atomic": True,
@@ -140,6 +146,27 @@ def packet():
 
 
 class KnifeRuntimeEntryTests(unittest.TestCase):
+    def test_rejects_action_measurement_not_aligned_to_engine_physical_variable(self):
+        p = packet()
+        p["mechanism_predictions"][0]["physical_variable"] = "motor phase current"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("does not match Engine physical_variable" in e for e in result["errors"]))
+
+    def test_rejects_action_window_not_aligned_to_engine_trigger_window(self):
+        p = packet()
+        p["mechanism_predictions"][0]["trigger_window"] = "startup transient"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("does not match Engine trigger_window" in e for e in result["errors"]))
+
+    def test_rejects_action_work_state_not_aligned_to_engine_work_state(self):
+        p = packet()
+        p["mechanism_predictions"][0]["work_state"] = "machine stopped"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("does not match Engine work_state" in e for e in result["errors"]))
+
     def test_rejects_action_matrix_effect_without_engine_prediction_reference(self):
         p = packet()
         effect = p["actions"][0]["prediction_matrix"][0]["mechanism_effects"][0]
