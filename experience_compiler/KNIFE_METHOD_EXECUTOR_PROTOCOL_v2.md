@@ -241,3 +241,43 @@ Where the target architecture includes redundant controllers or critical control
 - event-history availability and disagreement between engineering-station status, controller diagnostics and retained DCS history.
 
 A protection relay or breaker trip may be a downstream response to a controller/excitation failure, not the initiating cause. Reconstruct the chronology from the earliest controller fault through control output, protection action and final trip. Do not infer a controller-board defect or cooling cause from one LED alone; use corroborating diagnostics and physical evidence. Preserve evidence before reset or board replacement.
+
+
+## 9. 运行时强制门（2026-12-20补充）
+
+本协议不是可选提示。当前执行器合同固定声明 `strategy_protocol_version=method_execution_v2`；只要某条信息请求使用 `experience_atom_id`、`strategy_operator_id` 或 `method_provenance`，运行时就拒绝缺少该版本号的旧式策略包，不允许用旧版 `mentor_operations` 绕过方法执行审计。
+
+### 9.1 方法执行记录
+
+`method_execution_trace` 必须包含：
+- 与当前 Engine 快照完全一致的 `retrieved_operators`；
+- 每个检索算子恰好一条应用记录，状态为 `applied` 或 `not_applicable`；
+- `applied` 必须绑定来源原子、Engine触发事实、禁用条件检查、源角色到目标角色映射，以及真实生成的请求ID；
+- `not_applicable` 必须给出不适用理由，不得生成请求；
+- `evaluated_operator_ids` 必须恰好覆盖全部检索算子，不得漏项、重复或凭空添加。
+
+### 9.2 物理因果回溯
+
+`physical_backtrace_scan` 必须对执行器合同中的十个物理维度逐项标记 `relevant / not_relevant / unknown`。标记为 relevant 时，必须给出 Engine 已登记的 observed/inferred 事实依据、物理关系、可观测量、现场检查和当前候选机制。
+
+此外必须提交：
+- `failure_boundary`：连接当前 `functional_path` 中两个不同角色，并引用 Engine 已登记的未闭合边界；
+- `selected_action_mapping`：将一条真实信息请求映射到相关物理维度、Engine路径边界、物理变量、工况窗口、现场可行性和首刀理由。
+
+内核强制检查：
+1. 十个维度不得漏项或重复；
+2. relevant 维度必须有 Engine observed/inferred 事实依据；
+3. failure_boundary 必须属于当前 Engine functional_path；
+4. selected_action_mapping.path_boundary 必须等于 failure_boundary.unresolved_boundary；
+5. selected_action_mapping.physical_boundary 必须等于请求的 target_boundary；
+6. 映射请求必须是内核按区分能力、负担和可执行性排序后的首刀。
+
+任一项不满足，策略包拒绝进入选刀结果。
+
+### 9.3 K01-K19动作策略校验
+
+K01-K19全部具有可执行的动作策略合同。K06-K19必须绑定Engine已登记事实，并按算子执行各自的安全、适用性、测量、负载、仪表、板级、返修和验证约束。字段和值规则由 `knife_executor_contract.py`提供，`action_policy_checker.py`执行；缺字段或违反安全边界时拒绝该动作。
+
+### 9.4 证据边界
+
+通过以上结构和单元测试只说明执行接口、证据绑定和安全门工作正常，不代表模型已经正确理解设备物理结构，也不代表根因命中。必须继续通过未揭晓案例、多轮现场结果、独立盲评和方法消融证明实际诊断质量。
