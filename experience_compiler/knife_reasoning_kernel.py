@@ -98,6 +98,39 @@ def _observation_identity(req: dict[str, Any]) -> tuple[str, ...] | None:
     return tuple(values + [str(req.get("source_type", ""))])
 
 
+def _physical_alignment_score(request: dict[str, Any], scan: dict[str, Any]) -> int:
+    """Count independent, Engine-grounded physical reasons to inspect this request.
+
+    This is a ranking signal, not a truth claim: only explicit request links in
+    the validated physical scan contribute. Unknown assessments never score.
+    """
+    request_id = request.get("request_id")
+    score = 0
+    transition = scan.get("state_transition_assessment", {})
+    if request_id in transition.get("candidate_request_ids", []):
+        score += 1
+    load_path = scan.get("load_path_assessment", {})
+    if request_id in load_path.get("candidate_request_ids", []):
+        score += 1
+    for row in scan.get("dimension_assessments", []):
+        if (_is_obj(row) and row.get("status") == "relevant"
+                and request_id in row.get("candidate_request_ids", [])):
+            score += 1
+    return score
+
+
+def _ranking_metrics(request: dict[str, Any], mechanism_ids: list[str],
+                     scan: dict[str, Any] | None) -> tuple[int, ...]:
+    metrics = _request_metrics(request, mechanism_ids)
+    if not _is_obj(scan):
+        return metrics
+    # Mechanism separation remains primary. Once diagnostic value is equal,
+    # prefer the action independently tied to the observed transition, loaded
+    # transfer interface and relevant physical dimensions before using burden
+    # as the final tie-break.
+    return metrics[:5] + (-_physical_alignment_score(request, scan), metrics[5])
+
+
 def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: list[str]) -> list[dict[str, Any]]:
     """Build conservative two-step plans without inventing joint Engine outcomes.
 
@@ -679,9 +712,10 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
             ],
         }
 
+    physical_scan = packet.get("physical_backtrace_scan") if method_v2 else None
     ranked = sorted(
         admissible,
-        key=lambda req: (_request_metrics(req, mechanism_ids), req["request_id"]),
+        key=lambda req: (_ranking_metrics(req, mechanism_ids, physical_scan), req["request_id"]),
     )
     winner = ranked[0]
     if method_v2:
@@ -703,6 +737,9 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
             "negative_distinct_outcome_signature_count": _request_metrics(winner, mechanism_ids)[2],
             "negative_discriminating_branch_count": _request_metrics(winner, mechanism_ids)[3],
             "total_compatible_mechanism_branches": _request_metrics(winner, mechanism_ids)[4],
+            "physical_alignment_score": _physical_alignment_score(
+                winner, physical_scan
+            ) if _is_obj(physical_scan) else 0,
             "burden_intrusion_tiebreak": _request_metrics(winner, mechanism_ids)[5],
             "other_admissible_requests": [req["request_id"] for req in ranked[1:]],
         },
