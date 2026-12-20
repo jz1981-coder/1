@@ -640,6 +640,18 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         strategy_packet["experience_atom_snapshot_id"] = candidate_views["snapshot_id"]
 
     generated_by_id = {item["action_id"]: item for item in generated}
+    method_derived_requests = [
+        request for request in strategy_packet.get("information_requests", [])
+        if isinstance(request, dict) and (
+            request.get("experience_atom_id") is not None
+            or request.get("strategy_operator_id") is not None
+            or bool(request.get("method_provenance"))
+        )
+    ]
+    if method_derived_requests and strategy_packet.get("strategy_protocol_version") != "method_execution_v2":
+        return {"status": "strategy_rejected", "errors": [
+            "case-bound experience/method actions require strategy_protocol_version=method_execution_v2; legacy strategy packets cannot bypass the method execution and physical backtrace audit"
+        ]}
     for request in strategy_packet.get("information_requests", []):
         if not isinstance(request, dict):
             continue
