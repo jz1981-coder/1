@@ -40,6 +40,24 @@ def physical_scan(request_id, boundary):
             "operating_window": "fault window", "field_feasibility_basis": "existing status/measurement",
             "why_first": "it tests the first unresolved transition with low field burden",
         },
+        "state_transition_assessment": {
+            "failure_phase": "during_motion",
+            "failure_observation": "Signal transition is not completed across the unresolved boundary.",
+            "basis_fact_ids": ["F1"],
+            "candidate_request_ids": [request_id],
+        },
+        "load_path_assessment": {
+            "energy_or_force_type": "signal/energy transfer",
+            "transfer_interface": boundary,
+            "load_condition": "fault window",
+            "why_interface_can_fail": "The signal may be lost across this interface.",
+            "candidate_request_ids": [request_id],
+        },
+        "concurrent_fault_assessment": {
+            "multiple_faults_possible": False,
+            "independent_fault_policy": "Retain independent faults if later evidence supports them.",
+            "not_indicated_reason": "No evidence of separate abnormalities in this fixture.",
+        },
     }
 
 class MethodExecutionAuditTests(unittest.TestCase):
