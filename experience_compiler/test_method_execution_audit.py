@@ -1,7 +1,7 @@
 import unittest
 
 from method_execution_audit import validate_method_execution_trace, compare_method_runs
-from knife_reasoning_kernel import evaluate_strategy
+from knife_reasoning_kernel import evaluate_strategy, _evaluate_strategy_core
 from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 
@@ -233,7 +233,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
                 ]
             }]
         }
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("claims missing request GHOST" in e for e in result["errors"]))
 
