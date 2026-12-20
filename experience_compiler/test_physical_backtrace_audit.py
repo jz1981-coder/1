@@ -171,6 +171,13 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("must match the selected request target_boundary" in e for e in result["errors"]))
 
+    def test_action_mapping_must_link_to_engine_failure_boundary(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["selected_action_mapping"]["path_boundary"] = "invented path"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("link its path_boundary to the Engine failure_boundary" in e for e in result["errors"]))
+
     def test_action_mapping_must_match_kernel_ranked_first_action(self):
         packet = base_packet()
         packet["physical_backtrace_scan"]["selected_action_mapping"]["request_id"] = "R1"
