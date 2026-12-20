@@ -1221,6 +1221,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             "operator_application": copy.deepcopy(application["operator_application"]),
             "expected_outcomes": expected_outcomes,
         })
+        add_method_v2_artifacts(p, application, atom_context, "R-EXP")
 
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "assembled", result)
@@ -1284,6 +1285,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                 for row in mapping["outcomes"]
             ],
         })
+        add_method_v2_artifacts(experienced_packet, application, atom_context, "R-EXP")
         experienced = assemble_action_pool(experienced_packet)
         self.assertEqual(experienced["status"], "assembled", experienced)
         strategy = experienced["plan"]["strategy_evaluation"]
