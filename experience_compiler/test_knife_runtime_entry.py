@@ -1280,7 +1280,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         baseline = assemble_action_pool(baseline_packet)
         self.assertEqual(baseline["status"], "assembled", baseline)
         self.assertEqual(baseline["plan"]["strategy_evaluation"]["status"], "blocked")
-        self.assertEqual(baseline["plan"]["strategy_evaluation"]["selected_request_id"], "R2")
+        self.assertNotIn("selected_request_id", baseline["plan"]["strategy_evaluation"])
 
         experienced_packet = packet()
         for request in experienced_packet["strategy_reasoning"]["information_requests"]:
@@ -1330,10 +1330,9 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(strategy["selected_experience_atom_id"], "D4")
         self.assertEqual(strategy["selected_strategy_operator_id"], "K04")
         self.assertEqual(strategy["ranked_request_ids"][0], "R-EXP")
-        self.assertNotEqual(
-            baseline["plan"]["strategy_evaluation"]["selected_request_id"],
-            strategy["selected_request_id"],
-        )
+        self.assertEqual(strategy["selection_gate"]["status"], "passed")
+        self.assertTrue(strategy["selection_gate"]["method_execution_audited"])
+        self.assertTrue(strategy["selection_gate"]["physical_backtrace_audited"])
 
     def test_similar_but_untriggered_experience_cannot_change_strategy(self):
         p = packet()
