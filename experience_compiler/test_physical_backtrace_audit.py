@@ -89,6 +89,7 @@ def base_packet():
         },
         "first_divergent_boundary_assessment": {
             "from_role": "transfer", "to_role": "output",
+            "path_boundary": "transfer-to-output boundary",
             "physical_boundary": "transfer-to-output boundary",
             "upstream_state": "present", "downstream_state": "absent",
             "comparison_window": "fault_active",
@@ -310,6 +311,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         })
         scan["first_divergent_boundary_assessment"].update({
             "from_role": "transfer", "to_role": "constraint",
+            "path_boundary": "external constraint boundary",
             "physical_boundary": "external constraint boundary",
             "candidate_request_ids": ["R2"],
             "priority_reason": "This fixture deliberately maps the audit to the external constraint boundary.",
