@@ -43,6 +43,8 @@ def validate_method_execution_trace(
         operator_by_id[oid] = operator
     if set(evaluated) != set(operator_by_id) or len(evaluated) != len(set(evaluated)):
         errors.append("every retrieved operator must be explicitly evaluated exactly once")
+    if not operator_by_id:
+        errors.append("at least one retrieved strategy operator must be evaluated before Knife selection")
 
     facts: dict[str, str] = {}
     if not isinstance(fact_registry, list):
@@ -176,6 +178,8 @@ def validate_method_execution_trace(
 
     if set(application_operator_ids) != set(operator_by_id) or len(application_operator_ids) != len(set(application_operator_ids)):
         errors.append("each retrieved operator must have exactly one explicit case application or rejection")
+    if not any(app.get("status") == "applied" for app in app_by_id.values()):
+        errors.append("at least one retrieved method operator must be applied to generate or reshape a concrete request before Knife selection")
 
     for req in requests:
         if not isinstance(req, dict):
