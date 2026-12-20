@@ -148,6 +148,12 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
             "candidate_request_ids": [request_id],
         },
+        "dynamic_dependency_assessment": {
+            "dependency_type": "unknown",
+            "dependency_observation": "The current Engine snapshot does not establish a distinct command, position or load dependency.",
+            "reason": "No paired operating-state facts are present in this synthetic Engine snapshot.",
+            "candidate_request_ids": [],
+        },
         "load_path_assessment": {
             "energy_or_force_type": "signal/energy transfer",
             "transfer_interface": request["target_boundary"],
