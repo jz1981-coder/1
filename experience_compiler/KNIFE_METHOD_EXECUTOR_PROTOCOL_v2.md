@@ -258,7 +258,7 @@ A protection relay or breaker trip may be a downstream response to a controller/
 
 ### 9.2 物理因果回溯
 
-`physical_backtrace_scan` 必须对执行器合同中的十个物理维度逐项标记 `relevant / not_relevant / unknown`。标记为 relevant 时，必须给出 Engine 已登记的 observed/inferred 事实依据、物理关系、可观测量、现场检查和当前候选机制。
+`physical_backtrace_scan` 必须对执行器合同中的十个物理维度逐项标记 `relevant / not_relevant / unknown`。标记为 relevant 时，必须给出 Engine 已登记的 observed/inferred 事实依据、物理关系、可观测量、现场检查、物理边界、当前候选机制，以及至少一个实际候选请求ID；候选请求的 target_boundary 必须与该维度的 physical_boundary 一致。
 
 此外必须提交：
 - `failure_boundary`：连接当前 `functional_path` 中两个不同角色，并引用 Engine 已登记的未闭合边界；
@@ -266,11 +266,12 @@ A protection relay or breaker trip may be a downstream response to a controller/
 
 内核强制检查：
 1. 十个维度不得漏项或重复；
-2. relevant 维度必须有 Engine observed/inferred 事实依据；
-3. failure_boundary 必须属于当前 Engine functional_path；
-4. selected_action_mapping.path_boundary 必须等于 failure_boundary.unresolved_boundary；
-5. selected_action_mapping.physical_boundary 必须等于请求的 target_boundary；
-6. 映射请求必须是内核按区分能力、负担和可执行性排序后的首刀。
+2. 每个 relevant 维度必须映射到至少一个真实候选请求，不能只写“相关”却不产生可执行检查；
+3. relevant 维度必须有 Engine observed/inferred 事实依据；
+4. failure_boundary 必须属于当前 Engine functional_path；
+5. selected_action_mapping.path_boundary 必须等于 failure_boundary.unresolved_boundary；
+6. selected_action_mapping.physical_boundary 必须等于请求的 target_boundary，且该请求必须属于所选维度的 candidate_request_ids；
+7. 映射请求必须是内核按区分能力、负担和可执行性排序后的首刀。
 
 任一项不满足，策略包拒绝进入选刀结果。
 
