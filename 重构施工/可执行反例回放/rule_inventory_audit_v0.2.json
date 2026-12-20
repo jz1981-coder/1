@@ -1,0 +1,491 @@
+{
+  "schema_version": "0.2",
+  "status": "source_anchored_partial_inventory; not a production-complete closed set",
+  "source_assets": [
+    {
+      "role": "L0",
+      "branch": "main",
+      "path": "2-L0_v2.45AF_固有分岔与结算对账.txt",
+      "blob_sha": "c99441dd716bf88a8e8cc4e7e0ebd46228bd716b",
+      "title_anchor": "v2.44_L0",
+      "filename_version": "v2.45AF"
+    },
+    {
+      "role": "L1",
+      "branch": "main",
+      "path": "3-L1_v2.44_AF同步注.txt",
+      "blob_sha": "dc30819671563d42cb582d63f43bc4891bc62c36",
+      "title_anchor": "v2.44_L1",
+      "status": "production"
+    }
+  ],
+  "direction_cards": {
+    "count": 14,
+    "items": [
+      {
+        "anchor": "1.1 驱动",
+        "source_line": 1412
+      },
+      {
+        "anchor": "1.2 开关电源/供电",
+        "source_line": 1430
+      },
+      {
+        "anchor": "1.3 电流检测",
+        "source_line": 1459
+      },
+      {
+        "anchor": "1.4 电压检测",
+        "source_line": 1474
+      },
+      {
+        "anchor": "1.5 编码器/反馈",
+        "source_line": 1484
+      },
+      {
+        "anchor": "1.6 通讯",
+        "source_line": 1502
+      },
+      {
+        "anchor": "1.7 机械/执行",
+        "source_line": 1519
+      },
+      {
+        "anchor": "1.8 气路/流体",
+        "source_line": 1541
+      },
+      {
+        "anchor": "1.9 主控/CPU",
+        "source_line": 1560
+      },
+      {
+        "anchor": "1.10 定位/传动",
+        "source_line": 1602
+      },
+      {
+        "anchor": "1.11 传感器/检测",
+        "source_line": 1613
+      },
+      {
+        "anchor": "1.12 温度/加热",
+        "source_line": 1638
+      },
+      {
+        "anchor": "1.13 控制/算法",
+        "source_line": 1649
+      },
+      {
+        "anchor": "1.14 液压系统",
+        "source_line": 1664
+      }
+    ],
+    "subitem_inventory_status": "not extracted; no stable component/scenario IDs; second-pass coverage cannot yet be machine-proven"
+  },
+  "stop0": {
+    "source_anchor": "★ STOP-0 强制前置核对项（v2.5·防补丁架空）",
+    "source_line": 3689,
+    "requirements": [
+      {
+        "id": "STOP0-L1-10.16.1",
+        "anchor": "### 10.16.1 第一批：高频元件（17 类，L1 为主）",
+        "declared_count": 17,
+        "table_item_count": 17,
+        "items": [
+          {
+            "source_line": 341,
+            "label": "二极管/整流桥"
+          },
+          {
+            "source_line": 342,
+            "label": "IGBT/功率模块"
+          },
+          {
+            "source_line": 343,
+            "label": "电解电容"
+          },
+          {
+            "source_line": 344,
+            "label": "三相电机"
+          },
+          {
+            "source_line": 345,
+            "label": "单相电机"
+          },
+          {
+            "source_line": 346,
+            "label": "接近/光电/霍尔〔**位置/开关类**〕〔消歧注见表后注 H〕"
+          },
+          {
+            "source_line": 347,
+            "label": "编码器"
+          },
+          {
+            "source_line": 348,
+            "label": "电磁阀/比例阀线圈"
+          },
+          {
+            "source_line": 349,
+            "label": "抱闸"
+          },
+          {
+            "source_line": 350,
+            "label": "晶闸管（单向/双向）"
+          },
+          {
+            "source_line": 351,
+            "label": "热电偶"
+          },
+          {
+            "source_line": 352,
+            "label": "Pt100"
+          },
+          {
+            "source_line": 353,
+            "label": "保险丝/熔断器"
+          },
+          {
+            "source_line": 354,
+            "label": "压敏电阻"
+          },
+          {
+            "source_line": 355,
+            "label": "变压器"
+          },
+          {
+            "source_line": 356,
+            "label": "光耦"
+          },
+          {
+            "source_line": 357,
+            "label": "接触器/继电器"
+          }
+        ]
+      },
+      {
+        "id": "STOP0-L1-10.16.2",
+        "anchor": "### 10.16.2 第二批：大型电气设备（L1/L2 混列",
+        "declared_count": 25,
+        "table_item_count": 25,
+        "items": [
+          {
+            "source_line": 371,
+            "label": "变频器·整流桥"
+          },
+          {
+            "source_line": 372,
+            "label": "变频器·逆变模块"
+          },
+          {
+            "source_line": 373,
+            "label": "变频器·母线电容"
+          },
+          {
+            "source_line": 374,
+            "label": "变频器·空载输出"
+          },
+          {
+            "source_line": 375,
+            "label": "伺服·抱闸"
+          },
+          {
+            "source_line": 376,
+            "label": "伺服·母线检测"
+          },
+          {
+            "source_line": 377,
+            "label": "伺服·编码器链"
+          },
+          {
+            "source_line": 378,
+            "label": "软启动·SCR"
+          },
+          {
+            "source_line": 379,
+            "label": "直流调速器·SCR"
+          },
+          {
+            "source_line": 380,
+            "label": "直流调速器·励磁"
+          },
+          {
+            "source_line": 381,
+            "label": "UPS·电池组"
+          },
+          {
+            "source_line": 382,
+            "label": "UPS·静态开关"
+          },
+          {
+            "source_line": 383,
+            "label": "高压变频·移相变压器"
+          },
+          {
+            "source_line": 384,
+            "label": "高压变频·功率单元"
+          },
+          {
+            "source_line": 385,
+            "label": "NPC 三电平模块"
+          },
+          {
+            "source_line": 386,
+            "label": "PCS/储能变流器"
+          },
+          {
+            "source_line": 387,
+            "label": "APF/SVG 单元"
+          },
+          {
+            "source_line": 388,
+            "label": "直流屏/充电机"
+          },
+          {
+            "source_line": 389,
+            "label": "【v1.77】双通道安全继电器通道同时性"
+          },
+          {
+            "source_line": 390,
+            "label": "【v1.77】总线失配点定位（TDR 法）"
+          },
+          {
+            "source_line": 391,
+            "label": "【v1.77】DP 终端电阻三档"
+          },
+          {
+            "source_line": 392,
+            "label": "【v1.77】有源终端电源依赖"
+          },
+          {
+            "source_line": 393,
+            "label": "【v1.77】电永磁吸盘（充退磁）"
+          },
+          {
+            "source_line": 394,
+            "label": "【v1.77】脉冲量测量（毫秒级电压/电流脉冲）"
+          },
+          {
+            "source_line": 395,
+            "label": "直流换向失效·两回路同时反"
+          }
+        ]
+      },
+      {
+        "id": "STOP0-L1-11.13",
+        "anchor": "### 11.13 【v1.34】诊断/保护判据层：报警文本 ≠ 被测量真实状态",
+        "requirement": "报警/保护症状必须核对判据元件及其真实测量对象；具体命中判据元件强制入池"
+      },
+      {
+        "id": "STOP0-L0-MORPH",
+        "anchor": "【v1.36】第二遍对齐附加形态钩子 + 【v1.57】形态钩子第8类",
+        "requirement": "按形态词扫全部方向卡；屡换必复发时执行四件套"
+      }
+    ],
+    "audit_findings": [
+      {
+        "id": "STOP0-DISCREPANCY-PTC",
+        "severity": "blocking",
+        "finding": "STOP-0 §10.16.1 覆盖说明列出 PTC/热保，但 §10.16.1 当前 17 行表体没有 PTC/热保独立行；同时表体 17 行中有 17 个实际项目。不能静默将另一项映射成 PTC。",
+        "source_lines": {
+          "stop0": 3695,
+          "table_start": 341,
+          "table_end": 357
+        }
+      },
+      {
+        "id": "STOP0-COUNT-10.16.2",
+        "severity": "verified",
+        "finding": "§10.16.2 主表表体 25 行与 STOP-0 声明的 25 行一致。",
+        "source_lines": {
+          "stop0": 3696,
+          "table_start": 371,
+          "table_end": 395
+        }
+      },
+      {
+        "id": "STOP0-SCOPE",
+        "severity": "note",
+        "finding": "§10.16.2 之后另有两块 C 级候选池（板级8行、强电/板级10行）及 §10.16.4 初筛库21行；它们不是 STOP-0 声明的 25 行主表，不能混入其计数。"
+      }
+    ]
+  },
+  "morphology_hooks": {
+    "items": [
+      {
+        "id": "M-BASE-1.36",
+        "kind": "cross-card morphological scan",
+        "source_anchor": "【v1.36】第二遍对齐附加形态钩子",
+        "source_line": 469,
+        "trigger_terms": [
+          "偶发/间歇",
+          "时有时无",
+          "热敏感",
+          "振动敏感",
+          "雷雨后/雨天",
+          "检修后/刚修过",
+          "多台同步",
+          "窄转速区间",
+          "特定时段"
+        ],
+        "required_action": "对全部14张方向卡按形态词专项扫描，命中场景强制纳入候选"
+      },
+      {
+        "id": "M-RECURRENCE-1.57",
+        "kind": "numbered hook 8",
+        "source_anchor": "【v1.57】形态钩子第8类｜屡换必复发",
+        "source_line": 471,
+        "trigger": "同型件更换后短周期复发",
+        "required_action": "四件套：轴电流电蚀、间隙/整定值、对中/装配几何、关联回路真变量"
+      },
+      {
+        "id": "M-ORAL-1.69",
+        "kind": "seven-pattern external colloquial hook",
+        "source_anchor": "【v1.69】外部口语噪声形态钩子（七类）",
+        "source_line": 473,
+        "patterns": [
+          "换件无效",
+          "调参无效",
+          "复位复发",
+          "空载正常带载异常",
+          "报警与实测不符",
+          "条件触发",
+          "无报警异常"
+        ],
+        "status": "source=forum, confidence=pending; seed N=60"
+      },
+      {
+        "id": "M-UPSTREAM-1.77",
+        "kind": "numbered hook 9",
+        "source_anchor": "【v1.77】形态钩子第9类｜上游供源缺位钩子",
+        "source_line": 482,
+        "trigger": "电源类带载跌落/压降且换同规格电源无效",
+        "required_action": "扫 AC 输入源层并向上追一跳"
+      },
+      {
+        "id": "M-MAINTENANCE-1.77",
+        "kind": "numbered hook 10",
+        "source_anchor": "【v1.77】形态钩子第10类｜维护扰动钩子",
+        "source_line": 483,
+        "trigger": "随机/间歇故障且硬件检查无异常",
+        "required_action": "问近期打扫、擦洗、保养、改造、接线、紧固等维护扰动"
+      },
+      {
+        "id": "M-INDUCING-CONDITION-1.77",
+        "kind": "inducing-condition field extension",
+        "source_anchor": "【v1.77】诱发条件字段档位增补",
+        "source_line": 485,
+        "trigger": "高频切换工况",
+        "required_action": "登记切换频率相关档；不得误算成独立编号钩子"
+      },
+      {
+        "id": "M-TIMING-1.41",
+        "kind": "timing morphology extension",
+        "source_anchor": "【v1.41】时机形态再补两类",
+        "source_line": 487,
+        "patterns": [
+          "方向相关",
+          "边界闪烁"
+        ],
+        "required_action": "独立登记时间/方向边界形态；锚点家族另属量化判据资产，不计形态钩子"
+      },
+      {
+        "id": "M-SPATIAL-1.37",
+        "kind": "spatial morphology extension",
+        "source_anchor": "【v1.37】形态钩子空间补全",
+        "source_line": 489,
+        "patterns": [
+          "局部/单侧/边缘/角部/固定位置",
+          "全段均匀分布"
+        ],
+        "required_action": "局部分布扫平行度/温度场/压痕贴合/垫层/安装倾斜；均匀分布查设定值/总量/整体磨损/工艺窗口/耗材批次"
+      },
+      {
+        "id": "M-ACOUSTIC-1.44",
+        "kind": "acoustic four-way morphology axis",
+        "source_anchor": "【v1.44】声学四分类",
+        "source_line": 496,
+        "patterns": [
+          "摩擦啸叫",
+          "冲击敲击",
+          "气流嘶声",
+          "嗡鸣"
+        ],
+        "required_action": "异响必须按声学四类分轴；泵体声源另遵循1.54/1.55消歧"
+      },
+      {
+        "id": "M-CROSS-DIRECTION-1.38",
+        "kind": "cross-direction guard",
+        "source_anchor": "【v1.38】形态扫描不限直觉对应方向",
+        "source_line": 499,
+        "required_action": "形态命中后扫全部方向卡，不得按直觉截断"
+      }
+    ],
+    "closed_set_status": "not established; source has numbered hooks 8-10 plus cross-cutting unnumbered axes and extensions; do not infer missing 1-7 from numbering"
+  },
+  "stop_rules": {
+    "canonical_closed_set_status": "not established",
+    "source_anchors": [
+      {
+        "anchor": "【STOP 闸·出候选前强制核对（现行读法）】",
+        "source_line": 232,
+        "requirements": [
+          "九类位置逐类",
+          "五链四段逐段",
+          "未告知段位须待定并落候选/候补",
+          "未告知固有分岔逐项铺段并带预言",
+          "静默禁止源逐项核对",
+          "变化史核对",
+          "连接可靠性子形态逐项枚举"
+        ]
+      },
+      {
+        "anchor": "【v2.45z 新增·支路枚举闸】",
+        "source_line": 240,
+        "requirements": [
+          "触发条件",
+          "保护元件下口所有并联支路",
+          "逐支路是否被动作接入",
+          "逐支路是否能解释全部症状",
+          "符合条件支路必须生成主候选行"
+        ]
+      },
+      {
+        "anchor": "【v2.37 修·STOP 闸边界】",
+        "source_line": 235,
+        "exits": [
+          "执行者漏扫/偷懒→停并补扫",
+          "输入信息不足→信息不足出口",
+          "证据够但勾选不全→candidate_pool＋补问"
+        ]
+      },
+      {
+        "anchor": "【STOP·路由退出前置格】",
+        "source_line": 218,
+        "requirements": [
+          "型属指纹",
+          "实体侧实测排除"
+        ]
+      }
+    ],
+    "note": "These are source-anchored clauses, not a complete rule-ID inventory. Need full cross-reference audit of all STOP variants and supplements before production use."
+  },
+  "known_sg_ids": [
+    "S-G1",
+    "S-G2",
+    "S-G3",
+    "S-G4",
+    "S-G5",
+    "S-G6",
+    "S-G7",
+    "S-G8",
+    "S-G9",
+    "S-G10",
+    "S-G11",
+    "S-G13",
+    "S-G14",
+    "S-G15"
+  ],
+  "explicit_nonexistent_sg_ids": [
+    "S-G12"
+  ],
+  "extraction_policy": "Anchors use exact heading/leading phrase plus source blob SHA; line numbers are audit aids only and must not be used as stable locators."
+}

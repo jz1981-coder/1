@@ -1,0 +1,42 @@
+{
+  "review_version": "blind_case_layer_review_v0.1",
+  "case_id": "C1422",
+  "sealed_artifact_ref": "重构施工/盲测/盲测-C1422-诊断封存_v1.0.md#section-3",
+  "answer_artifact_ref": "重构施工/盲测/盲测-C1422-揭盲审计_v1.0.md#section-1",
+  "answer_disclosed_after_seal": true,
+  "review_method": "post_reveal_assistant_review",
+  "assessor_id": "assistant-post-reveal-audit",
+  "reviewed_at": "2026-12-06T22:11:00+08:00",
+  "layers": {
+    "direction": {
+      "status": "hit",
+      "seal_support_refs": [
+        "seal://C1422/section-3/direction-1.5-feedback",
+        "seal://C1422/section-3/H4"
+      ],
+      "answer_target_refs": [
+        "answer://C1422/section-1/alarm-20002-zero-marker"
+      ],
+      "reason": "封存明确保留编码器/反馈方向，揭盲答案也落在 X1 增量式编码器反馈/零标记链。"
+    },
+    "fault_chain": {
+      "status": "hit",
+      "seal_support_refs": [
+        "seal://C1422/section-3/H4-encoder-feedback-zero-marker",
+        "seal://C1422/section-6/encoder-connector"
+      ],
+      "answer_target_refs": [
+        "answer://C1422/section-1/encoder-socket-water"
+      ],
+      "reason": "封存 H4 已覆盖编码器、反馈零标记与连接器，揭盲具体落点在 X1 编码器插头/插座及编码器内部。"
+    },
+    "origin_factor": {
+      "status": "miss",
+      "seal_support_refs": [],
+      "answer_target_refs": [
+        "answer://C1422/section-1/coolant-ingress-and-guard-seal"
+      ],
+      "reason": "封存未明确提出水分/冷却液侵入和护板防护密封失效这一上游形成原因。"
+    }
+  }
+}
