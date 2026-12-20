@@ -75,6 +75,12 @@ def pool(actions, mechanisms=None, candidate_rows=None):
             "strategy_evaluation": {
                 "status": "selected",
                 "selected_request_id": "TEST-REQUEST",
+                "selection_gate": {
+                    "status": "passed",
+                    "method_execution_audited": True,
+                    "physical_backtrace_audited": True,
+                    "gate_version": "method_physical_selection_gate_v1",
+                },
                 "ranked_request_ids": ["TEST-REQUEST"],
                 "ranked_action_ids": [item["action_id"] for item in actions],
             },
@@ -98,6 +104,19 @@ def review(minutes=10, intrusion=1, reliability=0.9, **overrides):
 
 
 class KnifeSelectorTests(unittest.TestCase):
+    def test_final_selector_rejects_forged_selected_strategy_without_gate_marker(self):
+        a = action("A", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
+        ])
+        p = pool([a])
+        p["plan"]["strategy_evaluation"].pop("selection_gate")
+        result = select_next_action(
+            p, global_safety_status="pass", site_reviews={"A": review()}
+        )
+        self.assertEqual(result["status"], "no_action")
+        self.assertEqual(result["selection_state"], "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT")
+
     def test_selects_action_with_best_worst_case_discrimination(self):
         broad = action("A-BROAD", ["M1", "M2", "M3"], [
             branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
