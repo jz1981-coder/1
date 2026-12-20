@@ -34,6 +34,15 @@ def physical_scan(request_id, boundary):
             "physical_transition": "signal transition from input into the transfer path",
             "epistemic_status": "inferred", "candidate_mechanism_ids": ["M1", "M2"],
         },
+        "first_divergent_boundary_assessment": {
+            "from_role": "input", "to_role": "transfer",
+            "physical_boundary": boundary,
+            "upstream_state": "present", "downstream_state": "unknown",
+            "comparison_window": "fault window",
+            "basis_fact_ids": ["F1"],
+            "candidate_request_ids": [request_id],
+            "priority_reason": "The input-to-transfer state is the earliest unresolved boundary in the current functional path.",
+        },
         "selected_action_mapping": {
             "request_id": request_id, "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[1],
             "path_boundary": boundary, "physical_boundary": boundary, "physical_variable": "signal transition state",
