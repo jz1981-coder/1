@@ -86,28 +86,28 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
         "K10": ("basis_fact_ids", "protection_type_status", "measurement_method",
                 "sensitive_electronics_isolated", "qualified_person_confirmed",
                 "test_voltage_authorized", "ordinary_clamp_meter_substituted"),
-        "K11": ("basis_fact_ids", "instrument_range_verified", "leads_verified",
-                "reference_point_verified", "independent_crosscheck_status",
+        "K11": ("basis_fact_ids", "instrument_range_check_included", "leads_check_included",
+                "reference_point_check_included", "independent_crosscheck_status",
                 "same_meter_repeat_as_independent"),
         "K12": ("basis_fact_ids", "board_identity_verified", "supply_spec_verified",
                 "current_time_series_status", "current_limit_protection", "repeated_power_cycle",
                 "cross_board_threshold_transfer"),
-        "K13": ("basis_fact_ids", "board_architecture_status", "power_sequence_reviewed",
-                "clock_reset_reviewed", "upstream_stage_status", "downstream_replacement_requested"),
+        "K13": ("basis_fact_ids", "board_architecture_status", "power_sequence_check_included",
+                "clock_reset_check_included", "upstream_stage_status", "downstream_replacement_requested"),
         "K14": ("basis_fact_ids", "good_board_identity_status", "same_hardware_revision",
                 "same_operating_state", "same_measurement_points", "same_reference_ground",
                 "random_pin_scan"),
-        "K15": ("basis_fact_ids", "repair_history_status", "first_fault_preserved",
-                "rework_inventory_recorded", "restoration_map_present", "broad_rework_requested"),
-        "K16": ("basis_fact_ids", "repeat_failure_status", "upstream_cause_reviewed",
-                "replacement_only", "upstream_factors_reviewed", "high_power_test_qualified"),
+        "K15": ("basis_fact_ids", "repair_history_status", "first_fault_preservation_included",
+                "rework_inventory_recording_included", "restoration_map_planned", "broad_rework_requested"),
+        "K16": ("basis_fact_ids", "repeat_failure_status", "upstream_cause_review_included",
+                "replacement_only", "upstream_factors_to_review", "high_power_test_qualified"),
         "K17": ("basis_fact_ids", "rewire_history_status", "power_isolated",
                 "deenergized_verified", "wiring_marked", "restoration_map_present",
                 "live_tracing", "multiple_changes_at_once"),
         "K18": ("basis_fact_ids", "intermittent_fault_status", "contact_sensitive_clue",
                 "localized_target", "localized_perturbation", "safe_access_confirmed",
                 "hazardous_tap"),
-        "K19": ("basis_fact_ids", "repair_completed", "verification_pending",
+        "K19": ("basis_fact_ids", "repair_completed", "verification_pending", "verification_mode",
                 "safe_to_reintroduce", "reversible", "restore_plan_present",
                 "hazardous_reproduction", "independent_validation_available"),
     }[operator_id]
@@ -267,7 +267,7 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
                        {"natural_load_contrast", "approved_isolated_no_load"},
                        "K07_invalid_load_comparison",
                        "K07 requires a natural load contrast or an explicitly approved isolated no-load condition.")
-        if contract.get("load_comparison_status") == "approved_isolated_no_load":
+        if contract.get("load_comparison_status") == "approved_isolated_no_load" or contract.get("disconnects_loads") is True:
             require_true("residual_topology_verified", "K07_residual_topology_unknown",
                          "Before load isolation, verify all residual, parallel and shared return paths.")
             require_true("recovery_plan_present", "K07_no_recovery_plan",
@@ -325,9 +325,9 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     # K11: readings are not evidence until range, leads, reference and instrument
     # validity are checked; repeating one meter is not independent confirmation.
     if operator_id == "K11":
-        require_true("instrument_range_verified", "K11_range_unverified", "Verify instrument function and range.")
-        require_true("leads_verified", "K11_leads_unverified", "Verify leads, probes and instrument fuse.")
-        require_true("reference_point_verified", "K11_reference_unverified", "Verify the measurement reference point and connection.")
+        require_true("instrument_range_check_included", "K11_range_check_missing", "The action must include checking instrument function and range.")
+        require_true("leads_check_included", "K11_leads_check_missing", "The action must include checking leads, probes and instrument fuse.")
+        require_true("reference_point_check_included", "K11_reference_check_missing", "The action must include checking the measurement reference point and connection.")
         require_choice("independent_crosscheck_status",
                        {"independent_instrument", "known_reference", "existing_record", "not_available"},
                        "K11_crosscheck_status_invalid", "State whether an independent instrument, known reference or existing record is available.")
@@ -341,8 +341,9 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
         require_true("supply_spec_verified", "K12_supply_spec_unknown", "Verify the applicable supply specification and test limits.")
         require_choice("current_time_series_status", {"existing_record", "captured_with_protection"},
                        "K12_no_time_series", "K12 requires a retained or protected time-series capture, not a single un-timed current value.")
-        require_true("current_limit_protection", "K12_no_current_limit",
-                     "Board power-up capture requires an appropriate current-limited/protected setup.")
+        if contract.get("current_time_series_status") == "captured_with_protection":
+            require_true("current_limit_protection", "K12_no_current_limit",
+                         "A new board power-up capture requires an appropriate current-limited/protected setup.")
         require_false("repeated_power_cycle", "K12_repeated_power_cycle",
                       "Do not repeatedly power-cycle a board to obtain a current signature.")
         require_false("cross_board_threshold_transfer", "K12_cross_board_threshold",
@@ -353,8 +354,8 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     if operator_id == "K13":
         require_choice("board_architecture_status", {"verified", "partially_verified", "unknown"},
                        "K13_architecture_status", "State the board architecture status and preserve unknowns.")
-        require_true("power_sequence_reviewed", "K13_power_sequence_skipped", "Review the board-specific power rails and power sequence.")
-        require_true("clock_reset_reviewed", "K13_clock_reset_skipped", "Review clock and reset/enable state before downstream conclusions.")
+        require_true("power_sequence_check_included", "K13_power_sequence_check_missing", "The action must include review of board-specific power rails and sequence.")
+        require_true("clock_reset_check_included", "K13_clock_reset_check_missing", "The action must include review of clock and reset/enable state.")
         require_choice("upstream_stage_status", {"not_established", "established"},
                        "K13_upstream_stage_status", "State whether the upstream startup stage is established.")
         if contract.get("downstream_replacement_requested") is True and contract.get("upstream_stage_status") != "established":
@@ -384,9 +385,9 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     if operator_id == "K15":
         require_choice("repair_history_status", {"confirmed", "unknown"},
                        "K15_repair_history_status", "State whether prior repair/rework history is confirmed or unknown.")
-        require_true("first_fault_preserved", "K15_baseline_lost", "Preserve the original fault description and evidence before intervention.")
-        require_true("rework_inventory_recorded", "K15_rework_inventory_missing", "Record original/added/removed parts, wiring and prior rework.")
-        require_true("restoration_map_present", "K15_no_restoration_map", "A restoration map is required before removing or changing wiring/parts.")
+        require_true("first_fault_preservation_included", "K15_baseline_preservation_missing", "The action must preserve the original fault description and evidence before intervention.")
+        require_true("rework_inventory_recording_included", "K15_rework_inventory_missing", "The action must record original/added/removed parts, wiring and prior rework.")
+        require_true("restoration_map_planned", "K15_no_restoration_map", "A restoration map must be planned before removing or changing wiring/parts.")
         require_false("broad_rework_requested", "K15_broad_rework",
                       "Do not use blanket rework/re-soldering as the default diagnostic action.")
 
@@ -395,13 +396,13 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     if operator_id == "K16":
         require_choice("repeat_failure_status", {"confirmed", "not_confirmed"},
                        "K16_repeat_failure_status", "State whether repeated failure of the same device is confirmed.")
-        require_true("upstream_cause_reviewed", "K16_upstream_review_missing",
-                     "Review upstream drive, feedback, snubber, precharge, cooling, load, wiring and environment.")
+        require_true("upstream_cause_review_included", "K16_upstream_review_missing",
+                     "The action must investigate a supported upstream drive, feedback, snubber, precharge, cooling, load, wiring or environmental factor.")
         require_false("replacement_only", "K16_replacement_only",
                       "Replacing the repeatedly failed device alone is not an acceptable diagnostic closure.")
-        factors = contract.get("upstream_factors_reviewed")
+        factors = contract.get("upstream_factors_to_review")
         if not isinstance(factors, list) or not factors or any(not _is_text(x) for x in factors):
-            add("K16_upstream_factors_missing", "List the actual upstream factors reviewed; do not invent a failed component.")
+            add("K16_upstream_factors_missing", "List the evidence-supported upstream factors the action will review; do not invent a failed component.")
         if contract.get("requested_operations") and contract.get("high_power_test_qualified") is not True:
             add("K16_unqualified_high_power_test", "High-power testing requires explicit qualified-person/site authorization.")
 
@@ -409,12 +410,16 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     if operator_id == "K17":
         require_choice("rewire_history_status", {"confirmed", "unknown"},
                        "K17_rewire_history_status", "State whether temporary/legacy rewiring is confirmed or unknown.")
-        require_true("power_isolated", "K17_power_not_isolated", "Power must be isolated before wiring reconstruction.")
-        require_true("deenergized_verified", "K17_deenergized_not_verified", "Absence of hazardous energy must be verified.")
-        require_true("wiring_marked", "K17_wiring_not_marked", "Mark original, temporary and abandoned conductors before changes.")
-        require_true("restoration_map_present", "K17_no_restoration_map", "A complete restoration map is required.")
-        require_false("live_tracing", "K17_live_tracing", "Live wire tracing/reconstruction is prohibited.")
-        require_false("multiple_changes_at_once", "K17_multiple_changes", "Change one reversible boundary at a time.")
+        physical_reconstruction = bool(contract.get("requested_operations")) or contract.get("action_kind") in {"wiring_reconstruction", "wire_disconnection", "rewire_test"}
+        if physical_reconstruction:
+            if contract.get("rewire_history_status") != "confirmed":
+                add("K17_rewire_history_unconfirmed", "Physical wiring reconstruction requires confirmed rewire/temporary-wire evidence.")
+            require_true("power_isolated", "K17_power_not_isolated", "Power must be isolated before wiring reconstruction.")
+            require_true("deenergized_verified", "K17_deenergized_not_verified", "Absence of hazardous energy must be verified.")
+            require_true("wiring_marked", "K17_wiring_not_marked", "Mark original, temporary and abandoned conductors before changes.")
+            require_true("restoration_map_present", "K17_no_restoration_map", "A complete restoration map is required.")
+            require_false("live_tracing", "K17_live_tracing", "Live wire tracing/reconstruction is prohibited.")
+            require_false("multiple_changes_at_once", "K17_multiple_changes", "Change one reversible boundary at a time.")
 
     # K18: localized perturbation is not a generic tapping test; require a contact-
     # sensitive clue, a bounded target and confirmed safe access.
@@ -422,10 +427,11 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
         require_choice("intermittent_fault_status", {"confirmed", "reported"},
                        "K18_no_intermittent_fault", "K18 requires a confirmed/reported intermittent fault.")
         require_true("contact_sensitive_clue", "K18_no_contact_clue", "A contact/vibration-sensitive clue is required.")
-        require_true("localized_target", "K18_target_not_localized", "Identify one localized target; no general tapping.")
-        require_true("localized_perturbation", "K18_unbounded_perturbation", "Perturbation must be mild, localized and controlled.")
-        require_true("safe_access_confirmed", "K18_access_not_safe", "Confirm safe access and isolation/guard boundary before perturbation.")
-        require_false("hazardous_tap", "K18_hazardous_tap", "Do not tap live high-voltage, rotating or hazardous equipment.")
+        if bool(contract.get("requested_operations")) or contract.get("action_kind") == "localized_perturbation":
+            require_true("localized_target", "K18_target_not_localized", "Identify one localized target; no general tapping.")
+            require_true("localized_perturbation", "K18_unbounded_perturbation", "Perturbation must be mild, localized and controlled.")
+            require_true("safe_access_confirmed", "K18_access_not_safe", "Confirm safe access and isolation/guard boundary before perturbation.")
+            require_false("hazardous_tap", "K18_hazardous_tap", "Do not tap live high-voltage, rotating or hazardous equipment.")
 
     # K19: reverse verification is optional and must never reintroduce a hazardous
     # fault; if reintroduction is not safe, use independent validation instead.
@@ -433,11 +439,17 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
         require_true("repair_completed", "K19_repair_not_completed", "K19 applies only after a repair/intervention is completed.")
         require_true("verification_pending", "K19_no_pending_verification", "K19 requires a pending verification question.")
         require_true("reversible", "K19_not_reversible", "Any reverse test must be reversible.")
-        require_true("restore_plan_present", "K19_no_restore_plan", "A restoration plan is required before reintroducing an original state.")
         require_false("hazardous_reproduction", "K19_hazardous_reproduction", "Do not reintroduce dangerous faults to prove causality.")
-        if contract.get("safe_to_reintroduce") is not True and contract.get("independent_validation_available") is not True:
-            add("K19_no_safe_validation_route",
-                "If the original fault cannot be safely reintroduced, an independent validation route is required.")
+        mode = contract.get("verification_mode")
+        if mode == "safe_reverse_test":
+            require_true("safe_to_reintroduce", "K19_not_safe_to_reintroduce", "A reverse test requires an explicit safe-to-reintroduce assessment.")
+            require_true("restore_plan_present", "K19_no_restore_plan", "A restoration plan is required before reintroducing an original state.")
+        elif mode == "independent_validation":
+            require_true("independent_validation_available", "K19_no_independent_validation", "Independent validation must actually be available.")
+        else:
+            add("K19_invalid_verification_mode", "Choose safe_reverse_test or independent_validation.")
+        if contract.get("safe_to_reintroduce") is True:
+            require_true("reversible", "K19_not_reversible", "A reverse test must be reversible.")
 
     # Safety is a universal precondition for any requested field operation.
     operations = contract["requested_operations"]
