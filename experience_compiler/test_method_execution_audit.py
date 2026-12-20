@@ -35,7 +35,7 @@ def physical_scan(request_id, boundary):
         },
         "selected_action_mapping": {
             "request_id": request_id, "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[1],
-            "physical_boundary": boundary, "physical_variable": "signal transition state",
+            "path_boundary": boundary, "physical_boundary": boundary, "physical_variable": "signal transition state",
             "operating_window": "fault window", "field_feasibility_basis": "existing status/measurement",
             "why_first": "it tests the first unresolved transition with low field burden",
         },
