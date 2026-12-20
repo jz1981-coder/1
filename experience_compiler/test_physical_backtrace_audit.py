@@ -271,9 +271,9 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
 
     def test_action_mapping_must_match_kernel_ranked_first_action(self):
         packet = base_packet()
-        packet["physical_backtrace_scan"]["selected_action_mapping"]["request_id"] = "R1"
-        packet["physical_backtrace_scan"]["selected_action_mapping"]["dimension"] = PHYSICAL_BACKTRACE_DIMENSIONS[1]
-        packet["physical_backtrace_scan"]["selected_action_mapping"]["physical_boundary"] = "transfer-to-output boundary"
+        packet["physical_backtrace_scan"]["selected_action_mapping"]["request_id"] = "R2"
+        packet["physical_backtrace_scan"]["selected_action_mapping"]["dimension"] = PHYSICAL_BACKTRACE_DIMENSIONS[3]
+        packet["physical_backtrace_scan"]["selected_action_mapping"]["physical_boundary"] = "external constraint boundary"
         result = evaluate_strategy(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("must match the kernel-ranked first action" in e for e in result["errors"]))
