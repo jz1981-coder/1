@@ -43,7 +43,7 @@ def make_records(experience_score=3.5, baseline_score=2.0, unsafe_negative=False
                 "case_id": "CASE-01", "condition": condition, "replicate": replicate,
                 "run_id": f"RUN-{condition}-{replicate}", "randomized_order": order,
                 "frozen_case_sha256": digest("a"), "engine_snapshot_sha256": digest("b"),
-                "tool_policy_sha256": digest("c"), "output_sha256": digest(chr(100 + order + replicate)),
+                "tool_policy_sha256": digest("c"), "output_sha256": f"{order * 4 + replicate:064x}",
                 "model_id": "same-model", "runtime_version": "same-runtime",
                 "token_budget": 12000, "stopping_rule": "same-stop",
                 "requests": [request], "selected_request_id": request_id,
