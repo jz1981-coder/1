@@ -229,3 +229,15 @@ Preserve the first-out diagnostic buffer, event timestamps, CPU state, module LE
 For supply-related faults, diagnostic logs and status LEDs do not replace measuring the actual supply at the relevant CPU/rack/module input under the fault-relevant load, against the applicable equipment specification. Never transfer a voltage threshold or bit address from another case.
 
 Choose the first action at the earliest unverified boundary supported by the evidence. If CPU/module execution is unknown, do not begin at the output terminal. If both endpoints are healthy but data are unsynchronized, inspect the application handshake/state before replacing physical network components.
+
+
+### 11.1 Controller internal integrity, redundancy and environment
+
+Where the target architecture includes redundant controllers or critical control processors, candidate generation must not stop at generic “CPU fault” or “network fault”. When supported by event history or hardware status, preserve and distinguish:
+- clock/oscillator and timing integrity;
+- watchdog trips, restart cause and whether execution resumes from the required checkpoint;
+- primary/standby synchronization state and whether failover actually transfers valid I/O control;
+- controller, rack and communication-card cooling, fan operation and temperature;
+- event-history availability and disagreement between engineering-station status, controller diagnostics and retained DCS history.
+
+A protection relay or breaker trip may be a downstream response to a controller/excitation failure, not the initiating cause. Reconstruct the chronology from the earliest controller fault through control output, protection action and final trip. Do not infer a controller-board defect or cooling cause from one LED alone; use corroborating diagnostics and physical evidence. Preserve evidence before reset or board replacement.
