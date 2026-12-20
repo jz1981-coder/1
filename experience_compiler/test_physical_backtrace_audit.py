@@ -85,7 +85,7 @@ def base_packet():
         },
         "selected_action_mapping": {
             "request_id": "R2", "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[3],
-            "physical_boundary": "external constraint boundary",
+            "path_boundary": "external constraint boundary", "physical_boundary": "external constraint boundary",
             "physical_variable": "external enable/load state",
             "operating_window": "fault_active",
             "field_feasibility_basis": "existing status indicator or operator record",
