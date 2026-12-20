@@ -88,12 +88,12 @@ def base_packet():
             "epistemic_status": "inferred", "candidate_mechanism_ids": ["M1", "M2"],
         },
         "selected_action_mapping": {
-            "request_id": "R2", "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[3],
-            "path_boundary": "external constraint boundary", "physical_boundary": "external constraint boundary",
-            "physical_variable": "external enable/load state",
+            "request_id": "R1", "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[1],
+            "path_boundary": "external constraint boundary", "physical_boundary": "transfer-to-output boundary",
+            "physical_variable": "input/output state at the transfer interface",
             "operating_window": "fault_active",
-            "field_feasibility_basis": "existing status indicator or operator record",
-            "why_first": "low burden and directly tests a shared unresolved boundary",
+            "field_feasibility_basis": "same-boundary comparison during the active fault",
+            "why_first": "directly checks the transition and loaded transfer interface already linked to the Engine facts",
         },
         "state_transition_assessment": {
             "failure_phase": "fails_to_reach_end_position",
@@ -163,7 +163,16 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
     def test_valid_scan_is_required_and_maps_to_ranked_action(self):
         result = evaluate_strategy(base_packet())
         self.assertEqual(result["status"], "selected", result)
-        self.assertEqual(result["selected_request_id"], "R2")
+        self.assertEqual(result["selected_request_id"], "R1")
+
+    def test_physical_alignment_breaks_equal_information_value_tie_before_burden(self):
+        packet = base_packet()
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected", result)
+        # R2 is cheaper, but R1 is explicitly linked to the observed failure
+        # transition, loaded transfer interface and relevant physical dimension.
+        self.assertEqual(result["ranked_request_ids"], ["R1", "R2"])
+        self.assertEqual(result["selection_basis"]["physical_alignment_score"], 3)
 
     def test_legacy_packet_is_blocked_before_selection(self):
         packet = base_packet()
