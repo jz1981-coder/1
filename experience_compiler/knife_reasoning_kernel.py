@@ -113,6 +113,9 @@ def _physical_alignment_score(request: dict[str, Any], scan: dict[str, Any]) -> 
     if (dynamic.get("dependency_type") not in ("none_indicated", "unknown")
             and request_id in dynamic.get("candidate_request_ids", [])):
         score += 1
+    first_boundary = scan.get("first_divergent_boundary_assessment", {})
+    if request_id in first_boundary.get("candidate_request_ids", []):
+        score += 1
     load_path = scan.get("load_path_assessment", {})
     if request_id in load_path.get("candidate_request_ids", []):
         score += 1
@@ -436,6 +439,46 @@ def _validate_physical_backtrace_scan(
         if not isinstance(candidate_ids, list) or not candidate_ids or any(mid not in mechanism_ids for mid in candidate_ids):
             errors.append("physical_backtrace_scan.failure_boundary must reference current Engine mechanisms")
 
+    first_boundary = scan.get("first_divergent_boundary_assessment")
+    if not _is_obj(first_boundary):
+        errors.append("physical_backtrace_scan.first_divergent_boundary_assessment is required")
+    else:
+        from_role, to_role = first_boundary.get("from_role"), first_boundary.get("to_role")
+        if from_role not in path_roles or to_role not in path_roles or from_role == to_role:
+            errors.append("first_divergent_boundary_assessment must connect two distinct functional-path roles")
+        physical_boundary = first_boundary.get("physical_boundary")
+        if physical_boundary not in unresolved:
+            errors.append("first_divergent_boundary_assessment.physical_boundary must be an Engine unresolved boundary")
+        if _is_obj(boundary) and (
+            boundary.get("unresolved_boundary") != physical_boundary
+            or boundary.get("from_role") != from_role
+            or boundary.get("to_role") != to_role
+        ):
+            errors.append("first_divergent_boundary_assessment must match the Engine failure_boundary")
+        if first_boundary.get("upstream_state") not in ("present", "absent", "unknown"):
+            errors.append("first_divergent_boundary_assessment.upstream_state is invalid")
+        if first_boundary.get("downstream_state") not in ("present", "absent", "unknown"):
+            errors.append("first_divergent_boundary_assessment.downstream_state is invalid")
+        for field in ("comparison_window", "priority_reason"):
+            if not _is_text(first_boundary.get(field)):
+                errors.append(f"first_divergent_boundary_assessment.{field} is required")
+        basis = first_boundary.get("basis_fact_ids")
+        if not isinstance(basis, list) or not basis or any(
+            not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred")
+            for fid in basis
+        ):
+            errors.append("first_divergent_boundary_assessment.basis_fact_ids must reference Engine observed/inferred facts")
+        candidate_ids = first_boundary.get("candidate_request_ids")
+        if not isinstance(candidate_ids, list) or not candidate_ids:
+            errors.append("first_divergent_boundary_assessment.candidate_request_ids is required")
+        else:
+            for request_id in candidate_ids:
+                candidate_request = request_by_id.get(request_id)
+                if not candidate_request:
+                    errors.append(f"first_divergent_boundary_assessment references unknown request {request_id!r}")
+                elif candidate_request.get("target_boundary") != physical_boundary:
+                    errors.append("first_divergent_boundary_assessment candidate request must target its physical_boundary")
+
     mapping = scan.get("selected_action_mapping")
     if not _is_obj(mapping):
         errors.append("physical_backtrace_scan.selected_action_mapping is required")
@@ -452,6 +495,11 @@ def _validate_physical_backtrace_scan(
             errors.append("physical_backtrace_scan.selected_action_mapping.request_id must be one of the dimension's candidate_request_ids")
         if mapping.get("physical_boundary") != selected_dimension.get("physical_boundary"):
             errors.append("physical_backtrace_scan.selected_action_mapping.physical_boundary must match its dimension assessment")
+        if _is_obj(first_boundary):
+            if request_id not in first_boundary.get("candidate_request_ids", []):
+                errors.append("selected_action_mapping.request_id must test the first divergent physical boundary")
+            if mapping.get("physical_boundary") != first_boundary.get("physical_boundary"):
+                errors.append("selected_action_mapping.physical_boundary must match the first divergent physical boundary")
         for field in ("path_boundary", "physical_boundary", "physical_variable", "operating_window",
                       "field_feasibility_basis", "why_first"):
             if not _is_text(mapping.get(field)):
