@@ -101,6 +101,13 @@ def base_packet():
             "basis_fact_ids": ["F1"],
             "candidate_request_ids": ["R1"],
         },
+        "dynamic_dependency_assessment": {
+            "dependency_type": "command_state",
+            "dependency_observation": "The input/output transition is evaluated in the active fault window versus normal operation.",
+            "basis_fact_ids": ["F1"],
+            "comparison_states": ["fault_active", "normal_operation"],
+            "candidate_request_ids": ["R1"],
+        },
         "load_path_assessment": {
             "energy_or_force_type": "mechanical/electrical transfer",
             "transfer_interface": "transfer-to-output boundary",
@@ -172,7 +179,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         # R2 is cheaper, but R1 is explicitly linked to the observed failure
         # transition, loaded transfer interface and relevant physical dimension.
         self.assertEqual(result["ranked_request_ids"], ["R1", "R2"])
-        self.assertEqual(result["selection_basis"]["physical_alignment_score"], 3)
+        self.assertEqual(result["selection_basis"]["physical_alignment_score"], 4)
 
     def test_legacy_packet_is_blocked_before_selection(self):
         packet = base_packet()
@@ -197,6 +204,21 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("at least one retrieved strategy operator" in e for e in result["errors"]))
         self.assertTrue(any("at least one retrieved method operator must be applied" in e for e in result["errors"]))
+
+    def test_dynamic_dependency_assessment_is_mandatory(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"].pop("dynamic_dependency_assessment")
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("dynamic_dependency_assessment is required" in e for e in result["errors"]))
+
+    def test_dynamic_dependency_requires_engine_facts_and_real_candidate_request(self):
+        packet = base_packet()
+        dynamic = packet["physical_backtrace_scan"]["dynamic_dependency_assessment"]
+        dynamic["basis_fact_ids"] = ["U1"]
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("basis_fact_ids must reference Engine observed/inferred facts" in e for e in result["errors"]))
 
     def test_state_transition_assessment_is_mandatory(self):
         packet = base_packet()
