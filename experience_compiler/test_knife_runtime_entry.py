@@ -115,6 +115,7 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
                 "physical_relation": "Input must pass through the transfer boundary before the expected output can occur.",
                 "observable": "same-boundary input and output state during the fault window",
                 "field_check": "compare the same boundary on both sides during the original fault window",
+                "physical_boundary": request["target_boundary"], "candidate_request_ids": [request_id],
                 "candidate_mechanism_ids": list(packet_value["engine_mechanism_ids"]),
             })
         else:
