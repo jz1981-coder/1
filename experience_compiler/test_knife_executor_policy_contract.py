@@ -21,6 +21,8 @@ class ExecutorPolicyContractTests(unittest.TestCase):
         )
         gate = result["operator_selection_and_execution_gate"]
         self.assertEqual(result["strategy_protocol_version"], "method_execution_v2")
+        self.assertIn("method_execution_trace", result)
+        self.assertIn("path_boundary", result["physical_backtrace_scan"]["required_schema"]["selected_action_mapping"])
         self.assertEqual(gate["operator_action_policy_fields"], OPERATOR_ACTION_POLICY_FIELDS)
         self.assertEqual(gate["operator_action_policy_rules"], OPERATOR_ACTION_POLICY_RULES)
         self.assertEqual(set(OPERATOR_ACTION_POLICY_RULES), {f"K{i:02d}" for i in range(6, 20)})
