@@ -49,27 +49,27 @@ def _sha256(value: Any) -> bool:
 
 
 def _request_signature(request: dict[str, Any]) -> tuple[Any, ...]:
-    branches = tuple(sorted(
-        (
+    branches = []
+    for branch in request.get("expected_outcomes", []):
+        if not isinstance(branch, dict):
+            continue
+        effects = tuple(sorted(
+            (str(effect.get("mechanism_id", "")), str(effect.get("interpretation", "")))
+            for effect in branch.get("mechanism_effects", [])
+            if isinstance(effect, dict)
+        ))
+        branches.append((
             str(branch.get("outcome", "")),
             str(branch.get("next_path", "")),
-            tuple(sorted(
-                (str(effect.get("mechanism_id", "")), str(effect.get("interpretation", "")))
-                for effect in branch.get("mechanism_effects", [])
-                if isinstance(effect, dict)
-            )),
-        )
-        for branch in request.get("expected_outcomes", [])
-        if isinstance(branch, dict)
-    ))
+            effects,
+        ))
     return (
         str(request.get("target_unknown", "")),
         str(request.get("target_boundary", "")),
         str(request.get("measure", request.get("question", ""))),
         str(request.get("source_type", "")),
-        branches,
+        tuple(sorted(branches)),
     )
-
 
 def _validate_scorecards(scorecards: Any) -> list[str]:
     errors: list[str] = []
