@@ -128,6 +128,20 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         self.assertEqual(result["status"], "selected", result)
         self.assertEqual(result["selected_request_id"], "R2")
 
+    def test_legacy_packet_is_blocked_before_selection(self):
+        packet = base_packet()
+        packet.pop("strategy_protocol_version")
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("method_execution_v2 is mandatory" in e for e in result["errors"]))
+
+    def test_selected_result_records_both_gate_audits(self):
+        result = evaluate_strategy(base_packet())
+        self.assertEqual(result["status"], "selected", result)
+        self.assertEqual(result["selection_gate"]["status"], "passed")
+        self.assertTrue(result["selection_gate"]["method_execution_audited"])
+        self.assertTrue(result["selection_gate"]["physical_backtrace_audited"])
+
     def test_missing_scan_fails_closed(self):
         packet = base_packet()
         packet.pop("physical_backtrace_scan")
