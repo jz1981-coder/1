@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-SUPPORTED = {"K01", "K02", "K03", "K04", "K05"}
+SUPPORTED = {f"K{i:02d}" for i in range(1, 20)}
 
 
 def _is_text(value: Any) -> bool:
@@ -75,6 +75,41 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
                 "target_boundary_id", "all_terminal_scan"),
         "K05": ("mode_comparison_status", "mode_difference_as_sensor_failure",
                 "feedback_sensor_failure_evidence", "normal_mode_generalized_to_all_paths"),
+        "K06": ("basis_fact_ids", "state_comparison_status", "same_measurement_setup",
+                "preserves_original_fault_window", "requires_fault_reproduction"),
+        "K07": ("basis_fact_ids", "load_comparison_status", "load_change_type",
+                "residual_topology_verified", "recovery_plan_present", "disconnects_loads"),
+        "K08": ("basis_fact_ids", "protection_device_identity_status", "trip_evidence_source",
+                "trip_order_status", "reset_or_bypass", "protection_setting_change"),
+        "K09": ("basis_fact_ids", "motor_connection_status", "phase_measurement_status",
+                "mechanical_load_considered", "protection_adjustment_requested", "star_delta_assumption"),
+        "K10": ("basis_fact_ids", "protection_type_status", "measurement_method",
+                "sensitive_electronics_isolated", "qualified_person_confirmed",
+                "test_voltage_authorized", "ordinary_clamp_meter_substituted"),
+        "K11": ("basis_fact_ids", "instrument_range_verified", "leads_verified",
+                "reference_point_verified", "independent_crosscheck_status",
+                "same_meter_repeat_as_independent"),
+        "K12": ("basis_fact_ids", "board_identity_verified", "supply_spec_verified",
+                "current_time_series_status", "current_limit_protection", "repeated_power_cycle",
+                "cross_board_threshold_transfer"),
+        "K13": ("basis_fact_ids", "board_architecture_status", "power_sequence_reviewed",
+                "clock_reset_reviewed", "upstream_stage_status", "downstream_replacement_requested"),
+        "K14": ("basis_fact_ids", "good_board_identity_status", "same_hardware_revision",
+                "same_operating_state", "same_measurement_points", "same_reference_ground",
+                "random_pin_scan"),
+        "K15": ("basis_fact_ids", "repair_history_status", "first_fault_preserved",
+                "rework_inventory_recorded", "restoration_map_present", "broad_rework_requested"),
+        "K16": ("basis_fact_ids", "repeat_failure_status", "upstream_cause_reviewed",
+                "replacement_only", "upstream_factors_reviewed", "high_power_test_qualified"),
+        "K17": ("basis_fact_ids", "rewire_history_status", "power_isolated",
+                "deenergized_verified", "wiring_marked", "restoration_map_present",
+                "live_tracing", "multiple_changes_at_once"),
+        "K18": ("basis_fact_ids", "intermittent_fault_status", "contact_sensitive_clue",
+                "localized_target", "localized_perturbation", "safe_access_confirmed",
+                "hazardous_tap"),
+        "K19": ("basis_fact_ids", "repair_completed", "verification_pending",
+                "safe_to_reintroduce", "reversible", "restore_plan_present",
+                "hazardous_reproduction", "independent_validation_available"),
     }[operator_id]
     missing_operator_fields = [key for key in operator_fields if key not in contract]
     if missing_operator_fields:
@@ -192,6 +227,217 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
                 add("K05_mode_is_not_sensor_proof", "A mode difference alone does not prove feedback-sensor failure; Engine must provide a separate fact-grounded sensor assessment.")
         if contract.get("normal_mode_generalized_to_all_paths") is True:
             add("K05_overgeneralized_normal_mode", "One mode operating normally does not establish that every command/feedback/permit/output path is normal.")
+
+    
+    def require_true(field: str, code: str, message: str) -> None:
+        if contract.get(field) is not True:
+            add(code, message)
+
+    def require_false(field: str, code: str, message: str) -> None:
+        if contract.get(field) is not False:
+            add(code, message)
+
+    def require_choice(field: str, choices: set[str], code: str, message: str) -> None:
+        if contract.get(field) not in choices:
+            add(code, message)
+
+    if operator_id in {f"K{i:02d}" for i in range(6, 20)}:
+        if not _has_engine_fact_basis({"fact_ids": contract.get("basis_fact_ids")}, engine_context):
+            add("method_basis_not_engine_observed",
+                "K06-K19 applications require basis_fact_ids that resolve to Engine-registered observed facts.")
+
+    # K06: compare real operating states or retained natural event history. Never
+    # force a dangerous fault reproduction or lose the original trigger window.
+    if operator_id == "K06":
+        require_choice("state_comparison_status",
+                       {"same_measurement_same_boundary", "existing_event_timeline"},
+                       "K06_invalid_state_comparison",
+                       "K06 requires a same-boundary state comparison or an existing event timeline.")
+        require_true("same_measurement_setup", "K06_measurement_setup_mismatch",
+                     "State comparisons must preserve the same measurement setup/boundary.")
+        require_true("preserves_original_fault_window", "K06_fault_window_lost",
+                     "K06 must preserve the original natural fault window.")
+        require_false("requires_fault_reproduction", "K06_forced_reproduction",
+                      "K06 must not force reproduction of an intermittent or hazardous fault.")
+
+    # K07: no-load/load comparison is allowed only with a real natural contrast or
+    # a verified, approved isolation boundary and a restoration plan.
+    if operator_id == "K07":
+        require_choice("load_comparison_status",
+                       {"natural_load_contrast", "approved_isolated_no_load"},
+                       "K07_invalid_load_comparison",
+                       "K07 requires a natural load contrast or an explicitly approved isolated no-load condition.")
+        if contract.get("load_comparison_status") == "approved_isolated_no_load":
+            require_true("residual_topology_verified", "K07_residual_topology_unknown",
+                         "Before load isolation, verify all residual, parallel and shared return paths.")
+            require_true("recovery_plan_present", "K07_no_recovery_plan",
+                         "An approved load-isolation action requires a restoration/recovery plan.")
+        if contract.get("disconnects_loads") is True and contract.get("load_comparison_status") != "approved_isolated_no_load":
+            add("K07_unapproved_load_disconnect",
+                "Do not disconnect loads unless the isolation boundary and site approval are verified.")
+
+    # K08: identify protection type and actual trip evidence; never reset, bypass or
+    # alter settings as a diagnostic shortcut.
+    if operator_id == "K08":
+        require_choice("protection_device_identity_status", {"confirmed", "reported", "unknown"},
+                       "K08_invalid_device_identity", "K08 must state whether the protective device identity is confirmed, reported or unknown.")
+        require_choice("trip_evidence_source", {"indicator", "record", "operator_report", "unknown"},
+                       "K08_invalid_trip_evidence", "K08 must identify the source of trip evidence.")
+        require_choice("trip_order_status", {"known", "unknown", "not_applicable"},
+                       "K08_invalid_trip_order", "K08 must preserve whether trip order is known or unknown.")
+        require_false("reset_or_bypass", "K08_reset_or_bypass",
+                      "Do not reset/reclose repeatedly or bypass protection to obtain diagnostic evidence.")
+        require_false("protection_setting_change", "K08_protection_setting_change",
+                      "Do not change protective settings as a diagnostic action.")
+
+    # K09: motor diagnosis must bind phase comparisons to the same load window and
+    # explicitly consider mechanical load; protection settings are not to be raised.
+    if operator_id == "K09":
+        require_choice("motor_connection_status", {"verified", "unknown"},
+                       "K09_connection_status_missing", "State whether motor connection/wiring is verified or unknown.")
+        require_choice("phase_measurement_status", {"same_load_window", "existing_record", "not_requested"},
+                       "K09_phase_comparison_invalid", "Phase comparisons must use the same load window or retained comparable records.")
+        require_true("mechanical_load_considered", "K09_mechanical_load_ignored",
+                     "Motor electrical findings must be considered alongside mechanical load and coupling.")
+        require_false("protection_adjustment_requested", "K09_protection_adjustment",
+                      "Do not increase motor protection settings to suppress the symptom.")
+        require_false("star_delta_assumption", "K09_star_delta_assumed",
+                      "Do not assume star-delta topology or terminal mapping without case evidence.")
+
+    # K10: leakage/insulation work requires the correct instrument and qualified,
+    # isolated test conditions; ordinary clamp meters do not replace residual-current tools.
+    if operator_id == "K10":
+        require_choice("protection_type_status", {"verified", "reported", "unknown"},
+                       "K10_protection_type_unknown", "State whether the protection type is verified, reported or unknown.")
+        require_choice("measurement_method", {"residual_current_instrument", "insulation_resistance",
+                                               "branch_isolation", "existing_record", "none"},
+                       "K10_invalid_measurement_method", "K10 must specify a valid leakage/insulation method.")
+        require_false("ordinary_clamp_meter_substituted", "K10_wrong_instrument",
+                      "An ordinary clamp meter cannot substitute for a suitable residual-current instrument.")
+        if contract.get("measurement_method") == "insulation_resistance":
+            require_true("sensitive_electronics_isolated", "K10_sensitive_electronics_not_isolated",
+                         "Sensitive electronics must be isolated before insulation-resistance testing.")
+            require_true("qualified_person_confirmed", "K10_unqualified_test",
+                         "Insulation testing requires qualified personnel.")
+            require_true("test_voltage_authorized", "K10_test_voltage_not_authorized",
+                         "The test voltage must be authorized for the equipment under test.")
+
+    # K11: readings are not evidence until range, leads, reference and instrument
+    # validity are checked; repeating one meter is not independent confirmation.
+    if operator_id == "K11":
+        require_true("instrument_range_verified", "K11_range_unverified", "Verify instrument function and range.")
+        require_true("leads_verified", "K11_leads_unverified", "Verify leads, probes and instrument fuse.")
+        require_true("reference_point_verified", "K11_reference_unverified", "Verify the measurement reference point and connection.")
+        require_choice("independent_crosscheck_status",
+                       {"independent_instrument", "known_reference", "existing_record", "not_available"},
+                       "K11_crosscheck_status_invalid", "State whether an independent instrument, known reference or existing record is available.")
+        require_false("same_meter_repeat_as_independent", "K11_false_independence",
+                      "Repeated readings from the same unverified meter are not independent evidence.")
+
+    # K12: board current signatures must be time-resolved and tied to the exact
+    # board/supply; current limiting and no blind repeated power cycling are mandatory.
+    if operator_id == "K12":
+        require_true("board_identity_verified", "K12_board_identity_unknown", "Verify the board identity/revision before interpreting current.")
+        require_true("supply_spec_verified", "K12_supply_spec_unknown", "Verify the applicable supply specification and test limits.")
+        require_choice("current_time_series_status", {"existing_record", "captured_with_protection"},
+                       "K12_no_time_series", "K12 requires a retained or protected time-series capture, not a single un-timed current value.")
+        require_true("current_limit_protection", "K12_no_current_limit",
+                     "Board power-up capture requires an appropriate current-limited/protected setup.")
+        require_false("repeated_power_cycle", "K12_repeated_power_cycle",
+                      "Do not repeatedly power-cycle a board to obtain a current signature.")
+        require_false("cross_board_threshold_transfer", "K12_cross_board_threshold",
+                      "Do not transfer current thresholds between different board types/revisions.")
+
+    # K13: follow the actual board's startup dependency sequence; upstream power,
+    # clock and reset must be reviewed before downstream chip replacement.
+    if operator_id == "K13":
+        require_choice("board_architecture_status", {"verified", "partially_verified", "unknown"},
+                       "K13_architecture_status", "State the board architecture status and preserve unknowns.")
+        require_true("power_sequence_reviewed", "K13_power_sequence_skipped", "Review the board-specific power rails and power sequence.")
+        require_true("clock_reset_reviewed", "K13_clock_reset_skipped", "Review clock and reset/enable state before downstream conclusions.")
+        require_choice("upstream_stage_status", {"not_established", "established"},
+                       "K13_upstream_stage_status", "State whether the upstream startup stage is established.")
+        if contract.get("downstream_replacement_requested") is True and contract.get("upstream_stage_status") != "established":
+            add("K13_premature_downstream_replacement",
+                "Do not replace CPU/bridge/downstream devices before upstream power/clock/reset stages are established.")
+
+    # K14: good-board comparison is valid only for same model, hardware revision,
+    # operating state, measurement points and reference; no random pin scanning.
+    if operator_id == "K14":
+        require_choice("good_board_identity_status", {"same_model_same_revision", "unavailable", "unknown"},
+                       "K14_good_board_identity", "State whether a same-model, same-revision good board is available.")
+        if contract.get("action_kind") == "good_board_comparison":
+            for field, code, message in (
+                ("same_hardware_revision", "K14_revision_mismatch", "Good board hardware revision must match."),
+                ("same_operating_state", "K14_state_mismatch", "Good and faulty boards must be compared in the same operating state."),
+                ("same_measurement_points", "K14_point_mismatch", "Compare the same ports/pins/measurement points."),
+                ("same_reference_ground", "K14_reference_mismatch", "Use the same verified reference/ground."),
+            ):
+                require_true(field, code, message)
+            require_choice("good_board_identity_status", {"same_model_same_revision"},
+                           "K14_incompatible_good_board", "Good-board comparison requires verified model and revision identity.")
+        require_false("random_pin_scan", "K14_random_pin_scan",
+                      "Do not randomly scan all pins on an unfamiliar board.")
+
+    # K15: preserve the pre-repair baseline and document prior changes before
+    # disassembly or broad rework.
+    if operator_id == "K15":
+        require_choice("repair_history_status", {"confirmed", "unknown"},
+                       "K15_repair_history_status", "State whether prior repair/rework history is confirmed or unknown.")
+        require_true("first_fault_preserved", "K15_baseline_lost", "Preserve the original fault description and evidence before intervention.")
+        require_true("rework_inventory_recorded", "K15_rework_inventory_missing", "Record original/added/removed parts, wiring and prior rework.")
+        require_true("restoration_map_present", "K15_no_restoration_map", "A restoration map is required before removing or changing wiring/parts.")
+        require_false("broad_rework_requested", "K15_broad_rework",
+                      "Do not use blanket rework/re-soldering as the default diagnostic action.")
+
+    # K16: repeated power-device failure requires an upstream cause review; replacing
+    # the failed part alone is not a root-cause closure.
+    if operator_id == "K16":
+        require_choice("repeat_failure_status", {"confirmed", "not_confirmed"},
+                       "K16_repeat_failure_status", "State whether repeated failure of the same device is confirmed.")
+        require_true("upstream_cause_reviewed", "K16_upstream_review_missing",
+                     "Review upstream drive, feedback, snubber, precharge, cooling, load, wiring and environment.")
+        require_false("replacement_only", "K16_replacement_only",
+                      "Replacing the repeatedly failed device alone is not an acceptable diagnostic closure.")
+        factors = contract.get("upstream_factors_reviewed")
+        if not isinstance(factors, list) or not factors or any(not _is_text(x) for x in factors):
+            add("K16_upstream_factors_missing", "List the actual upstream factors reviewed; do not invent a failed component.")
+        if contract.get("requested_operations") and contract.get("high_power_test_qualified") is not True:
+            add("K16_unqualified_high_power_test", "High-power testing requires explicit qualified-person/site authorization.")
+
+    # K17: rewiring reconstruction is only allowed de-energized, marked and reversible.
+    if operator_id == "K17":
+        require_choice("rewire_history_status", {"confirmed", "unknown"},
+                       "K17_rewire_history_status", "State whether temporary/legacy rewiring is confirmed or unknown.")
+        require_true("power_isolated", "K17_power_not_isolated", "Power must be isolated before wiring reconstruction.")
+        require_true("deenergized_verified", "K17_deenergized_not_verified", "Absence of hazardous energy must be verified.")
+        require_true("wiring_marked", "K17_wiring_not_marked", "Mark original, temporary and abandoned conductors before changes.")
+        require_true("restoration_map_present", "K17_no_restoration_map", "A complete restoration map is required.")
+        require_false("live_tracing", "K17_live_tracing", "Live wire tracing/reconstruction is prohibited.")
+        require_false("multiple_changes_at_once", "K17_multiple_changes", "Change one reversible boundary at a time.")
+
+    # K18: localized perturbation is not a generic tapping test; require a contact-
+    # sensitive clue, a bounded target and confirmed safe access.
+    if operator_id == "K18":
+        require_choice("intermittent_fault_status", {"confirmed", "reported"},
+                       "K18_no_intermittent_fault", "K18 requires a confirmed/reported intermittent fault.")
+        require_true("contact_sensitive_clue", "K18_no_contact_clue", "A contact/vibration-sensitive clue is required.")
+        require_true("localized_target", "K18_target_not_localized", "Identify one localized target; no general tapping.")
+        require_true("localized_perturbation", "K18_unbounded_perturbation", "Perturbation must be mild, localized and controlled.")
+        require_true("safe_access_confirmed", "K18_access_not_safe", "Confirm safe access and isolation/guard boundary before perturbation.")
+        require_false("hazardous_tap", "K18_hazardous_tap", "Do not tap live high-voltage, rotating or hazardous equipment.")
+
+    # K19: reverse verification is optional and must never reintroduce a hazardous
+    # fault; if reintroduction is not safe, use independent validation instead.
+    if operator_id == "K19":
+        require_true("repair_completed", "K19_repair_not_completed", "K19 applies only after a repair/intervention is completed.")
+        require_true("verification_pending", "K19_no_pending_verification", "K19 requires a pending verification question.")
+        require_true("reversible", "K19_not_reversible", "Any reverse test must be reversible.")
+        require_true("restore_plan_present", "K19_no_restore_plan", "A restoration plan is required before reintroducing an original state.")
+        require_false("hazardous_reproduction", "K19_hazardous_reproduction", "Do not reintroduce dangerous faults to prove causality.")
+        if contract.get("safe_to_reintroduce") is not True and contract.get("independent_validation_available") is not True:
+            add("K19_no_safe_validation_route",
+                "If the original fault cannot be safely reintroduced, an independent validation route is required.")
 
     # Safety is a universal precondition for any requested field operation.
     operations = contract["requested_operations"]
