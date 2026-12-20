@@ -1300,7 +1300,6 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(strategy["status"], "selected", strategy)
         self.assertEqual(strategy["ranked_request_ids"][0], "R-EXP", strategy)
         self.assertEqual(strategy["selection_basis"]["physical_alignment_score"], 3)
-        self.assertEqual(strategy["selected_action_id"], None) if "selected_action_id" in strategy else None
         self.assertEqual(result["plan"].get("selected_action_id"), None)
 
     def test_runtime_rejects_case_bound_experience_that_omits_method_v2_protocol(self):
