@@ -272,10 +272,12 @@ def _validate_physical_backtrace_scan(
         dimension = mapping.get("dimension")
         if dimension not in relevant_dimensions:
             errors.append("physical_backtrace_scan.selected_action_mapping.dimension must be marked relevant")
-        for field in ("physical_boundary", "physical_variable", "operating_window",
+        for field in ("path_boundary", "physical_boundary", "physical_variable", "operating_window",
                       "field_feasibility_basis", "why_first"):
             if not _is_text(mapping.get(field)):
                 errors.append(f"physical_backtrace_scan.selected_action_mapping.{field} is required")
+        if _is_obj(boundary) and mapping.get("path_boundary") != boundary.get("unresolved_boundary"):
+            errors.append("physical backtrace action mapping must link its path_boundary to the Engine failure_boundary")
         if _is_obj(request):
             if request.get("target_boundary") != mapping.get("physical_boundary"):
                 errors.append("physical backtrace action mapping must match the selected request target_boundary")
