@@ -1272,8 +1272,13 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         # Give all three requests the same predicted information value. R2 is
         # cheaper than the experience request, but only R-EXP is linked to the
         # transition, loaded interface and relevant physical dimension.
+        comparable_outcomes = copy.deepcopy(expected_outcomes)
+        prediction_by_mechanism = {"M1": "P1", "M2": "P2"}
+        for branch in comparable_outcomes:
+            for effect in branch["mechanism_effects"]:
+                effect["prediction_id"] = prediction_by_mechanism[effect["mechanism_id"]]
         for request in p["strategy_reasoning"]["information_requests"]:
-            request["expected_outcomes"] = copy.deepcopy(expected_outcomes)
+            request["expected_outcomes"] = copy.deepcopy(comparable_outcomes)
         action_id = f"EXPATOM-{application['atom_id']}-{mapping['mapping_id']}"
         p["strategy_reasoning"]["information_requests"].append({
             "request_id": "R-EXP",
