@@ -116,7 +116,11 @@ def select_next_action(
     actions = plan.get("actions")
     strategy = plan.get("strategy_evaluation")
     if not isinstance(strategy, dict) or strategy.get("status") != "selected":
-        return {"status": "no_action", "reason": "Fail-closed: mandatory method-driven strategy reasoning is missing or did not select an executable information request."}
+        return {
+            "status": "no_action",
+            "reason": "Fail-closed: mandatory method-driven strategy reasoning is missing or did not select an executable information request.",
+            "selection_state": "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT",
+        }
     gate = strategy.get("selection_gate")
     if (not isinstance(gate, dict)
             or gate.get("status") != "passed"
