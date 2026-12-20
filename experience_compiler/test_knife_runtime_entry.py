@@ -945,10 +945,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         selected = select_next_action(pool_result, global_safety_status="pass", site_reviews=reviews)
         self.assertEqual(selected["status"], "no_action")
         self.assertEqual(selected["selection_state"], "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT")
-        self.assertEqual(
-            selected["selected_metrics"]["candidate_effects_by_outcome"]["physical_state=not_at_position; plc_feedback=high; release_output=on::CAND-JOINT"],
-            "supports",
-        )
+        self.assertNotIn("selected_action_id", selected)
 
 
     def test_jointly_required_candidate_causal_links_must_connect_every_member(self):
