@@ -161,6 +161,16 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         self.assertTrue(result["selection_gate"]["method_execution_audited"])
         self.assertTrue(result["selection_gate"]["physical_backtrace_audited"])
 
+    def test_empty_method_trace_cannot_pass_selection_gate(self):
+        packet = base_packet()
+        packet["experience_atom_operator_retrieval"] = []
+        packet["method_execution_trace"]["applications"] = []
+        packet["method_execution_trace"]["evaluated_operator_ids"] = []
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("at least one retrieved strategy operator" in e for e in result["errors"]))
+        self.assertTrue(any("at least one retrieved method operator must be applied" in e for e in result["errors"]))
+
     def test_missing_scan_fails_closed(self):
         packet = base_packet()
         packet.pop("physical_backtrace_scan")
