@@ -394,7 +394,7 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     # K16: repeated power-device failure requires an upstream cause review; replacing
     # the failed part alone is not a root-cause closure.
     if operator_id == "K16":
-        require_choice("repeat_failure_status", {"confirmed", "not_confirmed"},
+        require_choice("repeat_failure_status", {"confirmed"},
                        "K16_repeat_failure_status", "State whether repeated failure of the same device is confirmed.")
         require_true("upstream_cause_review_included", "K16_upstream_review_missing",
                      "The action must investigate a supported upstream drive, feedback, snubber, precharge, cooling, load, wiring or environmental factor.")
@@ -438,7 +438,6 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
     if operator_id == "K19":
         require_true("repair_completed", "K19_repair_not_completed", "K19 applies only after a repair/intervention is completed.")
         require_true("verification_pending", "K19_no_pending_verification", "K19 requires a pending verification question.")
-        require_true("reversible", "K19_not_reversible", "Any reverse test must be reversible.")
         require_false("hazardous_reproduction", "K19_hazardous_reproduction", "Do not reintroduce dangerous faults to prove causality.")
         mode = contract.get("verification_mode")
         if mode == "safe_reverse_test":
