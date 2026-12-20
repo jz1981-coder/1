@@ -82,14 +82,23 @@ def base_packet():
              "candidate_mechanism_ids": []},
         ],
         "failure_boundary": {
-            "from_role": "transfer", "to_role": "constraint",
-            "unresolved_boundary": "external constraint boundary",
-            "physical_transition": "The expected output may be blocked between transfer and the external constraint boundary.",
+            "from_role": "transfer", "to_role": "output",
+            "unresolved_boundary": "transfer-to-output boundary",
+            "physical_transition": "The expected output may be lost between the transfer role and the output role.",
             "epistemic_status": "inferred", "candidate_mechanism_ids": ["M1", "M2"],
+        },
+        "first_divergent_boundary_assessment": {
+            "from_role": "transfer", "to_role": "output",
+            "physical_boundary": "transfer-to-output boundary",
+            "upstream_state": "present", "downstream_state": "absent",
+            "comparison_window": "fault_active",
+            "basis_fact_ids": ["F1"],
+            "candidate_request_ids": ["R1"],
+            "priority_reason": "The input/transfer state is reported while the expected output is absent; this is the earliest unresolved transition supported by the current facts.",
         },
         "selected_action_mapping": {
             "request_id": "R1", "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[1],
-            "path_boundary": "external constraint boundary", "physical_boundary": "transfer-to-output boundary",
+            "path_boundary": "transfer-to-output boundary", "physical_boundary": "transfer-to-output boundary",
             "physical_variable": "input/output state at the transfer interface",
             "operating_window": "fault_active",
             "field_feasibility_basis": "same-boundary comparison during the active fault",
@@ -179,7 +188,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         # R2 is cheaper, but R1 is explicitly linked to the observed failure
         # transition, loaded transfer interface and relevant physical dimension.
         self.assertEqual(result["ranked_request_ids"], ["R1", "R2"])
-        self.assertEqual(result["selection_basis"]["physical_alignment_score"], 4)
+        self.assertEqual(result["selection_basis"]["physical_alignment_score"], 5)
 
     def test_legacy_packet_is_blocked_before_selection(self):
         packet = base_packet()
