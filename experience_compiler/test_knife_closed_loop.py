@@ -158,63 +158,37 @@ def execution_result():
 
 
 class KnifeClosedLoopIntegrationTests(unittest.TestCase):
-    def test_engine_knife_execution_engine_knife_full_round_trip(self):
+    def test_legacy_packet_cannot_start_closed_loop_without_method_and_physical_audits(self):
         first_engine = engine_packet(1, 1)
         first_pool = assemble_action_pool(first_engine)
         self.assertEqual(first_pool["status"], "assembled")
+        self.assertEqual(first_pool["plan"]["strategy_evaluation"]["status"], "blocked")
 
         first_selection = select_next_action(
             first_pool,
             global_safety_status="pass",
             site_reviews=site_review(),
         )
-        self.assertEqual(first_selection["status"], "selected")
-        self.assertEqual(first_selection["selected_action_id"], "A1")
+        self.assertEqual(first_selection["status"], "no_action")
+        self.assertEqual(
+            first_selection["selection_state"],
+            "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT",
+        )
 
+        # No field result may be recorded against a non-existent selection.
         recorded = record_action_result(
             first_engine, first_pool, first_selection, execution_result()
         )
-        self.assertEqual(recorded["status"], "facts_recorded")
+        self.assertNotEqual(recorded["status"], "facts_recorded")
 
-        updated_engine = engine_packet(
-            2, 2, processed=["LOOP-RESULT-1"],
-            update_fields={
-                "triggering_action_result_id": "LOOP-RESULT-1",
-                "supersedes_state_version": 1,
-                "engine_update_note": "Engine-owned state update after reviewing raw facts",
-            },
-        )
-        accepted = accept_engine_update(
-            first_engine, recorded["result_record"], updated_engine
-        )
-        self.assertEqual(accepted["status"], "engine_update_accepted")
-
-        second_pool = assemble_action_pool(updated_engine)
-        self.assertEqual(second_pool["status"], "assembled")
-        self.assertEqual(second_pool["plan"]["engine_state_version"], 2)
-        self.assertEqual(second_pool["plan"]["engine_state_sequence"], 2)
-
-        replanned = replan_after_engine_update(
-            accepted,
-            updated_engine,
-            second_pool,
-            global_safety_status="pass",
-            site_reviews=site_review(),
-        )
-        self.assertEqual(replanned["status"], "replanned")
-        self.assertEqual(replanned["engine_state_version"], 2)
-        self.assertEqual(replanned["selection"]["status"], "selected")
-        self.assertEqual(replanned["selection"]["selected_action_id"], "A1")
-
-    def test_full_round_trip_rejects_reuse_of_first_round_pool(self):
+    def test_legacy_first_round_pool_remains_unselectable_after_engine_update(self):
         first_engine = engine_packet(1, 1)
         first_pool = assemble_action_pool(first_engine)
         first_selection = select_next_action(
             first_pool, global_safety_status="pass", site_reviews=site_review()
         )
-        recorded = record_action_result(
-            first_engine, first_pool, first_selection, execution_result()
-        )
+        self.assertEqual(first_selection["status"], "no_action")
+
         updated_engine = engine_packet(
             2, 2, processed=["LOOP-RESULT-1"],
             update_fields={
@@ -222,17 +196,14 @@ class KnifeClosedLoopIntegrationTests(unittest.TestCase):
                 "supersedes_state_version": 1,
             },
         )
-        accepted = accept_engine_update(
-            first_engine, recorded["result_record"], updated_engine
+        # A new Engine snapshot does not retroactively authorize the old pool.
+        second_pool = assemble_action_pool(updated_engine)
+        self.assertEqual(second_pool["status"], "assembled")
+        self.assertEqual(second_pool["plan"]["strategy_evaluation"]["status"], "blocked")
+        second_selection = select_next_action(
+            second_pool, global_safety_status="pass", site_reviews=site_review()
         )
-        refused = replan_after_engine_update(
-            accepted,
-            updated_engine,
-            first_pool,
-            global_safety_status="pass",
-            site_reviews=site_review(),
-        )
-        self.assertEqual(refused["status"], "error")
+        self.assertEqual(second_selection["status"], "no_action")
 
 
 if __name__ == "__main__":
