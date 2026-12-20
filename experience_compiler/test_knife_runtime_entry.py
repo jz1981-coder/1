@@ -135,7 +135,7 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
         },
         "selected_action_mapping": {
             "request_id": request_id, "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[1],
-            "physical_boundary": request["target_boundary"],
+            "path_boundary": "transfer", "physical_boundary": request["target_boundary"],
             "physical_variable": mapping["target_measure"],
             "operating_window": mapping["state_window"],
             "field_feasibility_basis": mapping["instrument_or_source"],
