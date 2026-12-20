@@ -152,3 +152,41 @@ Run at least three independent sessions per case with identical model, tools, to
 A changed request set is evidence that experience changed the strategy, not evidence that the strategy improved. Improvement requires blind scoring against predeclared criteria. Root-cause accuracy is evaluated only after outputs are frozen and the answer key is separately revealed.
 
 No single case, schema pass, unit-test pass or self-reported method trace can establish stable root-cause capability.
+
+
+## 7. Failure morphology and evidence-preserving diagnosis (cross-domain rule)
+
+When the observed failure is a crack, fracture, break, or repeated fastener failure, do not reduce the mechanism to a generic “material defect” or “loose bolt” label. Before repair changes the evidence, consider the following as competing, case-dependent mechanism layers:
+- initiation site and geometry: weld toe/root, thread runout or relief groove, keyway, sharp transition, hole edge, casting discontinuity;
+- material/manufacturing condition: grade, heat treatment, casting/weld quality, machining marks, lack of fusion/penetration, prior repair;
+- propagation mechanism: cyclic fatigue, overload, corrosion fatigue, thermal cycling, vibration or impact;
+- applied loading and support: torque/force history, alignment, base/foundation, pipe or support strain, resonance and load asymmetry.
+
+These are candidate dimensions, not a mandatory checklist. Include only those physically supported by the failed component and the case facts. Preserve the fracture/crack evidence before grinding, welding, machining, disassembly or replacement whenever safe and practical. The first action should normally establish the failed boundary, origin/extent and directly visible geometry; use NDT only when it changes the decision and a suitable qualified method is available. Do not demand special NDT or destructive metallography as a default first step.
+
+The first action must not become a broad “inspect everything” package. Select one boundary and one primary observation that can distinguish the leading mechanisms. If several contributors are plausible, keep them as parallel Engine mechanisms or linked contributors; Knife must not collapse them into one cause or settle them.
+
+## 8. Method/incident hybrid and abstention behavior
+
+Source genre and case validity are separate. A passage framed as a measurement method, adjustment difficulty, troubleshooting lesson or technical article may still describe a specific machine condition and a repair/verification outcome. Classify the available input into:
+- confirmed incident with a stated failure and causal/repair closure;
+- method/incident hybrid, where a concrete equipment task or abnormal condition is present but the symptom text alone does not establish a unique fault;
+- generic guidance with no identifiable equipment event or case-specific condition.
+
+For a method/incident hybrid:
+- abstain from declaring a root cause when the symptom-only facts do not support one;
+- do not abstain from all useful assistance if a safe, directly relevant measurement or observation strategy is apparent;
+- label the action provisional and state exactly what is and is not inferable;
+- do not import answer-table facts, source-specific final findings or an unprovided equipment state into the live reasoning.
+
+A binary “incident vs generic article” classifier is insufficient. The evaluator must score root-cause abstention separately from useful-action abstention.
+
+## 9. First-action burden and instrument proportionality
+
+A technically valid action can still be a poor first action if it assumes unavailable instruments or adds unnecessary work. When two actions have comparable discrimination:
+1. prefer existing records and directly visible evidence;
+2. prefer ordinary measurement with available, appropriate instruments;
+3. use special instruments or NDT only when the extra information changes the next decision;
+4. state the required qualification and safe access; if unavailable, offer the lower-burden valid alternative or stop.
+
+Do not treat a tool name (laser alignment, vibration analyzer, ultrasonic test, magnetic-particle test, etc.) as proof of field feasibility. The target case must establish availability, suitability and safe use, or the action must be explicitly conditional.
