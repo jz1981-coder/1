@@ -282,6 +282,65 @@ def _validate_physical_backtrace_scan(
     if not relevant_dimensions:
         errors.append("physical_backtrace_scan must identify at least one relevant physical dimension")
 
+    # A functional chain alone is not enough: require explicit failure phase and
+    # force/energy transfer interface so the model cannot skip transition/holding
+    # failures or loaded mechanical connections.
+    transition = scan.get("state_transition_assessment")
+    if not _is_obj(transition):
+        errors.append("physical_backtrace_scan.state_transition_assessment is required")
+    else:
+        if transition.get("failure_phase") not in (
+            "fails_to_start", "during_motion", "fails_to_reach_end_position",
+            "fails_to_hold_after_motion", "intermittent", "unknown"
+        ):
+            errors.append("state_transition_assessment.failure_phase is invalid")
+        if not _is_text(transition.get("failure_observation")):
+            errors.append("state_transition_assessment.failure_observation is required")
+        basis = transition.get("basis_fact_ids")
+        if not isinstance(basis, list) or not basis or any(
+            not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred")
+            for fid in basis
+        ):
+            errors.append("state_transition_assessment.basis_fact_ids must reference Engine observed/inferred facts")
+        candidate_ids = transition.get("candidate_request_ids")
+        if not isinstance(candidate_ids, list) or not candidate_ids or any(
+            request_id not in request_by_id for request_id in candidate_ids
+        ):
+            errors.append("state_transition_assessment.candidate_request_ids must reference real information requests")
+
+    load_path = scan.get("load_path_assessment")
+    if not _is_obj(load_path):
+        errors.append("physical_backtrace_scan.load_path_assessment is required")
+    else:
+        for field in ("energy_or_force_type", "transfer_interface", "load_condition", "why_interface_can_fail"):
+            if not _is_text(load_path.get(field)):
+                errors.append(f"load_path_assessment.{field} is required")
+        candidate_ids = load_path.get("candidate_request_ids")
+        if not isinstance(candidate_ids, list) or not candidate_ids:
+            errors.append("load_path_assessment.candidate_request_ids is required")
+        else:
+            for request_id in candidate_ids:
+                candidate_request = request_by_id.get(request_id)
+                if not candidate_request:
+                    errors.append(f"load_path_assessment references unknown request {request_id!r}")
+                elif candidate_request.get("target_boundary") != load_path.get("transfer_interface"):
+                    errors.append("load_path_assessment candidate request must target the declared transfer_interface")
+
+    concurrent = scan.get("concurrent_fault_assessment")
+    if not _is_obj(concurrent):
+        errors.append("physical_backtrace_scan.concurrent_fault_assessment is required")
+    else:
+        if not isinstance(concurrent.get("multiple_faults_possible"), bool):
+            errors.append("concurrent_fault_assessment.multiple_faults_possible must be boolean")
+        if not _is_text(concurrent.get("independent_fault_policy")):
+            errors.append("concurrent_fault_assessment.independent_fault_policy is required")
+        if concurrent.get("multiple_faults_possible") is True:
+            closures = concurrent.get("separate_closure_requirements")
+            if not isinstance(closures, list) or len(closures) < 2 or any(not _is_text(x) for x in closures):
+                errors.append("concurrent_fault_assessment requires separate_closure_requirements when multiple faults are possible")
+        elif not _is_text(concurrent.get("not_indicated_reason")):
+            errors.append("concurrent_fault_assessment.not_indicated_reason is required when multiple faults are not indicated")
+
     path_roles = {
         node.get("role") for node in functional_path.get("nodes", [])
         if _is_obj(node) and _is_text(node.get("role"))
