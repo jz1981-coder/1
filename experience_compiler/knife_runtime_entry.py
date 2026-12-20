@@ -767,7 +767,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         "engine_observable_skipped": observable_synthesis["skipped_non_discriminating"],
         "action_count": len(assembled["actions"]),
         "action_origin_counts": origins,
-        "selection_state": "NOT_SELECTED",
+        "selection_state": "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT" if strategy_result.get("status") == "blocked" else "NOT_SELECTED",
         "identity_binding": "mechanism_id + registration_id + revision_id frozen on every action",
         "required_next_stage": [
             "target-site safety and authorization gate",
