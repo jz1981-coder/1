@@ -690,7 +690,24 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
 
     strategy_result = evaluate_strategy(strategy_packet)
     if strategy_result.get("status") == "rejected":
-        return {"status": "strategy_rejected", "errors": strategy_result.get("errors", [])}
+        # Legacy non-experience packets may be assembled as an unselected pool,
+        # but they cannot be ranked or selected. Method-derived packets were
+        # rejected above unless they carry the audited v2 trace.
+        if (strategy_packet.get("strategy_protocol_version") != "method_execution_v2"
+                and not method_derived_requests):
+            strategy_result = {
+                "status": "blocked",
+                "reason": "Legacy packet may be assembled for downstream comparison only; method execution and physical backtrace audits are mandatory before any Knife action selection.",
+                "errors": strategy_result.get("errors", []),
+                "selection_gate": {
+                    "status": "blocked",
+                    "method_execution_audited": False,
+                    "physical_backtrace_audited": False,
+                    "gate_version": "method_physical_selection_gate_v1",
+                },
+            }
+        else:
+            return {"status": "strategy_rejected", "errors": strategy_result.get("errors", [])}
 
     generated_ids = [item["action_id"] for item in generated]
     if len(generated_ids) != len(set(generated_ids)):
