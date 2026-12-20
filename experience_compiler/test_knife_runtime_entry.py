@@ -426,7 +426,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
     def test_compiles_experience_before_selection_and_keeps_all_origins(self):
         result = assemble_action_pool(packet())
         self.assertEqual(result["status"], "assembled")
-        self.assertEqual(result["selection_state"], "NOT_SELECTED")
+        self.assertEqual(result["selection_state"], "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT")
         self.assertEqual(result["action_count"], 3)
         self.assertEqual(result["action_origin_counts"], {
             "physical_model": 1, "existing_evidence": 1, "experience": 1
@@ -514,8 +514,8 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         selected = select_next_action(
             pool_result, global_safety_status="pass", site_reviews=reviews
         )
-        self.assertEqual(selected["status"], "selected")
-        self.assertEqual(selected["selected_action_id"], "ENG-DISCRIMINATING-24V")
+        self.assertEqual(selected["status"], "no_action")
+        self.assertEqual(selected["selection_state"], "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT")
 
     def test_rejects_missing_engine_state_version(self):
         p = packet()
@@ -943,9 +943,8 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             for action in pool_result["plan"]["actions"]
         }
         selected = select_next_action(pool_result, global_safety_status="pass", site_reviews=reviews)
-        self.assertEqual(selected["status"], "selected")
-        self.assertEqual(selected["selected_action_id"], "OBS-SYNC-SEQUENCE")
-        self.assertEqual(selected["selected_metrics"]["worst_case_compatible_candidates"], 1)
+        self.assertEqual(selected["status"], "no_action")
+        self.assertEqual(selected["selection_state"], "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT")
         self.assertEqual(
             selected["selected_metrics"]["candidate_effects_by_outcome"]["physical_state=not_at_position; plc_feedback=high; release_output=on::CAND-JOINT"],
             "supports",
@@ -1280,7 +1279,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
                     effect["interpretation"] = "unresolved"
         baseline = assemble_action_pool(baseline_packet)
         self.assertEqual(baseline["status"], "assembled", baseline)
-        self.assertEqual(baseline["plan"]["strategy_evaluation"]["status"], "selected")
+        self.assertEqual(baseline["plan"]["strategy_evaluation"]["status"], "blocked")
         self.assertEqual(baseline["plan"]["strategy_evaluation"]["selected_request_id"], "R2")
 
         experienced_packet = packet()
