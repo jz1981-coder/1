@@ -30,7 +30,7 @@ At runtime, `knife_runtime_entry.py` calls `check_operator_action` for operator-
 
 - First full GitHub Actions run: 368/369 tests passed; one K19 test expected the previous generic failure code after the checker had been refined to distinguish a missing independent-validation route. The checker behavior was correct; the assertion was stale.
 - The test assertion was corrected to expect `K19_no_independent_validation`.
-- A fresh run for the corrected commit is pending/not yet returned. No full-suite pass is claimed until that run completes.
+- Corrected commit `f6718f51ccf53de0ddcdf76bfe2fc5d404c9e43f`: GitHub Actions push run #1109 and pull-request run #1110 both completed successfully. The full repository suite ran **369 tests, all passed**.
 
 ## Tests added
 
