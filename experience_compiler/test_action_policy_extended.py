@@ -170,7 +170,7 @@ class ExtendedOperatorPolicyTests(unittest.TestCase):
         row = contract("K19")
         row["independent_validation_available"] = False
         result = check_operator_action("K19", row, engine())
-        self.assertIn("K19_no_safe_validation_route", [v["code"] for v in result["violations"]])
+        self.assertIn("K19_no_independent_validation", [v["code"] for v in result["violations"]])
 
     def test_k16_not_confirmed_repeat_failure_is_not_eligible(self):
         row = contract("K16")
