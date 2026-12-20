@@ -322,12 +322,13 @@ K01-K19全部具有可执行的动作策略合同。K06-K19必须绑定Engine已
 
 功能链不能只画出来，还必须比较链上相邻边界，明确当前最早出现状态分歧、或最早仍未验证的接口。提交 `first_divergent_boundary_assessment`：
 - 当前 Engine functional path 中相邻的 `from_role` / `to_role`；
-- 对应的 Engine unresolved `physical_boundary`；
+- `path_boundary`：对应 Engine unresolved boundary；
+- `physical_boundary`：目标设备上候选请求实际检查的物理边界，可与 Engine 路径边界使用不同标识，但必须与请求的 `target_boundary` 一致；
 - 同一工况窗口下的 `upstream_state` 与 `downstream_state`（present / absent / unknown）；
 - 支撑状态判断的 Engine observed/inferred 事实ID；
 - 对照工况窗口、首选该边界的理由，以及真正检查该边界的候选请求ID。
 
-该边界必须与 `failure_boundary` 一致；首刀映射必须指向该边界并引用其候选请求。若上游状态已被观察为正常、下游状态异常或未知，不得仅重复测量已确认正常的上游量，除非有明确的负载/时序理由。
+`path_boundary` 必须与 `failure_boundary.unresolved_boundary` 一致；`physical_boundary` 必须与候选请求的 `target_boundary` 一致。首刀映射必须同时指向该 Engine 路径边界和目标物理边界，并引用其候选请求。若上游状态已被观察为正常、下游状态异常或未知，不得仅重复测量已确认正常的上游量，除非有明确的负载/时序理由。
 
 当当前证据不足以判断上游或下游状态时，明确写 `unknown`，并选择一个能在同一工况窗口比较两侧状态的现场检查。不得把推断升级为观察，也不得用“全面检查整条链”代替一个具体边界。
 
