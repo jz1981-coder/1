@@ -7,6 +7,8 @@ from test_experience_atom_library import app as static_atom_app, context as stat
 
 from knife_runtime_entry import assemble_action_pool, _validate_candidate_views
 from select_next_action import select_next_action
+from experience_atom_retrieval import retrieve_strategy_operators
+from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 
 def base_action(action_id, origin, mechanisms, predictions):
@@ -33,6 +35,113 @@ def base_action(action_id, origin, mechanisms, predictions):
         ],
     }
 
+
+
+def add_method_v2_artifacts(packet_value, application, atom_context, request_id):
+    catalog = packet_value["experience_atom_catalog"]
+    retrieval = retrieve_strategy_operators(catalog, atom_context)
+    if retrieval.get("status") != "retrieved":
+        raise AssertionError(retrieval)
+    operators = retrieval["candidates"]
+    atom = next(row for row in catalog["atoms"] if row["atom_id"] == application["atom_id"])
+    operator_id = application["strategy_operator_id"]
+    operator_application = application["operator_application"]
+    trigger_fact_ids = operator_application["matched_trigger_fact_ids"]
+    unknown_fact_ids = application["trigger"]["required_unknown_ids"]
+    application_id = f"APP-{operator_id}-{application['atom_id']}"
+
+    trace_applications = []
+    provenance = []
+    for operator in operators:
+        if operator["operator_id"] == operator_id:
+            disable_checks = []
+            for index, condition in enumerate(operator["disable_conditions"]):
+                check = operator_application["disable_condition_checks"][index]
+                disable_checks.append({
+                    "condition": condition,
+                    "status": check["status"],
+                    "basis_fact_ids": check["basis_fact_ids"],
+                })
+            trace_applications.append({
+                "application_id": application_id,
+                "operator_id": operator_id,
+                "source_atom_id": application["atom_id"],
+                "matched_signal_tags": operator["matched_signal_tags"],
+                "status": "applied",
+                "trigger_fact_ids": trigger_fact_ids,
+                "target_unknown_fact_ids": unknown_fact_ids,
+                "transferable_invariant": atom["transferable_part"],
+                "nontransferable_boundary": atom["nontransferable_part"],
+                "target_mapping": {"source_role": "input", "target_role": "transfer"},
+                "disable_condition_checks": disable_checks,
+                "generated_request_ids": [request_id],
+            })
+            provenance.append({
+                "application_id": application_id,
+                "operator_id": operator_id,
+                "source_atom_id": application["atom_id"],
+                "trigger_fact_ids": trigger_fact_ids,
+            })
+        else:
+            trace_applications.append({
+                "application_id": f"NA-{operator['operator_id']}",
+                "operator_id": operator["operator_id"],
+                "source_atom_id": operator["source_atom_ids"][0],
+                "matched_signal_tags": operator["matched_signal_tags"],
+                "status": "not_applicable",
+                "reason": "No case-bound source-to-target application was supplied for this operator in this test fixture.",
+                "generated_request_ids": [],
+            })
+
+    request = next(row for row in packet_value["strategy_reasoning"]["information_requests"]
+                   if row["request_id"] == request_id)
+    request["method_provenance"] = provenance
+    packet_value["engine_fact_registry"] = copy.deepcopy(atom_context["engine_fact_registry"])
+    packet_value["strategy_reasoning"]["strategy_protocol_version"] = "method_execution_v2"
+    packet_value["strategy_reasoning"]["method_execution_trace"] = {
+        "schema_version": "method_execution_v2",
+        "retrieved_operators": copy.deepcopy(operators),
+        "applications": trace_applications,
+        "evaluated_operator_ids": [row["operator_id"] for row in operators],
+    }
+
+    dimension_assessments = []
+    for index, dimension in enumerate(PHYSICAL_BACKTRACE_DIMENSIONS):
+        if index == 1:
+            dimension_assessments.append({
+                "dimension": dimension, "status": "relevant",
+                "reason": "The Engine facts establish an input/output transition uncertainty at this transfer boundary.",
+                "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+                "physical_relation": "Input must pass through the transfer boundary before the expected output can occur.",
+                "observable": "same-boundary input and output state during the fault window",
+                "field_check": "compare the same boundary on both sides during the original fault window",
+                "candidate_mechanism_ids": list(packet_value["engine_mechanism_ids"]),
+            })
+        else:
+            dimension_assessments.append({
+                "dimension": dimension,
+                "status": "unknown" if index in (0, 2, 3, 6, 7, 8) else "not_relevant",
+                "reason": "No additional Engine fact currently supports a more specific assessment.",
+                "candidate_mechanism_ids": [],
+            })
+    mapping = application["target_mapping"]
+    packet_value["strategy_reasoning"]["physical_backtrace_scan"] = {
+        "dimension_assessments": dimension_assessments,
+        "failure_boundary": {
+            "from_role": "input", "to_role": "transfer", "unresolved_boundary": "transfer",
+            "physical_transition": "Input-to-transfer transition where the output may first be lost or transformed.",
+            "epistemic_status": "inferred",
+            "candidate_mechanism_ids": list(packet_value["engine_mechanism_ids"]),
+        },
+        "selected_action_mapping": {
+            "request_id": request_id, "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[1],
+            "physical_boundary": request["target_boundary"],
+            "physical_variable": mapping["target_measure"],
+            "operating_window": mapping["state_window"],
+            "field_feasibility_basis": mapping["instrument_or_source"],
+            "why_first": mapping["goal"],
+        },
+    }
 
 def candidate_row(view_row_id, row_no, mechanism_id, registration_id, revision_id, score=0.4):
     return {
