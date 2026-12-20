@@ -1,0 +1,192 @@
+import copy
+import unittest
+
+from knife_reasoning_kernel import evaluate_strategy
+from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
+
+
+def base_packet():
+    requests = [
+        {
+            "request_id": "R1", "action_id": "A1", "target_unknown": "transfer boundary",
+            "target_boundary": "transfer-to-output boundary",
+            "question": "Compare input and output at the same boundary.",
+            "source_type": "approved_measurement", "availability": "confirmed",
+            "access_status": "pass", "safety_status": "pass", "burden_level": 2,
+            "intrusion_level": 1, "state_window": "fault_active", "trigger_window": "fault_active",
+            "work_state": "normal production",
+            "expected_outcomes": [
+                {"outcome": "input present output absent", "next_path": "inspect transfer",
+                 "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"},
+                                       {"mechanism_id": "M2", "interpretation": "conflicts"}]},
+                {"outcome": "input and output absent", "next_path": "inspect upstream",
+                 "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"},
+                                       {"mechanism_id": "M2", "interpretation": "supports"}]},
+            ],
+        },
+        {
+            "request_id": "R2", "action_id": "A2", "target_unknown": "external constraint",
+            "target_boundary": "external constraint boundary",
+            "question": "Confirm external enable/load state from existing status.",
+            "source_type": "operator_question", "availability": "confirmed",
+            "access_status": "pass", "safety_status": "pass", "burden_level": 1,
+            "intrusion_level": 0, "state_window": "fault_active", "trigger_window": "fault_active",
+            "work_state": "normal production",
+            "expected_outcomes": [
+                {"outcome": "constraint active", "next_path": "resolve constraint",
+                 "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"},
+                                       {"mechanism_id": "M2", "interpretation": "supports"}]},
+                {"outcome": "constraint inactive", "next_path": "trace internal path",
+                 "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"},
+                                       {"mechanism_id": "M2", "interpretation": "conflicts"}]},
+            ],
+        },
+    ]
+    scan = {
+        "dimension_assessments": [
+            {"dimension": PHYSICAL_BACKTRACE_DIMENSIONS[0], "status": "unknown",
+             "reason": "No source-side supply measurement is present.", "candidate_mechanism_ids": []},
+            {"dimension": PHYSICAL_BACKTRACE_DIMENSIONS[1], "status": "relevant",
+             "reason": "Input/output discrepancy is reported.", "basis_fact_ids": ["F1"],
+             "physical_relation": "The input must cross the transfer boundary before output can occur.",
+             "observable": "input/output state at one accessible boundary",
+             "field_check": "compare the same boundary during the fault window",
+             "candidate_mechanism_ids": ["M1", "M2"]},
+            {"dimension": PHYSICAL_BACKTRACE_DIMENSIONS[2], "status": "relevant",
+             "reason": "The command and feedback path may determine whether output is enabled.",
+             "basis_fact_ids": ["F1"], "physical_relation": "command/permission must precede execution",
+             "observable": "existing enable or command status", "field_check": "read the normal status indicator",
+             "candidate_mechanism_ids": ["M1", "M2"]},
+            {"dimension": PHYSICAL_BACKTRACE_DIMENSIONS[3], "status": "relevant",
+             "reason": "An external constraint may block the expected output.",
+             "basis_fact_ids": ["F2"], "physical_relation": "external constraint can prevent output despite upstream input",
+             "observable": "external enable/load state", "field_check": "confirm from existing status or operator record",
+             "candidate_mechanism_ids": ["M1", "M2"]},
+            {"dimension": PHYSICAL_BACKTRACE_DIMENSIONS[4], "status": "not_relevant",
+             "reason": "No lubrication, cooling, sealing or return-path symptom is present.",
+             "candidate_mechanism_ids": []},
+            {"dimension": PHYSICAL_BACKTRACE_DIMENSIONS[5], "status": "unknown",
+             "reason": "No contamination or debris evidence is available.", "candidate_mechanism_ids": []},
+            {"dimension": PHYSICAL_BACKTRACE_DIMENSIONS[6], "status": "unknown",
+             "reason": "No temperature, pressure, flow or vibration measurements are supplied.", "candidate_mechanism_ids": []},
+            {"dimension": PHYSICAL_BACKTRACE_DIMENSIONS[7], "status": "unknown",
+             "reason": "Installation and clearance state are not described.", "candidate_mechanism_ids": []},
+            {"dimension": PHYSICAL_BACKTRACE_DIMENSIONS[8], "status": "unknown",
+             "reason": "Recent maintenance and adjustment history are not yet known.", "candidate_mechanism_ids": []},
+            {"dimension": PHYSICAL_BACKTRACE_DIMENSIONS[9], "status": "not_relevant",
+             "reason": "The selected first action uses existing status, not a new instrument reading.",
+             "candidate_mechanism_ids": []},
+        ],
+        "failure_boundary": {
+            "from_role": "transfer", "to_role": "constraint",
+            "unresolved_boundary": "external constraint boundary",
+            "physical_transition": "The expected output may be blocked between transfer and the external constraint boundary.",
+            "epistemic_status": "inferred", "candidate_mechanism_ids": ["M1", "M2"],
+        },
+        "selected_action_mapping": {
+            "request_id": "R2", "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[3],
+            "physical_boundary": "external constraint boundary",
+            "physical_variable": "external enable/load state",
+            "operating_window": "fault_active",
+            "field_feasibility_basis": "existing status indicator or operator record",
+            "why_first": "low burden and directly tests a shared unresolved boundary",
+        },
+    }
+    return {
+        "strategy_protocol_version": "method_execution_v2",
+        "engine_mechanism_ids": ["M1", "M2"],
+        "engine_fact_registry": [
+            {"fact_id": "F1", "epistemic_status": "observed"},
+            {"fact_id": "F2", "epistemic_status": "inferred"},
+            {"fact_id": "U1", "epistemic_status": "unknown"},
+        ],
+        "functional_path": {
+            "nodes": [
+                {"role": "input", "description": "input boundary", "epistemic_status": "observed"},
+                {"role": "transfer", "description": "transfer boundary", "epistemic_status": "unknown"},
+                {"role": "constraint", "description": "external constraint", "epistemic_status": "unknown"},
+                {"role": "output", "description": "expected output", "epistemic_status": "observed"},
+            ],
+            "coverage_limit": "internal construction is unknown",
+            "unresolved_boundaries": ["transfer-to-output boundary", "external constraint boundary"],
+        },
+        "method_execution_trace": {
+            "schema_version": "method_execution_v2",
+            "retrieved_operators": [],
+            "applications": [],
+            "evaluated_operator_ids": [],
+        },
+        "experience_atom_operator_retrieval": [],
+        "physical_backtrace_scan": scan,
+        "information_requests": requests,
+    }
+
+
+class PhysicalBacktraceAuditTests(unittest.TestCase):
+    def test_valid_scan_is_required_and_maps_to_ranked_action(self):
+        result = evaluate_strategy(base_packet())
+        self.assertEqual(result["status"], "selected", result)
+        self.assertEqual(result["selected_request_id"], "R2")
+
+    def test_missing_scan_fails_closed(self):
+        packet = base_packet()
+        packet.pop("physical_backtrace_scan")
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("physical_backtrace_scan is required" in e for e in result["errors"]))
+
+    def test_missing_dimension_is_rejected(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["dimension_assessments"].pop()
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("omitted dimensions" in e for e in result["errors"]))
+
+    def test_relevant_dimension_requires_engine_observed_or_inferred_basis(self):
+        packet = base_packet()
+        row = packet["physical_backtrace_scan"]["dimension_assessments"][1]
+        row["basis_fact_ids"] = ["U1"]
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("basis facts must resolve" in e for e in result["errors"]))
+
+    def test_not_relevant_requires_a_reason(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["dimension_assessments"][4].pop("reason")
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("case-grounded reason is required" in e for e in result["errors"]))
+
+    def test_failure_boundary_must_be_in_engine_functional_path(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["failure_boundary"]["unresolved_boundary"] = "invented boundary"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("Engine functional-path unresolved boundary" in e for e in result["errors"]))
+
+    def test_action_mapping_must_match_request_physical_boundary(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["selected_action_mapping"]["physical_boundary"] = "invented boundary"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("must match the selected request target_boundary" in e for e in result["errors"]))
+
+    def test_action_mapping_must_match_kernel_ranked_first_action(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["selected_action_mapping"]["request_id"] = "R1"
+        packet["physical_backtrace_scan"]["selected_action_mapping"]["dimension"] = PHYSICAL_BACKTRACE_DIMENSIONS[1]
+        packet["physical_backtrace_scan"]["selected_action_mapping"]["physical_boundary"] = "transfer-to-output boundary"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("must match the kernel-ranked first action" in e for e in result["errors"]))
+
+    def test_method_trace_is_mandatory_in_v2(self):
+        packet = base_packet()
+        packet.pop("method_execution_trace")
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("method_execution_trace.schema_version" in e for e in result["errors"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
