@@ -52,7 +52,7 @@ class CrossOperatorTests(unittest.TestCase):
         self.assertFalse(check_operator_action("K03", None)["operator_allowed"])
 
     def test_unknown_operator_fails_closed(self):
-        self.assertFalse(check_operator_action("K06", base())["operator_allowed"])
+        self.assertFalse(check_operator_action("K20", base())["operator_allowed"])
 
 
 class K02Tests(unittest.TestCase):
