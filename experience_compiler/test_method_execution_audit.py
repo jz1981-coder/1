@@ -218,6 +218,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
                     "generated_request_ids": ["GHOST"]
                 }],
             },
+            "physical_backtrace_scan": physical_scan("R1", "transfer"),
             "information_requests": [{
                 "request_id": "R1", "action_id": "A1", "target_unknown": "U1",
                 "question": "check", "source_type": "external_visual",
