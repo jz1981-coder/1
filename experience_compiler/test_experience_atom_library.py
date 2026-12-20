@@ -131,6 +131,7 @@ class StaticAtomCatalogTests(unittest.TestCase):
         self.assertIn(result["status"], ("experience_atom_candidates_ready", "no_experience_atom_candidates"))
         contract = result["executor_contract"]
         self.assertEqual(contract["contract_version"], "knife_reasoning_executor_v1")
+        self.assertEqual(contract["strategy_protocol_version"], "method_execution_v2")
         self.assertEqual(contract["snapshot_id"], "SNAP-CASE")
         self.assertEqual(
             {row["operator_id"] for row in contract["retrieved_operators"]},
