@@ -20,6 +20,7 @@ class ExecutorPolicyContractTests(unittest.TestCase):
             [], [], None, None
         )
         gate = result["operator_selection_and_execution_gate"]
+        self.assertEqual(result["strategy_protocol_version"], "method_execution_v2")
         self.assertEqual(gate["operator_action_policy_fields"], OPERATOR_ACTION_POLICY_FIELDS)
         self.assertEqual(gate["operator_action_policy_rules"], OPERATOR_ACTION_POLICY_RULES)
         self.assertEqual(set(OPERATOR_ACTION_POLICY_RULES), {f"K{i:02d}" for i in range(6, 20)})
