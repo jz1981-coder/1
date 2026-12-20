@@ -46,6 +46,13 @@ def physical_scan(request_id, boundary):
             "basis_fact_ids": ["F1"],
             "candidate_request_ids": [request_id],
         },
+        "dynamic_dependency_assessment": {
+            "dependency_type": "motion_phase",
+            "dependency_observation": "The signal transition is evaluated during motion in the active fault window.",
+            "basis_fact_ids": ["F1"],
+            "comparison_states": ["during_motion", "normal_state"],
+            "candidate_request_ids": [request_id],
+        },
         "load_path_assessment": {
             "energy_or_force_type": "signal/energy transfer",
             "transfer_interface": boundary,
