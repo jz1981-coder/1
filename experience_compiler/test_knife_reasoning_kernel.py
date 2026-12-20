@@ -1,6 +1,6 @@
 import unittest
 
-from knife_reasoning_kernel import evaluate_strategy
+from knife_reasoning_kernel import _evaluate_strategy_core
 
 
 def base_packet(domain="mechanical"):
@@ -119,7 +119,7 @@ def k04_operator_application():
 
 class KnifeReasoningKernelTests(unittest.TestCase):
     def test_strategy_operators_select_best_request(self):
-        result = evaluate_strategy(base_packet())
+        result = _evaluate_strategy_core(base_packet())
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["selected_request_id"], "R2")
 
@@ -150,7 +150,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         r2["expected_outcomes"][0]["mechanism_effects"] = effects({"M1", "M2"})
         r2["expected_outcomes"][1]["mechanism_effects"] = effects({"M1", "M3"})
 
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["selected_request_id"], "R2")
         self.assertEqual(result["ranked_request_ids"][:2], ["R2", "R1"])
@@ -178,7 +178,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         r2["expected_outcomes"][0]["mechanism_effects"] = tri_state("unresolved")
         r2["expected_outcomes"][1]["mechanism_effects"] = tri_state("unresolved")
 
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["selected_request_id"], "R1")
         self.assertEqual(result["selection_basis"]["negative_distinct_outcome_signature_count"], -2)
@@ -189,7 +189,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet = base_packet()
         packet["information_requests"][1]["experience_atom_id"] = "D4"
         packet["information_requests"][1]["strategy_operator_id"] = "K04"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("requires retrieved strategy operators" in e for e in result["errors"]))
 
@@ -202,7 +202,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         ]
         packet["engine_snapshot_id"] = "SNAP-1"
         packet["experience_atom_snapshot_id"] = "SNAP-1"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("operator not retrieved" in e for e in result["errors"]))
 
@@ -214,7 +214,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet["experience_atom_operator_retrieval"] = [k04_candidate()]
         packet["engine_snapshot_id"] = "SNAP-1"
         packet["experience_atom_snapshot_id"] = "SNAP-1"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("not linked to retrieved operator" in e for e in result["errors"]))
 
@@ -226,7 +226,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet["experience_atom_operator_retrieval"] = [k04_candidate()]
         packet["engine_snapshot_id"] = "SNAP-2"
         packet["experience_atom_snapshot_id"] = "SNAP-1"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("snapshot is stale" in e for e in result["errors"]))
 
@@ -240,7 +240,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet["experience_atom_operator_retrieval"] = [k04_candidate()]
         packet["engine_snapshot_id"] = "SNAP-1"
         packet["experience_atom_snapshot_id"] = "SNAP-1"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("same operator_branch_id" in e for e in result["errors"]))
 
@@ -257,7 +257,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet["experience_atom_operator_retrieval"] = [k04_candidate()]
         packet["engine_snapshot_id"] = "SNAP-1"
         packet["experience_atom_snapshot_id"] = "SNAP-1"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("same operator_branch_id" in e for e in result["errors"]))
 
@@ -269,7 +269,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet["experience_atom_operator_retrieval"] = [k04_candidate()]
         packet["engine_snapshot_id"] = "SNAP-1"
         packet["experience_atom_snapshot_id"] = "SNAP-1"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["selected_request_id"], "R2")
         self.assertEqual(result["selected_strategy_operator_id"], "K04")
@@ -278,7 +278,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
     def test_three_methods_must_change_strategy_not_just_be_quoted(self):
         packet = base_packet()
         packet["mentor_operations"][0]["generated_request_ids"] = []
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("must generate/reshape" in e for e in result["errors"]))
 
@@ -296,21 +296,21 @@ class KnifeReasoningKernelTests(unittest.TestCase):
                     {"mechanism_id": "M1", "interpretation": "unresolved"}, {"mechanism_id": "M2", "interpretation": "unresolved"}, {"mechanism_id": "M3", "interpretation": "unresolved"}]}
             ]
         })
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "selected")
         self.assertNotEqual(result["selected_request_id"], "R4")
 
     def test_path_trace_operator_must_target_a_real_unresolved_boundary(self):
         packet = base_packet()
         packet["mentor_operations"][0]["target_boundary"] = "invented internal gearbox"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("target_boundary must exist" in e for e in result["errors"]))
 
     def test_outside_in_operator_cannot_generate_only_an_internal_measurement(self):
         packet = base_packet()
         packet["information_requests"][1]["source_type"] = "approved_measurement"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("outside-in operation must create" in e for e in result["errors"]))
 
@@ -318,7 +318,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet = base_packet()
         packet["information_requests"][2]["source_type"] = "OEM_document"
         packet["information_requests"][2]["availability"] = "confirmed"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("field reconstruction must yield" in e for e in result["errors"]))
 
@@ -326,12 +326,12 @@ class KnifeReasoningKernelTests(unittest.TestCase):
         packet = base_packet()
         for req in packet["information_requests"]:
             req["safety_status"] = "unknown"
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "no_action")
 
     def test_methodology_generalizes_across_domains(self):
         for domain in ("mechanical", "electrical", "hydraulic", "control_software"):
-            result = evaluate_strategy(base_packet(domain))
+            result = _evaluate_strategy_core(base_packet(domain))
             self.assertEqual(result["status"], "selected", domain)
 
 
@@ -421,7 +421,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
                 ]},
             ],
         }
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "selected")
         self.assertEqual(result["selected_request_id"], "R2")
         self.assertNotIn("OEM_document", [
@@ -491,7 +491,7 @@ class KnifeReasoningKernelTests(unittest.TestCase):
     def test_all_engine_mechanisms_must_be_interpreted(self):
         packet = base_packet()
         packet["information_requests"][0]["expected_outcomes"][0]["mechanism_effects"].pop()
-        result = evaluate_strategy(packet)
+        result = _evaluate_strategy_core(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("every Engine mechanism" in e for e in result["errors"]))
 
