@@ -1,6 +1,6 @@
 import unittest
 
-from knife_executor_contract import build_executor_contract, OPERATOR_ACTION_POLICY_FIELDS
+from knife_executor_contract import build_executor_contract, OPERATOR_ACTION_POLICY_FIELDS, OPERATOR_ACTION_POLICY_RULES
 
 
 class ExecutorPolicyContractTests(unittest.TestCase):
@@ -21,6 +21,8 @@ class ExecutorPolicyContractTests(unittest.TestCase):
         )
         gate = result["operator_selection_and_execution_gate"]
         self.assertEqual(gate["operator_action_policy_fields"], OPERATOR_ACTION_POLICY_FIELDS)
+        self.assertEqual(gate["operator_action_policy_rules"], OPERATOR_ACTION_POLICY_RULES)
+        self.assertEqual(set(OPERATOR_ACTION_POLICY_RULES), {f"K{i:02d}" for i in range(6, 20)})
         self.assertIn("K01-K19 all have executable action-policy contracts", gate["operator_action_policy_rule"])
 
 
