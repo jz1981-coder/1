@@ -446,11 +446,14 @@ def _validate_physical_backtrace_scan(
         from_role, to_role = first_boundary.get("from_role"), first_boundary.get("to_role")
         if from_role not in path_roles or to_role not in path_roles or from_role == to_role:
             errors.append("first_divergent_boundary_assessment must connect two distinct functional-path roles")
+        path_boundary = first_boundary.get("path_boundary")
         physical_boundary = first_boundary.get("physical_boundary")
-        if physical_boundary not in unresolved:
-            errors.append("first_divergent_boundary_assessment.physical_boundary must be an Engine unresolved boundary")
+        if path_boundary not in unresolved:
+            errors.append("first_divergent_boundary_assessment.path_boundary must be an Engine unresolved boundary")
+        if not _is_text(physical_boundary):
+            errors.append("first_divergent_boundary_assessment.physical_boundary is required")
         if _is_obj(boundary) and (
-            boundary.get("unresolved_boundary") != physical_boundary
+            boundary.get("unresolved_boundary") != path_boundary
             or boundary.get("from_role") != from_role
             or boundary.get("to_role") != to_role
         ):
@@ -498,6 +501,8 @@ def _validate_physical_backtrace_scan(
         if _is_obj(first_boundary):
             if request_id not in first_boundary.get("candidate_request_ids", []):
                 errors.append("selected_action_mapping.request_id must test the first divergent physical boundary")
+            if mapping.get("path_boundary") != first_boundary.get("path_boundary"):
+                errors.append("selected_action_mapping.path_boundary must match the first divergent Engine path boundary")
             if mapping.get("physical_boundary") != first_boundary.get("physical_boundary"):
                 errors.append("selected_action_mapping.physical_boundary must match the first divergent physical boundary")
         for field in ("path_boundary", "physical_boundary", "physical_variable", "operating_window",
