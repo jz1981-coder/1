@@ -109,6 +109,10 @@ def _physical_alignment_score(request: dict[str, Any], scan: dict[str, Any]) -> 
     transition = scan.get("state_transition_assessment", {})
     if request_id in transition.get("candidate_request_ids", []):
         score += 1
+    dynamic = scan.get("dynamic_dependency_assessment", {})
+    if (dynamic.get("dependency_type") not in ("none_indicated", "unknown")
+            and request_id in dynamic.get("candidate_request_ids", [])):
+        score += 1
     load_path = scan.get("load_path_assessment", {})
     if request_id in load_path.get("candidate_request_ids", []):
         score += 1
@@ -373,6 +377,41 @@ def _validate_physical_backtrace_scan(
                 errors.append("concurrent_fault_assessment requires separate_closure_requirements when multiple faults are possible")
         elif not _is_text(concurrent.get("not_indicated_reason")):
             errors.append("concurrent_fault_assessment.not_indicated_reason is required when multiple faults are not indicated")
+
+    dynamic = scan.get("dynamic_dependency_assessment")
+    if not _is_obj(dynamic):
+        errors.append("physical_backtrace_scan.dynamic_dependency_assessment is required")
+    else:
+        dependency_type = dynamic.get("dependency_type")
+        allowed_dependencies = (
+            "command_state", "position", "motion_phase", "load",
+            "temperature", "speed", "elapsed_time", "environment",
+            "intermittent", "none_indicated", "unknown"
+        )
+        if dependency_type not in allowed_dependencies:
+            errors.append("dynamic_dependency_assessment.dependency_type is invalid")
+        if not _is_text(dynamic.get("dependency_observation")):
+            errors.append("dynamic_dependency_assessment.dependency_observation is required")
+        if dependency_type in ("none_indicated", "unknown"):
+            if not _is_text(dynamic.get("reason")):
+                errors.append("dynamic_dependency_assessment.reason is required when no dependency is indicated or known")
+            if dynamic.get("candidate_request_ids", []) not in ([], None):
+                errors.append("dynamic_dependency_assessment without an identified dependency cannot claim candidate_request_ids")
+        elif dependency_type in allowed_dependencies:
+            basis = dynamic.get("basis_fact_ids")
+            if not isinstance(basis, list) or not basis or any(
+                not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred")
+                for fid in basis
+            ):
+                errors.append("dynamic_dependency_assessment.basis_fact_ids must reference Engine observed/inferred facts")
+            states = dynamic.get("comparison_states")
+            if not isinstance(states, list) or len(states) < 2 or any(not _is_text(state) for state in states) or len(set(states)) < 2:
+                errors.append("dynamic_dependency_assessment.comparison_states must contain at least two distinct states")
+            candidate_ids = dynamic.get("candidate_request_ids")
+            if not isinstance(candidate_ids, list) or not candidate_ids or any(
+                request_id not in request_by_id for request_id in candidate_ids
+            ):
+                errors.append("dynamic_dependency_assessment.candidate_request_ids must reference real information requests")
 
     path_roles = {
         node.get("role") for node in functional_path.get("nodes", [])
@@ -740,6 +779,10 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
             "physical_alignment_score": _physical_alignment_score(
                 winner, physical_scan
             ) if _is_obj(physical_scan) else 0,
+            "dynamic_dependency_alignment": (
+                physical_scan.get("dynamic_dependency_assessment", {}).get("dependency_type")
+                if _is_obj(physical_scan) else None
+            ),
             "burden_intrusion_tiebreak": _request_metrics(winner, mechanism_ids)[5],
             "other_admissible_requests": [req["request_id"] for req in ranked[1:]],
         },
