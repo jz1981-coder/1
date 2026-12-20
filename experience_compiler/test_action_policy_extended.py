@@ -172,6 +172,25 @@ class ExtendedOperatorPolicyTests(unittest.TestCase):
         result = check_operator_action("K19", row, engine())
         self.assertIn("K19_no_safe_validation_route", [v["code"] for v in result["violations"]])
 
+    def test_k16_not_confirmed_repeat_failure_is_not_eligible(self):
+        row = contract("K16")
+        row["repeat_failure_status"] = "not_confirmed"
+        result = check_operator_action("K16", row, engine())
+        self.assertIn("K16_repeat_failure_status", [v["code"] for v in result["violations"]])
+
+    def test_k19_independent_validation_does_not_require_reverse_reversibility(self):
+        row = contract("K19")
+        row["reversible"] = False
+        result = check_operator_action("K19", row, engine())
+        self.assertTrue(result["operator_allowed"], result)
+
+    def test_k19_safe_reverse_test_requires_safe_restore_plan(self):
+        row = contract("K19")
+        row.update({"verification_mode": "safe_reverse_test", "safe_to_reintroduce": True,
+                    "restore_plan_present": False, "reversible": True})
+        result = check_operator_action("K19", row, engine())
+        self.assertIn("K19_no_restore_plan", [v["code"] for v in result["violations"]])
+
     def test_k06_to_k19_require_engine_observed_fact_basis(self):
         result = check_operator_action("K06", contract("K06"), {"engine_fact_registry": []})
         self.assertIn("method_basis_not_engine_observed", [v["code"] for v in result["violations"]])
