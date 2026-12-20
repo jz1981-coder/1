@@ -117,6 +117,17 @@ def select_next_action(
     strategy = plan.get("strategy_evaluation")
     if not isinstance(strategy, dict) or strategy.get("status") != "selected":
         return {"status": "no_action", "reason": "Fail-closed: mandatory method-driven strategy reasoning is missing or did not select an executable information request."}
+    gate = strategy.get("selection_gate")
+    if (not isinstance(gate, dict)
+            or gate.get("status") != "passed"
+            or gate.get("gate_version") != "method_physical_selection_gate_v1"
+            or gate.get("method_execution_audited") is not True
+            or gate.get("physical_backtrace_audited") is not True):
+        return {
+            "status": "no_action",
+            "reason": "Fail-closed: final selector requires a passed method-execution and physical-backtrace audit marker from the public strategy gate.",
+            "selection_state": "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT",
+        }
     strategy_action_ids = strategy.get("ranked_action_ids")
     if not isinstance(strategy_action_ids, list) or not strategy_action_ids:
         return _err("strategy_evaluation.ranked_action_ids must be a non-empty list")
