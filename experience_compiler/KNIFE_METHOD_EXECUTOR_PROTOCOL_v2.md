@@ -208,3 +208,24 @@ This is a comparison requirement, not a mandatory checklist. Do not assume a par
 A special instrument or independent measurement is not automatically the best first action. Use it when direct physical evidence is inaccessible, ambiguous, or insufficient to separate Engine-predicted mechanisms. If the symptom may be a sensor/data artifact, retain that as a candidate but compare it against existing trends and the directly implicated physical interface before adding another instrument.
 
 The selected first action must still test one boundary and one core observable, with distinct result branches. A broad teardown or a bundle of unrelated inspections does not satisfy this gate.
+
+
+## 11. Automation and PLC/DCS path-layer separation
+
+For a no-response, communication-loss, bad-I/O or controller-stop symptom, do not collapse “control fault” into one candidate or jump directly to field wiring. Reconstruct and distinguish the actual layers present on the target system:
+1. control power and rack/backplane supply;
+2. CPU hardware health and RUN/STOP/fault state;
+3. program/scan/module execution state;
+4. application-level sequence, handshake, synchronization and interlock state;
+5. communication interface and physical link;
+6. I/O bus, remote station and module health;
+7. output command at the source and its arrival at the receiving drive/contactor;
+8. downstream drive, motor and mechanical load.
+
+These are logical layers, not an assumption that every PLC/DCS uses all of them or has a particular architecture. Confirm the actual topology and module roles before applying the sequence.
+
+Preserve the first-out diagnostic buffer, event timestamps, CPU state, module LEDs/diagnostics and both communication endpoints before reset, download, reseating or forced I/O. Compare source and receiver at the same event window. Physical link-up does not prove application-level synchronization; CPU RUN does not prove the relevant program/module is executing correctly; a valid output bit does not prove the signal reaches the receiver.
+
+For supply-related faults, diagnostic logs and status LEDs do not replace measuring the actual supply at the relevant CPU/rack/module input under the fault-relevant load, against the applicable equipment specification. Never transfer a voltage threshold or bit address from another case.
+
+Choose the first action at the earliest unverified boundary supported by the evidence. If CPU/module execution is unknown, do not begin at the output terminal. If both endpoints are healthy but data are unsynchronized, inspect the application handshake/state before replacing physical network components.
