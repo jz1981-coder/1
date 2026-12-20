@@ -164,6 +164,40 @@ def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: l
 
 
 
+
+def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
+    """Fail-closed public selection gate.
+
+    No strategy is ranked or selected unless the caller supplies both the
+    method-execution trace and the fact-grounded physical-backtrace scan.
+    Legacy packets remain available to internal ranking tests only; they are
+    never accepted by this public decision entry point.
+    """
+    if not _is_obj(packet):
+        return {"status": "error", "errors": ["strategy packet must be an object"]}
+    if packet.get("strategy_protocol_version") != "method_execution_v2":
+        return {"status": "rejected", "errors": [
+            "selection blocked: strategy_protocol_version=method_execution_v2 is mandatory; legacy strategy packets cannot enter action selection"
+        ]}
+    if not _is_obj(packet.get("method_execution_trace")):
+        return {"status": "rejected", "errors": [
+            "selection blocked: method_execution_trace is missing; method execution must be audited before action selection"
+        ]}
+    if not _is_obj(packet.get("physical_backtrace_scan")):
+        return {"status": "rejected", "errors": [
+            "selection blocked: physical_backtrace_scan is missing; physical backtrace must be audited before action selection"
+        ]}
+    result = _evaluate_strategy_core(packet)
+    if result.get("status") == "selected":
+        result["selection_gate"] = {
+            "status": "passed",
+            "method_execution_audited": True,
+            "physical_backtrace_audited": True,
+            "gate_version": "method_physical_selection_gate_v1",
+        }
+    return result
+
+
 def _validate_physical_backtrace_scan(
     scan: dict[str, Any],
     mechanism_ids: list[str],
@@ -300,7 +334,7 @@ def _validate_physical_backtrace_scan(
                 errors.append("method_execution_v2 requests require a physical target_boundary")
     return errors
 
-def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
+def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
     """Validate strategy execution and select the best currently executable request.
 
     Engine candidate state remains read-only. No physical truth is inferred here.
