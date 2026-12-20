@@ -2,7 +2,44 @@ import unittest
 
 from method_execution_audit import validate_method_execution_trace, compare_method_runs
 from knife_reasoning_kernel import evaluate_strategy
+from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
+
+
+def physical_scan(request_id, boundary):
+    dimensions = []
+    for index, dimension in enumerate(PHYSICAL_BACKTRACE_DIMENSIONS):
+        if index == 1:
+            dimensions.append({
+                "dimension": dimension, "status": "relevant",
+                "reason": "The case contains a reported signal transition across this boundary.",
+                "basis_fact_ids": ["F1"],
+                "physical_relation": "The signal must cross this interface before the downstream state can occur.",
+                "observable": "signal state at the same interface during the fault",
+                "field_check": "compare the two sides of the same boundary",
+                "candidate_mechanism_ids": ["M1", "M2"],
+            })
+        else:
+            dimensions.append({
+                "dimension": dimension,
+                "status": "unknown" if index in (0, 2, 3, 6, 7, 8) else "not_relevant",
+                "reason": "No case fact currently supports a more specific assessment.",
+                "candidate_mechanism_ids": [],
+            })
+    return {
+        "dimension_assessments": dimensions,
+        "failure_boundary": {
+            "from_role": "input", "to_role": "transfer", "unresolved_boundary": "transfer",
+            "physical_transition": "signal transition from input into the transfer path",
+            "epistemic_status": "inferred", "candidate_mechanism_ids": ["M1", "M2"],
+        },
+        "selected_action_mapping": {
+            "request_id": request_id, "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[1],
+            "physical_boundary": boundary, "physical_variable": "signal transition state",
+            "operating_window": "fault window", "field_feasibility_basis": "existing status/measurement",
+            "why_first": "it tests the first unresolved transition with low field burden",
+        },
+    }
 
 class MethodExecutionAuditTests(unittest.TestCase):
     def setUp(self):
@@ -126,6 +163,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
         request = {
             "request_id": "R1", "action_id": "A1", "target_unknown": "U1",
             "question": "Compare the signal at the transfer boundary during the fault",
+            "target_boundary": "transfer",
             "source_type": "external_visual", "availability": "confirmed",
             "access_status": "pass", "safety_status": "pass",
             "burden_level": 1, "intrusion_level": 1,
@@ -155,6 +193,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
                 "evaluated_operator_ids": ["Q04"],
                 "applications": [self.trace["applications"][0]],
             },
+            "physical_backtrace_scan": physical_scan("R1", "transfer"),
             "information_requests": [request],
         }
         result = evaluate_strategy(packet)
