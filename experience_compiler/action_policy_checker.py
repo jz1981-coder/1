@@ -1,4 +1,4 @@
-"""Structural action-policy checks for atomized K01-K05 Knife operators.
+"""Structural action-policy checks for atomized K01-K19 Knife operators.
 
 The checker validates declared action intent, not physical truth. It is deliberately
 fail-closed: an operator action must carry a complete structured action_contract.
