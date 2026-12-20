@@ -110,4 +110,5 @@ class MethodContributionEvaluatorTests(unittest.TestCase):
         self.assertTrue(any("must be unique" in error for error in result["errors"]))
 
 
-if __await__) {}
+if __name__ == "__main__":
+    unittest.main()
