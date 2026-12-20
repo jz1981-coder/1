@@ -1248,6 +1248,61 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertIn(action_id, strategy["ranked_action_ids"])
         self.assertIn(action_id, [a["action_id"] for a in result["plan"]["actions"]])
 
+    def test_engine_to_knife_runtime_uses_physical_alignment_to_rank_first_action(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        application = static_atom_app("SNAP-1")
+        p["experience_atom_applications"] = [application]
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        p["experience_case_context"] = atom_context
+
+        mapping = application["target_mapping"]
+        expected_outcomes = [
+            {
+                "outcome_id": row["outcome_id"],
+                "operator_branch_id": row["operator_branch_id"],
+                "outcome": row["outcome"],
+                "next_path": row["next_path"],
+                "mechanism_effects": copy.deepcopy(row["mechanism_effects"]),
+            }
+            for row in mapping["outcomes"]
+        ]
+        # Give all three requests the same predicted information value. R2 is
+        # cheaper than the experience request, but only R-EXP is linked to the
+        # transition, loaded interface and relevant physical dimension.
+        for request in p["strategy_reasoning"]["information_requests"]:
+            request["expected_outcomes"] = copy.deepcopy(expected_outcomes)
+        action_id = f"EXPATOM-{application['atom_id']}-{mapping['mapping_id']}"
+        p["strategy_reasoning"]["information_requests"].append({
+            "request_id": "R-EXP",
+            "action_id": action_id,
+            "target_unknown": "transfer boundary",
+            "target_boundary": mapping["target_role"],
+            "question": mapping["target_measure"],
+            "source_type": "approved_measurement",
+            "availability": "confirmed",
+            "access_status": "pass",
+            "safety_status": "pass",
+            "burden_level": 1,
+            "intrusion_level": 0,
+            "experience_atom_id": application["atom_id"],
+            "strategy_operator_id": application["strategy_operator_id"],
+            "operator_application": copy.deepcopy(application["operator_application"]),
+            "expected_outcomes": expected_outcomes,
+        })
+        add_method_v2_artifacts(p, application, atom_context, "R-EXP")
+
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled", result)
+        strategy = result["plan"]["strategy_evaluation"]
+        self.assertEqual(strategy["status"], "selected", strategy)
+        self.assertEqual(strategy["ranked_request_ids"][0], "R-EXP", strategy)
+        self.assertEqual(strategy["selection_basis"]["physical_alignment_score"], 3)
+        self.assertEqual(strategy["selected_action_id"], None) if "selected_action_id" in strategy else None
+        self.assertEqual(result["plan"].get("selected_action_id"), None)
+
     def test_runtime_rejects_case_bound_experience_that_omits_method_v2_protocol(self):
         p = packet()
         catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
