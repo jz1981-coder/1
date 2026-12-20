@@ -750,7 +750,7 @@ def build_executor_contract(
             "instruction": "逐项判定下列因果条件与本案的关系；每项标为 relevant / not_relevant / unknown，并给出依据。不是要求全部检查，更不是要求全部出刀；不得无依据将not_relevant当成已排除。完成物理回溯后，必须把最早未闭合的物理边界映射到一条具体信息请求；如果该请求不是内核按区分能力/负担排序后的首刀，必须解释并修正。",
             "dimensions": list(PHYSICAL_BACKTRACE_DIMENSIONS),
             "required_schema": {
-                "dimension_assessments": "每个dimensions项目恰好一行：dimension、status(relevant/not_relevant/unknown)、reason；relevant还必须提供basis_fact_ids、physical_relation、observable、field_check、candidate_mechanism_ids。",
+                "dimension_assessments": "每个dimensions项目恰好一行：dimension、status(relevant/not_relevant/unknown)、reason；relevant还必须提供basis_fact_ids、physical_relation、observable、field_check、physical_boundary、candidate_request_ids、candidate_mechanism_ids；每个candidate_request_id必须对应真实请求且target_boundary与physical_boundary一致。",
                 "failure_boundary": "from_role、to_role、unresolved_boundary、physical_transition、epistemic_status、candidate_mechanism_ids；必须连接当前functional_path中的两个角色并引用Engine未闭合边界。",
                 "selected_action_mapping": "request_id、dimension、path_boundary、physical_boundary、physical_variable、operating_window、field_feasibility_basis、why_first；path_boundary必须等于failure_boundary.unresolved_boundary，physical_boundary必须与实际information_request.target_boundary一致。"
             },
