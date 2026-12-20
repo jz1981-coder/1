@@ -17,6 +17,7 @@ def physical_scan(request_id, boundary):
                 "physical_relation": "The signal must cross this interface before the downstream state can occur.",
                 "observable": "signal state at the same interface during the fault",
                 "field_check": "compare the two sides of the same boundary",
+                "physical_boundary": boundary, "candidate_request_ids": [request_id],
                 "candidate_mechanism_ids": ["M1", "M2"],
             })
         else:
