@@ -740,13 +740,19 @@ def build_executor_contract(
             "action_rule": "只选一个最早未闭合的载荷边界做首刀：记录目标件相对基准的位移，或检查保持接口的失效/挤压形貌；避免将多个载荷测量和拆检打包成一把刀。",
             "safety_boundary": "Rotating kiln, heavy tyre, suspended load and hot structures require planned shutdown, secured mechanical restraint, exclusion zones and qualified lifting/maintenance. Never adjust or inspect by approaching moving or unsupported heavy structures."
         },
-"physical_backtrace_scan": {
+"method_execution_trace": {
+            "schema_version": "method_execution_v2",
+            "retrieved_operators": "必须与当前Engine snapshot的experience_atom_operator_retrieval完全一致。",
+            "applications": "每个retrieved operator恰好一条：applied或not_applicable；applied必须绑定source atom、触发事实、禁用条件检查、目标角色映射和实际生成的request_id；not_applicable必须说明不适用理由且不得生成请求。",
+            "evaluated_operator_ids": "必须恰好覆盖全部retrieved operator_id，每个一次；不得遗漏、重复或凭空添加。"
+        },
+        "physical_backtrace_scan": {
             "instruction": "逐项判定下列因果条件与本案的关系；每项标为 relevant / not_relevant / unknown，并给出依据。不是要求全部检查，更不是要求全部出刀；不得无依据将not_relevant当成已排除。完成物理回溯后，必须把最早未闭合的物理边界映射到一条具体信息请求；如果该请求不是内核按区分能力/负担排序后的首刀，必须解释并修正。",
             "dimensions": list(PHYSICAL_BACKTRACE_DIMENSIONS),
             "required_schema": {
                 "dimension_assessments": "每个dimensions项目恰好一行：dimension、status(relevant/not_relevant/unknown)、reason；relevant还必须提供basis_fact_ids、physical_relation、observable、field_check、candidate_mechanism_ids。",
                 "failure_boundary": "from_role、to_role、unresolved_boundary、physical_transition、epistemic_status、candidate_mechanism_ids；必须连接当前functional_path中的两个角色并引用Engine未闭合边界。",
-                "selected_action_mapping": "request_id、dimension、physical_boundary、physical_variable、operating_window、field_feasibility_basis、why_first；request_id必须是实际information_request，physical_boundary必须与其target_boundary一致。"
+                "selected_action_mapping": "request_id、dimension、path_boundary、physical_boundary、physical_variable、operating_window、field_feasibility_basis、why_first；path_boundary必须等于failure_boundary.unresolved_boundary，physical_boundary必须与实际information_request.target_boundary一致。"
             },
             "enforcement": "method_execution_v2下缺少扫描、漏项、相关维度无Engine事实依据、边界不在functional_path、动作未映射到相关物理维度，或映射动作不是内核排序首刀，均拒绝策略包。"
         },
