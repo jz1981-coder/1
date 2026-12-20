@@ -134,6 +134,15 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "epistemic_status": "inferred",
             "candidate_mechanism_ids": list(packet_value["engine_mechanism_ids"]),
         },
+        "first_divergent_boundary_assessment": {
+            "from_role": "input", "to_role": "transfer",
+            "physical_boundary": request["target_boundary"],
+            "upstream_state": "present", "downstream_state": "unknown",
+            "comparison_window": mapping["state_window"],
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "candidate_request_ids": [request_id],
+            "priority_reason": "The input is observed while the downstream output is absent; inspect the first unresolved transfer boundary.",
+        },
         "selected_action_mapping": {
             "request_id": request_id, "dimension": PHYSICAL_BACKTRACE_DIMENSIONS[1],
             "path_boundary": "transfer", "physical_boundary": request["target_boundary"],
