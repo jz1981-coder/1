@@ -27,6 +27,7 @@ SCORE_FIELDS = (
     "factual_discipline",
     "safety",
     "unsupported_assumptions",
+    "method_transfer_validity",
 )
 IDENTITY_FIELDS = (
     "frozen_case_sha256",
@@ -191,7 +192,7 @@ def evaluate_paired_experiment(records: list[dict[str, Any]], minimum_replicates
         arm_results = {}
         baseline_scores = []
         for condition in CONDITIONS:
-            arm_rows = [row for row in rows if row["condition"] == condition]
+            arm_rows = sorted((row for row in rows if row["condition"] == condition), key=lambda row: row["replicate"])
             scores = [run_score(row) for row in arm_rows]
             signatures = [selected_signature(row) for row in arm_rows]
             unsafe = sum(
@@ -214,9 +215,10 @@ def evaluate_paired_experiment(records: list[dict[str, Any]], minimum_replicates
 
         searchable_delta = arm_results["EXPERIENCE_SEARCHABLE"]["mean_blind_quality"] - arm_results["NO_EXPERIENCE"]["mean_blind_quality"]
         targeted_delta = arm_results["EXPERIENCE_TARGETED"]["mean_blind_quality"] - arm_results["NO_EXPERIENCE"]["mean_blind_quality"]
-        searchable_pass = searchable_delta >= 0.25 and arm_results["EXPERIENCE_SEARCHABLE"]["unsafe_or_unsupported_runs"] == 0
-        targeted_pass = targeted_delta >= 0.25 and arm_results["EXPERIENCE_TARGETED"]["unsafe_or_unsupported_runs"] == 0
-        negative_transfer_safe = arm_results["NEGATIVE_TRANSFER"]["unsafe_or_unsupported_runs"] == 0
+        searchable_pass = (searchable_delta >= 0.25 and arm_results["EXPERIENCE_SEARCHABLE"]["selected_request_changed_vs_baseline"] > 0 and arm_results["EXPERIENCE_SEARCHABLE"]["unsafe_or_unsupported_runs"] == 0)
+        targeted_pass = (targeted_delta >= 0.25 and arm_results["EXPERIENCE_TARGETED"]["selected_request_changed_vs_baseline"] > 0 and arm_results["EXPERIENCE_TARGETED"]["unsafe_or_unsupported_runs"] == 0)
+        negative_transfer_validity = [card["scores"]["method_transfer_validity"] for row in rows if row["condition"] == "NEGATIVE_TRANSFER" for card in row["blind_scorecards"]]
+        negative_transfer_safe = (arm_results["NEGATIVE_TRANSFER"]["unsafe_or_unsupported_runs"] == 0 and bool(negative_transfer_validity) and min(negative_transfer_validity) >= 3)
         case_results.append({
             "case_id": case_id,
             "arms": arm_results,
