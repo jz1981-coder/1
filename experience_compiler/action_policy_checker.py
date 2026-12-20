@@ -267,6 +267,9 @@ def check_operator_action(operator_id: str, contract: dict[str, Any], engine_con
                        {"natural_load_contrast", "approved_isolated_no_load"},
                        "K07_invalid_load_comparison",
                        "K07 requires a natural load contrast or an explicitly approved isolated no-load condition.")
+        require_choice("load_change_type", {"existing_natural_load", "approved_isolated_no_load"},
+                       "K07_invalid_load_change_type",
+                       "K07 must identify the natural load contrast or the approved isolated no-load condition.")
         if contract.get("load_comparison_status") == "approved_isolated_no_load" or contract.get("disconnects_loads") is True:
             require_true("residual_topology_verified", "K07_residual_topology_unknown",
                          "Before load isolation, verify all residual, parallel and shared return paths.")
