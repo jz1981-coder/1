@@ -151,7 +151,7 @@ class ExtendedOperatorPolicyTests(unittest.TestCase):
 
     def test_k17_rejects_live_tracing_and_multiple_changes(self):
         row = contract("K17")
-        row.update({"live_tracing": True, "multiple_changes_at_once": True})
+        row.update({"action_kind": "wiring_reconstruction", "requested_operations": ["reconstruct"], "live_tracing": True, "multiple_changes_at_once": True})
         result = check_operator_action("K17", row, engine())
         codes = [v["code"] for v in result["violations"]]
         self.assertIn("K17_live_tracing", codes)
@@ -159,7 +159,7 @@ class ExtendedOperatorPolicyTests(unittest.TestCase):
 
     def test_k18_rejects_unsafe_unbounded_perturbation(self):
         row = contract("K18")
-        row.update({"localized_perturbation": False, "safe_access_confirmed": False, "hazardous_tap": True})
+        row.update({"action_kind": "localized_perturbation", "requested_operations": ["perturb"], "localized_perturbation": False, "safe_access_confirmed": False, "hazardous_tap": True})
         result = check_operator_action("K18", row, engine())
         codes = [v["code"] for v in result["violations"]]
         self.assertIn("K18_unbounded_perturbation", codes)
