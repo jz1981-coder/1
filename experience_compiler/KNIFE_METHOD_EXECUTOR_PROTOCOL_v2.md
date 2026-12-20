@@ -190,3 +190,21 @@ A technically valid action can still be a poor first action if it assumes unavai
 4. state the required qualification and safe access; if unavailable, offer the lower-burden valid alternative or stop.
 
 Do not treat a tool name (laser alignment, vibration analyzer, ultrasonic test, magnetic-particle test, etc.) as proof of field feasibility. The target case must establish availability, suitability and safe use, or the action must be explicitly conditional.
+
+
+## 10. Mechanical-interface localization before generic testing
+
+When the symptom directly names a mechanical function or interface (for example, a slide binds, a toolholder is loose, a bearing housing vibrates, a coupling fastener breaks), the executor must identify the specific load-bearing, contact, adjustment, retention or fastening interface implicated by that symptom before ranking generic tests.
+
+Compare the least-intrusive evidence that is actually available:
+- contact condition, scoring, fretting, wear or visible displacement;
+- clearance, fit, axial position, adjustment and locking condition;
+- fastener witness marks, seating and evidence of preload loss;
+- lubrication delivery and contamination at the affected interface;
+- existing vibration/load/trend and maintenance history tied to the same component and fault window.
+
+This is a comparison requirement, not a mandatory checklist. Do not assume a particular screw, bearing, gib, clamp architecture, torque, clearance, or measurement point unless the current Engine snapshot or verified equipment structure establishes it.
+
+A special instrument or independent measurement is not automatically the best first action. Use it when direct physical evidence is inaccessible, ambiguous, or insufficient to separate Engine-predicted mechanisms. If the symptom may be a sensor/data artifact, retain that as a candidate but compare it against existing trends and the directly implicated physical interface before adding another instrument.
+
+The selected first action must still test one boundary and one core observable, with distinct result branches. A broad teardown or a bundle of unrelated inspections does not satisfy this gate.
