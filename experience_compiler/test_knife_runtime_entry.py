@@ -142,6 +142,24 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "field_feasibility_basis": mapping["instrument_or_source"],
             "why_first": mapping["goal"],
         },
+        "state_transition_assessment": {
+            "failure_phase": "during_motion",
+            "failure_observation": "The Engine reports the output state absent after the transfer transition.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "candidate_request_ids": [request_id],
+        },
+        "load_path_assessment": {
+            "energy_or_force_type": "signal/energy transfer",
+            "transfer_interface": request["target_boundary"],
+            "load_condition": mapping["state_window"],
+            "why_interface_can_fail": "The input may be present while the output is lost across this interface.",
+            "candidate_request_ids": [request_id],
+        },
+        "concurrent_fault_assessment": {
+            "multiple_faults_possible": False,
+            "independent_fault_policy": "Do not force a single cause if separate abnormal boundaries appear in later evidence.",
+            "not_indicated_reason": "Current synthetic fixture represents one unresolved transfer failure.",
+        },
     }
 
 def candidate_row(view_row_id, row_no, mechanism_id, registration_id, revision_id, score=0.4):
