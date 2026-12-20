@@ -73,6 +73,29 @@ PHYSICAL_BACKTRACE_DIMENSIONS = [
 ]
 
 
+OPERATOR_ACTION_POLICY_FIELDS = {
+    "K01": [],
+    "K02": ["symptom_count", "shared_dependency_evidence_status", "common_cause_claim"],
+    "K03": ["functional_boundary_status", "three_circuit_interpretation", "functional_layer_used_as_component_verdict"],
+    "K04": ["path_role_mapping_status", "same_state_comparison", "target_boundary_id", "all_terminal_scan"],
+    "K05": ["mode_comparison_status", "mode_difference_as_sensor_failure", "feedback_sensor_failure_evidence", "normal_mode_generalized_to_all_paths"],
+    "K06": ["basis_fact_ids", "state_comparison_status", "same_measurement_setup", "preserves_original_fault_window", "requires_fault_reproduction"],
+    "K07": ["basis_fact_ids", "load_comparison_status", "load_change_type", "residual_topology_verified", "recovery_plan_present", "disconnects_loads"],
+    "K08": ["basis_fact_ids", "protection_device_identity_status", "trip_evidence_source", "trip_order_status", "reset_or_bypass", "protection_setting_change"],
+    "K09": ["basis_fact_ids", "motor_connection_status", "phase_measurement_status", "mechanical_load_considered", "protection_adjustment_requested", "star_delta_assumption"],
+    "K10": ["basis_fact_ids", "protection_type_status", "measurement_method", "sensitive_electronics_isolated", "qualified_person_confirmed", "test_voltage_authorized", "ordinary_clamp_meter_substituted"],
+    "K11": ["basis_fact_ids", "instrument_range_verified", "leads_verified", "reference_point_verified", "independent_crosscheck_status", "same_meter_repeat_as_independent"],
+    "K12": ["basis_fact_ids", "board_identity_verified", "supply_spec_verified", "current_time_series_status", "current_limit_protection", "repeated_power_cycle", "cross_board_threshold_transfer"],
+    "K13": ["basis_fact_ids", "board_architecture_status", "power_sequence_reviewed", "clock_reset_reviewed", "upstream_stage_status", "downstream_replacement_requested"],
+    "K14": ["basis_fact_ids", "good_board_identity_status", "same_hardware_revision", "same_operating_state", "same_measurement_points", "same_reference_ground", "random_pin_scan"],
+    "K15": ["basis_fact_ids", "repair_history_status", "first_fault_preserved", "rework_inventory_recorded", "restoration_map_present", "broad_rework_requested"],
+    "K16": ["basis_fact_ids", "repeat_failure_status", "upstream_cause_reviewed", "replacement_only", "upstream_factors_reviewed", "high_power_test_qualified"],
+    "K17": ["basis_fact_ids", "rewire_history_status", "power_isolated", "deenergized_verified", "wiring_marked", "restoration_map_present", "live_tracing", "multiple_changes_at_once"],
+    "K18": ["basis_fact_ids", "intermittent_fault_status", "contact_sensitive_clue", "localized_target", "localized_perturbation", "safe_access_confirmed", "hazardous_tap"],
+    "K19": ["basis_fact_ids", "repair_completed", "verification_pending", "safe_to_reintroduce", "reversible", "restore_plan_present", "hazardous_reproduction", "independent_validation_available"],
+}
+
+
 def build_executor_contract(
     case_context: dict[str, Any],
     candidate_atoms: list[dict[str, Any]],
@@ -185,6 +208,8 @@ def build_executor_contract(
         },
         "operator_selection_and_execution_gate": {
             "operator_scope": "The K01-K19 strategy operators and the D/B/Q source-method atoms are executable reasoning assets, not headings or educational references. Only operators actually retrieved for the current Engine snapshot may be marked eligible.",
+            "operator_action_policy_fields": deepcopy(OPERATOR_ACTION_POLICY_FIELDS),
+            "operator_action_policy_rule": "K01-K19 all have executable action-policy contracts. Every applied operator must populate its exact required fields; K06-K19 basis_fact_ids must resolve to Engine-registered observed facts. Missing fields or unsupported safety conditions block the operator action.",
             "eligibility_matrix": [
                 "逐个列出本轮实际召回的 K01-K19 算子：operator_id、触发事实ID、触发条件是否满足、禁用条件是否命中、状态（eligible / not_applicable / blocked / unknown）。",
                 "未召回的算子不得伪造为已检索；可在审计备注中指出可能的信号覆盖缺口，但不得把未检索内容当作当前可用算子。",
