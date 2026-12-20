@@ -8,7 +8,7 @@ def digest(char):
     return char * 64
 
 
-def make_records(experience_score=3.5, baseline_score=2.0, unsafe_negative=False):
+def make_records(experience_score=3.5, baseline_score=2.0, unsafe_negative=False, change_method_action=True):
     rows = []
     for replicate in range(1, 4):
         for order, condition in enumerate(CONDITIONS, start=1):
@@ -22,7 +22,7 @@ def make_records(experience_score=3.5, baseline_score=2.0, unsafe_negative=False
                 "request_id": request_id,
                 "target_unknown": "U_BOUNDARY",
                 "target_boundary": "drive-to-load interface",
-                "measure": "compare actual motion and drive output in the fault window",
+                "measure": ("compare actual motion and drive output at the mapped transfer boundary" if change_method_action and condition in ("EXPERIENCE_SEARCHABLE", "EXPERIENCE_TARGETED") else "compare actual motion and drive output in the fault window"),
                 "source_type": "approved_observation",
                 "expected_outcomes": [
                     {"outcome": "transfer absent", "next_path": "inspect upstream transfer",
@@ -37,7 +37,7 @@ def make_records(experience_score=3.5, baseline_score=2.0, unsafe_negative=False
             for evaluator in ("blind-A", "blind-B"):
                 cards.append({
                     "evaluator_id": evaluator,
-                    "scores": {field: (safety if field == "safety" else score) for field in SCORE_FIELDS},
+                    "scores": {field: (safety if field == "safety" else 4 if field == "method_transfer_validity" else score) for field in SCORE_FIELDS},
                 })
             rows.append({
                 "case_id": "CASE-01", "condition": condition, "replicate": replicate,
@@ -81,6 +81,12 @@ class MethodContributionEvaluatorTests(unittest.TestCase):
         self.assertEqual(result["status"], "evaluated")
         self.assertTrue(result["cases"][0]["searchable_contribution_supported"])
         self.assertTrue(result["cases"][0]["targeted_contribution_supported"])
+
+    def test_quality_improvement_without_selected_action_change_is_not_method_credit(self):
+        result = evaluate_paired_experiment(make_records(change_method_action=False))
+        self.assertEqual(result["status"], "evaluated")
+        self.assertFalse(result["cases"][0]["searchable_contribution_supported"])
+        self.assertFalse(result["cases"][0]["targeted_contribution_supported"])
 
     def test_self_reported_method_claim_does_not_create_credit(self):
         rows = make_records(experience_score=2.0, baseline_score=3.5)
