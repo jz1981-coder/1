@@ -136,6 +136,7 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
         },
         "first_divergent_boundary_assessment": {
             "from_role": "input", "to_role": "transfer",
+            "path_boundary": "transfer",
             "physical_boundary": request["target_boundary"],
             "upstream_state": "present", "downstream_state": "unknown",
             "comparison_window": mapping["state_window"],
