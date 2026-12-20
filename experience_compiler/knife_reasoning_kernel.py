@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from method_execution_audit import validate_method_execution_trace
+from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 MENTOR_OPERATORS = {
     "道电份子": "trace_path",
@@ -162,6 +163,126 @@ def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: l
     return plans
 
 
+
+def _validate_physical_backtrace_scan(
+    scan: dict[str, Any],
+    mechanism_ids: list[str],
+    fact_registry: list[dict[str, Any]],
+    functional_path: dict[str, Any],
+    requests: list[dict[str, Any]],
+) -> list[str]:
+    """Require a fact-grounded physical backtrace and bind it to the proposed first action."""
+    errors: list[str] = []
+    if not _is_obj(scan):
+        return ["physical_backtrace_scan is required for method_execution_v2"]
+
+    assessments = scan.get("dimension_assessments")
+    if not isinstance(assessments, list):
+        return ["physical_backtrace_scan.dimension_assessments must be a list"]
+    by_dimension = {}
+    for index, row in enumerate(assessments):
+        if not _is_obj(row) or not _is_text(row.get("dimension")):
+            errors.append(f"physical_backtrace_scan.dimension_assessments[{index}] requires dimension")
+            continue
+        dimension = row["dimension"]
+        if dimension in by_dimension:
+            errors.append(f"duplicate physical backtrace dimension: {dimension}")
+        by_dimension[dimension] = row
+    expected_dimensions = set(PHYSICAL_BACKTRACE_DIMENSIONS)
+    if set(by_dimension) != expected_dimensions:
+        missing = sorted(expected_dimensions - set(by_dimension))
+        extra = sorted(set(by_dimension) - expected_dimensions)
+        if missing:
+            errors.append(f"physical_backtrace_scan omitted dimensions: {missing}")
+        if extra:
+            errors.append(f"physical_backtrace_scan contains unknown dimensions: {extra}")
+
+    fact_status = {
+        row.get("fact_id"): row.get("epistemic_status")
+        for row in fact_registry if _is_obj(row) and _is_text(row.get("fact_id"))
+    }
+    relevant_dimensions = set()
+    for dimension, row in by_dimension.items():
+        status = row.get("status")
+        if status not in ("relevant", "not_relevant", "unknown"):
+            errors.append(f"physical backtrace dimension {dimension}: status must be relevant/not_relevant/unknown")
+            continue
+        if not _is_text(row.get("reason")):
+            errors.append(f"physical backtrace dimension {dimension}: case-grounded reason is required")
+        if status == "relevant":
+            relevant_dimensions.add(dimension)
+            basis_ids = row.get("basis_fact_ids")
+            if not isinstance(basis_ids, list) or not basis_ids:
+                errors.append(f"physical backtrace dimension {dimension}: relevant status requires Engine fact IDs")
+            elif any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred") for fid in basis_ids):
+                errors.append(f"physical backtrace dimension {dimension}: basis facts must resolve to Engine observed/inferred facts")
+            for field in ("physical_relation", "observable", "field_check"):
+                if not _is_text(row.get(field)):
+                    errors.append(f"physical backtrace dimension {dimension}: relevant status requires {field}")
+            candidates = row.get("candidate_mechanism_ids")
+            if not isinstance(candidates, list) or not candidates:
+                errors.append(f"physical backtrace dimension {dimension}: relevant status requires candidate_mechanism_ids")
+            elif any(mid not in mechanism_ids for mid in candidates):
+                errors.append(f"physical backtrace dimension {dimension}: references a mechanism outside the Engine snapshot")
+        elif status in ("not_relevant", "unknown"):
+            candidates = row.get("candidate_mechanism_ids", [])
+            if candidates not in ([], None) and (
+                not isinstance(candidates, list) or any(mid not in mechanism_ids for mid in candidates)
+            ):
+                errors.append(f"physical backtrace dimension {dimension}: invalid candidate_mechanism_ids")
+
+    if not relevant_dimensions:
+        errors.append("physical_backtrace_scan must identify at least one relevant physical dimension")
+
+    path_roles = {
+        node.get("role") for node in functional_path.get("nodes", [])
+        if _is_obj(node) and _is_text(node.get("role"))
+    } if _is_obj(functional_path) else set()
+    unresolved = set(functional_path.get("unresolved_boundaries", [])) if _is_obj(functional_path) else set()
+
+    boundary = scan.get("failure_boundary")
+    if not _is_obj(boundary):
+        errors.append("physical_backtrace_scan.failure_boundary is required")
+    else:
+        from_role, to_role = boundary.get("from_role"), boundary.get("to_role")
+        if from_role not in path_roles or to_role not in path_roles or from_role == to_role:
+            errors.append("physical_backtrace_scan.failure_boundary must connect two distinct functional-path roles")
+        if boundary.get("unresolved_boundary") not in unresolved:
+            errors.append("physical_backtrace_scan.failure_boundary must name an Engine functional-path unresolved boundary")
+        if not _is_text(boundary.get("physical_transition")):
+            errors.append("physical_backtrace_scan.failure_boundary.physical_transition is required")
+        if boundary.get("epistemic_status") not in ("observed", "inferred", "unknown"):
+            errors.append("physical_backtrace_scan.failure_boundary.epistemic_status is invalid")
+        candidate_ids = boundary.get("candidate_mechanism_ids")
+        if not isinstance(candidate_ids, list) or not candidate_ids or any(mid not in mechanism_ids for mid in candidate_ids):
+            errors.append("physical_backtrace_scan.failure_boundary must reference current Engine mechanisms")
+
+    mapping = scan.get("selected_action_mapping")
+    if not _is_obj(mapping):
+        errors.append("physical_backtrace_scan.selected_action_mapping is required")
+    else:
+        request_id = mapping.get("request_id")
+        request_by_id = {
+            row.get("request_id"): row for row in requests
+            if _is_obj(row) and _is_text(row.get("request_id"))
+        }
+        request = request_by_id.get(request_id)
+        if not request:
+            errors.append("physical_backtrace_scan.selected_action_mapping.request_id must reference a real information request")
+        dimension = mapping.get("dimension")
+        if dimension not in relevant_dimensions:
+            errors.append("physical_backtrace_scan.selected_action_mapping.dimension must be marked relevant")
+        for field in ("physical_boundary", "physical_variable", "operating_window",
+                      "field_feasibility_basis", "why_first"):
+            if not _is_text(mapping.get(field)):
+                errors.append(f"physical_backtrace_scan.selected_action_mapping.{field} is required")
+        if _is_obj(request):
+            if request.get("target_boundary") != mapping.get("physical_boundary"):
+                errors.append("physical backtrace action mapping must match the selected request target_boundary")
+            if not _is_text(request.get("target_boundary")):
+                errors.append("method_execution_v2 requests require a physical target_boundary")
+    return errors
+
 def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
     """Validate strategy execution and select the best currently executable request.
 
@@ -245,6 +366,13 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
         errors.append("at least one candidate information request is required")
         requests = []
     if method_v2:
+        errors.extend(_validate_physical_backtrace_scan(
+            packet.get("physical_backtrace_scan"),
+            mechanism_ids,
+            packet.get("engine_fact_registry", []),
+            path if _is_obj(path) else {},
+            requests,
+        ))
         errors.extend(validate_method_execution_trace(
             packet.get("method_execution_trace"),
             requests,
@@ -446,6 +574,12 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
         key=lambda req: (_request_metrics(req, mechanism_ids), req["request_id"]),
     )
     winner = ranked[0]
+    if method_v2:
+        physical_mapping = packet.get("physical_backtrace_scan", {}).get("selected_action_mapping", {})
+        if physical_mapping.get("request_id") != winner.get("request_id"):
+            return {"status": "rejected", "errors": [
+                "physical_backtrace_scan selected_action_mapping must match the kernel-ranked first action"
+            ]}
     return {
         "status": "selected",
         "selected_request_id": winner["request_id"],
