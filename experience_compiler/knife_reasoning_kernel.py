@@ -181,11 +181,11 @@ def evaluate_strategy(packet: dict[str, Any]) -> dict[str, Any]:
         ]}
     if not _is_obj(packet.get("method_execution_trace")):
         return {"status": "rejected", "errors": [
-            "selection blocked: method_execution_trace is missing; method execution must be audited before action selection"
+            "method_execution_trace.schema_version must be method_execution_v2"
         ]}
     if not _is_obj(packet.get("physical_backtrace_scan")):
         return {"status": "rejected", "errors": [
-            "selection blocked: physical_backtrace_scan is missing; physical backtrace must be audited before action selection"
+            "physical_backtrace_scan is required for method_execution_v2"
         ]}
     result = _evaluate_strategy_core(packet)
     if result.get("status") == "selected":
