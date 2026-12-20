@@ -28,15 +28,19 @@ def base_packet():
             "request_id": "R2", "action_id": "A2", "target_unknown": "external constraint",
             "target_boundary": "external constraint boundary",
             "question": "Confirm external enable/load state from existing status.",
+            "method_provenance": [{
+                "application_id": "APP-K04", "operator_id": "K04",
+                "source_atom_id": "D4", "trigger_fact_ids": ["F3"],
+            }],
             "source_type": "operator_question", "availability": "confirmed",
             "access_status": "pass", "safety_status": "pass", "burden_level": 1,
             "intrusion_level": 0, "state_window": "fault_active", "trigger_window": "fault_active",
             "work_state": "normal production",
             "expected_outcomes": [
-                {"outcome": "constraint active", "next_path": "resolve constraint",
+                {"outcome": "constraint active", "operator_branch_id": "A", "next_path": "resolve constraint",
                  "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "conflicts"},
                                        {"mechanism_id": "M2", "interpretation": "supports"}]},
-                {"outcome": "constraint inactive", "next_path": "trace internal path",
+                {"outcome": "constraint inactive", "operator_branch_id": "B", "next_path": "trace internal path",
                  "mechanism_effects": [{"mechanism_id": "M1", "interpretation": "supports"},
                                        {"mechanism_id": "M2", "interpretation": "conflicts"}]},
             ],
@@ -98,6 +102,7 @@ def base_packet():
         "engine_fact_registry": [
             {"fact_id": "F1", "epistemic_status": "observed"},
             {"fact_id": "F2", "epistemic_status": "inferred"},
+            {"fact_id": "F3", "epistemic_status": "observed"},
             {"fact_id": "U1", "epistemic_status": "unknown"},
         ],
         "functional_path": {
@@ -113,10 +118,24 @@ def base_packet():
         "method_execution_trace": {
             "schema_version": "method_execution_v2",
             "retrieved_operators": [],
-            "applications": [],
-            "evaluated_operator_ids": [],
+            "applications": [{
+                "application_id": "APP-K04", "operator_id": "K04",
+                "source_atom_id": "D4", "matched_signal_tags": [],
+                "status": "applied", "trigger_fact_ids": ["F3"],
+                "target_unknown_fact_ids": ["U1"],
+                "transferable_invariant": "Check an unresolved external constraint before invasive internal inspection.",
+                "nontransferable_boundary": "Do not assume a source-case component exists in the target equipment.",
+                "target_mapping": {"source_role": "input", "target_role": "constraint"},
+                "disable_condition_checks": [],
+                "generated_request_ids": ["R2"],
+            }],
+            "evaluated_operator_ids": ["K04"],
         },
-        "experience_atom_operator_retrieval": [],
+        "experience_atom_operator_retrieval": [{
+            "operator_id": "K04", "source_atom_ids": ["D4"],
+            "matched_signal_tags": [], "disable_conditions": [],
+            "result_branches": [{"branch_id": "A"}, {"branch_id": "B"}],
+        }],
         "physical_backtrace_scan": scan,
         "information_requests": requests,
     }
