@@ -1233,6 +1233,42 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertIn(action_id, strategy["ranked_action_ids"])
         self.assertIn(action_id, [a["action_id"] for a in result["plan"]["actions"]])
 
+    def test_runtime_rejects_case_bound_experience_that_omits_method_v2_protocol(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        application = static_atom_app("SNAP-1")
+        p["experience_atom_applications"] = [application]
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        p["experience_case_context"] = atom_context
+        for request in p["strategy_reasoning"]["information_requests"]:
+            request["availability"] = "unavailable"
+            request["access_status"] = "blocked"
+            request["safety_status"] = "blocked"
+        mapping = application["target_mapping"]
+        p["strategy_reasoning"]["information_requests"].append({
+            "request_id": "R-EXP", "action_id": f"EXPATOM-{application['atom_id']}-{mapping['mapping_id']}",
+            "target_unknown": "transfer boundary", "target_boundary": mapping["target_role"],
+            "question": mapping["target_measure"], "source_type": "approved_measurement",
+            "availability": "confirmed", "access_status": "pass", "safety_status": "pass",
+            "burden_level": 1, "intrusion_level": 0,
+            "experience_atom_id": application["atom_id"],
+            "strategy_operator_id": application["strategy_operator_id"],
+            "operator_application": copy.deepcopy(application["operator_application"]),
+            "expected_outcomes": [
+                {"outcome_id": row["outcome_id"], "operator_branch_id": row["operator_branch_id"],
+                 "outcome": row["outcome"], "next_path": row["next_path"],
+                 "mechanism_effects": copy.deepcopy(row["mechanism_effects"])}
+                for row in mapping["outcomes"]
+            ],
+        })
+        add_method_v2_artifacts(p, application, atom_context, "R-EXP")
+        p["strategy_reasoning"].pop("strategy_protocol_version")
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "strategy_rejected", result)
+        self.assertTrue(any("require strategy_protocol_version=method_execution_v2" in e for e in result["errors"]))
+
     def test_experience_changes_action_choice_against_same_case_without_experience(self):
         # Paired comparison: same Engine snapshot, candidate set, base actions and
         # mentor requests. Only the case-bound D4/K04 experience application differs.
