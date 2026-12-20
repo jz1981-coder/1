@@ -95,6 +95,24 @@ def base_packet():
             "field_feasibility_basis": "existing status indicator or operator record",
             "why_first": "low burden and directly tests a shared unresolved boundary",
         },
+        "state_transition_assessment": {
+            "failure_phase": "fails_to_reach_end_position",
+            "failure_observation": "Expected output does not occur after input and transfer are observed.",
+            "basis_fact_ids": ["F1"],
+            "candidate_request_ids": ["R1"],
+        },
+        "load_path_assessment": {
+            "energy_or_force_type": "mechanical/electrical transfer",
+            "transfer_interface": "transfer-to-output boundary",
+            "load_condition": "fault_active under normal production state",
+            "why_interface_can_fail": "Input may be present while the transfer interface fails to deliver output.",
+            "candidate_request_ids": ["R1"],
+        },
+        "concurrent_fault_assessment": {
+            "multiple_faults_possible": False,
+            "independent_fault_policy": "Keep multiple faults open if later evidence shows more than one abnormal boundary.",
+            "not_indicated_reason": "Current symptom set reports one output failure without evidence of independent abnormalities.",
+        },
     }
     return {
         "strategy_protocol_version": "method_execution_v2",
@@ -170,6 +188,27 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("at least one retrieved strategy operator" in e for e in result["errors"]))
         self.assertTrue(any("at least one retrieved method operator must be applied" in e for e in result["errors"]))
+
+    def test_state_transition_assessment_is_mandatory(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"].pop("state_transition_assessment")
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("state_transition_assessment is required" in e for e in result["errors"]))
+
+    def test_load_path_must_target_a_real_transfer_interface(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["load_path_assessment"]["transfer_interface"] = "invented interface"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("must target the declared transfer_interface" in e for e in result["errors"]))
+
+    def test_concurrent_faults_require_separate_closure(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["concurrent_fault_assessment"]["multiple_faults_possible"] = True
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("separate_closure_requirements" in e for e in result["errors"]))
 
     def test_missing_scan_fails_closed(self):
         packet = base_packet()
