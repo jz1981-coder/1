@@ -201,6 +201,10 @@ def _validate_physical_backtrace_scan(
         row.get("fact_id"): row.get("epistemic_status")
         for row in fact_registry if _is_obj(row) and _is_text(row.get("fact_id"))
     }
+    request_by_id = {
+        row.get("request_id"): row for row in requests
+        if _is_obj(row) and _is_text(row.get("request_id"))
+    }
     relevant_dimensions = set()
     for dimension, row in by_dimension.items():
         status = row.get("status")
@@ -216,9 +220,19 @@ def _validate_physical_backtrace_scan(
                 errors.append(f"physical backtrace dimension {dimension}: relevant status requires Engine fact IDs")
             elif any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred") for fid in basis_ids):
                 errors.append(f"physical backtrace dimension {dimension}: basis facts must resolve to Engine observed/inferred facts")
-            for field in ("physical_relation", "observable", "field_check"):
+            for field in ("physical_relation", "observable", "field_check", "physical_boundary"):
                 if not _is_text(row.get(field)):
                     errors.append(f"physical backtrace dimension {dimension}: relevant status requires {field}")
+            candidate_request_ids = row.get("candidate_request_ids")
+            if not isinstance(candidate_request_ids, list) or not candidate_request_ids:
+                errors.append(f"physical backtrace dimension {dimension}: relevant status requires candidate_request_ids")
+            else:
+                for candidate_request_id in candidate_request_ids:
+                    candidate_request = request_by_id.get(candidate_request_id)
+                    if not candidate_request:
+                        errors.append(f"physical backtrace dimension {dimension}: candidate request {candidate_request_id!r} does not exist")
+                    elif candidate_request.get("target_boundary") != row.get("physical_boundary"):
+                        errors.append(f"physical backtrace dimension {dimension}: candidate request target_boundary does not match physical_boundary")
             candidates = row.get("candidate_mechanism_ids")
             if not isinstance(candidates, list) or not candidates:
                 errors.append(f"physical backtrace dimension {dimension}: relevant status requires candidate_mechanism_ids")
@@ -262,16 +276,17 @@ def _validate_physical_backtrace_scan(
         errors.append("physical_backtrace_scan.selected_action_mapping is required")
     else:
         request_id = mapping.get("request_id")
-        request_by_id = {
-            row.get("request_id"): row for row in requests
-            if _is_obj(row) and _is_text(row.get("request_id"))
-        }
         request = request_by_id.get(request_id)
         if not request:
             errors.append("physical_backtrace_scan.selected_action_mapping.request_id must reference a real information request")
         dimension = mapping.get("dimension")
         if dimension not in relevant_dimensions:
             errors.append("physical_backtrace_scan.selected_action_mapping.dimension must be marked relevant")
+        selected_dimension = by_dimension.get(dimension, {})
+        if request_id not in selected_dimension.get("candidate_request_ids", []):
+            errors.append("physical_backtrace_scan.selected_action_mapping.request_id must be one of the dimension's candidate_request_ids")
+        if mapping.get("physical_boundary") != selected_dimension.get("physical_boundary"):
+            errors.append("physical_backtrace_scan.selected_action_mapping.physical_boundary must match its dimension assessment")
         for field in ("path_boundary", "physical_boundary", "physical_variable", "operating_window",
                       "field_feasibility_basis", "why_first"):
             if not _is_text(mapping.get(field)):
