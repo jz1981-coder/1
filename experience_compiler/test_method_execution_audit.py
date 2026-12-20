@@ -36,6 +36,7 @@ def physical_scan(request_id, boundary):
         },
         "first_divergent_boundary_assessment": {
             "from_role": "input", "to_role": "transfer",
+            "path_boundary": "transfer",
             "physical_boundary": boundary,
             "upstream_state": "present", "downstream_state": "unknown",
             "comparison_window": "fault window",
