@@ -130,6 +130,14 @@ def base_packet():
             "independent_fault_policy": "Keep multiple faults open if later evidence shows more than one abnormal boundary.",
             "not_indicated_reason": "Current symptom set reports one output failure without evidence of independent abnormalities.",
         },
+        "partition_test_assessment": {
+            "partition_status": "available",
+            "partition_boundary": "transfer-to-output boundary",
+            "partition_method": "Under approved safe state, compare the transfer input/output and isolate the downstream branch if the output collapses.",
+            "expected_split": "Fault follows the downstream branch versus remains at the source/transfer side.",
+            "basis_fact_ids": ["F1"],
+            "candidate_request_ids": ["R1"],
+        },
     }
     return {
         "strategy_protocol_version": "method_execution_v2",
