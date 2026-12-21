@@ -1,7 +1,7 @@
 import unittest
 
 from method_execution_audit import validate_method_execution_trace, compare_method_runs
-from knife_reasoning_kernel import evaluate_strategy, _evaluate_strategy_core
+from knife_reasoning_kernel import evaluate_strategy, _evaluate_strategy_core, _adaptive_observation_plans
 from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 
@@ -84,6 +84,45 @@ def physical_scan(request_id, boundary):
             "candidate_request_ids": [request_id],
         },
     }
+
+class AdaptiveReplanRankingTests(unittest.TestCase):
+    def test_conditional_next_action_reuses_physical_boundary_alignment(self):
+        def req(rid, burden):
+            return {
+                "request_id": rid, "action_id": "A-" + rid,
+                "strategy_operator_id": "Q04", "experience_atom_id": "ATOM-Q",
+                "operator_application": {
+                    "operator_id": "Q04", "action_realization": "compare boundary",
+                    "matched_trigger_fact_ids": ["F1"],
+                },
+                "availability": "confirmed", "access_status": "pass",
+                "safety_status": "pass", "state_window": "fault window",
+                "trigger_window": "during loaded motion", "work_state": "loaded",
+                "target_unknown": "U1-" + rid, "target_boundary": "transfer-" + rid,
+                "measure": "signal state", "instrument_or_source": "approved status",
+                "burden_level": burden, "intrusion_level": 1,
+                "expected_outcomes": [
+                    {"outcome": "A", "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "supports"},
+                        {"mechanism_id": "M2", "interpretation": "conflicts"}]},
+                    {"outcome": "B", "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "conflicts"},
+                        {"mechanism_id": "M2", "interpretation": "supports"}]},
+                ],
+            }
+        first, unaligned, aligned = req("R1", 1), req("R2", 1), req("R3", 3)
+        scan = {
+            "state_transition_assessment": {"candidate_request_ids": ["R3"]},
+            "dynamic_dependency_assessment": {"dependency_type": "motion_phase", "candidate_request_ids": ["R3"]},
+            "first_divergent_boundary_assessment": {"candidate_request_ids": ["R3"]},
+            "partition_test_assessment": {"partition_status": "available", "candidate_request_ids": ["R3"]},
+            "load_path_assessment": {"candidate_request_ids": ["R3"]},
+            "dimension_assessments": [],
+        }
+        plans = _adaptive_observation_plans([first, unaligned, aligned], ["M1", "M2"], scan)
+        self.assertTrue(plans)
+        self.assertEqual(plans[0]["branch_routes"][0]["next_request_id"], "R3")
+
 
 class MethodExecutionAuditTests(unittest.TestCase):
     def setUp(self):
