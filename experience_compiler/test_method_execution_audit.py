@@ -104,9 +104,9 @@ class AdaptiveReplanRankingTests(unittest.TestCase):
                 "expected_outcomes": [
                     {"outcome": "A", "mechanism_effects": [
                         {"mechanism_id": "M1", "interpretation": "supports"},
-                        {"mechanism_id": "M2", "interpretation": "conflicts"}]},
+                        {"mechanism_id": "M2", "interpretation": "unresolved"}]},
                     {"outcome": "B", "mechanism_effects": [
-                        {"mechanism_id": "M1", "interpretation": "conflicts"},
+                        {"mechanism_id": "M1", "interpretation": "unresolved"},
                         {"mechanism_id": "M2", "interpretation": "supports"}]},
                 ],
             }
