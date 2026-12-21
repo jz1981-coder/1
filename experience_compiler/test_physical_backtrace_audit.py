@@ -130,6 +130,10 @@ def base_packet():
             "independent_fault_policy": "Keep multiple faults open if later evidence shows more than one abnormal boundary.",
             "not_indicated_reason": "Current symptom set reports one output failure without evidence of independent abnormalities.",
         },
+        "shared_resource_assessment": {
+            "status": "not_indicated",
+            "reason": "The fixture contains no evidence that multiple units share a fault-coupled resource.",
+        },
         "partition_test_assessment": {
             "partition_status": "available",
             "partition_boundary": "transfer-to-output boundary",
