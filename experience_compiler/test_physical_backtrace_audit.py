@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from knife_reasoning_kernel import evaluate_strategy
+from knife_reasoning_kernel import evaluate_strategy, _physical_alignment_score
 from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 
@@ -243,6 +243,21 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         self.assertEqual(result_without_partition["status"], "selected", result_without_partition)
         self.assertEqual(result_without_partition["selection_basis"]["physical_alignment_score"], 5)
         self.assertFalse(result_without_partition["selection_basis"]["partition_test_alignment"])
+
+    def test_shared_resource_alignment_adds_to_physical_ranking(self):
+        packet = base_packet()
+        scan = packet["physical_backtrace_scan"]
+        request = packet["information_requests"][0]
+        before = _physical_alignment_score(request, scan)
+        scan["shared_resource_assessment"] = {
+            "status": "identified", "resource_type": "shared dual-axis servo module",
+            "shared_boundary": "transfer-to-output boundary",
+            "coupling_mechanism": "One axis fault can surface through the shared module status.",
+            "dependent_units": ["Z axis", "tool magazine axis"],
+            "basis_fact_ids": ["F1"], "candidate_request_ids": ["R1"],
+        }
+        after = _physical_alignment_score(request, scan)
+        self.assertEqual(after, before + 1)
 
     def test_physical_alignment_breaks_equal_information_value_tie_before_burden(self):
         packet = base_packet()
