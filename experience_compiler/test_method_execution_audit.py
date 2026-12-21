@@ -1,7 +1,7 @@
 import unittest
 
 from method_execution_audit import validate_method_execution_trace, compare_method_runs
-from knife_reasoning_kernel import evaluate_strategy, _evaluate_strategy_core, _adaptive_observation_plans, _validate_physical_backtrace_scan
+from knife_reasoning_kernel import evaluate_strategy, _evaluate_strategy_core, _adaptive_observation_plans, _validate_physical_backtrace_scan, _validate_conditional_next_paths
 from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 
@@ -178,6 +178,38 @@ class AdaptiveReplanRankingTests(unittest.TestCase):
         plans = _adaptive_observation_plans([first, unaligned, aligned], ["M1", "M2"], scan)
         self.assertTrue(plans)
         self.assertEqual(plans[0]["branch_routes"][0]["next_request_id"], "R3")
+
+
+class ConditionalNextPathTests(unittest.TestCase):
+    def test_distinct_result_branches_must_change_next_path(self):
+        requests = [{
+            "request_id": "R1",
+            "expected_outcomes": [
+                {"outcome": "signal present", "next_path": "inspect downstream transfer"},
+                {"outcome": "signal absent", "next_path": "inspect upstream source"},
+            ],
+        }]
+        self.assertEqual(_validate_conditional_next_paths(requests), [])
+
+    def test_same_next_path_for_different_outcomes_is_rejected(self):
+        requests = [{
+            "request_id": "R1",
+            "expected_outcomes": [
+                {"outcome": "signal present", "next_path": "continue generic inspection"},
+                {"outcome": "signal absent", "next_path": "continue generic inspection"},
+            ],
+        }]
+        self.assertTrue(any("distinct next_path" in e for e in _validate_conditional_next_paths(requests)))
+
+    def test_missing_next_path_is_rejected(self):
+        requests = [{
+            "request_id": "R1",
+            "expected_outcomes": [
+                {"outcome": "signal present", "next_path": "inspect downstream"},
+                {"outcome": "signal absent"},
+            ],
+        }]
+        self.assertTrue(any("requires a concrete next_path" in e for e in _validate_conditional_next_paths(requests)))
 
 
 class MethodExecutionAuditTests(unittest.TestCase):
