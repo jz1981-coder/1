@@ -116,6 +116,9 @@ def _physical_alignment_score(request: dict[str, Any], scan: dict[str, Any]) -> 
     first_boundary = scan.get("first_divergent_boundary_assessment", {})
     if request_id in first_boundary.get("candidate_request_ids", []):
         score += 1
+    partition = scan.get("partition_test_assessment", {})
+    if partition.get("partition_status") == "available" and request_id in partition.get("candidate_request_ids", []):
+        score += 1
     load_path = scan.get("load_path_assessment", {})
     if request_id in load_path.get("candidate_request_ids", []):
         score += 1
@@ -415,6 +418,36 @@ def _validate_physical_backtrace_scan(
                 request_id not in request_by_id for request_id in candidate_ids
             ):
                 errors.append("dynamic_dependency_assessment.candidate_request_ids must reference real information requests")
+
+    partition = scan.get("partition_test_assessment")
+    if not _is_obj(partition):
+        errors.append("physical_backtrace_scan.partition_test_assessment is required")
+    else:
+        partition_status = partition.get("partition_status")
+        if partition_status not in ("available", "not_safe", "not_applicable", "unknown"):
+            errors.append("partition_test_assessment.partition_status is invalid")
+        if partition_status == "available":
+            for field in ("partition_boundary", "partition_method", "expected_split"):
+                if not _is_text(partition.get(field)):
+                    errors.append(f"partition_test_assessment.{field} is required when a partition test is available")
+            basis = partition.get("basis_fact_ids")
+            if not isinstance(basis, list) or not basis or any(
+                not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred")
+                for fid in basis
+            ):
+                errors.append("partition_test_assessment.basis_fact_ids must reference Engine observed/inferred facts")
+            candidate_ids = partition.get("candidate_request_ids")
+            if not isinstance(candidate_ids, list) or not candidate_ids:
+                errors.append("partition_test_assessment.candidate_request_ids is required when a partition test is available")
+            else:
+                for request_id in candidate_ids:
+                    candidate_request = request_by_id.get(request_id)
+                    if not candidate_request:
+                        errors.append(f"partition_test_assessment references unknown request {request_id!r}")
+                    elif candidate_request.get("target_boundary") != partition.get("partition_boundary"):
+                        errors.append("partition_test_assessment candidate request must target its partition_boundary")
+        elif not _is_text(partition.get("reason")):
+            errors.append("partition_test_assessment.reason is required when no safe/applicable partition test is identified")
 
     path_roles = {
         node.get("role") for node in functional_path.get("nodes", [])
@@ -832,6 +865,10 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
             "physical_alignment_score": _physical_alignment_score(
                 winner, physical_scan
             ) if _is_obj(physical_scan) else 0,
+            "partition_test_alignment": (
+                physical_scan.get("partition_test_assessment", {}).get("partition_status") == "available"
+                and winner.get("request_id") in physical_scan.get("partition_test_assessment", {}).get("candidate_request_ids", [])
+            ) if _is_obj(physical_scan) else False,
             "dynamic_dependency_alignment": (
                 physical_scan.get("dynamic_dependency_assessment", {}).get("dependency_type")
                 if _is_obj(physical_scan) else None
