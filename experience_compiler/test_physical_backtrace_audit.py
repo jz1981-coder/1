@@ -190,6 +190,55 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         self.assertEqual(result["status"], "selected", result)
         self.assertEqual(result["selected_request_id"], "R1")
 
+    def test_partition_test_is_mandatory(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"].pop("partition_test_assessment")
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("partition_test_assessment is required" in e for e in result["errors"]))
+
+    def test_available_partition_test_must_be_engine_grounded_and_target_real_request(self):
+        packet = base_packet()
+        partition = packet["physical_backtrace_scan"]["partition_test_assessment"]
+        partition["basis_fact_ids"] = ["U1"]
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("basis_fact_ids must reference Engine observed/inferred facts" in e for e in result["errors"]))
+
+        packet = base_packet()
+        partition = packet["physical_backtrace_scan"]["partition_test_assessment"]
+        partition["candidate_request_ids"] = ["R2"]
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("candidate request must target its partition_boundary" in e for e in result["errors"]))
+
+    def test_unavailable_partition_test_requires_reason(self):
+        packet = base_packet()
+        partition = packet["physical_backtrace_scan"]["partition_test_assessment"]
+        partition["partition_status"] = "not_safe"
+        partition.pop("partition_method")
+        partition.pop("expected_split")
+        partition.pop("partition_boundary")
+        partition.pop("basis_fact_ids")
+        partition.pop("candidate_request_ids")
+        partition.pop("reason", None)
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("reason is required" in e for e in result["errors"]))
+
+    def test_partition_alignment_changes_physical_tiebreak_score(self):
+        packet = base_packet()
+        result_with_partition = evaluate_strategy(packet)
+        self.assertEqual(result_with_partition["status"], "selected", result_with_partition)
+        self.assertEqual(result_with_partition["selection_basis"]["physical_alignment_score"], 6)
+        self.assertTrue(result_with_partition["selection_basis"]["partition_test_alignment"])
+
+        packet["physical_backtrace_scan"]["partition_test_assessment"]["candidate_request_ids"] = ["R2"]
+        result_without_partition = evaluate_strategy(packet)
+        self.assertEqual(result_without_partition["status"], "selected", result_without_partition)
+        self.assertEqual(result_without_partition["selection_basis"]["physical_alignment_score"], 5)
+        self.assertFalse(result_without_partition["selection_basis"]["partition_test_alignment"])
+
     def test_physical_alignment_breaks_equal_information_value_tie_before_burden(self):
         packet = base_packet()
         result = evaluate_strategy(packet)
@@ -197,7 +246,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         # R2 is cheaper, but R1 is explicitly linked to the observed failure
         # transition, loaded transfer interface and relevant physical dimension.
         self.assertEqual(result["ranked_request_ids"], ["R1", "R2"])
-        self.assertEqual(result["selection_basis"]["physical_alignment_score"], 5)
+        self.assertEqual(result["selection_basis"]["physical_alignment_score"], 6)
 
     def test_legacy_packet_is_blocked_before_selection(self):
         packet = base_packet()
