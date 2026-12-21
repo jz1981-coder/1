@@ -62,6 +62,31 @@ A request may also arise independently from the physical model or existing evide
 
 **A method is not applied merely because its name or explanatory fields appear in the output.** If removing the method would leave the exact same action and reasoning unchanged, it has not demonstrated a method contribution. Do not self-award contribution based on a `decision_delta` sentence; paired-run comparison is the evaluator's job.
 
+### Stage C2 — build and challenge a physical causal chain before ranking
+
+For every leading Engine mechanism, reconstruct a falsifiable chain in this order:
+
+1. **Initiating condition:** the component/state that first becomes abnormal, without promoting a hypothesis to an observed fact.
+2. **Transfer path:** the energy, force, signal, fluid, air, power, control or communication path through which the initiating fault can affect the process.
+3. **Failed transition:** the exact state change that fails (start, move, reach position, hold, complete sequence, release, stop, or remain stable).
+4. **Observed symptom:** the alarm, drift, pause, noise, temperature, pressure, trip or quality defect.
+5. **Predicted observable:** what should be seen if this chain is correct, in the actual trigger window.
+6. **Contrary observable:** what would be seen if this chain is wrong or if a competing chain is correct.
+
+Keep separate causal chains when multiple mechanisms can produce the same symptom. Do not turn a broad family such as “servo fault”, “electrical fault” or “feedback problem” into an exact mechanism without identifying the failed interface or component-level prediction.
+
+The first action should test the earliest unresolved causal link that separates the leading chains. It must distinguish the relevant states, not merely inspect a component named by an alarm.
+
+### Stage C3 — apply three high-value causal invariants when their triggers exist
+
+These are transferable reasoning patterns, not case-specific pointers; use them only when current Engine facts support their trigger.
+
+- **No-alarm sequence stall:** identify the exact active program block/sequence step and wait condition during the stall. Distinguish axis positioning-complete/in-position from an auxiliary-function or PMC/PLC handshake wait. Do not assume that the axis which moved immediately before the stall is the faulty component.
+- **Cluster of unrelated alarms:** before treating each alarm independently, test whether a common low-voltage/control supply, I/O fuse, shared return, common enable or shared resource can generate the cluster. Alarm chronology and the first common state loss matter more than the number of displayed alarm labels.
+- **Delayed breaker trip:** use the elapsed time and the last load/sequence transition as causal evidence. Identify the breaker-fed branches, then isolate only the supported branch under approved lockout and compare current/continuity using qualified procedures. Never repeatedly reset, bypass or upsize a tripping protective device.
+
+For all three patterns, the executor must state what result would falsify the leading chain and which different next action follows.
+
 ### Stage D — field realism filter
 
 Before ranking, ask whether a real technician can obtain the information under ordinary site conditions.
@@ -109,7 +134,7 @@ The executor must provide:
 - `evaluated_operator_ids`: every operator retrieved for this exact Engine snapshot, each evaluated once;
 - `applications`: exactly one case application/rejection for each retrieved operator;
 - `engine_fact_registry`: the same Engine-owned fact registry used for this reasoning;
-- `information_requests`: concrete requests with outcomes and mechanism effects.
+- `information_requests`: concrete requests with outcomes and mechanism effects; every expected outcome must include a concrete `next_path`, and all next paths within one request must be distinct. Same follow-up under differently worded outcomes is not an adaptive branch.
 
 Each application must include:
 - `application_id`, `operator_id`, `source_atom_id`;
@@ -124,7 +149,7 @@ Each application must include:
 
 Each method-derived request must carry `method_provenance` containing the exact application ID, operator ID, source atom ID and trigger fact IDs. Each request must also map every retrieved operator result branch exactly once through `expected_outcomes[].operator_branch_id`; the outcome labels and next paths must be case-specific and distinct. The deterministic kernel rejects orphan, mismatched, fabricated or incomplete provenance. It also checks that the retrieved operator set came from the current Engine-snapshot retrieval result.
 
-The trace is an audit trail, not proof of semantic correctness. A well-formed trace can still contain bad engineering reasoning.
+The deterministic kernel rejects missing or duplicated branch next paths for method-v2 requests. The trace is an audit trail, not proof of semantic correctness. A well-formed trace can still contain bad engineering reasoning.
 
 ## 5. Output to the technician
 
