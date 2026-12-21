@@ -98,6 +98,27 @@ def _observation_identity(req: dict[str, Any]) -> tuple[str, ...] | None:
     return tuple(values + [str(req.get("source_type", ""))])
 
 
+def _validate_conditional_next_paths(requests: list[dict[str, Any]]) -> list[str]:
+    """Reject nominally different outcomes that do not change the next diagnostic path."""
+    errors = []
+    for index, request in enumerate(requests):
+        if not _is_obj(request):
+            continue
+        outcomes = request.get("expected_outcomes")
+        if not isinstance(outcomes, list) or len(outcomes) < 2:
+            errors.append(f"information_requests[{index}] requires at least two expected outcomes")
+            continue
+        next_paths = [
+            outcome.get("next_path") if _is_obj(outcome) else None
+            for outcome in outcomes
+        ]
+        if any(not _is_text(next_path) for next_path in next_paths):
+            errors.append(f"information_requests[{index}] every expected outcome requires a concrete next_path")
+        elif len(set(next_paths)) != len(next_paths):
+            errors.append(f"information_requests[{index}] expected outcomes must route to distinct next_path values")
+    return errors
+
+
 def _physical_alignment_score(request: dict[str, Any], scan: dict[str, Any]) -> int:
     """Count independent, Engine-grounded physical reasons to inspect this request.
 
@@ -679,23 +700,7 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
         errors.append("at least one candidate information request is required")
         requests = []
     if method_v2:
-        # Every proposed result branch must change the diagnostic continuation.
-        # Distinct labels with the same next path are not a closed-loop strategy.
-        for index, request in enumerate(requests):
-            if not _is_obj(request):
-                continue
-            outcomes = request.get("expected_outcomes")
-            if not isinstance(outcomes, list) or len(outcomes) < 2:
-                errors.append(f"information_requests[{index}] requires at least two expected outcomes")
-                continue
-            next_paths = [
-                outcome.get("next_path") if _is_obj(outcome) else None
-                for outcome in outcomes
-            ]
-            if any(not _is_text(next_path) for next_path in next_paths):
-                errors.append(f"information_requests[{index}] every expected outcome requires a concrete next_path")
-            elif len(set(next_paths)) != len(next_paths):
-                errors.append(f"information_requests[{index}] expected outcomes must route to distinct next_path values")
+        errors.extend(_validate_conditional_next_paths(requests))
         errors.extend(_validate_physical_backtrace_scan(
             packet.get("physical_backtrace_scan"),
             mechanism_ids,
