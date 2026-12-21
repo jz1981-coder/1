@@ -284,6 +284,26 @@ class MethodExecutionAuditTests(unittest.TestCase):
         self.assertEqual(result["quality_judgment"], "incomparable")
 
 
+    def test_branch_specific_next_paths_improve_diagnostic_quality(self):
+        def request(rid, paths):
+            return {
+                "request_id": rid, "target_unknown": "U1",
+                "question": "compare the same physical boundary",
+                "source_type": "approved_measurement", "burden_level": 1, "intrusion_level": 1,
+                "expected_outcomes": [
+                    {"outcome": "A", "next_path": paths[0], "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "supports"},
+                        {"mechanism_id": "M2", "interpretation": "unresolved"}]},
+                    {"outcome": "B", "next_path": paths[1], "mechanism_effects": [
+                        {"mechanism_id": "M1", "interpretation": "unresolved"},
+                        {"mechanism_id": "M2", "interpretation": "supports"}]},
+                ],
+            }
+        baseline = [request("B1", ["generic follow-up", "generic follow-up"])]
+        method_on = [request("M1", ["inspect downstream transfer", "inspect upstream source"])]
+        result = compare_method_runs(baseline, method_on, ["M1", "M2"])
+        self.assertEqual(result["quality_judgment"], "improved")
+
     def test_method_run_is_only_credited_when_discrimination_improves(self):
         def request(rid, profiles):
             return {
