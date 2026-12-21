@@ -122,6 +122,10 @@ def _physical_alignment_score(request: dict[str, Any], scan: dict[str, Any]) -> 
     load_path = scan.get("load_path_assessment", {})
     if request_id in load_path.get("candidate_request_ids", []):
         score += 1
+    shared = scan.get("shared_resource_assessment", {})
+    if (shared.get("status") == "identified"
+            and request_id in shared.get("candidate_request_ids", [])):
+        score += 1
     for row in scan.get("dimension_assessments", []):
         if (_is_obj(row) and row.get("status") == "relevant"
                 and request_id in row.get("candidate_request_ids", [])):
@@ -423,6 +427,42 @@ def _validate_physical_backtrace_scan(
                 request_id not in request_by_id for request_id in candidate_ids
             ):
                 errors.append("dynamic_dependency_assessment.candidate_request_ids must reference real information requests")
+
+    shared = scan.get("shared_resource_assessment")
+    if not _is_obj(shared):
+        errors.append("physical_backtrace_scan.shared_resource_assessment is required")
+    else:
+        shared_status = shared.get("status")
+        if shared_status not in ("identified", "not_indicated", "unknown"):
+            errors.append("shared_resource_assessment.status must be identified/not_indicated/unknown")
+        if shared_status == "identified":
+            for field in ("resource_type", "shared_boundary", "coupling_mechanism"):
+                if not _is_text(shared.get(field)):
+                    errors.append(f"shared_resource_assessment.{field} is required when a shared resource is identified")
+            units = shared.get("dependent_units")
+            if not isinstance(units, list) or len(units) < 2 or any(not _is_text(x) for x in units):
+                errors.append("shared_resource_assessment.dependent_units must identify at least two dependent units")
+            basis = shared.get("basis_fact_ids")
+            if not isinstance(basis, list) or not basis or any(
+                not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred")
+                for fid in basis
+            ):
+                errors.append("shared_resource_assessment.basis_fact_ids must reference Engine observed/inferred facts")
+            candidate_ids = shared.get("candidate_request_ids")
+            if not isinstance(candidate_ids, list) or not candidate_ids:
+                errors.append("shared_resource_assessment.candidate_request_ids is required when a shared resource is identified")
+            else:
+                for request_id in candidate_ids:
+                    candidate_request = request_by_id.get(request_id)
+                    if not candidate_request:
+                        errors.append(f"shared_resource_assessment references unknown request {request_id!r}")
+                    elif candidate_request.get("target_boundary") != shared.get("shared_boundary"):
+                        errors.append("shared_resource_assessment candidate request must target shared_boundary")
+        else:
+            if not _is_text(shared.get("reason")):
+                errors.append("shared_resource_assessment.reason is required when no shared resource is identified")
+            if shared.get("candidate_request_ids", []) not in ([], None):
+                errors.append("shared_resource_assessment without an identified shared resource cannot claim candidate_request_ids")
 
     partition = scan.get("partition_test_assessment")
     if not _is_obj(partition):
@@ -877,6 +917,11 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
             "dynamic_dependency_alignment": (
                 physical_scan.get("dynamic_dependency_assessment", {}).get("dependency_type")
                 if _is_obj(physical_scan) else None
+            ),
+            "shared_resource_alignment": (
+                _is_obj(physical_scan)
+                and physical_scan.get("shared_resource_assessment", {}).get("status") == "identified"
+                and winner.get("request_id") in physical_scan.get("shared_resource_assessment", {}).get("candidate_request_ids", [])
             ),
             "burden_intrusion_tiebreak": _request_metrics(winner, mechanism_ids)[5],
             "other_admissible_requests": [req["request_id"] for req in ranked[1:]],
