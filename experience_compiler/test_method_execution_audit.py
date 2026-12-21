@@ -1,7 +1,7 @@
 import unittest
 
 from method_execution_audit import validate_method_execution_trace, compare_method_runs
-from knife_reasoning_kernel import evaluate_strategy, _evaluate_strategy_core, _adaptive_observation_plans
+from knife_reasoning_kernel import evaluate_strategy, _evaluate_strategy_core, _adaptive_observation_plans, _validate_physical_backtrace_scan
 from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 
@@ -75,6 +75,10 @@ def physical_scan(request_id, boundary):
             "independent_fault_policy": "Retain independent faults if later evidence supports them.",
             "not_indicated_reason": "No evidence of separate abnormalities in this fixture.",
         },
+        "shared_resource_assessment": {
+            "status": "not_indicated",
+            "reason": "The fixture contains no evidence of a shared resource coupling multiple units.",
+        },
         "partition_test_assessment": {
             "partition_status": "available",
             "partition_boundary": boundary,
@@ -84,6 +88,58 @@ def physical_scan(request_id, boundary):
             "candidate_request_ids": [request_id],
         },
     }
+
+class SharedResourceAssessmentTests(unittest.TestCase):
+    def setUp(self):
+        self.requests = [{"request_id": "R1", "target_boundary": "shared-drive"}]
+        self.scan = physical_scan("R1", "shared-drive")
+
+    def errors(self, scan=None, requests=None):
+        return _validate_physical_backtrace_scan(
+            scan or self.scan, ["M1", "M2"],
+            [{"fact_id": "F1", "epistemic_status": "observed"}],
+            {"nodes": [{"role": "input"}, {"role": "transfer"}],
+             "coverage_limit": "internal details unresolved",
+             "unresolved_boundaries": ["transfer"]},
+            requests or self.requests,
+        )
+
+    def test_missing_shared_resource_assessment_is_rejected(self):
+        scan = dict(self.scan)
+        scan.pop("shared_resource_assessment")
+        self.assertTrue(any("shared_resource_assessment is required" in e for e in self.errors(scan)))
+
+    def test_identified_shared_resource_requires_grounded_units_and_request(self):
+        scan = dict(self.scan)
+        scan["shared_resource_assessment"] = {
+            "status": "identified", "resource_type": "dual-axis servo module",
+            "shared_boundary": "shared-drive",
+            "coupling_mechanism": "A fault on one axis can surface through the shared drive module.",
+            "dependent_units": ["Z axis", "tool magazine T axis"],
+            "basis_fact_ids": ["F1"], "candidate_request_ids": ["R1"],
+        }
+        self.assertEqual(self.errors(scan), [])
+
+    def test_shared_resource_request_must_target_declared_boundary(self):
+        scan = dict(self.scan)
+        scan["shared_resource_assessment"] = {
+            "status": "identified", "resource_type": "dual-axis servo module",
+            "shared_boundary": "shared-drive",
+            "coupling_mechanism": "A fault on one axis can surface through the shared drive module.",
+            "dependent_units": ["Z axis", "tool magazine T axis"],
+            "basis_fact_ids": ["F1"], "candidate_request_ids": ["R1"],
+        }
+        errors = self.errors(scan, [{"request_id": "R1", "target_boundary": "motor"}])
+        self.assertTrue(any("must target shared_boundary" in e for e in errors))
+
+    def test_not_indicated_shared_resource_requires_reason_and_no_candidates(self):
+        scan = dict(self.scan)
+        scan["shared_resource_assessment"] = {
+            "status": "unknown", "reason": "No evidence yet.",
+            "candidate_request_ids": [],
+        }
+        self.assertEqual(self.errors(scan), [])
+
 
 class AdaptiveReplanRankingTests(unittest.TestCase):
     def test_conditional_next_action_reuses_physical_boundary_alignment(self):
