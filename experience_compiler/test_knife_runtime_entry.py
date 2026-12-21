@@ -176,6 +176,10 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "independent_fault_policy": "Do not force a single cause if separate abnormal boundaries appear in later evidence.",
             "not_indicated_reason": "Current synthetic fixture represents one unresolved transfer failure.",
         },
+        "shared_resource_assessment": {
+            "status": "not_indicated",
+            "reason": "The fixture contains no evidence that multiple units share a fault-coupled resource.",
+        },
         "partition_test_assessment": {
             "partition_status": "available",
             "partition_boundary": request["target_boundary"],
