@@ -1,4 +1,12 @@
-import unittest
+
+        "partition_test_assessment": {
+            "partition_status": "available",
+            "partition_boundary": request["target_boundary"],
+            "partition_method": "Use an approved safe isolation/partition at the selected transfer boundary.",
+            "expected_split": "Fault follows one side of the isolated boundary versus remains on the other side.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "candidate_request_ids": [request_id],
+        },import unittest
 import copy
 import json
 from pathlib import Path
