@@ -91,8 +91,8 @@ def physical_scan(request_id, boundary):
 
 class SharedResourceAssessmentTests(unittest.TestCase):
     def setUp(self):
-        self.requests = [{"request_id": "R1", "target_boundary": "shared-drive"}]
-        self.scan = physical_scan("R1", "shared-drive")
+        self.requests = [{"request_id": "R1", "target_boundary": "transfer"}]
+        self.scan = physical_scan("R1", "transfer")
 
     def errors(self, scan=None, requests=None):
         return _validate_physical_backtrace_scan(
@@ -113,7 +113,7 @@ class SharedResourceAssessmentTests(unittest.TestCase):
         scan = dict(self.scan)
         scan["shared_resource_assessment"] = {
             "status": "identified", "resource_type": "dual-axis servo module",
-            "shared_boundary": "shared-drive",
+            "shared_boundary": "transfer",
             "coupling_mechanism": "A fault on one axis can surface through the shared drive module.",
             "dependent_units": ["Z axis", "tool magazine T axis"],
             "basis_fact_ids": ["F1"], "candidate_request_ids": ["R1"],
