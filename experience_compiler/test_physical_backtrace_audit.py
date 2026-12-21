@@ -234,6 +234,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         self.assertTrue(result_with_partition["selection_basis"]["partition_test_alignment"])
 
         packet["physical_backtrace_scan"]["partition_test_assessment"]["candidate_request_ids"] = ["R2"]
+        packet["information_requests"][1]["target_boundary"] = "transfer-to-output boundary"
         result_without_partition = evaluate_strategy(packet)
         self.assertEqual(result_without_partition["status"], "selected", result_without_partition)
         self.assertEqual(result_without_partition["selection_basis"]["physical_alignment_score"], 5)
