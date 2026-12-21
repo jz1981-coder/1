@@ -241,13 +241,19 @@ def _diagnostic_quality(requests: list[dict[str, Any]], mechanism_ids: list[str]
         distinct = len(set(signatures))
         discriminating = sum(len(set(sig)) > 1 for sig in signatures)
         total = sum(survivors)
+        next_paths = [
+            branch.get('next_path') for branch in branches
+            if isinstance(branch, dict) and _text(branch.get('next_path'))
+        ]
+        distinct_next_paths = len(set(next_paths))
         burden = req.get('burden_level', 3)
         intrusion = req.get('intrusion_level', 3)
         if not isinstance(burden, int) or isinstance(burden, bool) or not 0 <= burden <= 5:
             burden = 3
         if not isinstance(intrusion, int) or isinstance(intrusion, bool) or not 0 <= intrusion <= 5:
             intrusion = 3
-        ranked.append((max(survivors), -separated, -distinct, -discriminating, total, burden * 10 + intrusion))
+        ranked.append((max(survivors), -separated, -distinct, -discriminating,
+                       -distinct_next_paths, total, burden * 10 + intrusion))
     return min(ranked) if ranked else None
 
 
