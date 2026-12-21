@@ -1,12 +1,4 @@
-
-        "partition_test_assessment": {
-            "partition_status": "available",
-            "partition_boundary": request["target_boundary"],
-            "partition_method": "Use an approved safe isolation/partition at the selected transfer boundary.",
-            "expected_split": "Fault follows one side of the isolated boundary versus remains on the other side.",
-            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
-            "candidate_request_ids": [request_id],
-        },import unittest
+import unittest
 import copy
 import json
 from pathlib import Path
@@ -183,6 +175,14 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "multiple_faults_possible": False,
             "independent_fault_policy": "Do not force a single cause if separate abnormal boundaries appear in later evidence.",
             "not_indicated_reason": "Current synthetic fixture represents one unresolved transfer failure.",
+        },
+        "partition_test_assessment": {
+            "partition_status": "available",
+            "partition_boundary": request["target_boundary"],
+            "partition_method": "Use an approved safe isolation/partition at the selected transfer boundary.",
+            "expected_split": "Fault follows one side of the isolated boundary versus remains on the other side.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "candidate_request_ids": [request_id],
         },
     }
 
