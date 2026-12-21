@@ -141,7 +141,8 @@ def _ranking_metrics(request: dict[str, Any], mechanism_ids: list[str],
     return metrics[:5] + (-_physical_alignment_score(request, scan), metrics[5])
 
 
-def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: list[str]) -> list[dict[str, Any]]:
+def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: list[str],
+                                scan: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """Build conservative two-step plans without inventing joint Engine outcomes.
 
     The second request is routed only after a first-request branch leaves multiple
@@ -182,7 +183,11 @@ def _adaptive_observation_plans(requests: list[dict[str, Any]], mechanism_ids: l
                     continue
                 if _request_metrics(second, survivors)[1:4] == (0, 0, 0):
                     continue
-                alternatives.append((_request_metrics(second, survivors), str(second.get("request_id")), second))
+                # Replan with the same physical grounding used for the first action.
+                # Otherwise a branch-contingent next step could ignore the very
+                # boundary/partition/load evidence that made the strategy physical.
+                alternatives.append((_ranking_metrics(second, survivors, scan),
+                                     str(second.get("request_id")), second))
             if not alternatives:
                 continue
             _, _, chosen = min(alternatives, key=lambda row: (row[0], row[1]))
@@ -876,6 +881,8 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
             "burden_intrusion_tiebreak": _request_metrics(winner, mechanism_ids)[5],
             "other_admissible_requests": [req["request_id"] for req in ranked[1:]],
         },
-        "adaptive_observation_plans": _adaptive_observation_plans(admissible, mechanism_ids),
+        "adaptive_observation_plans": _adaptive_observation_plans(
+            admissible, mechanism_ids, physical_scan
+        ),
         "engine_authority_notice": "Selection is an information-gathering proposal only; Engine alone owns candidate/evidence state.",
     }
