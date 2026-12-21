@@ -1,12 +1,4 @@
-
-        "partition_test_assessment": {
-            "partition_status": "available",
-            "partition_boundary": boundary,
-            "partition_method": "Use a safe functional partition at the unresolved transfer boundary.",
-            "expected_split": "Fault follows the downstream side or remains upstream.",
-            "basis_fact_ids": ["F1"],
-            "candidate_request_ids": [request_id],
-        },import unittest
+import unittest
 
 from method_execution_audit import validate_method_execution_trace, compare_method_runs
 from knife_reasoning_kernel import evaluate_strategy, _evaluate_strategy_core
@@ -82,6 +74,14 @@ def physical_scan(request_id, boundary):
             "multiple_faults_possible": False,
             "independent_fault_policy": "Retain independent faults if later evidence supports them.",
             "not_indicated_reason": "No evidence of separate abnormalities in this fixture.",
+        },
+        "partition_test_assessment": {
+            "partition_status": "available",
+            "partition_boundary": boundary,
+            "partition_method": "Use a safe functional partition at the unresolved transfer boundary.",
+            "expected_split": "Fault follows the downstream side or remains upstream.",
+            "basis_fact_ids": ["F1"],
+            "candidate_request_ids": [request_id],
         },
     }
 
