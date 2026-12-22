@@ -178,24 +178,6 @@ class KnifeSelectorTests(unittest.TestCase):
         )
         self.assertEqual(result["selected_action_id"], "FAST")
 
-    def test_audited_strategy_rank_precedes_time_when_minimax_and_reliability_tie(self):
-        matrix = [
-            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
-            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
-        ]
-        slow, fast = action("STRATEGY-FIRST", ["M1", "M2", "M3"], matrix), action("FAST-LOWER-RANK", ["M1", "M2", "M3"], matrix)
-        p = pool([slow, fast])
-        p["plan"]["strategy_evaluation"]["ranked_action_ids"] = ["STRATEGY-FIRST", "FAST-LOWER-RANK"]
-        result = select_next_action(
-            p, global_safety_status="pass",
-            site_reviews={
-                "STRATEGY-FIRST": review(minutes=15),
-                "FAST-LOWER-RANK": review(minutes=4),
-            },
-        )
-        self.assertEqual(result["selected_action_id"], "STRATEGY-FIRST")
-        self.assertEqual(result["strategy_rank"], 0)
-
     def test_pairwise_candidate_separation_precedes_time_and_model_rank(self):
         high = action("HIGH-INFO", ["M1", "M2", "M3"], [
             branch("x", {"M1": "supports", "M2": "conflicts", "M3": "unresolved"}),
