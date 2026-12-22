@@ -51,7 +51,7 @@ This is a *repeatability* gate only. It does not establish that a stable action 
 
 ## 5. Session isolation limitation
 
-The evaluator can detect duplicate session IDs and require export digests and isolation attestations. It cannot cryptographically authenticate a model provider's session boundary or verify the bytes behind a supplied digest. Those fields must be produced and retained by the actual execution/export environment. Until provider-side session provenance is available, the report must describe isolation as metadata-attested, not independently authenticated.
+The paired contribution evaluator and the stability evaluator both detect duplicate session IDs and require export digests and isolation attestations. Neither can cryptographically authenticate a model provider's session boundary or verify the bytes behind a supplied digest. Those fields must be produced and retained by the actual execution/export environment. Until provider-side session provenance is available, the report must describe isolation as metadata-attested, not independently authenticated.
 
 A repeated call inside one continuing conversation is **not** an independent session. Rewording the same prompt or asking the same model to “think again” is not a valid replicate.
 
