@@ -77,14 +77,16 @@ def consume_knife_ledger_event(
     if not isinstance(request.get("prediction_identity_refs"), list) or not request["prediction_identity_refs"]:
         return _error("prediction_identity_refs are required")
 
-    verification = ledger_store.verify_event(request["ledger_event_id"], ledger_store.get_event(
-        request["ledger_event_id"]
-    )["payload"] if ledger_store.get_event(request["ledger_event_id"]) else {})
-    if verification.get("status") != "valid":
-        return _error("Knife ledger event verification failed: " + "; ".join(verification.get("errors", [])))
-    event = verification["event"]
-    if event.get("event_hash") != request["ledger_event_hash"] or event.get("sequence") != request["ledger_sequence"]:
-        return _error("ledger event hash or sequence does not match the hand-off request")
+    try:
+        event = ledger_store.get_verified_event(
+            request["ledger_event_id"],
+            expected_hash=request["ledger_event_hash"],
+            expected_sequence=request["ledger_sequence"],
+        )
+    except (ValueError, RuntimeError) as exc:
+        return _error("Knife ledger event verification failed: " + str(exc))
+    if event is None:
+        return _error("Knife ledger event does not exist in the authoritative ledger")
 
     payload = event["payload"]
     expected_fields = {
