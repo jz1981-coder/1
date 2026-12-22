@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Any
 
 from select_next_action import select_next_action
+from knife_ledger_store import KnifeLedgerStore
 
 
 def _error(message: str) -> dict[str, Any]:
@@ -211,6 +212,35 @@ def record_action_result(
         "status": "facts_recorded",
         "result_record": result_record,
         "next_step": "Submit raw facts to Engine; wait for a newer Engine-owned state packet.",
+    }
+
+
+
+def record_and_persist_action_result(
+    engine_packet: dict[str, Any],
+    action_pool: dict[str, Any],
+    selection: dict[str, Any],
+    execution: dict[str, Any],
+    *,
+    ledger_store: KnifeLedgerStore,
+) -> dict[str, Any]:
+    """Validate a field execution and durably append its raw facts to the Knife ledger."""
+    if not isinstance(ledger_store, KnifeLedgerStore):
+        return _error("an explicit durable KnifeLedgerStore is required")
+    result = record_action_result(engine_packet, action_pool, selection, execution)
+    if result.get("status") not in ("facts_recorded", "facts_recorded_engine_review_required"):
+        return result
+    try:
+        persisted = ledger_store.append_execution_fact(result["result_record"])
+    except (ValueError, TypeError) as exc:
+        return _error(f"Knife ledger rejected execution facts: {exc}")
+    return {
+        **result,
+        "ledger_event_id": persisted["ledger_event_id"],
+        "ledger_event_hash": persisted["event_hash"],
+        "ledger_sequence": persisted["sequence"],
+        "persistence_status": "durable_append_confirmed",
+        "next_step": "Build an Engine hand-off using this persisted ledger_event_id; Engine retains all evidence interpretation authority.",
     }
 
 
