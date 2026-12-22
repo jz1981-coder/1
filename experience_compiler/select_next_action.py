@@ -287,7 +287,7 @@ def select_next_action(
             "selection_state": "NOT_SELECTED",
         }
 
-    # Pareto dominance: no worse on all four dimensions, strictly better on >=1.
+    # Pareto dominance across minimax, information separation and field-execution dimensions.
     def dominates(a: dict[str, Any], b: dict[str, Any]) -> bool:
         no_worse = (
             a["worst_case_compatible_candidates"] <= b["worst_case_compatible_candidates"]
