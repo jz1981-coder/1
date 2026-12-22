@@ -260,12 +260,14 @@ def select_next_action(
             and a["measurement_reliability"] >= b["measurement_reliability"]
             and a["estimated_minutes"] <= b["estimated_minutes"]
             and a["intrusion_level"] <= b["intrusion_level"]
+            and a["strategy_rank"] <= b["strategy_rank"]
         )
         strictly = (
             a["worst_case_compatible_candidates"] < b["worst_case_compatible_candidates"]
             or a["measurement_reliability"] > b["measurement_reliability"]
             or a["estimated_minutes"] < b["estimated_minutes"]
             or a["intrusion_level"] < b["intrusion_level"]
+            or a["strategy_rank"] < b["strategy_rank"]
         )
         return no_worse and strictly
 
@@ -281,9 +283,9 @@ def select_next_action(
         key=lambda x: (
             x["worst_case_compatible_candidates"],
             -x["measurement_reliability"],
+            x["strategy_rank"],
             x["estimated_minutes"],
             x["intrusion_level"],
-            x["strategy_rank"],
             x["action_id"],
         ),
     )
@@ -297,8 +299,8 @@ def select_next_action(
             "minimized worst-case number of Engine candidate explanations whose predictions remain compatible with each modeled outcome",
             "unresolved candidate members remain compatible; conflicting predictions are used only for action scoring and do not change Engine candidate state",
             "any model-miss outcome remains unresolved and is returned to Engine for model review; it is not evidence against current mechanisms",
-            "maximized measurement reliability among the non-dominated frontier",
-            "minimized estimated elapsed time, then intrusion",
+            "respected the audited method-driven strategy rank after minimax discrimination and measurement reliability",
+            "minimized estimated elapsed time, then intrusion after strategy quality",
         ],
         "selected_metrics": winner,
         "pareto_frontier": frontier,
