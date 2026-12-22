@@ -82,6 +82,13 @@ class KnifeRoundGuardTests(unittest.TestCase):
         result = validate_round_freshness(make_pool(), current, make_ledger())
         self.assertEqual(result["status"], "stale")
 
+    def test_rejects_candidate_payload_mutation_under_reused_snapshot_id(self):
+        current = make_current()
+        current["candidate_views"]["rows"][0]["explanation_claim"] = "silently changed under same snapshot"
+        result = validate_round_freshness(make_pool(), current, make_ledger())
+        self.assertEqual(result["status"], "stale")
+        self.assertIn("content changed", result["reason"])
+
     def test_rejects_changed_candidate_row_order_or_identity(self):
         current = make_current()
         current["candidate_views"]["rows"].reverse()
