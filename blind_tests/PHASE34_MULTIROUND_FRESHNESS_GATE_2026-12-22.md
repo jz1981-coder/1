@@ -11,13 +11,13 @@ Added `knife_round_guard.py` as the freshness-checked multi-round selection entr
 - exact Engine state version and sequence match;
 - exact candidate snapshot ID, count, row identity and row order match;
 - execution ledger scoped to the same case/run;
-- exclusion of already-attempted action IDs and already-completed request IDs.
+- exclusion of already-attempted action IDs, already-attempted request IDs (even if a regenerated action has a new ID), and already-completed request IDs.
 
 A stale pool is rejected with a regenerate-strategy result. If all actions have already been consumed, the guard refuses to select again. Filtering is performed on a deep copy. The guard does not interpret field observations, alter Engine candidate/evidence state, or authorize field work.
 
 ## Regression coverage
 
-11 tests cover fresh-state acceptance, version/sequence staleness, changed snapshot, changed candidate row identity/order, cross-run contamination, repeated action suppression, completed-request suppression, exhausted pools, malformed ledgers and non-mutation.
+12 tests cover fresh-state acceptance, version/sequence staleness, changed snapshot, changed candidate row identity/order, cross-run contamination, repeated action suppression across regenerated action IDs, completed-request suppression, exhausted pools, malformed ledgers and non-mutation.
 
 ## Validation boundary
 
