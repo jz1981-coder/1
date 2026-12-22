@@ -1,5 +1,9 @@
 import copy
+import tempfile
 import unittest
+from pathlib import Path
+
+from knife_ledger_store import KnifeLedgerStore
 
 from engine_ingestion_contract import build_engine_ingestion_request
 
@@ -35,17 +39,27 @@ def result_record():
 
 
 class EngineIngestionContractTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.store = KnifeLedgerStore(Path(self.temp.name) / "ledger.sqlite3")
+        self.saved = self.store.append_execution_fact(result_record())
+
+    def tearDown(self):
+        self.temp.cleanup()
+
     def build(self, packet=None, record=None, **kwargs):
         return build_engine_ingestion_request(
             packet or engine_packet(), record or result_record(),
-            ledger_event_id="LEDGER-1", action_plan_receipt_id="PLAN-1", **kwargs
+            ledger_event_id=self.saved["ledger_event_id"], action_plan_receipt_id="PLAN-1",
+            ledger_store=self.store, **kwargs
         )
 
     def test_builds_reference_only_request_without_copying_raw_readings(self):
         out = self.build()
         self.assertEqual(out["status"], "request_built")
         req = out["request"]
-        self.assertEqual(req["ledger_event_id"], "LEDGER-1")
+        self.assertEqual(req["ledger_event_id"], self.saved["ledger_event_id"])
+        self.assertEqual(req["ledger_event_hash"], self.saved["event_hash"])
         self.assertEqual(req["raw_observation_source"], "knife_ledger_only")
         self.assertEqual(req["raw_observation_ids"], ["OBS-1"])
         self.assertNotIn("observations", req)
@@ -81,8 +95,13 @@ class EngineIngestionContractTests(unittest.TestCase):
 
     def test_rejects_missing_ledger_or_plan_reference(self):
         p, r = engine_packet(), result_record()
-        self.assertEqual(build_engine_ingestion_request(p, r, ledger_event_id="", action_plan_receipt_id="PLAN-1")["status"], "error")
-        self.assertEqual(build_engine_ingestion_request(p, r, ledger_event_id="LEDGER-1", action_plan_receipt_id=" ")["status"], "error")
+        self.assertEqual(build_engine_ingestion_request(
+            p, r, ledger_event_id="", action_plan_receipt_id="PLAN-1", ledger_store=self.store
+        )["status"], "error")
+        self.assertEqual(build_engine_ingestion_request(
+            p, r, ledger_event_id=self.saved["ledger_event_id"], action_plan_receipt_id=" ",
+            ledger_store=self.store
+        )["status"], "error")
 
     def test_rejects_plan_receipt_not_present_in_engine_state(self):
         p = engine_packet()
@@ -110,9 +129,28 @@ class EngineIngestionContractTests(unittest.TestCase):
         self.build(packet=p, record=r)
         self.assertEqual((p, r), before)
 
-    def test_flags_that_engine_consumer_must_verify_authoritative_references(self):
+    def test_rejects_nonexistent_ledger_event(self):
+        out = build_engine_ingestion_request(
+            engine_packet(), result_record(), ledger_event_id="KLE-MISSING",
+            action_plan_receipt_id="PLAN-1", ledger_store=self.store
+        )
+        self.assertEqual(out["status"], "error")
+
+    def test_rejects_record_not_matching_persisted_event(self):
+        changed = result_record()
+        changed["observations"][0]["value"] = 99
+        self.assertEqual(self.build(record=changed)["status"], "error")
+
+    def test_requires_authoritative_ledger_store(self):
+        out = build_engine_ingestion_request(
+            engine_packet(), result_record(), ledger_event_id=self.saved["ledger_event_id"],
+            action_plan_receipt_id="PLAN-1", ledger_store=None
+        )
+        self.assertEqual(out["status"], "error")
+
+    def test_flags_that_engine_consumer_must_independently_verify_references(self):
         req = self.build()["request"]
-        self.assertTrue(any("authoritative stores" in item for item in req["limitations"]))
+        self.assertTrue(any("independently verify" in item for item in req["limitations"]))
         self.assertEqual(req["write_authority"], "Engine_only")
 
 
