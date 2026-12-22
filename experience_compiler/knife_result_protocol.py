@@ -6,6 +6,7 @@ changes Engine candidates, or interprets a result branch as support/refutation.
 from __future__ import annotations
 
 import copy
+import sqlite3
 from datetime import datetime
 from typing import Any
 
@@ -232,7 +233,7 @@ def record_and_persist_action_result(
         return result
     try:
         persisted = ledger_store.append_execution_fact(result["result_record"])
-    except (ValueError, TypeError) as exc:
+    except (ValueError, TypeError, sqlite3.IntegrityError) as exc:
         return _error(f"Knife ledger rejected execution facts: {exc}")
     return {
         **result,
