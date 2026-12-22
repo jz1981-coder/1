@@ -1,9 +1,14 @@
 import copy
+import tempfile
 import unittest
+from pathlib import Path
+
+from knife_ledger_store import KnifeLedgerStore
 
 from knife_result_protocol import (
     accept_engine_update,
     record_action_result,
+    record_and_persist_action_result,
     replan_after_engine_update,
 )
 
@@ -154,6 +159,28 @@ def updated_packet():
 
 
 class KnifeResultProtocolTests(unittest.TestCase):
+    def test_record_and_persist_writes_real_ledger_event(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = KnifeLedgerStore(Path(temp) / "knife.sqlite3")
+            result = record_and_persist_action_result(
+                packet(), action_pool(), selection(), execution(), ledger_store=store
+            )
+            self.assertEqual(result["status"], "facts_recorded")
+            self.assertEqual(result["persistence_status"], "durable_append_confirmed")
+            event = store.get_event(result["ledger_event_id"])
+            self.assertEqual(event["payload"], result["result_record"])
+            self.assertEqual(store.verify_chain()["status"], "valid")
+
+    def test_failed_execution_validation_is_not_written_to_ledger(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = KnifeLedgerStore(Path(temp) / "knife.sqlite3")
+            result = record_and_persist_action_result(
+                packet(), action_pool(), selection(),
+                execution(execution_status="not_executed"), ledger_store=store
+            )
+            self.assertEqual(result["status"], "not_admissible")
+            self.assertEqual(store.verify_chain()["event_count"], 0)
+
     def test_records_completed_execution_as_facts_only(self):
         self.assertEqual(recorded()["result_record"]["action_plan_receipt_id"], "PLAN-1")
         result = recorded()
