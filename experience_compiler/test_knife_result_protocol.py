@@ -149,6 +149,7 @@ def updated_packet():
 
 class KnifeResultProtocolTests(unittest.TestCase):
     def test_records_completed_execution_as_facts_only(self):
+        self.assertEqual(recorded()["result_record"]["action_plan_receipt_id"], "PLAN-1")
         result = recorded()
         self.assertEqual(result["status"], "facts_recorded")
         record = result["result_record"]
