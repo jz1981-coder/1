@@ -9,7 +9,12 @@ def engine_packet():
         "owner": "Engine", "case_id": "CASE-1", "run_id": "RUN-1",
         "state_version": 7, "state_sequence": 12,
         "candidate_views": {"snapshot_id": "CV-7"},
-        "action_plan_receipts": [],
+        "action_plan_receipts": [{
+            "owner": "Engine", "action_plan_receipt_id": "PLAN-1",
+            "case_id": "CASE-1", "run_id": "RUN-1",
+            "state_version": 7, "state_sequence": 12,
+            "candidate_view_snapshot_id": "CV-7",
+        }],
     }
 
 
@@ -78,6 +83,16 @@ class EngineIngestionContractTests(unittest.TestCase):
         p, r = engine_packet(), result_record()
         self.assertEqual(build_engine_ingestion_request(p, r, ledger_event_id="", action_plan_receipt_id="PLAN-1")["status"], "error")
         self.assertEqual(build_engine_ingestion_request(p, r, ledger_event_id="LEDGER-1", action_plan_receipt_id=" ")["status"], "error")
+
+    def test_rejects_plan_receipt_not_present_in_engine_state(self):
+        p = engine_packet()
+        p["action_plan_receipts"] = []
+        self.assertEqual(self.build(packet=p)["status"], "error")
+
+    def test_rejects_stale_plan_receipt(self):
+        p = engine_packet()
+        p["action_plan_receipts"][0]["state_sequence"] = 11
+        self.assertEqual(self.build(packet=p)["status"], "error")
 
     def test_rejects_unexecuted_record(self):
         r = result_record()
