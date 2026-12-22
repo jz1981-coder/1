@@ -29,6 +29,8 @@ def build_engine_ingestion_request(
                         ("action_plan_receipt_id", action_plan_receipt_id)):
         if not isinstance(value, str) or not value.strip():
             return _error(f"{name} must be non-empty text")
+    if result_record.get("action_plan_receipt_id") != action_plan_receipt_id:
+        return _error("result record action_plan_receipt_id does not match the supplied receipt")
     if result_record.get("case_id") != engine_packet.get("case_id"):
         return _error("result record case_id does not match Engine packet")
     if result_record.get("run_id") != engine_packet.get("run_id"):
@@ -68,7 +70,7 @@ def build_engine_ingestion_request(
         "ledger_event_id": ledger_event_id,
         "action_result_id": result_record["action_result_id"],
         "action_id": result_record["action_id"],
-        "action_plan_receipt_id": action_plan_receipt_id,
+        "action_plan_receipt_id": result_record["action_plan_receipt_id"],
         "candidate_view_snapshot_id": result_record["candidate_view_snapshot_id"],
         "mechanism_identity_refs": copy.deepcopy(result_record["mechanism_identity_refs"]),
         "prediction_identity_refs": copy.deepcopy(result_record["prediction_identity_refs"]),
