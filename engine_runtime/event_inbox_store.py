@@ -71,16 +71,37 @@ class EngineInboxStore:
 
     @staticmethod
     def _validate(envelope: dict[str, Any]) -> None:
+        allowed = {
+            "contract", "contract_version", "command", "case_id", "run_id",
+            "expected_engine_state_version", "expected_engine_state_sequence",
+            "ledger_event_id", "ledger_event_hash", "ledger_sequence",
+            "action_result_id", "action_id", "action_plan_receipt_id",
+            "candidate_view_snapshot_id", "mechanism_identity_refs",
+            "prediction_identity_refs", "execution_status", "quality_flags",
+            "raw_observation_source", "raw_observation_ids",
+            "evidence_adjudication_owner", "requested_engine_outputs",
+            "write_authority", "status", "limitations",
+        }
         if not isinstance(envelope, dict) or envelope.get("contract") != "EngineKnifeExecutionIngestionRequest":
             raise ValueError("a valid EngineKnifeExecutionIngestionRequest is required")
+        unknown = set(envelope) - allowed
+        missing = allowed - set(envelope)
+        if unknown:
+            raise ValueError("unexpected envelope fields: " + ", ".join(sorted(unknown)))
+        if missing:
+            raise ValueError("missing envelope fields: " + ", ".join(sorted(missing)))
+        if envelope.get("contract_version") != "0.1" or envelope.get("command") != "consume_knife_ledger_event":
+            raise ValueError("unsupported Engine ingestion contract version or command")
         if envelope.get("status") != "ready_for_engine_consumer":
             raise ValueError("only ready_for_engine_consumer envelopes can enter the inbox")
         if envelope.get("write_authority") != "Engine_only" or envelope.get("evidence_adjudication_owner") != "Engine":
             raise ValueError("Engine-only write and adjudication authority are required")
         if envelope.get("raw_observation_source") != "knife_ledger_only":
             raise ValueError("raw observations must remain in the Knife ledger")
-        required_text = ("ledger_event_id", "ledger_event_hash", "action_result_id", "case_id", "run_id",
-                         "action_plan_receipt_id", "candidate_view_snapshot_id")
+        required_text = (
+            "ledger_event_id", "ledger_event_hash", "action_result_id", "case_id",
+            "run_id", "action_id", "action_plan_receipt_id", "candidate_view_snapshot_id",
+        )
         for field in required_text:
             if not isinstance(envelope.get(field), str) or not envelope[field].strip():
                 raise ValueError(f"{field} must be non-empty text")
@@ -88,14 +109,26 @@ class EngineInboxStore:
             value = envelope.get(field)
             if not isinstance(value, int) or isinstance(value, bool) or value < 1:
                 raise ValueError(f"{field} must be a positive integer")
-        if len(envelope["ledger_event_hash"]) != 64:
-            raise ValueError("ledger_event_hash must be a SHA-256 digest")
+        digest = envelope["ledger_event_hash"]
+        if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+            raise ValueError("ledger_event_hash must be a lowercase SHA-256 digest")
         for field in ("raw_observation_ids", "mechanism_identity_refs", "prediction_identity_refs"):
             value = envelope.get(field)
             if not isinstance(value, list) or not value:
                 raise ValueError(f"{field} must be a non-empty reference list")
-        if "observations" in envelope or "raw_observations" in envelope:
-            raise ValueError("raw observation values must not be copied into the Engine inbox envelope")
+        observation_ids = envelope["raw_observation_ids"]
+        if any(not isinstance(item, str) or not item.strip() for item in observation_ids):
+            raise ValueError("raw_observation_ids must contain only non-empty strings")
+        if len(set(observation_ids)) != len(observation_ids):
+            raise ValueError("raw_observation_ids must be unique")
+        for field in ("mechanism_identity_refs", "prediction_identity_refs"):
+            if any(not isinstance(item, dict) or not item for item in envelope[field]):
+                raise ValueError(f"{field} must contain non-empty identity objects")
+        for field in ("quality_flags", "requested_engine_outputs", "limitations"):
+            if not isinstance(envelope.get(field), list) or any(not isinstance(x, str) for x in envelope[field]):
+                raise ValueError(f"{field} must be a list of text values")
+        if envelope.get("execution_status") not in ("executed", "partially_executed"):
+            raise ValueError("only executed or partially_executed records can enter the inbox")
 
     def enqueue(self, envelope: dict[str, Any]) -> dict[str, Any]:
         """Persist one pending reference-only hand-off; identical retries are idempotent."""
