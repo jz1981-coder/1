@@ -196,6 +196,29 @@ class KnifeSelectorTests(unittest.TestCase):
         self.assertEqual(result["selected_action_id"], "STRATEGY-FIRST")
         self.assertEqual(result["strategy_rank"], 0)
 
+    def test_pairwise_candidate_separation_precedes_time_and_model_rank(self):
+        high = action("HIGH-INFO", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "unresolved"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "unresolved"}),
+        ])
+        fast = action("FAST-LOW-INFO", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "supports", "M3": "conflicts"}),
+            branch("y", {"M1": "supports", "M2": "supports", "M3": "conflicts"}),
+        ])
+        p = pool([fast, high])
+        result = select_next_action(
+            p, global_safety_status="pass",
+            site_reviews={
+                "HIGH-INFO": review(minutes=15),
+                "FAST-LOW-INFO": review(minutes=4),
+            },
+        )
+        self.assertEqual(result["selected_action_id"], "HIGH-INFO")
+        self.assertEqual(result["selected_metrics"]["worst_case_compatible_candidates"], 2)
+        self.assertEqual(result["selected_metrics"]["pairwise_separated_candidates"], 3)
+        fast_metrics = next(row for row in result["pareto_frontier"] if row["action_id"] == "FAST-LOW-INFO")
+        self.assertEqual(fast_metrics["pairwise_separated_candidates"], 2)
+
     def test_method_driven_strategy_breaks_complete_action_quality_tie(self):
         matrix = [
             branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
