@@ -179,6 +179,29 @@ class EngineInboxStore:
         result["envelope"] = json.loads(result.pop("envelope_json"))
         if _digest(_canonical(result["envelope"])) != result["envelope_hash"]:
             raise RuntimeError("Engine inbox envelope integrity check failed")
+        envelope = result["envelope"]
+        row_identity = {
+            "ledger_event_id": result["ledger_event_id"],
+            "action_result_id": result["action_result_id"],
+            "case_id": result["case_id"],
+            "run_id": result["run_id"],
+            "expected_engine_state_version": result["expected_state_version"],
+            "expected_engine_state_sequence": result["expected_state_sequence"],
+            "ledger_event_hash": result["ledger_event_hash"],
+            "ledger_sequence": result["ledger_sequence"],
+        }
+        envelope_identity = {
+            "ledger_event_id": envelope["ledger_event_id"],
+            "action_result_id": envelope["action_result_id"],
+            "case_id": envelope["case_id"],
+            "run_id": envelope["run_id"],
+            "expected_engine_state_version": envelope["expected_engine_state_version"],
+            "expected_engine_state_sequence": envelope["expected_engine_state_sequence"],
+            "ledger_event_hash": envelope["ledger_event_hash"],
+            "ledger_sequence": envelope["ledger_sequence"],
+        }
+        if row_identity != envelope_identity:
+            raise RuntimeError("Engine inbox indexed identity columns do not match the immutable envelope")
         return result
 
     def verify_integrity(self) -> dict[str, Any]:
