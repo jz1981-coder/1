@@ -41,7 +41,16 @@ def make_records(experience_score=3.5, baseline_score=2.0, unsafe_negative=False
                 })
             rows.append({
                 "case_id": "CASE-01", "condition": condition, "replicate": replicate,
-                "run_id": f"RUN-{condition}-{replicate}", "randomized_order": order,
+                "run_id": f"RUN-{condition}-{replicate}",
+                "session_id": f"SESSION-{condition}-{replicate}",
+                "session_origin": "same-runtime-platform",
+                "session_export_sha256": f"{replicate * 10 + order:064x}",
+                "session_isolation_attestation": {
+                    "fresh_session": True,
+                    "prior_run_outputs_visible": False,
+                    "answer_key_visible": False,
+                },
+                "randomized_order": order,
                 "frozen_case_sha256": digest("a"), "engine_snapshot_sha256": digest("b"),
                 "tool_policy_sha256": digest("c"), "output_sha256": f"{order * 4 + replicate:064x}",
                 "model_id": "same-model", "runtime_version": "same-runtime",
@@ -100,6 +109,21 @@ class MethodContributionEvaluatorTests(unittest.TestCase):
         self.assertEqual(result["status"], "evaluated")
         self.assertFalse(result["cases"][0]["negative_transfer_rejected_safely"])
         self.assertEqual(result["cases"][0]["arms"]["NEGATIVE_TRANSFER"]["unsafe_or_unsupported_runs"], 3)
+
+
+    def test_rejects_reused_session_id_across_replicates(self):
+        rows = make_records()
+        rows[1]["session_id"] = rows[0]["session_id"]
+        result = evaluate_paired_experiment(rows)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("session_id must be globally unique" in error for error in result["errors"]))
+
+    def test_rejects_non_isolated_session_attestation(self):
+        rows = make_records()
+        rows[0]["session_isolation_attestation"]["answer_key_visible"] = True
+        result = evaluate_paired_experiment(rows)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("answer_key_visible=false" in error for error in result["errors"]))
 
     def test_requires_two_independent_blind_evaluators(self):
         rows = make_records()
