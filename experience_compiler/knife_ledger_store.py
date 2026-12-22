@@ -114,6 +114,59 @@ class KnifeLedgerStore:
         result["payload"] = json.loads(result.pop("payload_json"))
         return result
 
+    def get_verified_event(
+        self, event_id: str, *, expected_hash: str | None = None,
+        expected_sequence: int | None = None
+    ) -> dict[str, Any] | None:
+        """Read one event and verify its complete chain in one SQLite read snapshot.
+
+        The expected hash/sequence are identity constraints, never payload sources.
+        Raw observations are returned only from the authoritative ledger row.
+        """
+        if not isinstance(event_id, str) or not event_id.strip():
+            raise ValueError("event_id must be non-empty text")
+        if expected_hash is not None and (
+            not isinstance(expected_hash, str) or len(expected_hash) != 64
+            or any(ch not in "0123456789abcdef" for ch in expected_hash)
+        ):
+            raise ValueError("expected_hash must be a lowercase SHA-256 digest")
+        if expected_sequence is not None and (
+            not isinstance(expected_sequence, int) or isinstance(expected_sequence, bool)
+            or expected_sequence < 1
+        ):
+            raise ValueError("expected_sequence must be a positive integer")
+
+        with self._connect() as db:
+            db.execute("BEGIN")
+            rows = db.execute(
+                "SELECT sequence, event_id, case_id, run_id, action_result_id, payload_json, "
+                "previous_hash, event_hash FROM knife_ledger_events ORDER BY sequence"
+            ).fetchall()
+            previous_hash = "GENESIS"
+            target = None
+            for row in rows:
+                expected_event_hash = _event_hash(row["event_id"], previous_hash, row["payload_json"])
+                if row["previous_hash"] != previous_hash or row["event_hash"] != expected_event_hash:
+                    db.rollback()
+                    raise RuntimeError(
+                        f"ledger hash-chain integrity failure at event {row['event_id']}"
+                    )
+                previous_hash = row["event_hash"]
+                if row["event_id"] == event_id:
+                    target = dict(row)
+            if target is None:
+                db.commit()
+                return None
+            if expected_hash is not None and target["event_hash"] != expected_hash:
+                db.rollback()
+                raise RuntimeError("ledger event hash does not match expected identity")
+            if expected_sequence is not None and target["sequence"] != expected_sequence:
+                db.rollback()
+                raise RuntimeError("ledger event sequence does not match expected identity")
+            target["payload"] = json.loads(target.pop("payload_json"))
+            db.commit()
+            return target
+
     def verify_event(self, event_id: str, expected_record: dict[str, Any]) -> dict[str, Any]:
         event = self.get_event(event_id)
         if event is None:
