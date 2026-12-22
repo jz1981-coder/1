@@ -8,6 +8,8 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from knife_ledger_store import KnifeLedgerStore
+
 
 def _error(message: str) -> dict[str, Any]:
     return {"status": "error", "errors": [message]}
@@ -19,6 +21,7 @@ def build_engine_ingestion_request(
     *,
     ledger_event_id: str,
     action_plan_receipt_id: str,
+    ledger_store: KnifeLedgerStore,
 ) -> dict[str, Any]:
     """Build a reference-only request for the Engine's authoritative event consumer."""
     if not isinstance(engine_packet, dict) or engine_packet.get("owner") != "Engine":
@@ -31,6 +34,11 @@ def build_engine_ingestion_request(
             return _error(f"{name} must be non-empty text")
     if result_record.get("action_plan_receipt_id") != action_plan_receipt_id:
         return _error("result record action_plan_receipt_id does not match the supplied receipt")
+    if not isinstance(ledger_store, KnifeLedgerStore):
+        return _error("an authoritative KnifeLedgerStore instance is required")
+    ledger_verification = ledger_store.verify_event(ledger_event_id, result_record)
+    if ledger_verification.get("status") != "valid":
+        return _error("Knife ledger event verification failed: " + "; ".join(ledger_verification.get("errors", [])))
     if result_record.get("case_id") != engine_packet.get("case_id"):
         return _error("result record case_id does not match Engine packet")
     if result_record.get("run_id") != engine_packet.get("run_id"):
@@ -82,6 +90,8 @@ def build_engine_ingestion_request(
         "expected_engine_state_version": engine_packet["state_version"],
         "expected_engine_state_sequence": engine_packet["state_sequence"],
         "ledger_event_id": ledger_event_id,
+        "ledger_event_hash": ledger_verification["event"]["event_hash"],
+        "ledger_sequence": ledger_verification["event"]["sequence"],
         "action_result_id": result_record["action_result_id"],
         "action_id": result_record["action_id"],
         "action_plan_receipt_id": result_record["action_plan_receipt_id"],
@@ -105,8 +115,8 @@ def build_engine_ingestion_request(
         "write_authority": "Engine_only",
         "status": "ready_for_engine_consumer",
         "limitations": [
-            "This is a hand-off contract, not an Engine persistence implementation.",
-            "The receiving Engine must verify the ledger event and action-plan receipt against their authoritative stores.",
+            "This is a hand-off contract, not an Engine persistence or event-consumer implementation.",
+            "The receiving Engine must independently verify the ledger event hash and action-plan receipt against authoritative stores.",
             "The receiving Engine must return a newer Engine-owned state packet linked to action_result_id.",
         ],
     }
