@@ -60,6 +60,7 @@ def action_pool(version=1, sequence=1):
         "plan": {
             "case_id": "CASE-1",
             "run_id": "RUN-1",
+            "action_plan_receipt_id": "PLAN-1",
             "engine_state_version": version,
             "engine_state_sequence": sequence,
             "engine_mechanism_ids": ["M1", "M2"],
