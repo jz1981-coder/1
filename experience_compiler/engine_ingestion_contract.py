@@ -54,8 +54,22 @@ def build_engine_ingestion_request(
     views = engine_packet.get("candidate_views")
     if not isinstance(views, dict) or result_record.get("candidate_view_snapshot_id") != views.get("snapshot_id"):
         return _error("result record candidate view snapshot does not match Engine packet")
-    if not isinstance(engine_packet.get("action_plan_receipts", []), list):
-        return _error("Engine action_plan_receipts must be a list when present")
+    receipts = engine_packet.get("action_plan_receipts")
+    if not isinstance(receipts, list):
+        return _error("Engine action_plan_receipts must be a list")
+    matching_receipts = [
+        item for item in receipts
+        if isinstance(item, dict)
+        and item.get("owner") == "Engine"
+        and item.get("action_plan_receipt_id") == action_plan_receipt_id
+        and item.get("case_id") == engine_packet.get("case_id")
+        and item.get("run_id") == engine_packet.get("run_id")
+        and item.get("state_version") == engine_packet.get("state_version")
+        and item.get("state_sequence") == engine_packet.get("state_sequence")
+        and item.get("candidate_view_snapshot_id") == views.get("snapshot_id")
+    ]
+    if len(matching_receipts) != 1:
+        return _error("action-plan receipt is absent, stale, or not uniquely verifiable in the Engine packet")
 
     # Per the state/event interface, raw readings remain in the Knife ledger.
     # This envelope carries references and provenance, never a second editable copy.
