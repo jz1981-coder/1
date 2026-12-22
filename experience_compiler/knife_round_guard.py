@@ -83,12 +83,15 @@ def validate_round_freshness(
     attempted, error = _unique_text_list(execution_ledger.get("attempted_action_ids"), "attempted_action_ids")
     if error:
         return {"status": "error", "errors": [error]}
+    attempted_requests, error = _unique_text_list(execution_ledger.get("attempted_request_ids"), "attempted_request_ids")
+    if error:
+        return {"status": "error", "errors": [error]}
     completed, error = _unique_text_list(execution_ledger.get("completed_request_ids"), "completed_request_ids")
     if error:
         return {"status": "error", "errors": [error]}
 
     consumed_actions = set(attempted)
-    consumed_requests = set(completed)
+    consumed_requests = set(attempted_requests) | set(completed)
     actions = plan.get("actions")
     if not isinstance(actions, list):
         return {"status": "error", "errors": ["action_pool.plan.actions must be a list"]}
