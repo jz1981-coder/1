@@ -162,6 +162,10 @@ class ReplayStabilityAuditTests(unittest.TestCase):
     def test_changed_engine_candidate_set_is_rejected(self):
         rows = make_records()
         rows[2]["ranked_mechanism_ids"] = ["M1", "M2", "M4"]
+        for branch in rows[2]["requests"][0]["expected_outcomes"]:
+            for effect in branch["mechanism_effects"]:
+                if effect["mechanism_id"] == "M3":
+                    effect["mechanism_id"] = "M4"
         result = evaluate_replay_stability(rows)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("changed the Engine mechanism set" in error for error in result["errors"]))
