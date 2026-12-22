@@ -1483,5 +1483,36 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(result["status"], "experience_atom_error")
         self.assertTrue(any("not both" in e for e in result["errors"]))
 
+    def test_runtime_binds_only_engine_issued_receipt_for_exact_snapshot(self):
+        p = packet()
+        p["action_plan_receipts"] = [{
+            "owner": "Engine",
+            "action_plan_receipt_id": "ENGINE-PLAN-RT-01",
+            "case_id": p["case_id"],
+            "run_id": p["run_id"],
+            "state_version": p["state_version"],
+            "state_sequence": p["state_sequence"],
+            "candidate_view_snapshot_id": p["candidate_views"]["snapshot_id"],
+        }]
+        assembled = assemble_action_pool(p)
+        self.assertEqual(assembled["status"], "assembled", assembled)
+        self.assertEqual(assembled["plan"]["action_plan_receipt_id"], "ENGINE-PLAN-RT-01")
+
+    def test_runtime_rejects_ambiguous_engine_receipts_for_same_snapshot(self):
+        p = packet()
+        receipt = {
+            "owner": "Engine",
+            "action_plan_receipt_id": "ENGINE-PLAN-RT-01",
+            "case_id": p["case_id"],
+            "run_id": p["run_id"],
+            "state_version": p["state_version"],
+            "state_sequence": p["state_sequence"],
+            "candidate_view_snapshot_id": p["candidate_views"]["snapshot_id"],
+        }
+        p["action_plan_receipts"] = [receipt, {**receipt, "action_plan_receipt_id": "ENGINE-PLAN-RT-02"}]
+        assembled = assemble_action_pool(p)
+        self.assertEqual(assembled["status"], "error")
+        self.assertTrue(any("ambiguous" in error for error in assembled["errors"]))
+
 if __name__ == "__main__":
     unittest.main()
