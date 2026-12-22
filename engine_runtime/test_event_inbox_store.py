@@ -7,17 +7,20 @@ from engine_runtime.event_inbox_store import EngineInboxStore
 
 def envelope():
     return {
-        "contract": "EngineKnifeExecutionIngestionRequest",
+        "contract": "EngineKnifeExecutionIngestionRequest", "contract_version": "0.1",
+        "command": "consume_knife_ledger_event",
         "status": "ready_for_engine_consumer",
         "write_authority": "Engine_only", "evidence_adjudication_owner": "Engine",
         "raw_observation_source": "knife_ledger_only",
         "ledger_event_id": "KLE-1", "ledger_event_hash": "a" * 64, "ledger_sequence": 1,
-        "action_result_id": "AR-1", "case_id": "C1", "run_id": "R1",
+        "action_result_id": "AR-1", "case_id": "C1", "run_id": "R1", "action_id": "A-1",
         "expected_engine_state_version": 2, "expected_engine_state_sequence": 3,
         "action_plan_receipt_id": "PR-1", "candidate_view_snapshot_id": "CV-1",
+        "execution_status": "executed", "quality_flags": [],
         "raw_observation_ids": ["O-1"],
         "mechanism_identity_refs": [{"mechanism_id": "M-1"}],
         "prediction_identity_refs": [{"prediction_id": "P-1"}],
+        "requested_engine_outputs": ["new_state_packet"], "limitations": ["pending review only"],
     }
 
 
