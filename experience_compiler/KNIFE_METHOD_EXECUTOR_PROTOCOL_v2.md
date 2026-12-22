@@ -77,6 +77,18 @@ Keep separate causal chains when multiple mechanisms can produce the same sympto
 
 The first action should test the earliest unresolved causal link that separates the leading chains. It must distinguish the relevant states, not merely inspect a component named by an alarm.
 
+### Stage C5 — discriminate EMC, feedback generation and shield termination faults
+
+When the Engine facts support encoder/feedback faults, multiple unrelated alarms, axis cross-coupling, or a relation to high-power switching, the executor must distinguish three different physical layers rather than collapse them into “electrical interference”:
+
+1. **Signal generation at the sensor:** verify whether the encoder's supply is stable and whether the generated feedback (including index/reference channel where applicable) remains stable through a full rotation and the triggering operating condition. A powered encoder can still generate unstable feedback because of internal or mechanical disk/shaft instability.
+2. **Signal transmission:** inspect the supported cable and connector path, including pin/contact condition, cable damage, connector compatibility, cable movement and routing relative to power conductors. Use a comparator or controlled substitution only when the machine design and connector/signal definitions make it valid.
+3. **Shielding and common reference:** inspect the actual shield termination hardware and contact geometry (correct cable type, connector fit, clamp/strain-relief assembly, circumferential shield contact, bonding and grounding continuity). “Improve grounding” is not a diagnostic action unless the specific bonding boundary and expected observable are stated.
+
+For faults spanning unrelated axes or appearing with external high-power switching, compare event timing and affected/unaffected feedback channels; establish whether the disturbance follows a machine axis, a cable/head assembly, a shared reference, or an external switching event. Do not presume the external source or prescribe a line reactor until evidence localizes a common-mode or supply disturbance.
+
+Every selected check must distinguish at least two of these layers and state the different next paths for each result. Avoid replacing an encoder, drive or control board until the evidence separates sensor generation, transmission, and EMC/reference integrity. Measurements and inspection must use approved machine-specific safe procedures and qualified personnel.
+
 ### Stage C4 — correlate intermittent faults with the triggering transition and energized branch
 
 For intermittent electrical, servo, control-power or communication faults, a static inspection is not enough when the source symptom is tied to a repeatable transition.
