@@ -1,0 +1,141 @@
+"""Append-only SQLite persistence for Knife execution facts.
+
+The ledger stores raw observations once. Engine hand-off messages reference ledger
+events and never duplicate editable observation payloads.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import sqlite3
+import uuid
+from pathlib import Path
+from typing import Any
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _event_hash(event_id: str, previous_hash: str, payload_json: str) -> str:
+    material = "\n".join((event_id, previous_hash, payload_json)).encode("utf-8")
+    return hashlib.sha256(material).hexdigest()
+
+
+class KnifeLedgerStore:
+    """Durable append-only ledger; callers must provide an explicit database path."""
+
+    def __init__(self, database_path: str | Path):
+        if database_path is None or not str(database_path).strip():
+            raise ValueError("database_path must be explicit; no in-memory fallback is allowed")
+        self.database_path = str(database_path)
+        if self.database_path != ":memory:":
+            Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.database_path, timeout=30, isolation_level=None)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("PRAGMA synchronous=FULL")
+        return connection
+
+    def _initialize(self) -> None:
+        with self._connect() as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS knife_ledger_events (
+                    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                    event_id TEXT NOT NULL UNIQUE,
+                    case_id TEXT NOT NULL,
+                    run_id TEXT NOT NULL,
+                    action_result_id TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    previous_hash TEXT NOT NULL,
+                    event_hash TEXT NOT NULL,
+                    UNIQUE(case_id, run_id, action_result_id)
+                )
+            """)
+            db.execute("""
+                CREATE TRIGGER IF NOT EXISTS knife_ledger_no_update
+                BEFORE UPDATE ON knife_ledger_events
+                BEGIN SELECT RAISE(ABORT, 'Knife ledger is append-only'); END
+            """)
+            db.execute("""
+                CREATE TRIGGER IF NOT EXISTS knife_ledger_no_delete
+                BEFORE DELETE ON knife_ledger_events
+                BEGIN SELECT RAISE(ABORT, 'Knife ledger is append-only'); END
+            """)
+
+    def append_execution_fact(self, result_record: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(result_record, dict) or result_record.get("record_type") != "KnifeExecutionFactRecord":
+            raise ValueError("result_record must be a KnifeExecutionFactRecord")
+        for field in ("case_id", "run_id", "action_result_id", "action_id", "observations"):
+            if result_record.get(field) in (None, "", []):
+                raise ValueError(f"result_record.{field} is required")
+        if not isinstance(result_record["observations"], list) or not result_record["observations"]:
+            raise ValueError("result_record.observations must be a non-empty list")
+        payload = copy.deepcopy(result_record)
+        payload_json = _canonical(payload)
+        event_id = "KLE-" + uuid.uuid4().hex
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            previous = db.execute(
+                "SELECT event_hash FROM knife_ledger_events ORDER BY sequence DESC LIMIT 1"
+            ).fetchone()
+            previous_hash = previous["event_hash"] if previous else "GENESIS"
+            digest = _event_hash(event_id, previous_hash, payload_json)
+            db.execute(
+                """INSERT INTO knife_ledger_events
+                   (event_id, case_id, run_id, action_result_id, payload_json, previous_hash, event_hash)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (event_id, payload["case_id"], payload["run_id"], payload["action_result_id"],
+                 payload_json, previous_hash, digest),
+            )
+            db.commit()
+        return {
+            "status": "persisted",
+            "ledger_event_id": event_id,
+            "event_hash": digest,
+            "sequence": self.get_event(event_id)["sequence"],
+        }
+
+    def get_event(self, event_id: str) -> dict[str, Any] | None:
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT sequence, event_id, case_id, run_id, action_result_id, payload_json, "
+                "previous_hash, event_hash FROM knife_ledger_events WHERE event_id=?",
+                (event_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        result = dict(row)
+        result["payload"] = json.loads(result.pop("payload_json"))
+        return result
+
+    def verify_event(self, event_id: str, expected_record: dict[str, Any]) -> dict[str, Any]:
+        event = self.get_event(event_id)
+        if event is None:
+            return {"status": "error", "errors": ["ledger_event_id does not exist in the authoritative Knife ledger"]}
+        if event["payload"] != expected_record:
+            return {"status": "error", "errors": ["ledger event payload does not match the supplied result record"]}
+        chain = self.verify_chain()
+        if chain["status"] != "valid":
+            return chain
+        return {"status": "valid", "event": event}
+
+    def verify_chain(self) -> dict[str, Any]:
+        previous_hash = "GENESIS"
+        count = 0
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT event_id, payload_json, previous_hash, event_hash FROM knife_ledger_events ORDER BY sequence"
+            ).fetchall()
+        for row in rows:
+            expected = _event_hash(row["event_id"], previous_hash, row["payload_json"])
+            if row["previous_hash"] != previous_hash or row["event_hash"] != expected:
+                return {"status": "error", "errors": [f"ledger hash-chain integrity failure at event {row['event_id']}"]}
+            previous_hash = row["event_hash"]
+            count += 1
+        return {"status": "valid", "event_count": count, "head_hash": previous_hash}
