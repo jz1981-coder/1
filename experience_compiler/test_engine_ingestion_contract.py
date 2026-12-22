@@ -17,6 +17,7 @@ def result_record():
     return {
         "record_type": "KnifeExecutionFactRecord",
         "action_result_id": "AR-1", "case_id": "CASE-1", "run_id": "RUN-1",
+        "action_plan_receipt_id": "PLAN-1",
         "engine_state_version_at_selection": 7,
         "engine_state_sequence_at_selection": 12,
         "action_id": "ACT-1", "candidate_view_snapshot_id": "CV-7",
@@ -66,6 +67,11 @@ class EngineIngestionContractTests(unittest.TestCase):
     def test_rejects_candidate_snapshot_mismatch(self):
         r = result_record()
         r["candidate_view_snapshot_id"] = "OLD"
+        self.assertEqual(self.build(record=r)["status"], "error")
+
+    def test_rejects_plan_receipt_mismatch_with_frozen_result_record(self):
+        r = result_record()
+        r["action_plan_receipt_id"] = "OTHER-PLAN"
         self.assertEqual(self.build(record=r)["status"], "error")
 
     def test_rejects_missing_ledger_or_plan_reference(self):
