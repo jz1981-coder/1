@@ -1,8 +1,8 @@
-"""Engine-side consumer adapter contract for Knife ledger events.
+"""Engine-side atomic event-consumption boundary.
 
-The Engine remains the sole authority for receipt verification, evidence adjudication,
-fact persistence, candidate reassessment, and state packet production. This module is
-an adapter/orchestrator; it does not pretend to provide the Engine's persistence layer.
+This adapter verifies immutable Knife provenance, then delegates receipt verification,
+idempotency, compare-and-swap, evidence adjudication and state persistence to ONE
+Engine-owned atomic transaction. A protocol/test double is not a production Engine.
 """
 from __future__ import annotations
 
@@ -13,15 +13,27 @@ from knife_ledger_store import KnifeLedgerStore
 
 
 class EngineAuthorityPort(Protocol):
-    """Implemented by the actual Engine service/repository, never by Knife."""
-
-    def verify_action_plan_receipt(self, receipt_id: str, request: dict[str, Any]) -> bool:
-        """Verify the Engine-owned, persisted receipt against the frozen state identity."""
-
-    def apply_knife_execution_event(
+    def consume_knife_execution_event_atomically(
         self, request: dict[str, Any], ledger_event: dict[str, Any]
     ) -> dict[str, Any]:
-        """Atomically adjudicate evidence, persist Engine events, and return a new Engine packet."""
+        """One DB transaction must verify receipt + CAS state + dedupe + adjudicate + persist.
+
+        Required transaction guarantees:
+        - unique idempotency keys for ledger_event_id and action_result_id;
+        - persisted Engine-owned receipt validation against exact case/run/state/snapshot;
+        - compare-and-swap expected state_version AND state_sequence;
+        - evidence adjudication and fact/event/state-packet persistence in the same commit;
+        - replay of the same event returns the original committed result without reapplying;
+        - same idempotency key with different event identity is rejected.
+        """
+
+
+def _error(message: str) -> dict[str, Any]:
+    return {"status": "error", "errors": [message]}
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def consume_knife_ledger_event(
@@ -30,75 +42,113 @@ def consume_knife_ledger_event(
     ledger_store: KnifeLedgerStore,
     engine_authority: EngineAuthorityPort,
 ) -> dict[str, Any]:
-    """Verify both authorities, then delegate the state transition to the Engine port."""
+    """Verify Knife ledger provenance and require a single Engine atomic transaction."""
     if not isinstance(request, dict) or request.get("contract") != "EngineKnifeExecutionIngestionRequest":
-        return {"status": "error", "errors": ["unsupported Engine ingestion request"]}
+        return _error("unsupported Engine ingestion request")
     if request.get("status") != "ready_for_engine_consumer":
-        return {"status": "error", "errors": ["request is not marked ready for Engine consumption"]}
+        return _error("request is not marked ready for Engine consumption")
     if request.get("write_authority") != "Engine_only" or request.get("evidence_adjudication_owner") != "Engine":
-        return {"status": "error", "errors": ["Engine-only adjudication and write authority are mandatory"]}
+        return _error("Engine-only adjudication and write authority are mandatory")
     if request.get("raw_observation_source") != "knife_ledger_only":
-        return {"status": "error", "errors": ["raw observations must be read from the Knife ledger"]}
+        return _error("raw observations must be read from the Knife ledger")
     if not isinstance(ledger_store, KnifeLedgerStore):
-        return {"status": "error", "errors": ["authoritative KnifeLedgerStore is required"]}
-    if engine_authority is None or not callable(getattr(engine_authority, "verify_action_plan_receipt", None)) or not callable(
-        getattr(engine_authority, "apply_knife_execution_event", None)
+        return _error("authoritative KnifeLedgerStore is required")
+    if engine_authority is None or not callable(
+        getattr(engine_authority, "consume_knife_execution_event_atomically", None)
     ):
-        return {"status": "error", "errors": ["a real EngineAuthorityPort implementation is required"]}
+        return _error("a single-transaction EngineAuthorityPort implementation is required")
 
-    event_id = request.get("ledger_event_id")
-    event = ledger_store.get_event(event_id) if isinstance(event_id, str) else None
-    if event is None:
-        return {"status": "error", "errors": ["referenced Knife ledger event does not exist"]}
-    verification = ledger_store.verify_event(event_id, event["payload"])
+    for field in ("case_id", "run_id", "action_result_id", "action_id",
+                  "action_plan_receipt_id", "candidate_view_snapshot_id", "ledger_event_id"):
+        if not isinstance(request.get(field), str) or not request[field].strip():
+            return _error(f"{field} must be non-empty text")
+    if not _is_int(request.get("expected_engine_state_version")) or not _is_int(
+        request.get("expected_engine_state_sequence")
+    ):
+        return _error("expected Engine state version and sequence must be integers")
+    if not _is_int(request.get("ledger_sequence")) or request["ledger_sequence"] < 1:
+        return _error("ledger_sequence must be a positive integer")
+    if not isinstance(request.get("ledger_event_hash"), str) or len(request["ledger_event_hash"]) != 64:
+        return _error("ledger_event_hash must be a SHA-256 hex digest")
+    if not isinstance(request.get("raw_observation_ids"), list) or not request["raw_observation_ids"]:
+        return _error("raw_observation_ids must be a non-empty list")
+    if not isinstance(request.get("mechanism_identity_refs"), list) or not request["mechanism_identity_refs"]:
+        return _error("mechanism_identity_refs are required")
+    if not isinstance(request.get("prediction_identity_refs"), list) or not request["prediction_identity_refs"]:
+        return _error("prediction_identity_refs are required")
+
+    verification = ledger_store.verify_event(request["ledger_event_id"], ledger_store.get_event(
+        request["ledger_event_id"]
+    )["payload"] if ledger_store.get_event(request["ledger_event_id"]) else {})
     if verification.get("status") != "valid":
-        return {"status": "error", "errors": verification.get("errors", ["Knife ledger verification failed"])}
-    if event.get("event_hash") != request.get("ledger_event_hash") or event.get("sequence") != request.get("ledger_sequence"):
-        return {"status": "error", "errors": ["ledger event hash or sequence does not match the hand-off request"]}
+        return _error("Knife ledger event verification failed: " + "; ".join(verification.get("errors", [])))
+    event = verification["event"]
+    if event.get("event_hash") != request["ledger_event_hash"] or event.get("sequence") != request["ledger_sequence"]:
+        return _error("ledger event hash or sequence does not match the hand-off request")
 
     payload = event["payload"]
     expected_fields = {
-        "case_id": request.get("case_id"),
-        "run_id": request.get("run_id"),
-        "action_result_id": request.get("action_result_id"),
-        "action_id": request.get("action_id"),
-        "action_plan_receipt_id": request.get("action_plan_receipt_id"),
-        "candidate_view_snapshot_id": request.get("candidate_view_snapshot_id"),
+        "case_id": request["case_id"], "run_id": request["run_id"],
+        "action_result_id": request["action_result_id"], "action_id": request["action_id"],
+        "action_plan_receipt_id": request["action_plan_receipt_id"],
+        "candidate_view_snapshot_id": request["candidate_view_snapshot_id"],
         "execution_status": request.get("execution_status"),
     }
     for field, expected in expected_fields.items():
         if payload.get(field) != expected:
-            return {"status": "error", "errors": [f"ledger event {field} does not match request"]}
+            return _error(f"ledger event {field} does not match request")
+    observation_ids = [item.get("observation_id") for item in payload.get("observations", [])
+                       if isinstance(item, dict)]
+    if observation_ids != request["raw_observation_ids"]:
+        return _error("raw observation IDs do not exactly match the immutable ledger event")
+    if payload.get("mechanism_identity_refs") != request["mechanism_identity_refs"]:
+        return _error("mechanism identity references do not match the immutable ledger event")
+    if payload.get("prediction_identity_refs") != request["prediction_identity_refs"]:
+        return _error("prediction identity references do not match the immutable ledger event")
+    if payload.get("quality_flags", []) != request.get("quality_flags", []):
+        return _error("quality flags do not match the immutable ledger event")
 
     try:
-        receipt_valid = engine_authority.verify_action_plan_receipt(
-            request["action_plan_receipt_id"], copy.deepcopy(request)
+        result = engine_authority.consume_knife_execution_event_atomically(
+            copy.deepcopy(request), copy.deepcopy(event)
         )
     except Exception as exc:
-        return {"status": "error", "errors": [f"Engine receipt verification failed: {type(exc).__name__}"]}
-    if receipt_valid is not True:
-        return {"status": "error", "errors": ["Engine did not verify the authoritative action-plan receipt"]}
-
-    try:
-        new_packet = engine_authority.apply_knife_execution_event(copy.deepcopy(request), copy.deepcopy(event))
-    except Exception as exc:
-        return {"status": "error", "errors": [f"Engine event transaction failed: {type(exc).__name__}"]}
-    if not isinstance(new_packet, dict) or new_packet.get("owner") != "Engine":
-        return {"status": "error", "errors": ["Engine consumer did not return an Engine-owned state packet"]}
-    if new_packet.get("case_id") != request.get("case_id") or new_packet.get("run_id") != request.get("run_id"):
-        return {"status": "error", "errors": ["returned Engine state packet case/run identity mismatch"]}
-    if not isinstance(new_packet.get("state_version"), int) or new_packet["state_version"] <= request.get("expected_engine_state_version", -1):
-        return {"status": "error", "errors": ["Engine state_version did not advance"]}
-    if not isinstance(new_packet.get("state_sequence"), int) or new_packet["state_sequence"] <= request.get("expected_engine_state_sequence", -1):
-        return {"status": "error", "errors": ["Engine state_sequence did not advance"]}
-    if new_packet.get("last_consumed_action_result_id") != request.get("action_result_id"):
-        return {"status": "error", "errors": ["new Engine state packet is not linked to this action_result_id"]}
+        return _error(f"Engine atomic transaction failed: {type(exc).__name__}")
+    if not isinstance(result, dict):
+        return _error("Engine atomic transaction returned no structured commit receipt")
+    if result.get("transaction_status") not in ("committed", "idempotent_replay"):
+        return _error("Engine did not confirm a committed or identical idempotent replay")
+    if result.get("atomic_commit") is not True or result.get("receipt_verified") is not True:
+        return _error("Engine transaction did not attest atomic commit and receipt verification")
+    if result.get("ledger_event_id") != request["ledger_event_id"] or result.get("ledger_event_hash") != request["ledger_event_hash"]:
+        return _error("Engine transaction receipt is not bound to this exact ledger event")
+    if result.get("action_result_id") != request["action_result_id"]:
+        return _error("Engine transaction receipt is not bound to this action_result_id")
+    if result.get("expected_state_version") != request["expected_engine_state_version"] or result.get(
+        "expected_state_sequence"
+    ) != request["expected_engine_state_sequence"]:
+        return _error("Engine transaction did not compare against the requested prior state")
+    if not isinstance(result.get("transaction_id"), str) or not result["transaction_id"].strip():
+        return _error("Engine transaction_id is required")
+    packet = result.get("new_engine_state_packet")
+    if not isinstance(packet, dict) or packet.get("owner") != "Engine":
+        return _error("Engine transaction did not return an Engine-owned state packet")
+    if packet.get("case_id") != request["case_id"] or packet.get("run_id") != request["run_id"]:
+        return _error("returned Engine state packet case/run identity mismatch")
+    if not _is_int(packet.get("state_version")) or not _is_int(packet.get("state_sequence")):
+        return _error("returned Engine state version/sequence must be integers")
+    if packet["state_version"] <= request["expected_engine_state_version"] or packet["state_sequence"] <= request["expected_engine_state_sequence"]:
+        return _error("Engine state version and sequence must both advance")
+    if packet.get("last_consumed_action_result_id") != request["action_result_id"]:
+        return _error("new Engine state packet is not linked to this action_result_id")
+    if packet.get("last_consumed_ledger_event_id") != request["ledger_event_id"]:
+        return _error("new Engine state packet is not linked to this ledger event")
+    status = "engine_state_advanced" if result["transaction_status"] == "committed" else "idempotent_replay"
     return {
-        "status": "engine_state_advanced",
-        "case_id": request["case_id"],
-        "run_id": request["run_id"],
+        "status": status, "transaction_id": result["transaction_id"],
+        "case_id": request["case_id"], "run_id": request["run_id"],
         "action_result_id": request["action_result_id"],
-        "consumed_ledger_event_id": event_id,
-        "new_engine_state_packet": new_packet,
-        "next_step": "Discard prior action rankings and predictions; rebuild the physical causal model and action pool from this new Engine state.",
+        "consumed_ledger_event_id": request["ledger_event_id"],
+        "new_engine_state_packet": copy.deepcopy(packet),
+        "next_step": "Discard prior rankings and predictions; rebuild the physical causal model and action pool from the returned Engine state.",
     }
