@@ -60,7 +60,7 @@ class KnifeLedgerStoreTests(unittest.TestCase):
         import sqlite3
         with sqlite3.connect(self.path) as db:
             with self.assertRaises(sqlite3.IntegrityError):
-                db.execute("UPDATE knife_ledger_events SET action_id='CHANGED' WHERE event_id=?", (saved["ledger_event_id"],))
+                db.execute("UPDATE knife_ledger_events SET event_hash='CHANGED' WHERE event_id=?", (saved["ledger_event_id"],))
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("DELETE FROM knife_ledger_events WHERE event_id=?", (saved["ledger_event_id"],))
 
