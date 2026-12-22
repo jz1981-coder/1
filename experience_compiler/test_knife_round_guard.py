@@ -49,6 +49,7 @@ def make_ledger(**overrides):
         "case_id": "CASE-1",
         "run_id": "RUN-1",
         "attempted_action_ids": [],
+        "attempted_request_ids": [],
         "completed_request_ids": [],
     }
     value.update(overrides)
@@ -100,6 +101,17 @@ class KnifeRoundGuardTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "ready")
         self.assertEqual(result["excluded_consumed_action_ids"], ["ACT-1"])
+        self.assertEqual([a["action_id"] for a in result["eligible_action_pool"]["plan"]["actions"]],
+                         ["ACT-2"])
+
+    def test_excludes_regenerated_action_for_already_attempted_request(self):
+        p = make_pool()
+        p["plan"]["actions"][0]["action_id"] = "NEW-ACTION-ID"
+        result = validate_round_freshness(
+            p, make_current(), make_ledger(attempted_request_ids=["REQ-1"])
+        )
+        self.assertEqual(result["status"], "ready")
+        self.assertEqual(result["excluded_consumed_action_ids"], ["NEW-ACTION-ID"])
         self.assertEqual([a["action_id"] for a in result["eligible_action_pool"]["plan"]["actions"]],
                          ["ACT-2"])
 
