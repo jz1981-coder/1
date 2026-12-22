@@ -65,6 +65,41 @@ class EngineInboxStoreTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.store.enqueue(item)
 
+    def test_rejects_unknown_fields_including_hidden_raw_reading_payloads(self):
+        for field in ("observations", "raw_observations", "debug_payload", "sensor_value"):
+            item = envelope()
+            item[field] = [{"value": 24}]
+            with self.assertRaises(ValueError):
+                self.store.enqueue(item)
+
+    def test_rejects_duplicate_or_malformed_observation_ids(self):
+        item = envelope()
+        item["raw_observation_ids"] = ["O-1", "O-1"]
+        with self.assertRaises(ValueError):
+            self.store.enqueue(item)
+        item = envelope()
+        item["raw_observation_ids"] = [" "]
+        with self.assertRaises(ValueError):
+            self.store.enqueue(item)
+
+    def test_rejects_malformed_digest_and_non_supported_contract_version(self):
+        item = envelope()
+        item["ledger_event_hash"] = "G" * 64
+        with self.assertRaises(ValueError):
+            self.store.enqueue(item)
+        item = envelope()
+        item["contract_version"] = "9.9"
+        with self.assertRaises(ValueError):
+            self.store.enqueue(item)
+
+    def test_readback_checks_indexed_identity_columns_against_envelope(self):
+        self.store.enqueue(envelope())
+        with self.store._connect() as db:
+            db.execute("DROP TRIGGER engine_inbox_no_update")
+            db.execute("UPDATE engine_ingestion_inbox SET case_id='TAMPERED'")
+        with self.assertRaises(RuntimeError):
+            self.store.get("KLE-1")
+
     def test_requires_explicit_durable_path(self):
         with self.assertRaises(ValueError):
             EngineInboxStore(":memory:")
