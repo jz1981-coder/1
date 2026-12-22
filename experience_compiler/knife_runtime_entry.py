@@ -526,7 +526,35 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
                             f"actions[{i}].prediction_matrix effect profile is not supported by the Engine observable signature for outcome {branch.get('outcome')}"
                         ]}
 
+    # Bind an Engine-issued action-plan receipt when the Engine packet supplies one.
+    # Knife must never mint this identifier. A receipt is usable only for this exact
+    # case/run/state/candidate snapshot; ambiguous or mismatched receipts fail closed.
+    receipts = packet.get("action_plan_receipts", [])
+    if not isinstance(receipts, list):
+        return {"status": "error", "errors": ["action_plan_receipts must be a list when present"]}
+    matching_receipts = []
+    for receipt_index, receipt in enumerate(receipts):
+        if not isinstance(receipt, dict):
+            return {"status": "error", "errors": [f"action_plan_receipts[{receipt_index}] must be an Engine-issued receipt object"]}
+        receipt_id = receipt.get("action_plan_receipt_id")
+        if not isinstance(receipt_id, str) or not receipt_id.strip():
+            return {"status": "error", "errors": [f"action_plan_receipts[{receipt_index}].action_plan_receipt_id is required"]}
+        if receipt.get("owner") != "Engine":
+            return {"status": "error", "errors": [f"action_plan_receipts[{receipt_index}] must be Engine-owned"]}
+        identity = (
+            receipt.get("case_id") == packet.get("case_id")
+            and receipt.get("run_id") == packet.get("run_id")
+            and receipt.get("state_version") == packet.get("state_version")
+            and receipt.get("state_sequence") == packet.get("state_sequence")
+            and receipt.get("candidate_view_snapshot_id") == candidate_views["snapshot_id"]
+        )
+        if identity:
+            matching_receipts.append(receipt)
+    if len(matching_receipts) > 1:
+        return {"status": "error", "errors": ["multiple Engine action-plan receipts match this exact state; plan binding is ambiguous"]}
     assembled = copy.deepcopy(packet)
+    if matching_receipts:
+        assembled["action_plan_receipt_id"] = matching_receipts[0]["action_plan_receipt_id"]
     # Freeze the exact Engine state identity used to generate this action pool.
     assembled["engine_state_version"] = packet["state_version"]
     assembled["engine_state_sequence"] = packet["state_sequence"]
