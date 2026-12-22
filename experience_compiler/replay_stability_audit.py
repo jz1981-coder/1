@@ -95,9 +95,10 @@ def _validate_id_list(value: Any, field: str, prefix: str, errors: list[str],
         errors.append(f"{prefix}.{field} must not be empty")
     if any(not _nonempty(item) for item in value):
         errors.append(f"{prefix}.{field} must contain only non-empty strings")
-    if len(value) != len(set(value)):
+    valid = [item for item in value if _nonempty(item)]
+    if len(valid) != len(set(valid)):
         errors.append(f"{prefix}.{field} must not contain duplicates")
-    return [item for item in value if _nonempty(item)]
+    return valid
 
 
 def _branch_signature(request: dict[str, Any], mechanism_ids: list[str]) -> tuple[Any, ...]:
@@ -163,9 +164,10 @@ def _validate_selected_request(request: Any, mechanism_ids: list[str],
             interpretation = effect.get("interpretation")
             if mid not in mechanism_ids:
                 errors.append(f"{bprefix} references a mechanism outside ranked_mechanism_ids")
-            if mid in seen:
-                errors.append(f"{bprefix} repeats mechanism {mid!r}")
-            seen.add(mid)
+            if _nonempty(mid):
+                if mid in seen:
+                    errors.append(f"{bprefix} repeats mechanism {mid!r}")
+                seen.add(mid)
             if interpretation not in INTERPRETATIONS:
                 errors.append(f"{bprefix} has invalid interpretation for {mid!r}")
 
