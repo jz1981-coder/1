@@ -75,6 +75,13 @@ def validate_round_freshness(
         return {"status": "error", "errors": ["candidate_views.rows contain malformed rows"]}
     if pool_row_ids != current_row_ids:
         return {"status": "stale", "reason": "Engine candidate row identity/order changed; regenerate strategy"}
+    # Snapshot IDs are identifiers, not proof that payloads are unchanged.
+    # Compare the complete candidate view to fail closed if an upstream writer
+    # accidentally reuses a snapshot ID after changing candidate content.
+    if pool_rows != current_rows:
+        return {"status": "stale", "reason": "Engine candidate row content changed under the same snapshot ID; regenerate strategy"}
+    if pool_views.get("sigma") != current_views.get("sigma"):
+        return {"status": "stale", "reason": "Engine candidate aggregate changed under the same snapshot ID; regenerate strategy"}
 
     for field in identity_fields:
         if execution_ledger.get(field) != plan[field]:
