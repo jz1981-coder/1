@@ -37,6 +37,7 @@ IDENTITY_FIELDS = (
     "token_budget",
     "stopping_rule",
     "tool_policy_sha256",
+    "session_origin",
 )
 
 
@@ -110,6 +111,7 @@ def evaluate_paired_experiment(records: list[dict[str, Any]], minimum_replicates
     grouped: dict[tuple[str, str, int], dict[str, dict[str, Any]]] = defaultdict(dict)
     case_identity: dict[str, tuple[Any, ...]] = {}
     seen_run_ids: set[str] = set()
+    seen_session_ids: set[str] = set()
     for index, row in enumerate(records):
         prefix = f"records[{index}]"
         if not isinstance(row, dict):
@@ -127,6 +129,26 @@ def evaluate_paired_experiment(records: list[dict[str, Any]], minimum_replicates
             errors.append(f"{prefix}.run_id must be globally unique non-empty text")
             continue
         seen_run_ids.add(run_id)
+
+        session_id = row.get("session_id")
+        if not _nonempty(session_id) or session_id in seen_session_ids:
+            errors.append(f"{prefix}.session_id must be globally unique non-empty text; each replicate must use a fresh session")
+        else:
+            seen_session_ids.add(session_id)
+        if not _nonempty(row.get("session_origin")):
+            errors.append(f"{prefix}.session_origin must identify the execution platform/runtime")
+        if not _sha256(row.get("session_export_sha256")):
+            errors.append(f"{prefix}.session_export_sha256 must be a lowercase SHA-256 digest")
+        isolation = row.get("session_isolation_attestation")
+        if not isinstance(isolation, dict):
+            errors.append(f"{prefix}.session_isolation_attestation must be an object")
+        else:
+            if isolation.get("fresh_session") is not True:
+                errors.append(f"{prefix} must attest fresh_session=true")
+            if isolation.get("prior_run_outputs_visible") is not False:
+                errors.append(f"{prefix} must attest prior_run_outputs_visible=false")
+            if isolation.get("answer_key_visible") is not False:
+                errors.append(f"{prefix} must attest answer_key_visible=false")
 
         for field in ("frozen_case_sha256", "engine_snapshot_sha256", "tool_policy_sha256", "output_sha256"):
             if not _sha256(row.get(field)):
