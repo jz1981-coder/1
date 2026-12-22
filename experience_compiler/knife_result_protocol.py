@@ -163,6 +163,7 @@ def record_action_result(
         "engine_state_version_at_selection": engine_packet["state_version"],
         "engine_state_sequence_at_selection": engine_packet["state_sequence"],
         "action_id": action_id,
+        "action_plan_receipt_id": plan.get("action_plan_receipt_id"),
         "action_origin": matches[0].get("origin"),
         "candidate_view_snapshot_id": plan["candidate_views"]["snapshot_id"],
         "candidate_view_row_ids": [row["view_row_id"] for row in plan["candidate_views"]["rows"]],
