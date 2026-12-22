@@ -77,6 +77,20 @@ Keep separate causal chains when multiple mechanisms can produce the same sympto
 
 The first action should test the earliest unresolved causal link that separates the leading chains. It must distinguish the relevant states, not merely inspect a component named by an alarm.
 
+### Stage C4 — correlate intermittent faults with the triggering transition and energized branch
+
+For intermittent electrical, servo, control-power or communication faults, a static inspection is not enough when the source symptom is tied to a repeatable transition.
+
+The executor must:
+1. Identify the last stable state and the exact transition immediately preceding the fault (enable, reset/servo-ready, acceleration, brake release, relay/contactor pickup, axis movement, or another fact-supported event).
+2. Identify which loads, outputs, cable groups or nodes become energized or change state at that transition. Do not assume a particular brake, relay, axis, supply topology or voltage rail exists unless the Engine snapshot supports it.
+3. Predict a time-correlated observable on both sides of the boundary (for example, source rail versus downstream rail, common supply versus switched branch, detected node versus peripheral cable group).
+4. Prefer a controlled, safe comparison or isolation that changes one supported branch while preserving the relevant machine state. Record what changed and what remained stable.
+5. If the common supply/node recovers when one peripheral branch is isolated, localize the cause to that branch before condemning the controller, drive or power supply. If the common supply remains stable, move to the next Engine-supported local path.
+6. Treat moisture, abrasion, crushing, intermittent contact and connector damage as physical possibilities only when environmental, movement or inspection evidence supports them; do not list them as generic guesses without a discriminating test.
+
+The first action should capture the trigger transition and its causal boundary, not merely read the alarm or perform a static continuity check. Never instruct live disconnection, repeated resets, bypassing protection or unsafe access. Isolation and measurements must follow approved machine-specific procedures and be performed by qualified personnel.
+
 ### Stage C3 — apply three high-value causal invariants when their triggers exist
 
 These are transferable reasoning patterns, not case-specific pointers; use them only when current Engine facts support their trigger.
