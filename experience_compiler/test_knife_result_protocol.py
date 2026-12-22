@@ -16,6 +16,12 @@ def packet(version=1, sequence=1, processed=None, **extra):
         "state_version": version,
         "state_sequence": sequence,
         "processed_action_result_ids": processed or [],
+        "action_plan_receipts": [{
+            "owner": "Engine", "action_plan_receipt_id": "PLAN-1",
+            "case_id": "CASE-1", "run_id": "RUN-1",
+            "state_version": version, "state_sequence": sequence,
+            "candidate_view_snapshot_id": f"SNAP-{version}",
+        }],
         "mechanism_identity_snapshots": [
             {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
