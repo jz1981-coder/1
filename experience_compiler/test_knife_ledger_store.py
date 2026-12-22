@@ -64,6 +64,29 @@ class KnifeLedgerStoreTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("DELETE FROM knife_ledger_events WHERE event_id=?", (saved["ledger_event_id"],))
 
+    def test_verified_event_reads_authoritative_payload_with_hash_and_sequence_constraints(self):
+        record = fact()
+        saved = self.store.append_execution_fact(record)
+        event = self.store.get_verified_event(
+            saved["ledger_event_id"], expected_hash=saved["event_hash"], expected_sequence=saved["sequence"]
+        )
+        self.assertEqual(event["payload"], record)
+        self.assertEqual(event["event_hash"], saved["event_hash"])
+
+    def test_verified_event_rejects_wrong_hash_or_sequence(self):
+        saved = self.store.append_execution_fact(fact())
+        with self.assertRaises(RuntimeError):
+            self.store.get_verified_event(saved["ledger_event_id"], expected_hash="0" * 64)
+        with self.assertRaises(RuntimeError):
+            self.store.get_verified_event(saved["ledger_event_id"], expected_sequence=saved["sequence"] + 1)
+
+    def test_verified_event_returns_none_for_missing_event(self):
+        self.assertIsNone(self.store.get_verified_event("KLE-MISSING"))
+
+    def test_verified_event_rejects_malformed_expected_identity(self):
+        with self.assertRaises(ValueError):
+            self.store.get_verified_event("KLE-X", expected_sequence=True)
+
     def test_requires_explicit_database_path(self):
         with self.assertRaises(ValueError):
             KnifeLedgerStore("")
