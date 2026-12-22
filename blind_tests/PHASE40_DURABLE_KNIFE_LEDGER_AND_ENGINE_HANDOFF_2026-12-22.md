@@ -20,7 +20,7 @@ Replace the previous in-memory result dictionary hand-off with a durable append-
 ## Verification
 - First CI attempt exposed a test defect (the immutability test updated a nonexistent SQL column); corrected the test to attempt changing the stored event hash.
 - The corrected code/test state at commit `878c5f69324244e25910836315e6b28d83403ec7` passed PR workflow run **51089020399**.
-- Final follow-up change at `cbc0d13ef7b981527c3d950aeac2e903c5f9c604` converts duplicate SQLite append failures into a structured rejection; its own CI run is tracked separately and must be green before this phase is considered fully gated.
+- Final follow-up change at `cbc0d13ef7b981527c3d950aeac2e903c5f9c604` converts duplicate SQLite append failures into a structured rejection. Push workflow run **51089059409** passed; **473 tests passed**. The corresponding PR workflow run was still queued at the time of final inspection.
 
 ## Boundaries and remaining work
 - This is a durable local SQLite ledger component and an integrated result-recording API. It is not yet deployed or wired to a running field-service UI/host process; production must supply a stable writable database path, backup/retention policy, access controls, and operational recovery.
