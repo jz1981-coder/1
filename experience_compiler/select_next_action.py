@@ -88,6 +88,38 @@ def _action_ambiguity(action: dict[str, Any], candidate_rows: list[dict[str, Any
     return worst_case if modeled_branch_count else len(candidate_rows)
 
 
+def _action_information_metrics(action: dict[str, Any], candidate_rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Measure candidate separation directly from Engine candidate effects."""
+    matrix = action.get("prediction_matrix")
+    if not isinstance(matrix, list):
+        return {"pairwise_separated_candidates": 0, "distinct_outcome_signatures": 0,
+                "discriminating_branches": 0}
+    branch_signatures = []
+    profiles = {row.get("view_row_id"): [] for row in candidate_rows}
+    discriminating_branches = 0
+    for branch in matrix:
+        if not isinstance(branch, dict) or branch.get("outcome_type") == "model_miss":
+            continue
+        effects = _branch_candidate_effects(branch, candidate_rows)
+        signature = tuple(effects.get(row_id, "unresolved") for row_id in profiles)
+        branch_signatures.append(signature)
+        if len(set(signature)) > 1:
+            discriminating_branches += 1
+        for row_id in profiles:
+            profiles[row_id].append(effects.get(row_id, "unresolved"))
+    row_ids = list(profiles)
+    pairwise_separated = sum(
+        profiles[left] != profiles[right]
+        for index, left in enumerate(row_ids)
+        for right in row_ids[index + 1:]
+    )
+    return {
+        "pairwise_separated_candidates": pairwise_separated,
+        "distinct_outcome_signatures": len(set(branch_signatures)),
+        "discriminating_branches": discriminating_branches,
+    }
+
+
 def _model_miss_outcomes(action: dict[str, Any]) -> list[str]:
     matrix = action.get("prediction_matrix")
     if not isinstance(matrix, list):
@@ -231,12 +263,14 @@ def select_next_action(
             rejected.append({"action_id": aid, "reason": "intrusion_level must be integer 0..5"})
             continue
         ambiguity = _action_ambiguity(action, candidate_rows)
+        information_metrics = _action_information_metrics(action, candidate_rows)
         model_miss_outcomes = _model_miss_outcomes(action)
         candidate_effects = _candidate_effects(action, candidate_rows)
         admissible.append({
             "action_id": aid,
             "strategy_rank": strategy_rank[aid],
             "worst_case_compatible_candidates": ambiguity,
+            **information_metrics,
             "model_miss_possible": bool(model_miss_outcomes),
             "model_miss_outcomes": model_miss_outcomes,
             "candidate_effects_by_outcome": candidate_effects,
@@ -257,12 +291,18 @@ def select_next_action(
     def dominates(a: dict[str, Any], b: dict[str, Any]) -> bool:
         no_worse = (
             a["worst_case_compatible_candidates"] <= b["worst_case_compatible_candidates"]
+            and a["pairwise_separated_candidates"] >= b["pairwise_separated_candidates"]
+            and a["distinct_outcome_signatures"] >= b["distinct_outcome_signatures"]
+            and a["discriminating_branches"] >= b["discriminating_branches"]
             and a["measurement_reliability"] >= b["measurement_reliability"]
             and a["estimated_minutes"] <= b["estimated_minutes"]
             and a["intrusion_level"] <= b["intrusion_level"]
         )
         strictly = (
             a["worst_case_compatible_candidates"] < b["worst_case_compatible_candidates"]
+            or a["pairwise_separated_candidates"] > b["pairwise_separated_candidates"]
+            or a["distinct_outcome_signatures"] > b["distinct_outcome_signatures"]
+            or a["discriminating_branches"] > b["discriminating_branches"]
             or a["measurement_reliability"] > b["measurement_reliability"]
             or a["estimated_minutes"] < b["estimated_minutes"]
             or a["intrusion_level"] < b["intrusion_level"]
@@ -280,6 +320,9 @@ def select_next_action(
         frontier,
         key=lambda x: (
             x["worst_case_compatible_candidates"],
+            -x["pairwise_separated_candidates"],
+            -x["distinct_outcome_signatures"],
+            -x["discriminating_branches"],
             -x["measurement_reliability"],
             x["estimated_minutes"],
             x["intrusion_level"],
@@ -295,6 +338,7 @@ def select_next_action(
         "selection_basis": [
             "passed all hard site gates",
             "minimized worst-case number of Engine candidate explanations whose predictions remain compatible with each modeled outcome",
+            "among equal minimax results, maximized directly computed pairwise candidate separation, distinct outcome signatures and discriminating branches",
             "unresolved candidate members remain compatible; conflicting predictions are used only for action scoring and do not change Engine candidate state",
             "any model-miss outcome remains unresolved and is returned to Engine for model review; it is not evidence against current mechanisms",
             "maximized measurement reliability among the non-dominated frontier",
