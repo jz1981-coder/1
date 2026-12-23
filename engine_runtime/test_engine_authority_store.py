@@ -126,7 +126,7 @@ class EngineAuthorityStoreTests(unittest.TestCase):
         self.assertEqual(packet["last_consumed_ledger_event_id"], self.saved["ledger_event_id"])
         self.assertEqual(packet["last_evidence_evaluation"]["results"][0]["prediction_result"], "supports")
         self.assertEqual(packet["candidate_compatibility"], "not_assessed_no_falsification_policy")
-        self.assertEqual(packet["root_cause_status"], "not_assessed")
+        self.assertEqual(packet["root_cause_status"], "not_established")
 
     def test_identical_event_replay_returns_original_commit(self):
         first = self.consume()
