@@ -233,5 +233,48 @@ class EngineAuthorityStoreTests(unittest.TestCase):
         self.assertEqual(reopened.verify_integrity()["status"], "valid")
 
 
+    def test_atomic_transaction_persists_policy_based_mechanism_falsification(self):
+        # A contradiction is actionable only because Engine explicitly declared
+        # this prediction a necessary condition for M-1.
+        packet = initial_packet()
+        packet["mechanism_falsification_policies"] = [{
+            "mechanism_id": "M-1",
+            "required_prediction_ids": ["P-1"],
+            "rule": "all_required_predictions_contradicted",
+        }]
+        packet["candidate_views"]["rows"][0]["mechanism_ids"] = ["M-1"]
+        engine = EngineAuthorityStore(Path(self.temp.name) / "policy-engine.sqlite3")
+        engine.install_initial_state(packet)
+        issued = engine.issue_action_plan_receipt(
+            "CASE-1", "RUN-1", expected_state_version=3, expected_state_sequence=8,
+            candidate_view_snapshot_id="CV-3",
+        )
+        record = execution_record(issued["receipt"]["action_plan_receipt_id"])
+        record["observations"][0]["value"] = 12
+        ledger = KnifeLedgerStore(Path(self.temp.name) / "policy-knife.sqlite3")
+        saved = ledger.append_execution_fact(record)
+        built = build_engine_ingestion_request(
+            issued["engine_state_packet"], record,
+            ledger_event_id=saved["ledger_event_id"],
+            action_plan_receipt_id=issued["receipt"]["action_plan_receipt_id"],
+            ledger_store=ledger,
+        )
+        self.assertEqual(built["status"], "request_built", built)
+        out = consume_knife_ledger_event(built["request"], ledger_store=ledger, engine_authority=engine)
+        self.assertEqual(out["status"], "engine_state_advanced", out)
+        persisted = EngineAuthorityStore(Path(self.temp.name) / "policy-engine.sqlite3").get_state_packet(
+            "CASE-1", "RUN-1"
+        )
+        self.assertEqual(
+            persisted["mechanism_assessments"]["M-1"]["status"],
+            "falsified_under_engine_policy",
+        )
+        self.assertEqual(
+            persisted["candidate_assessments"]["C-1"],
+            "incompatible_under_engine_policy",
+        )
+        self.assertEqual(persisted["root_cause_status"], "not_established")
+
+
 if __name__ == "__main__":
     unittest.main()
