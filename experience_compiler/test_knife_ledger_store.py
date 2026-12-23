@@ -1,8 +1,15 @@
+import multiprocessing
 import tempfile
 import unittest
 from pathlib import Path
 
 from knife_ledger_store import KnifeLedgerStore
+
+
+def _append_ledger_facts(path, worker, count):
+    store = KnifeLedgerStore(path)
+    for index in range(count):
+        store.append_execution_fact(fact("AR-%s-%s" % (worker, index)))
 
 
 def fact(action_result_id="AR-1"):
@@ -86,6 +93,26 @@ class KnifeLedgerStoreTests(unittest.TestCase):
     def test_verified_event_rejects_malformed_expected_identity(self):
         with self.assertRaises(ValueError):
             self.store.get_verified_event("KLE-X", expected_sequence=True)
+
+    def test_multiple_processes_append_one_valid_hash_chain(self):
+        workers = 5
+        per_worker = 8
+        processes = [
+            multiprocessing.Process(
+                target=_append_ledger_facts,
+                args=(str(self.path), worker, per_worker),
+            )
+            for worker in range(workers)
+        ]
+        for process in processes:
+            process.start()
+        for process in processes:
+            process.join(30)
+        self.assertTrue(all(not process.is_alive() for process in processes))
+        self.assertEqual([process.exitcode for process in processes], [0] * workers)
+        result = KnifeLedgerStore(self.path).verify_chain()
+        self.assertEqual(result["status"], "valid", result)
+        self.assertEqual(result["event_count"], workers * per_worker)
 
     def test_requires_explicit_database_path(self):
         with self.assertRaises(ValueError):
