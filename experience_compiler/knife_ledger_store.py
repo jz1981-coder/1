@@ -86,19 +86,20 @@ class KnifeLedgerStore:
             ).fetchone()
             previous_hash = previous["event_hash"] if previous else "GENESIS"
             digest = _event_hash(event_id, previous_hash, payload_json)
-            db.execute(
+            cursor = db.execute(
                 """INSERT INTO knife_ledger_events
                    (event_id, case_id, run_id, action_result_id, payload_json, previous_hash, event_hash)
                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
                 (event_id, payload["case_id"], payload["run_id"], payload["action_result_id"],
                  payload_json, previous_hash, digest),
             )
+            sequence = cursor.lastrowid
             db.commit()
         return {
             "status": "persisted",
             "ledger_event_id": event_id,
             "event_hash": digest,
-            "sequence": self.get_event(event_id)["sequence"],
+            "sequence": sequence,
         }
 
     def get_event(self, event_id: str) -> dict[str, Any] | None:
@@ -168,27 +169,29 @@ class KnifeLedgerStore:
             return target
 
     def verify_event(self, event_id: str, expected_record: dict[str, Any]) -> dict[str, Any]:
-        event = self.get_event(event_id)
+        # Fetch the target and validate the complete chain in one read snapshot.
+        event = self.get_verified_event(event_id)
         if event is None:
             return {"status": "error", "errors": ["ledger_event_id does not exist in the authoritative Knife ledger"]}
         if event["payload"] != expected_record:
             return {"status": "error", "errors": ["ledger event payload does not match the supplied result record"]}
-        chain = self.verify_chain()
-        if chain["status"] != "valid":
-            return chain
         return {"status": "valid", "event": event}
 
     def verify_chain(self) -> dict[str, Any]:
         previous_hash = "GENESIS"
         count = 0
         with self._connect() as db:
+            # A read transaction pins one consistent WAL snapshot while writers continue.
+            db.execute("BEGIN")
             rows = db.execute(
                 "SELECT event_id, payload_json, previous_hash, event_hash FROM knife_ledger_events ORDER BY sequence"
             ).fetchall()
-        for row in rows:
-            expected = _event_hash(row["event_id"], previous_hash, row["payload_json"])
-            if row["previous_hash"] != previous_hash or row["event_hash"] != expected:
-                return {"status": "error", "errors": [f"ledger hash-chain integrity failure at event {row['event_id']}"]}
-            previous_hash = row["event_hash"]
-            count += 1
+            for row in rows:
+                expected = _event_hash(row["event_id"], previous_hash, row["payload_json"])
+                if row["previous_hash"] != previous_hash or row["event_hash"] != expected:
+                    db.rollback()
+                    return {"status": "error", "errors": [f"ledger hash-chain integrity failure at event {row['event_id']}"]}
+                previous_hash = row["event_hash"]
+                count += 1
+            db.commit()
         return {"status": "valid", "event_count": count, "head_hash": previous_hash}
