@@ -143,6 +143,7 @@ class EngineAuthorityStore:
                     raise ValueError(f"caller-supplied {field} conflicts with Engine causal compilation")
                 source_packet[field] = compilation[field]
             source_packet["causal_model_compilation"] = compilation["provenance"]
+            source_packet.pop("physical_causal_hypotheses", None)
         identity = _state_identity(source_packet)
         case_id, run_id, version, sequence, _, _ = identity
         stored_packet = copy.deepcopy(source_packet)
