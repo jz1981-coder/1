@@ -37,6 +37,7 @@ def synthesize_engine_prediction_actions(
         return _error("mechanism IDs must be unique")
     if not isinstance(predictions, list):
         return _error("predictions must be a list")
+    predictions = copy.deepcopy(predictions)
 
     groups: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
     for index, prediction in enumerate(predictions):
