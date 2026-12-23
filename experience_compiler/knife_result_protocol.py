@@ -99,6 +99,16 @@ def record_action_result(
     if (matching_receipts[0].get("prediction_identity_digest") != current_prediction_digest
             or plan.get("prediction_identity_digest") != current_prediction_digest):
         return _error("action-plan receipt does not bind the exact Engine prediction revision set")
+    engine_prediction_by_id = {
+        row.get("prediction_id"): row for row in engine_packet.get("mechanism_predictions", [])
+        if isinstance(row, dict)
+    }
+    for ref in prediction_refs if isinstance(prediction_refs, list) else []:
+        source = engine_prediction_by_id.get(ref.get("prediction_id")) if isinstance(ref, dict) else None
+        if (not isinstance(source, dict)
+                or any(source.get(field) != ref.get(field)
+                       for field in ("prediction_id", "mechanism_id", "registration_id", "revision_id"))):
+            return _error("selected action prediction revision does not exactly match the current Engine packet")
     if (plan.get("case_id") != engine_packet.get("case_id")
             or plan.get("run_id") != engine_packet.get("run_id")
             or plan.get("engine_state_version") != engine_packet.get("state_version")
