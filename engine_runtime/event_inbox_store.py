@@ -40,7 +40,11 @@ class EngineInboxStore:
 
     def _initialize(self) -> None:
         with self._connect() as db:
-            db.execute("PRAGMA journal_mode=WAL")
+            # Avoid issuing a journal-mode transition on every worker startup. Repeated
+            # concurrent PRAGMA journal_mode=WAL calls can race during process startup.
+            mode = db.execute("PRAGMA journal_mode").fetchone()[0]
+            if str(mode).lower() != "wal":
+                db.execute("PRAGMA journal_mode=WAL")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS engine_ingestion_inbox (
                     inbox_sequence INTEGER PRIMARY KEY AUTOINCREMENT,
