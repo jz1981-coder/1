@@ -160,9 +160,9 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "candidate_request_ids": [request_id],
         },
         "dynamic_dependency_assessment": {
-            "dependency_type": "unknown",
-            "dependency_observation": "The current Engine snapshot does not establish a distinct command, position or load dependency.",
-            "reason": "No paired operating-state facts are present in this synthetic Engine snapshot.",
+            "dependency_type": "none_indicated",
+            "dependency_observation": "The current Engine snapshot does not indicate a motion- or position-dependent trigger.",
+            "reason": "The synthetic input/output transfer fixture contains no motion, position or coordinated-cycle fact.",
             "candidate_request_ids": [],
         },
         "load_path_assessment": {
@@ -180,6 +180,13 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
         "shared_resource_assessment": {
             "status": "not_indicated",
             "reason": "The fixture contains no evidence that multiple units share a fault-coupled resource.",
+        },
+        "coupled_motion_assessment": {
+            "status": "not_indicated",
+            "reason": "No motion, position or coordinated-cycle trigger is present in this synthetic transfer fixture.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "trigger_event_type": "none",
+            "candidate_request_ids": [],
         },
         "partition_test_assessment": {
             "partition_status": "available",
