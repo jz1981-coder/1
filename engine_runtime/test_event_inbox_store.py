@@ -55,6 +55,12 @@ class EngineInboxStoreTests(unittest.TestCase):
         changed["expected_engine_state_version"] = 99
         self.assertEqual(self.store.enqueue(changed)["status"], "conflict")
 
+    def test_rejects_malformed_prediction_identity_digest(self):
+        item = envelope()
+        item["prediction_identity_digest"] = "not-a-digest"
+        with self.assertRaises(ValueError):
+            self.store.enqueue(item)
+
     def test_rejects_raw_observation_duplication(self):
         item = envelope()
         item["observations"] = [{"observation_id": "O-1", "value": 5}]
