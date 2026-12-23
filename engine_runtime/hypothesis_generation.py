@@ -59,13 +59,11 @@ def _safe_context(value: Any) -> dict[str, Any]:
         if isinstance(item, str):
             result[field] = item[:2000]
         elif isinstance(item, list):
-            if len(item) > 50 or any(not isinstance(x, (str, dict)) for x in item):
-                raise ValueError(f"equipment_context.{field} has unsupported list content")
-            result[field] = item
-        elif isinstance(item, dict):
-            result[field] = item
+            if len(item) > 50 or any(not isinstance(x, str) for x in item):
+                raise ValueError(f"equipment_context.{field} must be a list of plain strings")
+            result[field] = [x[:1000] for x in item]
         else:
-            raise ValueError(f"equipment_context.{field} has unsupported type")
+            raise ValueError(f"equipment_context.{field} must be plain text or a list of plain strings")
     if not result:
         raise ValueError("at least one allowlisted equipment_context field is required")
     if _contains_forbidden_key(result):
@@ -97,6 +95,13 @@ def build_physical_hypothesis_request(packet: dict[str, Any]) -> dict[str, Any]:
         row = {field: fact[field] for field in FACT_FIELDS if field in fact}
         if not isinstance(row.get("statement"), str) or not row["statement"].strip():
             raise ValueError(f"fact {fact_id} requires a factual statement")
+        for field, value in row.items():
+            if field in ("fact_id", "epistemic_status"):
+                continue
+            if not isinstance(value, (str, int, float)) or isinstance(value, bool):
+                raise ValueError(f"fact {fact_id}.{field} must be a scalar value")
+            if isinstance(value, str):
+                row[field] = value[:2000]
         safe_facts.append(row)
 
     context = _safe_context(packet.get("equipment_context"))
