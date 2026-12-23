@@ -26,7 +26,7 @@ def record():
 
 def request(saved):
     return {
-        "contract": "EngineKnifeExecutionIngestionRequest",
+        "contract": "EngineKnifeExecutionIngestionRequest", "contract_version": "0.2",
         "status": "ready_for_engine_consumer", "write_authority": "Engine_only",
         "evidence_adjudication_owner": "Engine", "raw_observation_source": "knife_ledger_only",
         "case_id": "C1", "run_id": "R1", "action_result_id": "AR1", "action_id": "A1",
