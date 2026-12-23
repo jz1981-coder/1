@@ -141,6 +141,13 @@ def base_packet():
             "trigger_event_type": "none",
             "candidate_request_ids": [],
         },
+        "feedback_signal_integrity_assessment": {
+            "status": "not_indicated",
+            "reason": "The fixture contains no servo, encoder or position-feedback symptom.",
+            "basis_fact_ids": ["F1"],
+            "signal_type": "none",
+            "candidate_request_ids": [],
+        },
         "partition_test_assessment": {
             "partition_status": "available",
             "partition_boundary": "transfer-to-output boundary",
