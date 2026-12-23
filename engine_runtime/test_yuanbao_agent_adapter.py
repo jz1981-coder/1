@@ -94,15 +94,16 @@ class YuanbaoAgentAdapterTests(unittest.TestCase):
             self.assertEqual(body["messages"][0]["role"], "user")
             self.assertIn("ENGINE CONTROL INSTRUCTIONS", body["messages"][0]["content"])
             self.assertIn('"asset_type":"pump"', body["messages"][0]["content"])
-            record = json.loads(audit_path.read_text(encoding="utf-8").splitlines()[0])
+            record = adapter.audit.read_all()[0]
             self.assertEqual(record["provider_id"], PROVIDER_ID)
             self.assertEqual(record["model_id"], "hunyuan-turbos-latest")
             self.assertEqual(record["provider_request_id"], "provider-req")
             self.assertEqual(record["trace_id"], "trace-789")
             self.assertEqual(record["usage"]["total_tokens"], 120)
             self.assertEqual(record["outcome"], "response_received")
-            self.assertNotIn("secret-api-key", audit_path.read_text(encoding="utf-8"))
-            self.assertNotIn("Need load-state readings", audit_path.read_text(encoding="utf-8"))
+            audit_text = json.dumps(adapter.audit.read_all())
+            self.assertNotIn("secret-api-key", audit_text)
+            self.assertNotIn("Need load-state readings", audit_text)
 
     def test_optional_search_mode_is_explicit(self):
         adapter = YuanbaoSearchAgentAdapter(
