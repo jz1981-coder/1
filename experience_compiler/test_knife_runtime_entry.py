@@ -168,6 +168,7 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
         },
         "load_path_assessment": {
             "energy_or_force_type": "signal/energy transfer",
+            "energy_medium": "electrical_signal",
             "transfer_interface": request["target_boundary"],
             "load_condition": mapping["state_window"],
             "why_interface_can_fail": "The input may be present while the output is lost across this interface.",
