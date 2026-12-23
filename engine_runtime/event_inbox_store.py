@@ -90,7 +90,7 @@ class EngineInboxStore:
             raise ValueError("unexpected envelope fields: " + ", ".join(sorted(unknown)))
         if missing:
             raise ValueError("missing envelope fields: " + ", ".join(sorted(missing)))
-        if envelope.get("contract_version") != "0.1" or envelope.get("command") != "consume_knife_ledger_event":
+        if envelope.get("contract_version") != "0.2" or envelope.get("command") != "consume_knife_ledger_event":
             raise ValueError("unsupported Engine ingestion contract version or command")
         if envelope.get("status") != "ready_for_engine_consumer":
             raise ValueError("only ready_for_engine_consumer envelopes can enter the inbox")
