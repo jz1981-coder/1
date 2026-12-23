@@ -158,7 +158,7 @@ class EngineAuthorityStoreTests(unittest.TestCase):
             saved["ledger_event_id"], expected_hash=saved["event_hash"],
             expected_sequence=saved["sequence"],
         )
-        out = self.engine.consume_knife_execution_event_atomically(request, event)
+        out = consume_knife_ledger_event(request, ledger_store=self.ledger, engine_authority=self.engine)
         self.assertEqual(out["status"], "error")
         self.assertIn("receipt does not exist", out["errors"][0])
 
