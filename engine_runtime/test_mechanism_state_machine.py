@@ -8,9 +8,13 @@ def packet():
     return {
         "owner": "Engine",
         "mechanism_predictions": [
-            {"prediction_id": "P-1", "mechanism_id": "M-1"},
-            {"prediction_id": "P-2", "mechanism_id": "M-1"},
-            {"prediction_id": "P-3", "mechanism_id": "M-2"},
+            {"prediction_id": "P-1", "mechanism_id": "M-1", "causal_link": {"physical_step": "pressure loss", "variable": "pressure", "expected_direction": "low", "necessity": "necessary_condition"}, "observation_selector": {"kind": "pressure", "source": "line", "unit": "bar", "window_id": "fault"}},
+            {"prediction_id": "P-2", "mechanism_id": "M-1", "causal_link": {"physical_step": "flow reduction", "variable": "pressure", "expected_direction": "low", "necessity": "necessary_condition"}, "observation_selector": {"kind": "pressure", "source": "line", "unit": "bar", "window_id": "fault"}},
+            {"prediction_id": "P-3", "mechanism_id": "M-2", "causal_link": {"physical_step": "load increase", "variable": "current", "expected_direction": "high", "necessity": "necessary_condition"}, "observation_selector": {"kind": "current", "source": "motor", "unit": "A", "window_id": "fault"}},
+        ],
+        "mechanism_physical_models": [
+            {"mechanism_id": "M-1", "initiating_condition": "leak", "physical_process": "pressure escapes", "failure_mode": "pressure loss", "affected_variable": "pressure", "predicted_direction": "low", "necessary_conditions": ["line pressure falls"]},
+            {"mechanism_id": "M-2", "initiating_condition": "mechanical overload", "physical_process": "motor torque demand rises", "failure_mode": "overload", "affected_variable": "current", "predicted_direction": "high", "necessary_conditions": ["motor current rises"]},
         ],
         "mechanism_falsification_policies": [{
             "mechanism_id": "M-1",
@@ -95,6 +99,17 @@ class MechanismStateMachineTests(unittest.TestCase):
         self.assertEqual(
             second["mechanism_assessments"]["M-1"]["counts"]["unresolved"], 1
         )
+
+    def test_missing_physical_model_blocks_falsification_even_with_policy(self):
+        state = packet()
+        state.pop("mechanism_physical_models")
+        updated = transition_mechanism_evidence(
+            state, evaluation([result("P-1", "M-1", "contradicts"), result("P-2", "M-1", "contradicts")]),
+            event("E-1", 1),
+        )
+        self.assertEqual(updated["mechanism_assessments"]["M-1"]["status"], "unresolved")
+        self.assertFalse(updated["mechanism_assessments"]["M-1"]["falsification_policy_applied"])
+        self.assertEqual(updated["physical_model_validation"]["status"], "blocked")
 
     def test_unconfigured_mechanism_is_never_falsified(self):
         state = packet()
