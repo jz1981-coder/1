@@ -634,6 +634,71 @@ def build_executor_contract(
             "action_rule": "First compare actual simultaneous demand and measured motion of each actuator under the same safe load condition. If the required flow/pressure data are unavailable, mark capacity unknown and request the single missing verified rating/measurement; do not recommend redesign from symptom wording alone.",
             "safety_boundary": "Keep personnel outside crush/pinch zones, use approved guarded test states, and never measure or mark moving linkages by hand."
         },
+        "servo_commissioning_and_replacement_protocol": {
+            "trigger": "First commissioning, motor replacement/rewind, encoder or drive replacement, axis reassignment, or a servo/overcurrent/direction fault appearing immediately after such work.",
+            "required_checks": [
+                "Verify the motor phase sequence and U/V/W power-lead mapping against the exact motor/drive documentation before powered motion.",
+                "Verify motor identity/type, encoder type/resolution, feedback pinout and the machine-specific parameter set after a motor or encoder change.",
+                "Verify encoder/feedback supply pins (including the documented low-voltage supply), connector seating, shield termination and protective-earth bonding.",
+                "Check that the motor rotation direction agrees with the commanded direction using an approved low-speed commissioning procedure.",
+                "Compare the installed wiring/configuration with the machine-specific backup and record any differences before changing parameters."
+            ],
+            "decision_branches": [
+                "Overcurrent at power-up or enable before motion after commissioning: prioritize wiring, phase sequence, insulation and drive power-stage compatibility.",
+                "Motor rotates opposite to the commanded direction or commutation is inconsistent: verify phase sequence and motor/drive compatibility before replacing encoder or drive.",
+                "Servo-ready or position feedback disappears after replacement: verify motor ID, encoder type/resolution, feedback supply and connector pinout before replacing the measurement module.",
+                "All wiring and identity checks match but fault persists: continue to drive diagnostics and mechanical load using the actual trigger window."
+            ],
+            "anti_patterns": [
+                "Assuming a newly installed/repaired motor is correctly phased or correctly identified.",
+                "Replacing a servo drive or encoder before checking the motor/drive connection, motor ID and feedback supply.",
+                "Changing parameter values copied from a different machine or motor variant."
+            ],
+            "safety_boundary": "All phase, insulation and connector checks require isolation and verification of absence of voltage; powered direction checks must use approved commissioning mode, low speed and clear personnel zones."
+        },
+        "positioning_and_scale_configuration_protocol": {
+            "trigger": "Position-monitoring warning, reference/position repeatability drift, actual displacement differing from command, or spindle orientation error without a proven mechanical defect.",
+            "required_checks": [
+                "Capture one machine-specific command/actual pair with axis, direction, unit and measurement reference stated.",
+                "Distinguish fixed offset, proportional scale error, direction/reversal-dependent error, and intermittent position loss.",
+                "Verify machine units (metric/imperial), axis scaling, encoder steps/resolution, position-monitoring tolerance and relevant compensation values against the machine-specific backup.",
+                "For spindle M19/orientation faults, compare physical orientation, encoder/index feedback and commanded speed versus actual speed; verify spindle steps-per-revolution/encoder scaling before replacing encoder or mechanical components.",
+                "Do not assume that a positioning-monitoring alarm proves a mechanical jam; a valid axis may be rejected by an incorrect machine-data threshold."
+            ],
+            "decision_branches": [
+                "Actual displacement differs by a stable scale factor: verify units and scale/encoder ratio before mechanical teardown.",
+                "Actual displacement has a fixed offset: inspect work/zero offsets and compensation before changing feedback hardware.",
+                "Error depends on direction or reversal: inspect backlash, coupling, transmission and feedback mounting.",
+                "M19 angle varies and speed feedback is proportionally wrong: verify steps-per-revolution/encoder scaling and the original parameter record.",
+                "Position-monitoring warning occurs while actual tracking remains within expected physical behavior: verify the machine-specific monitoring tolerance and configuration record."
+            ],
+            "anti_patterns": [
+                "Replacing a motor, encoder or scale before checking machine units and machine-specific scaling/monitoring parameters.",
+                "Changing a parameter without preserving its original value and verifying the correct machine-specific backup.",
+                "Using an alarm code alone as proof of a mechanical fault."
+            ]
+        },
+        "common_power_distribution_protocol": {
+            "trigger": "Several modules or unrelated functions lose ready/LED status at the same time, the PLC/control panel remains partly alive, or a common DC bus/control supply collapses.",
+            "required_checks": [
+                "Identify which modules are dark/not ready and which independent controller/PLC indicators remain normal.",
+                "Check the shared upstream supply/bus at its approved test point before replacing individual modules or the display.",
+                "Compare measured bus/control voltage at the normal and fault states; distinguish absent source, overload/shorted branch and downstream module failure.",
+                "If a shared bus collapses, isolate candidate branches only under the machine's approved power-off/discharge procedure and restore all unrelated connectors exactly as documented."
+            ],
+            "decision_branches": [
+                "PLC/control logic remains alive but several drive modules are dark and common bus is absent: trace rectifier/E-R supply and bus loading.",
+                "Common bus is present but one module alone is dark/not ready: trace that module's local supply, bus connection and module hardware.",
+                "Bus returns when a branch is isolated: localize the short/overload on that branch before condemning the upstream supply.",
+                "Display alone is blank while NC and drive status remain normal: then trace the display power/backlight/video path."
+            ],
+            "anti_patterns": [
+                "Replacing the LCD or NCU because the screen is blank when multiple drive modules are also dark.",
+                "Replacing the E/R supply before checking whether a downstream module is collapsing the common bus.",
+                "Unplugging live bus connectors or bypassing precharge/discharge procedures."
+            ],
+            "safety_boundary": "DC bus and drive power work is restricted to qualified personnel using the manufacturer discharge/absence-of-voltage procedure. No live module swapping."
+        },
         "servo_readiness_chain_protocol": {
             "trigger": "Servo alarm, axis cannot move/home, brake does not release, contactor does not close, or machine reports following/drive error without a proven drive failure.",
             "functional_chain": [
