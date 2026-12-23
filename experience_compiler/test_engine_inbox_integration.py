@@ -11,6 +11,10 @@ from engine_runtime.event_inbox_store import EngineInboxStore
 from engine_runtime.evidence_registry import EngineEvidenceRegistry
 from knife_ledger_store import KnifeLedgerStore
 from engine_ingestion_contract import build_engine_ingestion_request
+from prediction_identity import prediction_identity_digest
+
+PREDICTION_REFS = [{"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "R1", "revision_id": "V1"}]
+PREDICTION_DIGEST = prediction_identity_digest(PREDICTION_REFS)
 
 
 def packet():
@@ -23,7 +27,9 @@ def packet():
             "case_id": "CASE-1", "run_id": "RUN-1",
             "state_version": 7, "state_sequence": 12,
             "candidate_view_snapshot_id": "CV-7",
+            "prediction_identity_digest": PREDICTION_DIGEST,
         }],
+        "mechanism_predictions": PREDICTION_REFS,
     }
 
 
@@ -35,7 +41,8 @@ def record():
         "engine_state_version_at_selection": 7, "engine_state_sequence_at_selection": 12,
         "action_id": "ACT-1", "candidate_view_snapshot_id": "CV-7",
         "mechanism_identity_refs": [{"mechanism_id": "M1", "registration_id": "R1", "revision_id": "V1"}],
-        "prediction_identity_refs": [{"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "R1", "revision_id": "V1"}],
+        "prediction_identity_refs": PREDICTION_REFS,
+        "prediction_identity_digest": PREDICTION_DIGEST,
         "execution_status": "executed",
         "observations": [{"observation_id": "OBS-1", "value": 24}],
         "quality_flags": [], "interpretation_authority": "Engine_only",
