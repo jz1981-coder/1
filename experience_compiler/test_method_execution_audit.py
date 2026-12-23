@@ -85,6 +85,16 @@ def physical_scan(request_id, boundary):
             "why_interface_can_fail": "The signal may be lost across this interface.",
             "candidate_request_ids": [request_id],
         },
+        "energy_medium_assessment": {
+            "status": "known",
+            "medium": "electrical_signal",
+            "reason": "The synthetic fixture describes an electrical signal transfer.",
+            "basis_fact_ids": ["F1"],
+            "source_node": "observed input signal",
+            "transfer_path": "controller signal interface",
+            "target_node": "expected output signal",
+            "candidate_request_ids": [],
+        },
         "concurrent_fault_assessment": {
             "multiple_faults_possible": False,
             "independent_fault_policy": "Retain independent faults if later evidence supports them.",
