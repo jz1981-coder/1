@@ -909,6 +909,79 @@ def build_executor_contract(
                 "Testing an unverified soft-limit or tool-selection change in production."
             ]
         },
+        "servo_brake_supply_and_release_protocol": {
+            "trigger": "Servo alarm at enable, brake-release alarm, axis does not release/hold, or overcurrent immediately when an axis is enabled.",
+            "required_checks": [
+                "Compare brake-release command with actual brake-coil voltage and physical brake release in the same enable window.",
+                "Measure the documented brake supply at the transformer/rectifier output and at the coil; check fuse, relay, rectifier bridge and connector under isolation/approved test procedure.",
+                "Verify the brake mechanism releases fully before diagnosing motor torque, encoder or mechanical transmission.",
+                "After repair, verify brake release/hold behavior and axis motion under controlled conditions without bypassing the brake or safety circuit."
+            ],
+            "decision_branches": [
+                "Release command present but coil voltage absent/intermittent: trace fuse, transformer, rectifier bridge, relay and wiring.",
+                "Coil voltage is correct but brake remains applied: inspect brake coil/mechanism and mechanical release.",
+                "Brake releases fully but overcurrent/following error remains: replan to servo supply, motor, feedback and mechanical load."
+            ],
+            "anti_patterns": [
+                "Changing servo parameters before checking the brake supply when the alarm occurs at enable.",
+                "Assuming the brake coil has correct voltage because the drive reports a servo alarm.",
+                "Bypassing the brake or safety circuit to force axis motion."
+            ],
+            "safety_boundary": "Brake coil and rectifier checks require qualified personnel and the documented isolation/measurement procedure. Never bypass the holding brake or safety interlocks."
+        },
+        "door_safety_interlock_and_actuator_protocol": {
+            "trigger": "Machine loading door will not close/open, automatic cycle is blocked by door state, or PLC reports door/interlock input mismatch.",
+            "functional_chain": [
+                "operator close/open request and safety permissive",
+                "PLC output",
+                "intermediate relay contact",
+                "solenoid coil/actuator supply",
+                "door cylinder/motor and mechanical guide",
+                "physical door fully closed/open",
+                "safety interlock switch and PLC input"
+            ],
+            "required_checks": [
+                "Compare close command, PLC output, relay contact, solenoid-coil voltage, physical door movement and interlock input in the same attempt.",
+                "If PLC output is present but the solenoid coil is not energized, inspect the intermediate relay contact and wiring before replacing the solenoid.",
+                "If the coil is energized but the door does not move, inspect air/hydraulic supply, actuator and mechanical obstruction.",
+                "If the door reaches the closed position but the interlock input remains open, inspect switch, target, bracket, alignment and wiring."
+            ],
+            "decision_branches": [
+                "No PLC close output: trace safety permissive, sequence and operator request.",
+                "PLC output present, relay contact/coil voltage absent: intermediate relay/output wiring.",
+                "Coil voltage present, door stationary: actuator supply, cylinder/motor or mechanical guide.",
+                "Door physically closed, input open: interlock switch/target/wiring."
+            ],
+            "anti_patterns": [
+                "Bridging the door interlock to permit automatic operation.",
+                "Replacing the solenoid before checking the PLC output and intermediate relay contact.",
+                "Treating a closed-looking door as proof that the safety input is made."
+            ],
+            "safety_boundary": "Do not bypass the door safety circuit. Isolate stored pneumatic/hydraulic energy before actuator or door-mechanism work."
+        },
+        "tool_changer_sequence_and_position_protocol": {
+            "trigger": "ATC stops mid-cycle, arm hangs between spindle and magazine, tool change repeats, spindle fails to unclamp, or tool-change position is intermittently missed.",
+            "required_checks": [
+                "Secure any suspended arm/tool and preserve the exact ATC sequence step and first state that failed before reset or manual movement.",
+                "Compare spindle unclamp command, actual drawbar/collet release, arm position, magazine-pot position and each confirmation input in the same cycle.",
+                "Inspect proximity/limit sensors for chips, oil, coolant, rust, target gap and bracket movement; do not assume the sensor itself is electrically failed.",
+                "Check cylinder buffer, return speed, valve/exhaust behavior and mechanical arm alignment when physical travel is slow or stops short.",
+                "Verify the final mechanical state (tool released, arm at position, pot indexed) rather than treating one sensor bit as proof of successful tool change."
+            ],
+            "decision_branches": [
+                "Sequence stops before actuator command: NC/PLC step, permission or handshake.",
+                "Command exists but physical travel stops/slowly returns: pneumatic/hydraulic supply, valve, cylinder buffer or mechanical obstruction.",
+                "Physical position is reached but confirmation is absent/intermittent: sensor contamination, target gap, bracket, cable or receiver.",
+                "Cylinder moves but tool remains clamped: drawbar, pull stud, collet or spindle release mechanism.",
+                "Multiple state transitions occur or the second change repeats: sequence reset/handshake and actuator return timing."
+            ],
+            "anti_patterns": [
+                "Forcing a suspended ATC arm by hand before securing stored energy and tool load.",
+                "Resetting the machine repeatedly before preserving the failed sequence step.",
+                "Replacing the proximity switch without checking contamination, target gap and mechanical buffer."
+            ],
+            "safety_boundary": "Secure suspended tools/arms and isolate stored pneumatic/hydraulic energy before mechanical work. Never force the ATC or bypass tool-retention interlocks."
+        },
         "servo_readiness_chain_protocol": {
             "trigger": "Servo alarm, axis cannot move/home, brake does not release, contactor does not close, or machine reports following/drive error without a proven drive failure.",
             "functional_chain": [
@@ -1167,6 +1240,9 @@ def build_executor_contract(
             "refrigeration_and_dryer_capacity_review",
             "servo_commissioning_and_replacement_review",
             "servo_drive_supply_and_load_review",
+            "servo_brake_supply_and_release_review",
+            "door_safety_interlock_and_actuator_review",
+            "tool_changer_sequence_and_position_review",
             "positioning_and_scale_configuration_review",
             "common_power_distribution_review",
             "nc_plc_boot_and_communication_review",
