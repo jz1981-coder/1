@@ -59,12 +59,15 @@ class JsonlInvocationAudit:
         if self.path.exists() and self.path.stat().st_size:
             with self.path.open("rb") as stream:
                 lines = stream.read().splitlines()
-            if lines:
-                previous = json.loads(lines[-1].decode("utf-8"))
-                previous_hash = previous.get("record_hash", "")
+            for line in lines:
+                previous = json.loads(line.decode("utf-8"))
+                stored_hash = previous.get("record_hash", "")
                 unsigned_previous = {k: v for k, v in previous.items() if k != "record_hash"}
-                if not previous_hash or _sha256(_canonical(unsigned_previous).encode("utf-8")) != previous_hash:
+                if (previous.get("previous_record_hash") != previous_hash
+                        or not stored_hash
+                        or _sha256(_canonical(unsigned_previous).encode("utf-8")) != stored_hash):
                     raise RuntimeError("model invocation audit chain integrity check failed")
+                previous_hash = stored_hash
         unsigned = dict(record)
         unsigned["previous_record_hash"] = previous_hash
         record_hash = _sha256(_canonical(unsigned).encode("utf-8"))
