@@ -577,16 +577,58 @@ def _validate_physical_backtrace_scan(
             selected_id = mapping.get("request_id") if _is_obj(mapping) else None
             if selected_id not in candidate_ids:
                 errors.append("unknown/relevant feedback path must be addressed by the first mapped diagnostic action")
-            if feedback_status == "relevant":
-                dimensions = feedback.get("integrity_dimensions")
-                allowed_dimensions = {
-                    "connector_contact", "cable_flex", "moisture_contamination",
-                    "shielding_termination", "protective_earth_bond",
-                    "power_feedback_separation", "source_receiver_signal_state",
-                }
-                if (not isinstance(dimensions, list) or not dimensions
-                        or any(item not in allowed_dimensions for item in dimensions)):
-                    errors.append("relevant feedback assessment requires valid integrity_dimensions")
+            dimension_rows = feedback.get("integrity_dimension_assessments")
+            expected_integrity_dimensions = {
+                "connector_contact", "cable_flex", "moisture_contamination",
+                "shielding_termination", "protective_earth_bond",
+                "power_feedback_separation", "source_receiver_signal_state",
+            }
+            if not isinstance(dimension_rows, list):
+                errors.append("feedback assessment requires integrity_dimension_assessments")
+            else:
+                dimension_by_id = {}
+                for index, row in enumerate(dimension_rows):
+                    if not _is_obj(row) or row.get("dimension") not in expected_integrity_dimensions:
+                        errors.append(f"feedback integrity dimension row {index} has an invalid dimension")
+                        continue
+                    dimension = row["dimension"]
+                    if dimension in dimension_by_id:
+                        errors.append(f"duplicate feedback integrity dimension: {dimension}")
+                    dimension_by_id[dimension] = row
+                if set(dimension_by_id) != expected_integrity_dimensions:
+                    errors.append("feedback integrity assessment must cover every connector/cable/moisture/shield/earth/routing/source-receiver dimension")
+                mapped_request_ids = set()
+                for dimension, row in dimension_by_id.items():
+                    dimension_status = row.get("status")
+                    if dimension_status not in ("relevant", "not_relevant", "unknown"):
+                        errors.append(f"feedback integrity dimension {dimension} status is invalid")
+                        continue
+                    if not _is_text(row.get("reason")):
+                        errors.append(f"feedback integrity dimension {dimension} requires a case-grounded reason")
+                    basis_ids = row.get("basis_fact_ids")
+                    if (not isinstance(basis_ids, list) or not basis_ids
+                            or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                                   for fid in basis_ids)):
+                        errors.append(f"feedback integrity dimension {dimension} requires Engine fact IDs")
+                    candidate_ids_for_dimension = row.get("candidate_request_ids", [])
+                    if dimension_status in ("relevant", "unknown"):
+                        target_boundary = row.get("target_boundary")
+                        if not _is_text(target_boundary):
+                            errors.append(f"feedback integrity dimension {dimension} requires target_boundary")
+                        if not isinstance(candidate_ids_for_dimension, list) or not candidate_ids_for_dimension:
+                            errors.append(f"feedback integrity dimension {dimension} requires candidate_request_ids")
+                        else:
+                            mapped_request_ids.update(candidate_ids_for_dimension)
+                            for request_id in candidate_ids_for_dimension:
+                                request = request_by_id.get(request_id)
+                                if not request or request.get("target_boundary") != target_boundary:
+                                    errors.append(f"feedback integrity dimension {dimension} request must target its declared boundary")
+                    elif candidate_ids_for_dimension not in ([], None):
+                        errors.append(f"not_relevant feedback integrity dimension {dimension} cannot claim candidate requests")
+                mapping = scan.get("selected_action_mapping", {})
+                selected_id = mapping.get("request_id") if _is_obj(mapping) else None
+                if selected_id not in mapped_request_ids:
+                    errors.append("selected first action must resolve a relevant or unknown feedback integrity dimension")
         if feedback_status == "not_indicated" and signal_type == "unknown":
             errors.append("unknown signal type cannot be dismissed as not_indicated")
 
