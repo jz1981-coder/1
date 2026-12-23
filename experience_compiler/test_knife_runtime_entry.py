@@ -1561,6 +1561,25 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         )
         self.assertTrue(any("unknown energy medium must be resolved" in error for error in errors))
 
+    def test_malformed_unknown_energy_medium_candidate_list_fails_closed_without_exception(self):
+        p, scan = self._motion_backtrace_fixture()
+        scan["energy_medium_assessment"] = {
+            "status": "unknown",
+            "medium": "unknown",
+            "reason": "Source medium is not established.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "target_unknown": "energy medium and source path",
+            "target_boundary": "Z-carried cable and hose path",
+            "candidate_request_ids": None,
+        }
+        scan["load_path_assessment"]["energy_medium"] = "unknown"
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("requires candidate_request_ids" in error for error in errors))
+
     def test_load_path_energy_medium_must_match_structured_assessment(self):
         p, scan = self._motion_backtrace_fixture()
         scan["load_path_assessment"]["energy_medium"] = "hydraulic_oil"
