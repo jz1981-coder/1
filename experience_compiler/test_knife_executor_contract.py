@@ -215,6 +215,39 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("pressure-test", protocol["required_checks"][4])
         self.assertIn("Do not vent refrigerant", protocol["safety_boundary"])
 
+    def test_nc_plc_boot_protocol_checks_power_storage_and_physical_bus(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["nc_plc_boot_and_communication_protocol"]
+        self.assertIn("PLC CPU state", protocol["required_checks"][0])
+        self.assertIn("ripple/instability", protocol["required_checks"][1])
+        self.assertIn("storage/boot media", protocol["required_checks"][2])
+        self.assertIn("RS232/RS485/PROFIBUS/PROFINET", protocol["required_checks"][3])
+        self.assertIn("Reloading PLC/NC data", protocol["anti_patterns"][1])
+
+    def test_stuck_input_protocol_precedes_memory_clear_and_fuse_replacement(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["power_up_stuck_input_and_keyboard_matrix_protocol"]
+        self.assertIn("before clearing memory", protocol["required_checks"][0])
+        self.assertIn("continuously asserted", protocol["required_checks"][1])
+        self.assertIn("shorted panel/keyboard branch", protocol["anti_patterns"][1])
+        self.assertIn("Do not test a stuck command", protocol["safety_boundary"])
+
+    def test_reference_recovery_protocol_forbids_blind_soft_limit_expansion(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["reference_point_recovery_after_parameter_restore_protocol"]
+        self.assertIn("current physical position as the reference", protocol["required_checks"][1])
+        self.assertIn("do not blindly enlarge soft limits", protocol["required_checks"][3])
+        self.assertIn("maximum values", protocol["anti_patterns"][0])
+        self.assertIn("Never bypass hard limits", protocol["safety_boundary"])
+
+    def test_software_version_protocol_checks_semantic_unit_and_bit_changes(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["software_version_semantics_compatibility_protocol"]
+        self.assertIn("identical numeric values do not guarantee identical semantics", protocol["required_checks"][1])
+        self.assertIn("T-code/BCD", protocol["required_checks"][2])
+        self.assertIn("parameter unit or scaling", protocol["required_checks"][3])
+        self.assertIn("version-independent", protocol["anti_patterns"][0])
+
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
         self.assertIn("唯一拥有机理身份", result["authority"]["Engine"])
