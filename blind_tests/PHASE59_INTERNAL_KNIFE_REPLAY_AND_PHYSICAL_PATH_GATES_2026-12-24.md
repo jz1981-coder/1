@@ -13,8 +13,9 @@ The user explicitly deferred Yuanbao testing and required internal validation fi
 This is a preliminary case-library replay, **not formal acceptance**:
 - 15 distinct case IDs were reviewed once each.
 - Five cases had their answer details withheld while the first action and branches were formed; ten were answer-aware retrospective replays because their answer rows had already been exposed during retrieval.
-- No case was run in three independent model sessions. The V1.0 Knife construction manual requires at least 15 questions and at least three independent runs per question, with the stated 10 acceptance metrics. This phase does not meet that requirement.
-- The replay was performed by the current assistant reasoning process, not by a separately deployed model provider or an independently authenticated model session.
+- The V1.0 Knife construction manual requires a 15-question regression, blind first, with raw outputs recorded; after a failure, the rules must be changed and the **entire** suite rerun rather than rerunning only the failed question. This phase does not meet that requirement: only five first actions were answer-hidden, while ten were answer-aware retrospective reviews.
+- Independent repeated-run stability is a separate validation concern. This phase did not create independently authenticated model sessions or session-export evidence.
+- The replay was performed by the current assistant reasoning process, not by a separately deployed model provider.
 - Therefore no stable hit rate, independent reproducibility rate, or production readiness claim is made.
 
 ## 2. Case selection and replay results
@@ -108,9 +109,9 @@ These are software contract/regression tests. They do not establish that the mod
 Reason:
 1. The five answer-hidden first-pass replays included one clear first-action failure (C1413) and one partial miss (C1418).
 2. The new code gates prevent omission of coupled-motion and feedback-integrity reviews at the structured contract level, but they cannot prove that natural-language physical reasoning is correct.
-3. The full required test protocol has not been completed: at least 15 questions × 3 independent runs, with all 10 metrics scored.
+3. The full required test protocol has not been completed: the full 15-question blind regression has not been run, failed/partial cases have not yet been rerun through the complete suite, and independent repeated-run stability has not been verified.
 4. No independent model-session replay, production Engine/Knife end-to-end execution, or field validation was performed.
 
-The next internal phase must rerun the failed/partial cases against the new contract, then complete the full 15-case × 3-run matrix with frozen inputs and action plans before any Yuanbao testing is considered.
+The next internal phase must rerun C1413 and C1418 against the new contract, then execute the complete 15-question blind regression with frozen inputs, raw outputs, action plans and all required scoring dimensions. After the full-suite repair/replay loop, perform a separate independent-session stability audit before any Yuanbao testing is considered.
 
 PR #4 remains Draft/Open and unmerged. `main` must remain unchanged.
