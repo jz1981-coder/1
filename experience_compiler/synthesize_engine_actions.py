@@ -87,6 +87,14 @@ def synthesize_engine_prediction_actions(
             if (selector is None) != (predicates is None):
                 return _error(f"prediction {pid} test spec must provide observation_selector and outcome_predicates together")
             if selector is not None:
+                interpretation_map = {
+                    "supports": "supports",
+                    "conflicts": "contradicts",
+                    "contradicts": "contradicts",
+                    "unresolved": "unresolved",
+                }
+                if any(outcome["interpretation"] not in interpretation_map for outcome in outcomes):
+                    return _error(f"prediction {pid} has an interpretation that cannot be mapped to the adjudicator vocabulary")
                 if not isinstance(selector, dict) or any(
                     not isinstance(selector.get(field), str) or not selector[field].strip()
                     for field in ADJUDICATION_SELECTOR_FIELDS
@@ -180,7 +188,7 @@ def synthesize_engine_prediction_actions(
                         {
                             "outcome_id": label,
                             "predicate": copy.deepcopy(adjudication["predicates"][label]),
-                            "interpretation": outcome_maps[prediction["mechanism_id"]][label][1],
+                            "interpretation": interpretation_map[outcome_maps[prediction["mechanism_id"]][label][1]],
                         }
                         for label in sorted(labels)
                     ],
