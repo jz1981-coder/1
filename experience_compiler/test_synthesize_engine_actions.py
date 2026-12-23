@@ -100,8 +100,8 @@ class EngineActionSynthesisTests(unittest.TestCase):
         compiled = result["actions"][0]["adjudication_predictions"]
         self.assertEqual(len(compiled), 2)
         self.assertEqual(compiled[0]["observation_selector"]["window_id"], "FAULT-1")
-        self.assertEqual(compiled[0]["outcomes"][0]["predicate"]["operator"], "gte")
-        self.assertEqual(compiled[0]["outcomes"][0]["interpretation"], "contradicts")
+        self.assertEqual(compiled[0]["outcomes"][1]["predicate"]["operator"], "gte")
+        self.assertEqual(compiled[0]["outcomes"][1]["interpretation"], "contradicts")
 
     def test_machine_evaluable_schema_must_be_present_for_all_mechanisms(self):
         p = predictions()
