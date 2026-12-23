@@ -14,6 +14,10 @@ if str(COMPILER) not in sys.path:
 from engine_runtime.event_inbox_store import EngineInboxStore
 from engine_runtime.evidence_registry import EngineEvidenceRegistry
 from knife_ledger_store import KnifeLedgerStore
+from prediction_identity import prediction_identity_digest
+
+PREDICTION_REFS = [{"prediction_id": "P-1", "mechanism_id": "M-1", "registration_id": "REG-1", "revision_id": "REV-1"}]
+PREDICTION_DIGEST = prediction_identity_digest(PREDICTION_REFS)
 
 
 def source_record():
@@ -24,7 +28,8 @@ def source_record():
         "action_plan_receipt_id": "PR-1", "action_id": "A-1",
         "candidate_view_snapshot_id": "CV-1",
         "mechanism_identity_refs": [{"mechanism_id": "M-1"}],
-        "prediction_identity_refs": [{"prediction_id": "P-1"}],
+        "prediction_identity_refs": PREDICTION_REFS,
+        "prediction_identity_digest": PREDICTION_DIGEST,
         "execution_status": "executed", "quality_flags": ["meter_verified"],
         "observations": [{"observation_id": "O-1", "value": 24, "unit": "V"}],
     }
@@ -32,7 +37,7 @@ def source_record():
 
 def envelope(saved):
     return {
-        "contract": "EngineKnifeExecutionIngestionRequest", "contract_version": "0.1",
+        "contract": "EngineKnifeExecutionIngestionRequest", "contract_version": "0.2",
         "command": "consume_knife_ledger_event", "status": "ready_for_engine_consumer",
         "write_authority": "Engine_only", "evidence_adjudication_owner": "Engine",
         "raw_observation_source": "knife_ledger_only",
