@@ -197,6 +197,12 @@ class EngineAuthorityStore:
                 (case_id, run_id, expected_state_version, expected_state_sequence,
                  candidate_view_snapshot_id, identity[5])).fetchone()
             if existing:
+                if _digest(existing["receipt_json"]) != db.execute(
+                    "SELECT receipt_hash FROM engine_action_plan_receipts WHERE receipt_id=?",
+                    (json.loads(existing["receipt_json"])["action_plan_receipt_id"],)
+                ).fetchone()["receipt_hash"]:
+                    db.rollback()
+                    raise RuntimeError("Engine action-plan receipt integrity check failed")
                 db.commit()
                 receipt = json.loads(existing["receipt_json"])
             else:
@@ -238,9 +244,21 @@ class EngineAuthorityStore:
             "prediction_identity_refs": request.get("prediction_identity_refs"),
             "prediction_identity_digest": request.get("prediction_identity_digest"),
         }
+        required_match.update({
+            "engine_state_version_at_selection": request.get("expected_engine_state_version"),
+            "engine_state_sequence_at_selection": request.get("expected_engine_state_sequence"),
+            "mechanism_identity_refs": request.get("mechanism_identity_refs"),
+            "quality_flags": request.get("quality_flags", []),
+        })
         for field, expected in required_match.items():
             if payload.get(field) != expected:
                 raise ValueError(f"verified ledger payload {field} does not match Engine request")
+        payload_observation_ids = [
+            item.get("observation_id") for item in payload.get("observations", [])
+            if isinstance(item, dict)
+        ]
+        if payload_observation_ids != request.get("raw_observation_ids"):
+            raise ValueError("verified ledger observation IDs do not match Engine request")
         event_id, event_hash = ledger_event.get("event_id"), ledger_event.get("event_hash")
         if (event_id != request.get("ledger_event_id") or event_hash != request.get("ledger_event_hash")
                 or ledger_event.get("sequence") != request.get("ledger_sequence")):
@@ -253,6 +271,9 @@ class EngineAuthorityStore:
             prior = db.execute("SELECT * FROM engine_consumed_events WHERE ledger_event_id=? OR action_result_id=?",
                                (event_id, request["action_result_id"])).fetchone()
             if prior:
+                if _digest(prior["result_json"]) != prior["result_hash"]:
+                    db.rollback()
+                    raise RuntimeError("Engine committed-event result integrity check failed")
                 same = (prior["ledger_event_id"] == event_id
                         and prior["action_result_id"] == request["action_result_id"]
                         and prior["ledger_event_hash"] == event_hash
@@ -323,11 +344,11 @@ class EngineAuthorityStore:
             new_packet.pop("action_plan_receipts", None)
             encoded_packet = _canonical(new_packet)
             packet_hash = _digest(encoded_packet)
-            db.execute("""UPDATE engine_current_state SET state_version=?, state_sequence=?,
+            updated = db.execute("""UPDATE engine_current_state SET state_version=?, state_sequence=?,
                 packet_json=?, packet_hash=? WHERE case_id=? AND run_id=? AND state_version=? AND state_sequence=?""",
                 (new_packet["state_version"], new_packet["state_sequence"], encoded_packet, packet_hash,
                  request["case_id"], request["run_id"], row["state_version"], row["state_sequence"]))
-            if db.total_changes < 1:
+            if updated.rowcount != 1:
                 db.rollback()
                 raise RuntimeError("Engine compare-and-swap update affected no state row")
             result = {
