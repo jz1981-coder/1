@@ -449,6 +449,87 @@ def _validate_physical_backtrace_scan(
             ):
                 errors.append("dynamic_dependency_assessment.candidate_request_ids must reference real information requests")
 
+    # Motion-triggered faults may originate in a different component that moves
+    # with the alarmed axis. Require an explicit coupled-motion review so a
+    # misleading alarm label cannot silently collapse the physical search space.
+    coupled = scan.get("coupled_motion_assessment")
+    if not _is_obj(coupled):
+        errors.append("physical_backtrace_scan.coupled_motion_assessment is required")
+    else:
+        coupled_status = coupled.get("status")
+        if coupled_status not in ("relevant", "not_indicated", "unknown"):
+            errors.append("coupled_motion_assessment.status must be relevant/not_indicated/unknown")
+        if not _is_text(coupled.get("reason")):
+            errors.append("coupled_motion_assessment.reason is required")
+        trigger_type = coupled.get("trigger_event_type")
+        if trigger_type not in ("motion_phase", "position", "coordinated_cycle", "none", "unknown"):
+            errors.append("coupled_motion_assessment.trigger_event_type is invalid")
+        basis = coupled.get("basis_fact_ids")
+        if (not isinstance(basis, list) or not basis
+                or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                       for fid in basis)):
+            errors.append("coupled_motion_assessment.basis_fact_ids must reference Engine facts")
+        dependency_type = dynamic.get("dependency_type") if _is_obj(dynamic) else "unknown"
+        candidate_ids = coupled.get("candidate_request_ids", [])
+        if coupled_status == "not_indicated":
+            if trigger_type != "none":
+                errors.append("coupled_motion_assessment.not_indicated requires trigger_event_type=none")
+            if dependency_type in ("position", "motion_phase"):
+                errors.append("position/motion-phase faults cannot dismiss coupled motion as not_indicated")
+            if candidate_ids not in ([], None):
+                errors.append("not_indicated coupled-motion assessment cannot claim candidate requests")
+        elif coupled_status == "unknown":
+            if trigger_type not in ("motion_phase", "position", "coordinated_cycle", "unknown"):
+                errors.append("unknown coupled-motion assessment requires a motion/position/unknown trigger type")
+            if not _is_text(coupled.get("target_unknown")) or not _is_text(coupled.get("target_boundary")):
+                errors.append("unknown coupled-motion assessment requires target_unknown and target_boundary")
+            if not isinstance(candidate_ids, list) or not candidate_ids:
+                errors.append("unknown coupled-motion assessment requires a request to resolve the coupled path")
+            else:
+                for request_id in candidate_ids:
+                    request = request_by_id.get(request_id)
+                    if (not request or request.get("target_unknown") != coupled.get("target_unknown")
+                            or request.get("target_boundary") != coupled.get("target_boundary")):
+                        errors.append("coupled-motion mapping request must target the declared unknown and physical boundary")
+            mapping = scan.get("selected_action_mapping", {})
+            selected_id = mapping.get("request_id") if _is_obj(mapping) else None
+            if selected_id not in candidate_ids:
+                errors.append("unknown coupled-motion topology must be resolved by the first mapped diagnostic action")
+        elif coupled_status == "relevant":
+            if trigger_type not in ("motion_phase", "position", "coordinated_cycle"):
+                errors.append("relevant coupled-motion assessment requires a motion/position/coordinated-cycle trigger")
+            moving = coupled.get("moving_entities")
+            paths = coupled.get("coupled_paths")
+            if not isinstance(moving, list) or len(moving) < 2 or any(not _is_text(x) for x in moving):
+                errors.append("relevant coupled-motion assessment requires at least two mapped moving entities")
+            if not isinstance(paths, list) or not paths or any(
+                not _is_obj(row) or not _is_text(row.get("path_id"))
+                or not _is_text(row.get("physical_path"))
+                or not _is_text(row.get("target_boundary"))
+                for row in paths
+            ):
+                errors.append("relevant coupled-motion assessment requires mapped flexible/mechanical paths")
+            if not isinstance(candidate_ids, list) or not candidate_ids:
+                errors.append("relevant coupled-motion assessment requires candidate_request_ids")
+            else:
+                declared_boundaries = {
+                    row.get("target_boundary") for row in paths if _is_obj(row)
+                }
+                for request_id in candidate_ids:
+                    request = request_by_id.get(request_id)
+                    if not request or request.get("target_boundary") not in declared_boundaries:
+                        errors.append("coupled-motion request must inspect a mapped physical path")
+                mapping = scan.get("selected_action_mapping", {})
+                selected_id = mapping.get("request_id") if _is_obj(mapping) else None
+                if selected_id not in candidate_ids:
+                    errors.append("relevant coupled-motion path must be covered by the first mapped diagnostic action")
+            mechanism_ids_for_motion = coupled.get("candidate_mechanism_ids")
+            if (not isinstance(mechanism_ids_for_motion, list) or not mechanism_ids_for_motion
+                    or any(mid not in mechanism_ids for mid in mechanism_ids_for_motion)):
+                errors.append("coupled_motion_assessment.candidate_mechanism_ids must reference current Engine mechanisms")
+        if dependency_type in ("position", "motion_phase") and coupled_status not in ("relevant", "unknown"):
+            errors.append("position/motion-phase dependency requires a relevant or unresolved coupled-motion assessment")
+
     shared = scan.get("shared_resource_assessment")
     if not _is_obj(shared):
         errors.append("physical_backtrace_scan.shared_resource_assessment is required")
