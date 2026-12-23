@@ -190,6 +190,8 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("actual source and path", contract["unknown_rule"])
         self.assertIn("energy_medium_assessment", result["required_intermediate_artifacts"])
         self.assertIn("refrigeration_and_dryer_capacity_review", result["required_intermediate_artifacts"])
+        self.assertIn("nc_plc_boot_and_communication_review", result["required_intermediate_artifacts"])
+        self.assertIn("power_up_stuck_input_and_keyboard_matrix_review", result["required_intermediate_artifacts"])
 
     def test_airflow_protocol_segments_filter_duct_fan_and_backflow(self):
         result = build_executor_contract(self.context, [], [])
