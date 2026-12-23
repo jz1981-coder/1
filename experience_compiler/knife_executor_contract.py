@@ -800,6 +800,92 @@ def build_executor_contract(
             ],
             "safety_boundary": "DC bus and drive power work is restricted to qualified personnel using the manufacturer discharge/absence-of-voltage procedure. No live module swapping."
         },
+        "nc_plc_boot_and_communication_protocol": {
+            "trigger": "NC/PLC not ready at startup, repeated NC-PLC communication wait, fieldbus node errors, panel unresponsive after power disturbance, or PLC readiness lost without a clear single-axis fault.",
+            "required_checks": [
+                "Capture PLC CPU state, NC ready state, module LEDs and the first failed communication/handshake node before clearing or reloading data.",
+                "Measure the documented control rails at the power-supply output and at the affected module under the fault condition; inspect ripple/instability where the equipment supports it.",
+                "Verify storage/boot media integrity and parameter-retention state after power loss or board replacement before restoring PLC/NC data.",
+                "Trace the actual physical communication path (RS232/RS485/PROFIBUS/PROFINET or the machine's documented bus), including connector seating, cable continuity and node/PHY state.",
+                "After power or communication repair, verify that PLC, NC, drives and I/O modules reach ready state in the documented startup sequence before testing machine motion."
+            ],
+            "decision_branches": [
+                "PLC CPU not RUN/ready and control rail abnormal: trace supply/DC-DC and module power before replacing CPU.",
+                "Control rails are stable but boot/storage or parameter-retention state is corrupt: verify media/battery and machine-specific backup identity before restoration.",
+                "PLC is RUN but one bus node/NC handshake fails: trace that physical bus segment, connector, node and interface/PHY.",
+                "Communication and readiness are restored but a function remains abnormal: replan to that function's own command/feedback sequence."
+            ],
+            "anti_patterns": [
+                "Repeatedly power-cycling a machine with a persistent NC/PLC communication failure without recording the first failed node.",
+                "Reloading PLC/NC data before stabilizing the power supply and communication path.",
+                "Replacing a CPU or communication board before verifying rails, storage media and physical bus continuity."
+            ]
+        },
+        "power_up_stuck_input_and_keyboard_matrix_protocol": {
+            "trigger": "Unexpected actuator motion at power-up, parameters/memory appear to clear at startup, one MDI key fails while others work, a panel fuse blows when the keyboard is connected, or an input remains active without operator command.",
+            "required_checks": [
+                "Secure the machine against unexpected motion and read the keyboard/MDI/selector input diagnostics at power-up before clearing memory or restoring parameters.",
+                "Compare all key/selector input states with the physical panel state; identify any continuously asserted or shorted input.",
+                "For one-key failure, compare the failing key's input path with an adjacent known-good key through the same diagnostic boundary.",
+                "If a fuse blows or a panel short is suspected, isolate power and separate the panel/keypad branch using the approved connector procedure before replacing the fuse or main board.",
+                "Inspect membrane contacts, moisture/contamination, connector seating and cable damage; confirm the panel no longer asserts an input after repair."
+            ],
+            "decision_branches": [
+                "A key/selector remains asserted with no physical press: inspect membrane, matrix, cable and connector for stuck contact/short.",
+                "All panel inputs are normal but parameters are lost: trace battery, memory board and parameter-retention path.",
+                "Panel branch causes fuse/current protection: isolate the panel branch and locate the short before reconnecting or replacing the main board.",
+                "Input is registered correctly but the NC does not execute it: trace MDI decoding, PLC/NC mapping and software state."
+            ],
+            "anti_patterns": [
+                "Clearing memory or reloading parameters before checking for a stuck key/input that may be issuing commands during boot.",
+                "Replacing a fuse repeatedly without isolating a shorted panel/keyboard branch.",
+                "Assuming a failed MDI key means the entire NC or display is defective."
+            ],
+            "safety_boundary": "Unexpected motion requires stop, isolation and securing the machine before panel/keyboard checks. Do not test a stuck command with the actuator enabled."
+        },
+        "reference_point_recovery_after_parameter_restore_protocol": {
+            "trigger": "Axes report soft-limit overtravel in mid-travel after parameter reload, backup restore, battery failure or memory-board replacement.",
+            "required_checks": [
+                "Verify the identity and completeness of the machine-specific backup and record which reference, grid-shift, encoder and soft-limit parameters were restored.",
+                "Determine whether the CNC has a valid machine reference or has incorrectly treated the current physical position as the reference after parameter loss.",
+                "Compare actual physical position, displayed machine coordinate, reference-switch/index transition and soft-limit values before moving an axis.",
+                "Use the manufacturer's controlled reference-recovery procedure with collision clearance and a qualified operator; do not blindly enlarge soft limits to force motion.",
+                "Restore protective soft limits only after a valid reference is re-established and the axis position is independently verified."
+            ],
+            "decision_branches": [
+                "Backup identity or reference parameters are wrong: stop and restore the verified machine-specific reference data.",
+                "Current physical position is being treated as home: re-establish reference using the approved safe recovery sequence before normal motion.",
+                "Reference signal is absent or inconsistent: inspect home/slowdown switch, target, encoder index and wiring.",
+                "Reference is valid but soft-limit values are wrong: restore the correct machine-specific limit values and verify travel boundaries."
+            ],
+            "anti_patterns": [
+                "Setting soft limits to maximum values as a shortcut without proving the actual machine reference and collision clearance.",
+                "Using a backup from a different machine, axis configuration or software version.",
+                "Moving axes through unknown soft-limit state without a controlled recovery procedure."
+            ],
+            "safety_boundary": "Reference recovery and any temporary limit change require qualified personnel, a clear travel zone, controlled speed and the machine-specific procedure. Never bypass hard limits or safety interlocks."
+        },
+        "software_version_semantics_compatibility_protocol": {
+            "trigger": "A CNC/PLC software version changes and the same PLC program, parameter values or tool/axis data produce different behavior.",
+            "required_checks": [
+                "Preserve the prior software version, PLC program and machine-specific parameter backup before making further changes.",
+                "Compare the version-specific meaning, unit and bit mapping of affected parameters and interface signals; identical numeric values do not guarantee identical semantics across versions.",
+                "For tool selection, verify T-code/BCD format and PLC interface mapping against the active software version.",
+                "For soft limits/working-area restrictions, verify whether the active version changed the parameter unit or scaling.",
+                "Test the corrected configuration in a safe commissioning state and verify the affected function and safety boundary before production."
+            ],
+            "decision_branches": [
+                "Parameter meaning or bit mapping changed with version: apply the documented version-compatible setting, not a copied numeric value.",
+                "Tool-selection format changed: correct the T-code/BCD interface mapping and verify one controlled tool selection.",
+                "Limit units/scaling changed: convert and verify the machine-specific limit values before enabling normal travel.",
+                "Version semantics and configuration match: investigate the physical I/O, sequence and feedback path."
+            ],
+            "anti_patterns": [
+                "Assuming a parameter set is version-independent because the numeric values are unchanged.",
+                "Changing multiple parameters at once without preserving a rollback point.",
+                "Testing an unverified soft-limit or tool-selection change in production."
+            ]
+        },
         "servo_readiness_chain_protocol": {
             "trigger": "Servo alarm, axis cannot move/home, brake does not release, contactor does not close, or machine reports following/drive error without a proven drive failure.",
             "functional_chain": [
