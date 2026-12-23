@@ -20,6 +20,7 @@ def envelope():
         "raw_observation_ids": ["O-1"],
         "mechanism_identity_refs": [{"mechanism_id": "M-1"}],
         "prediction_identity_refs": [{"prediction_id": "P-1"}],
+        "prediction_identity_digest": "b" * 64,
         "requested_engine_outputs": ["new_state_packet"], "limitations": ["pending review only"],
     }
 
