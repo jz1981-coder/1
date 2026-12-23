@@ -174,6 +174,16 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "why_interface_can_fail": "The input may be present while the output is lost across this interface.",
             "candidate_request_ids": [request_id],
         },
+        "energy_medium_assessment": {
+            "status": "known",
+            "medium": "electrical_signal",
+            "reason": "The synthetic fixture describes an electrical input-to-output signal transfer.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "source_node": "Engine-observed input signal",
+            "transfer_path": "controller signal interface",
+            "target_node": "expected output signal",
+            "candidate_request_ids": [],
+        },
         "concurrent_fault_assessment": {
             "multiple_faults_possible": False,
             "independent_fault_policy": "Do not force a single cause if separate abnormal boundaries appear in later evidence.",
