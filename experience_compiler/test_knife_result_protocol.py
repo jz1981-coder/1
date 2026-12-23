@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from knife_ledger_store import KnifeLedgerStore
+from prediction_identity import prediction_identity_digest
 
 from knife_result_protocol import (
     accept_engine_update,
@@ -51,11 +52,20 @@ def packet(version=1, sequence=1, processed=None, **extra):
             {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
         ],
     }
+    prediction_digest = prediction_identity_digest([
+        {field: row[field] for field in ("prediction_id", "mechanism_id", "registration_id", "revision_id")}
+        for row in value["mechanism_predictions"]
+    ])
+    value["action_plan_receipts"][0]["prediction_identity_digest"] = prediction_digest
     value.update(extra)
     return value
 
 
 def action_pool(version=1, sequence=1):
+    prediction_digest = prediction_identity_digest([
+        {"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
+        {"prediction_id": "P2", "mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
+    ])
     matrix = [
         {"outcome": "high", "next_path": "Engine interprets", "mechanism_effects": [
             {"mechanism_id": "M1", "interpretation": "A"},
@@ -72,6 +82,7 @@ def action_pool(version=1, sequence=1):
             "case_id": "CASE-1",
             "run_id": "RUN-1",
             "action_plan_receipt_id": "PLAN-1",
+            "prediction_identity_digest": prediction_digest,
             "engine_state_version": version,
             "engine_state_sequence": sequence,
             "engine_mechanism_ids": ["M1", "M2"],
