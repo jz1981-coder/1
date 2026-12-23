@@ -188,6 +188,8 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("pneumatic_air", contract["allowed_media"])
         self.assertIn("Do not infer hydraulic oil", contract["unknown_rule"])
         self.assertIn("actual source and path", contract["unknown_rule"])
+        self.assertIn("energy_medium_assessment", result["required_intermediate_artifacts"])
+        self.assertIn("refrigeration_and_dryer_capacity_review", result["required_intermediate_artifacts"])
 
     def test_airflow_protocol_segments_filter_duct_fan_and_backflow(self):
         result = build_executor_contract(self.context, [], [])
