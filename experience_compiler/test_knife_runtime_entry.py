@@ -1442,6 +1442,11 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
 
     def test_unknown_feedback_path_must_be_resolved_by_first_action(self):
         p, scan = self._motion_backtrace_fixture()
+        dimensions = [
+            "connector_contact", "cable_flex", "moisture_contamination",
+            "shielding_termination", "protective_earth_bond",
+            "power_feedback_separation", "source_receiver_signal_state",
+        ]
         scan["feedback_signal_integrity_assessment"] = {
             "status": "unknown",
             "reason": "The alarm path includes encoder feedback, but connector, shield and cable topology are not yet known.",
@@ -1450,6 +1455,18 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             "target_unknown": "coupled-motion topology",
             "target_boundary": "Z-carried cable and hose path",
             "candidate_request_ids": ["R1"],
+            "integrity_dimension_assessments": [
+                {
+                    "dimension": dimension,
+                    "status": "unknown" if dimension == "cable_flex" else "not_relevant",
+                    "reason": "The moving feedback path is not yet mapped." if dimension == "cable_flex"
+                             else "No current Engine fact indicates this failure mode in the synthetic fixture.",
+                    "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+                    **({"target_boundary": "Z-carried cable and hose path", "candidate_request_ids": ["R1"]}
+                       if dimension == "cable_flex" else {"candidate_request_ids": []}),
+                }
+                for dimension in dimensions
+            ],
         }
         errors = _validate_physical_backtrace_scan(
             scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
@@ -1468,6 +1485,11 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
 
     def test_relevant_feedback_review_requires_grounded_integrity_dimensions(self):
         p, scan = self._motion_backtrace_fixture()
+        dimensions = [
+            "connector_contact", "cable_flex", "moisture_contamination",
+            "shielding_termination", "protective_earth_bond",
+            "power_feedback_separation", "source_receiver_signal_state",
+        ]
         scan["feedback_signal_integrity_assessment"] = {
             "status": "relevant",
             "reason": "The current servo feedback symptom and moving cable path make signal integrity a live explanation.",
@@ -1476,9 +1498,16 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             "target_unknown": "coupled-motion topology",
             "target_boundary": "Z-carried cable and hose path",
             "candidate_request_ids": ["R1"],
-            "integrity_dimensions": [
-                "connector_contact", "cable_flex", "shielding_termination",
-                "protective_earth_bond", "power_feedback_separation"
+            "integrity_dimension_assessments": [
+                {
+                    "dimension": dimension,
+                    "status": "relevant",
+                    "reason": "This is a possible physical failure boundary in the feedback signal path.",
+                    "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+                    "target_boundary": "Z-carried cable and hose path",
+                    "candidate_request_ids": ["R1"],
+                }
+                for dimension in dimensions
             ],
         }
         errors = _validate_physical_backtrace_scan(
@@ -1487,13 +1516,13 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             p["strategy_reasoning"]["information_requests"],
         )
         self.assertEqual(errors, [], errors)
-        scan["feedback_signal_integrity_assessment"]["integrity_dimensions"] = ["random_pin_scan"]
+        scan["feedback_signal_integrity_assessment"]["integrity_dimension_assessments"][0]["dimension"] = "random_pin_scan"
         errors = _validate_physical_backtrace_scan(
             scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
             p["strategy_reasoning"]["functional_path"],
             p["strategy_reasoning"]["information_requests"],
         )
-        self.assertTrue(any("requires valid integrity_dimensions" in error for error in errors))
+        self.assertTrue(any("invalid dimension" in error or "must cover every connector/cable" in error for error in errors))
 
     def test_runtime_rejects_case_bound_experience_that_omits_method_v2_protocol(self):
         p = packet()
