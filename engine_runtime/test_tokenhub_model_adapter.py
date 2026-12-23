@@ -44,6 +44,10 @@ class TokenHubAdapterTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             _safe_endpoint("http://tokenhub.tencentmaas.com/v1")
+        self.assertEqual(
+            _safe_endpoint("https://tokenhub-intl.tencentmaas.cn/v1"),
+            "https://tokenhub-intl.tencentmaas.cn/v1",
+        )
         with self.assertRaises(ValueError):
             _safe_endpoint("https://attacker.example/v1")
 
@@ -56,6 +60,7 @@ class TokenHubAdapterTests(unittest.TestCase):
     def test_real_http_adapter_parses_response_and_writes_audit(self):
         payload = {
             "id": "chatcmpl-test",
+            "model": "hy4",
             "choices": [{"message": {"role": "assistant", "content": json.dumps({"status": "insufficient_evidence", "reason": "need a baseline"})}}],
             "usage": {"prompt_tokens": 10, "completion_tokens": 8},
         }
@@ -78,6 +83,9 @@ class TokenHubAdapterTests(unittest.TestCase):
             record = records[0]
             self.assertEqual(record["provider_id"], PROVIDER_ID)
             self.assertEqual(record["model_id"], "hy4")
+            self.assertEqual(record["returned_model_id"], "hy4")
+            self.assertEqual(record["provider_response_id"], "chatcmpl-test")
+            self.assertEqual(record["usage"]["prompt_tokens"], 10)
             self.assertEqual(record["outcome"], "response_received")
             self.assertEqual(record["http_status"], 200)
             self.assertTrue(record["request_payload_sha256"])
@@ -120,6 +128,61 @@ class TokenHubAdapterTests(unittest.TestCase):
             self.assertEqual(record["http_status"], 429)
             self.assertEqual(record["outcome"], "error")
             self.assertNotIn("secret-value", audit_path.read_text(encoding="utf-8"))
+
+    def test_model_discovery_and_preflight_use_account_catalog(self):
+        catalog = {
+            "object": "list",
+            "data": [
+                {"id": "hy4", "name": "Hy4", "status": "online"},
+                {"id": "hy3", "name": "Hy3", "status": "pre-offline"},
+                {"id": "hy4", "name": "duplicate", "status": "online"},
+                {"name": "missing id", "status": "online"},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            adapter = TencentTokenHubAdapter(
+                api_key="test-secret", model="hy4",
+                audit_path=Path(directory) / "audit.jsonl",
+            )
+            with patch("engine_runtime.tokenhub_model_adapter.urllib.request.urlopen",
+                       return_value=FakeResponse(json.dumps(catalog).encode("utf-8"))) as mocked:
+                models = adapter.discover_models()
+            self.assertEqual(models, [
+                {"id": "hy4", "name": "Hy4", "status": "online"},
+                {"id": "hy3", "name": "Hy3", "status": "pre-offline"},
+            ])
+            self.assertEqual(mocked.call_args.args[0].full_url,
+                             "https://tokenhub.tencentmaas.com/v1/models")
+            self.assertEqual(mocked.call_args.args[0].get_method(), "GET")
+
+    def test_preflight_rejects_missing_or_non_online_model(self):
+        catalog = {"data": [{"id": "hy3", "name": "Hy3", "status": "pre-offline"}]}
+        with tempfile.TemporaryDirectory() as directory:
+            adapter = TencentTokenHubAdapter(
+                api_key="test-secret", model="hy4",
+                audit_path=Path(directory) / "audit.jsonl",
+            )
+            with patch("engine_runtime.tokenhub_model_adapter.urllib.request.urlopen",
+                       return_value=FakeResponse(json.dumps(catalog).encode("utf-8"))):
+                with self.assertRaisesRegex(ValueError, "not present"):
+                    adapter.preflight()
+            adapter.model = "hy3"
+            with patch("engine_runtime.tokenhub_model_adapter.urllib.request.urlopen",
+                       return_value=FakeResponse(json.dumps(catalog).encode("utf-8"))):
+                with self.assertRaisesRegex(ValueError, "not online"):
+                    adapter.preflight()
+
+    def test_preflight_returns_exact_online_model(self):
+        catalog = {"data": [{"id": "hy4", "name": "Hy4", "status": "online"}]}
+        with tempfile.TemporaryDirectory() as directory:
+            adapter = TencentTokenHubAdapter(
+                api_key="test-secret", model="hy4",
+                audit_path=Path(directory) / "audit.jsonl",
+            )
+            with patch("engine_runtime.tokenhub_model_adapter.urllib.request.urlopen",
+                       return_value=FakeResponse(json.dumps(catalog).encode("utf-8"))):
+                self.assertEqual(adapter.preflight(),
+                                 {"id": "hy4", "name": "Hy4", "status": "online"})
 
 
 if __name__ == "__main__":
