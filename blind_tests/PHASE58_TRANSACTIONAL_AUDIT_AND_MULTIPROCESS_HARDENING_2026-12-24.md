@@ -57,15 +57,26 @@ SQLite triggers and a SHA-256 chain detect ordinary record tampering but are not
 
 ## 4. Validation status
 
-At report preparation, GitHub Actions had created the push check for code/test head `aa788a762d9da9184484a898f93aeb670d82f59a`, but it was still queued. Therefore:
+### CI failure and correction
 
-- The concurrency tests are added but are **not yet reported as passed**.
-- No real Yuanbao Agent or TokenHub API request was made; provider credentials are not available in this development context.
-- No target-model physical-hypothesis generation run, case-library blind replay, multi-round Knife diagnostic evaluation, root-cause hit-rate measurement, or site trial was performed in Phase58.
+The first concurrent-writer run exposed a process-startup failure in the fork-based test harness: worker processes failed while opening/using the shared WAL database (initially `disk I/O error`, then `file is not a database`). The test was corrected to use the `spawn` multiprocessing context so workers do not inherit SQLite connection/file state from the parent. SQLite initialization was also changed to inspect the current journal mode and only request a WAL transition when the database is not already in WAL mode.
+
+### Final CI result
+
+Latest code/test head: `ce9044b6aa0831a5552aafab7ef28facb9c35593`
+
+- Push run `51382496021`: **success**.
+- PR run `51382506677`: **success**.
+- Experience Compiler suite: **504 tests passed**.
+- Engine Runtime suite: **122 tests passed**.
+- Total: **626 tests passed**.
+- Both concurrent-process stress tests passed: 40 Knife ledger events and 72 model invocation audit records were appended without a broken chain or missing sequence.
+
+No real Yuanbao Agent or TokenHub API request was made; provider credentials are not available in this development context. No target-model physical-hypothesis generation run, case-library blind replay, multi-round Knife diagnostic evaluation, root-cause hit-rate measurement, or site trial was performed in Phase58.
 
 ## 5. Acceptance decision
 
-**Persistence implementation: awaiting CI execution.**  
+**Single-host multi-process persistence: CI-verified.**  
 **Production multi-host audit: not accepted.**  
 **Engine/Knife diagnostic accuracy: not evaluated by this phase.**
 
