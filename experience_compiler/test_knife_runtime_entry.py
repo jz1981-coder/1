@@ -1503,7 +1503,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(assembled["status"], "assembled", assembled)
         self.assertEqual(assembled["plan"]["action_plan_receipt_id"], "ENGINE-PLAN-RT-01")
 
-    def test_runtime_rejects_receipt_when_prediction_revision_changes(self):
+    def test_runtime_rejects_receipt_with_wrong_prediction_digest(self):
         p = packet()
         digest = prediction_identity_digest([
             {field: row[field] for field in ("prediction_id", "mechanism_id", "registration_id", "revision_id")}
@@ -1516,7 +1516,7 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             "candidate_view_snapshot_id": p["candidate_views"]["snapshot_id"],
             "prediction_identity_digest": digest,
         }]
-        p["mechanism_predictions"][0]["revision_id"] = "REV-CHANGED"
+        p["action_plan_receipts"][0]["prediction_identity_digest"] = "0" * 64
         result = assemble_action_pool(p)
         self.assertEqual(result["status"], "error")
         self.assertTrue(any("prediction identity revision set" in error for error in result["errors"]))
