@@ -92,6 +92,18 @@ class PhysicalHypothesisGenerationTests(unittest.TestCase):
         self.assertNotIn("debug_payload", request["input_payload"]["engine_facts"][0])
         self.assertEqual(request["input_payload"]["engine_facts"][0]["fact_id"], "F1")
 
+    def test_nested_context_payload_is_rejected_not_forwarded(self):
+        packet = base_packet()
+        packet["equipment_context"]["subsystems"] = [{"name": "drive", "debug": "secret"}]
+        with self.assertRaisesRegex(ValueError, "list of plain strings"):
+            build_physical_hypothesis_request(packet)
+
+    def test_non_scalar_fact_payload_is_rejected(self):
+        packet = base_packet()
+        packet["engine_fact_registry"][0]["value"] = {"raw": "unfiltered"}
+        with self.assertRaisesRegex(ValueError, "scalar value"):
+            build_physical_hypothesis_request(packet)
+
     def test_answer_bearing_input_is_blocked_before_model_call(self):
         packet = base_packet()
         packet["root_cause"] = "known answer"
