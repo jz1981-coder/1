@@ -31,6 +31,8 @@ def _path_edges(
     node_ids = {row["node_id"] for row in nodes}
     if source not in node_ids or target not in node_ids:
         raise ValueError("causal path source and target must exist in graph nodes")
+    if source == target:
+        raise ValueError("causal path must include at least one physical transition")
     outgoing: dict[str, list[dict[str, Any]]] = {}
     for edge in edges:
         outgoing.setdefault(edge["from_node"], []).append(edge)
