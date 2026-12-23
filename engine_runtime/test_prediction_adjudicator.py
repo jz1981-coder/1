@@ -178,7 +178,7 @@ class EnginePredictionEvaluatorTests(unittest.TestCase):
 
     def test_rejects_unverified_or_malformed_event_shape(self):
         out = evaluate_engine_predictions([prediction()], {"payload": record()})
-        self.assertEqual(out["status"], "evaluated")  # The caller supplies verified event identity.
+        self.assertEqual(out["status"], "error")
         self.assertEqual(evaluate_engine_predictions([prediction()], {})["status"], "error")
 
 
