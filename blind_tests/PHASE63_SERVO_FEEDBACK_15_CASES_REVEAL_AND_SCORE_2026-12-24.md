@@ -50,7 +50,19 @@ Added `servo_drive_supply_and_load_protocol` to the Knife executor contract:
 
 This is a reusable mechanism-family protocol, not a case-specific pointer.
 
-## 4. Acceptance decision
+## 4. Software validation
+
+Latest code/test head: `0471583c41bc985ab325f64c0f9a5194b765d83f`
+
+- Push run `51389765160`: success.
+- PR run `51389779242`: success.
+- Experience Compiler: **524 passed**.
+- Engine Runtime: **123 passed**.
+- Total: **647 passed**.
+
+The tests validate the executor contract and structural gates. They do not validate model reasoning accuracy or multi-round root-cause convergence.
+
+## 5. Acceptance decision
 
 **Not accepted as production Knife.**
 
