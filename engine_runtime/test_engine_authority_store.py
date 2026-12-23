@@ -21,6 +21,7 @@ from prediction_identity import prediction_identity_digest
 PREDICTIONS = [{
     "prediction_id": "P-1", "mechanism_id": "M-1",
     "registration_id": "REG-1", "revision_id": "REV-1",
+    "causal_link": {"physical_step": "control supply reaches coil", "variable": "voltage", "expected_direction": "low", "necessity": "necessary_condition"},
     "observation_selector": {
         "kind": "voltage", "source": "control_terminal", "unit": "V", "window_id": "fault_active"
     },
@@ -47,6 +48,15 @@ def initial_packet():
         "mechanism_identity_snapshots": [
             {"mechanism_id": "M-1", "registration_id": "REG-1", "revision_id": "REV-1"}
         ],
+        "mechanism_physical_models": [{
+            "mechanism_id": "M-1",
+            "initiating_condition": "control supply interruption",
+            "physical_process": "coil supply voltage falls",
+            "failure_mode": "contactor coil does not energize",
+            "affected_variable": "voltage",
+            "predicted_direction": "low",
+            "necessary_conditions": ["voltage at coil terminals falls during fault"],
+        }],
     }
 
 
