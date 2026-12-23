@@ -70,6 +70,13 @@ def physical_scan(request_id, boundary):
             "trigger_event_type": "none",
             "candidate_request_ids": [],
         },
+        "feedback_signal_integrity_assessment": {
+            "status": "not_indicated",
+            "reason": "This synthetic signal-transfer case contains no servo, encoder or position-feedback symptom.",
+            "basis_fact_ids": ["F1"],
+            "signal_type": "none",
+            "candidate_request_ids": [],
+        },
         "load_path_assessment": {
             "energy_or_force_type": "signal/energy transfer",
             "transfer_interface": boundary,
