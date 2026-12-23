@@ -22,7 +22,7 @@ Added `engine_runtime/invocation_audit_store.py` with `SQLiteInvocationAudit`:
 - Append-only UPDATE/DELETE triggers protect rows against ordinary application-level mutation.
 - `verify_integrity()` validates the complete chain from one read snapshot.
 - Audit stores metadata and SHA-256 digests only; it does not store API keys, prompts or raw model replies.
-- Default path changes to `data/model_invocations.sqlite3`; `ENGINE_MODEL_AUDIT_PATH` still overrides it.
+- Default path changes to `data/model_invocations.sqlite3`; `ENGINE_MODEL_AUDIT_PATH` still overrides it. Existing non-SQLite files (including legacy JSONL) are rejected before database initialization so they are not overwritten; no automatic JSONL migration is attempted.
 
 Both `YuanbaoSearchAgentAdapter` and `TencentTokenHubAdapter` now use this transactional audit store. The old JSONL helper remains in the TokenHub module for compatibility with any external import, but the two configured provider adapters no longer use it.
 
@@ -63,13 +63,13 @@ The first concurrent-writer run exposed a process-startup failure in the fork-ba
 
 ### Final CI result
 
-Latest code/test head: `ce9044b6aa0831a5552aafab7ef28facb9c35593`
+Latest code/test head: `e759f4f4835156327ca9be4d7e50fda2be8234fb`
 
-- Push run `51382496021`: **success**.
-- PR run `51382506677`: **success**.
+- Push run `51382861211`: **success**.
+- PR run `51382872956`: **success**.
 - Experience Compiler suite: **504 tests passed**.
-- Engine Runtime suite: **122 tests passed**.
-- Total: **626 tests passed**.
+- Engine Runtime suite: **123 tests passed**.
+- Total: **627 tests passed**.
 - Both concurrent-process stress tests passed: 40 Knife ledger events and 72 model invocation audit records were appended without a broken chain or missing sequence.
 
 No real Yuanbao Agent or TokenHub API request was made; provider credentials are not available in this development context. No target-model physical-hypothesis generation run, case-library blind replay, multi-round Knife diagnostic evaluation, root-cause hit-rate measurement, or site trial was performed in Phase58.
