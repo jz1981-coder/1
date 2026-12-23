@@ -83,6 +83,69 @@ class EngineActionSynthesisTests(unittest.TestCase):
         synthesize_engine_prediction_actions(["M1", "M2"], p)
         self.assertEqual(p, before)
 
+
+    def test_compiles_machine_evaluable_predictions_for_adjudicator(self):
+        p = predictions()
+        for item in p:
+            item["diagnostic_tests"][0]["observation_selector"] = {
+                "kind": "numeric_measurement", "source": "terminal X1",
+                "unit": "V", "window_id": "FAULT-1",
+            }
+            item["diagnostic_tests"][0]["outcome_predicates"] = [
+                {"outcome_id": "voltage_collapsed", "predicate": {"operator": "lt", "value": 20}},
+                {"outcome_id": "voltage_stable", "predicate": {"operator": "gte", "value": 20}},
+            ]
+        result = synthesize_engine_prediction_actions(["M1", "M2"], p)
+        self.assertEqual(result["status"], "synthesized")
+        compiled = result["actions"][0]["adjudication_predictions"]
+        self.assertEqual(len(compiled), 2)
+        self.assertEqual(compiled[0]["observation_selector"]["window_id"], "FAULT-1")
+        self.assertEqual(compiled[0]["outcomes"][0]["predicate"]["operator"], "gte")
+        self.assertEqual(compiled[0]["outcomes"][0]["interpretation"], "conflicts")
+
+    def test_machine_evaluable_schema_must_be_present_for_all_mechanisms(self):
+        p = predictions()
+        p[0]["diagnostic_tests"][0]["observation_selector"] = {
+            "kind": "numeric_measurement", "source": "terminal X1",
+            "unit": "V", "window_id": "FAULT-1",
+        }
+        p[0]["diagnostic_tests"][0]["outcome_predicates"] = [
+            {"outcome_id": "voltage_collapsed", "predicate": {"operator": "lt", "value": 20}},
+            {"outcome_id": "voltage_stable", "predicate": {"operator": "gte", "value": 20}},
+        ]
+        result = synthesize_engine_prediction_actions(["M1", "M2"], p)
+        self.assertEqual(result["status"], "error")
+        self.assertIn("every mechanism", result["errors"][0])
+
+    def test_rejects_non_exhaustive_or_invalid_predicate_schema(self):
+        p = predictions()
+        for item in p:
+            item["diagnostic_tests"][0]["observation_selector"] = {
+                "kind": "numeric_measurement", "source": "terminal X1",
+                "unit": "V", "window_id": "FAULT-1",
+            }
+            item["diagnostic_tests"][0]["outcome_predicates"] = [
+                {"outcome_id": "voltage_collapsed", "predicate": {"operator": "lt", "value": 20}},
+                {"outcome_id": "voltage_stable", "predicate": {"operator": "gte", "value": float("nan")}},
+            ]
+        result = synthesize_engine_prediction_actions(["M1", "M2"], p)
+        self.assertEqual(result["status"], "error")
+
+    def test_machine_evaluable_compilation_does_not_mutate_engine_input(self):
+        p = predictions()
+        for item in p:
+            item["diagnostic_tests"][0]["observation_selector"] = {
+                "kind": "numeric_measurement", "source": "terminal X1",
+                "unit": "V", "window_id": "FAULT-1",
+            }
+            item["diagnostic_tests"][0]["outcome_predicates"] = [
+                {"outcome_id": "voltage_collapsed", "predicate": {"operator": "lt", "value": 20}},
+                {"outcome_id": "voltage_stable", "predicate": {"operator": "gte", "value": 20}},
+            ]
+        before = copy.deepcopy(p)
+        synthesize_engine_prediction_actions(["M1", "M2"], p)
+        self.assertEqual(p, before)
+
     def test_rejects_prediction_owned_by_unknown_mechanism(self):
         p = predictions()
         p[0]["mechanism_id"] = "M-OTHER"
