@@ -31,7 +31,16 @@ class SQLiteInvocationAudit:
             raise ValueError("timeout_seconds must be positive")
         self.path = str(path)
         self.timeout_seconds = float(timeout_seconds)
-        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        path_obj = Path(self.path)
+        path_obj.parent.mkdir(parents=True, exist_ok=True)
+        if path_obj.exists() and path_obj.stat().st_size:
+            with path_obj.open("rb") as stream:
+                header = stream.read(16)
+            if header != b"SQLite format 3\x00":
+                raise ValueError(
+                    "audit path contains a non-SQLite file (possibly legacy JSONL); "
+                    "choose a new .sqlite3 path or migrate the legacy audit explicitly"
+                )
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
