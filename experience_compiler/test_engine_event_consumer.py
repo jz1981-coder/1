@@ -4,6 +4,10 @@ from pathlib import Path
 
 from knife_ledger_store import KnifeLedgerStore
 from engine_event_consumer import consume_knife_ledger_event
+from prediction_identity import prediction_identity_digest
+
+PREDICTION_REFS = [{"prediction_id": "P1", "mechanism_id": "M1", "registration_id": "R1", "revision_id": "V1"}]
+PREDICTION_DIGEST = prediction_identity_digest(PREDICTION_REFS)
 
 
 def record():
@@ -13,7 +17,8 @@ def record():
         "action_id": "A1", "action_plan_receipt_id": "P1",
         "candidate_view_snapshot_id": "CV1", "execution_status": "executed",
         "mechanism_identity_refs": [{"mechanism_id": "M1"}],
-        "prediction_identity_refs": [{"prediction_id": "P1"}],
+        "prediction_identity_refs": PREDICTION_REFS,
+        "prediction_identity_digest": PREDICTION_DIGEST,
         "observations": [{"observation_id": "O1", "value": 12}],
         "quality_flags": [],
     }
@@ -30,7 +35,8 @@ def request(saved):
         "ledger_event_hash": saved["event_hash"], "ledger_sequence": saved["sequence"],
         "expected_engine_state_version": 4, "expected_engine_state_sequence": 9,
         "mechanism_identity_refs": [{"mechanism_id": "M1"}],
-        "prediction_identity_refs": [{"prediction_id": "P1"}],
+        "prediction_identity_refs": PREDICTION_REFS,
+        "prediction_identity_digest": PREDICTION_DIGEST,
         "raw_observation_ids": ["O1"], "quality_flags": [],
     }
 
