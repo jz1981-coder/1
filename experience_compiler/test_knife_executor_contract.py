@@ -250,6 +250,17 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("parameter unit or scaling", protocol["required_checks"][3])
         self.assertIn("version-independent", protocol["anti_patterns"][0])
 
+    def test_servo_supply_and_load_protocol_separates_bus_voltage_and_bearing_faults(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["servo_drive_supply_and_load_protocol"]
+        self.assertIn("AC input voltage", protocol["required_checks"][1])
+        self.assertIn("bus/PHY fault", protocol["required_checks"][2])
+        self.assertIn("bearing condition", protocol["required_checks"][3])
+        self.assertIn("outside its specified range", protocol["decision_branches"][0])
+        self.assertIn("Assuming a PROFIBUS/drive-node alarm", protocol["anti_patterns"][0])
+        self.assertIn("No live connector manipulation", protocol["safety_boundary"])
+        self.assertIn("servo_drive_supply_and_load_review", result["required_intermediate_artifacts"])
+
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
         self.assertIn("唯一拥有机理身份", result["authority"]["Engine"])
