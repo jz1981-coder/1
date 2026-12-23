@@ -119,6 +119,15 @@ class CausalModelCompilerTests(unittest.TestCase):
             original["physical_causal_hypotheses"][0]["prediction_target"]["outcomes"],
         )
 
+    def test_non_executable_predicate_is_rejected(self):
+        source = packet()
+        source["physical_causal_hypotheses"][0]["prediction_target"]["outcomes"][0]["predicate"] = {
+            "operator": "approximately", "value": 10
+        }
+        result = compile_physical_causal_hypotheses(source)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("unsupported" in error for error in result["errors"]))
+
     def test_non_engine_packet_is_blocked(self):
         source = packet()
         source["owner"] = "Knife"
