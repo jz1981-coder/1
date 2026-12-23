@@ -1535,6 +1535,42 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         )
         self.assertTrue(any("invalid dimension" in error or "must cover every connector/cable" in error for error in errors))
 
+    def test_unknown_energy_medium_must_be_identified_by_first_action(self):
+        p, scan = self._motion_backtrace_fixture()
+        scan["energy_medium_assessment"] = {
+            "status": "unknown",
+            "medium": "unknown",
+            "reason": "The physical source/medium of the moving path is not established by current Engine facts.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "target_unknown": "coupled-motion topology",
+            "target_boundary": "Z-carried cable and hose path",
+            "candidate_request_ids": ["R1"],
+        }
+        scan["load_path_assessment"]["energy_medium"] = "unknown"
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertEqual(errors, [], errors)
+        scan["selected_action_mapping"]["request_id"] = "R2"
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("unknown energy medium must be resolved" in error for error in errors))
+
+    def test_load_path_energy_medium_must_match_structured_assessment(self):
+        p, scan = self._motion_backtrace_fixture()
+        scan["load_path_assessment"]["energy_medium"] = "hydraulic_oil"
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("must match energy_medium_assessment.medium" in error for error in errors))
+
     def test_runtime_rejects_case_bound_experience_that_omits_method_v2_protocol(self):
         p = packet()
         catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
