@@ -87,7 +87,7 @@ https://cloud.tencent.com/document/product/1849/142342
 - Engine Runtime：119 passed
 - 合计：**622 tests passed**
 
-最新PR CI需以本报告提交后最终run状态为准。以上测试均为本地HTTP mock与结构测试，不代表真实腾讯服务响应。
+最新PR CI结果已确认，见下方记录。以上测试均为本地HTTP mock与结构测试，不代表真实腾讯服务响应。
 
 ## 重要边界与风险
 
@@ -112,3 +112,6 @@ https://cloud.tencent.com/document/product/1849/142342
 - PR #4保持Draft/Open，不合并。
 - `main`保持不变。
 - 本阶段不更新元宝上传包，不宣称Knife或Engine已达到根因验收。
+
+- PR CI run `51381344599`：success；Experience Compiler 503 passed、Engine Runtime 119 passed，合计 **622 tests passed**。
+- PR CI覆盖的代码/测试HEAD为 `eb4f6953087f45c420baea0f1bdca5c356914a9d`；随后仅提交本报告（文档）形成最终分支HEAD `7714704a91ba45ab9fc2553170f7fa5616c9635e`，没有改动运行时代码。
