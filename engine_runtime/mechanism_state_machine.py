@@ -10,6 +10,8 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from engine_runtime.physical_model_validator import validate_engine_physical_models
+
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
@@ -67,6 +69,7 @@ def transition_mechanism_evidence(
 
     prediction_to_mechanism = _prediction_index(packet)
     policies = _policies(packet, prediction_to_mechanism)
+    physical_validation = validate_engine_physical_models(packet)
     results = evaluation.get("results")
     if not isinstance(results, list):
         raise ValueError("prediction evaluation results must be a list")
@@ -134,7 +137,7 @@ def transition_mechanism_evidence(
         total_contradicts = sum(v["counts"]["contradicts"] for v in per_prediction.values())
         total_unresolved = sum(v["counts"]["unresolved"] for v in per_prediction.values())
         required = policies.get(mid, ())
-        falsified = bool(required) and all(
+        falsified = physical_validation["status"] == "validated" and bool(required) and all(
             per_prediction[pid]["counts"]["contradicts"] > 0
             and per_prediction[pid]["counts"]["supports"] == 0
             for pid in required
@@ -156,7 +159,7 @@ def transition_mechanism_evidence(
                 "unresolved": total_unresolved,
             },
             "prediction_assessments": per_prediction,
-            "falsification_policy_applied": bool(required),
+            "falsification_policy_applied": bool(required) and physical_validation["status"] == "validated",
             "required_prediction_ids": list(required),
         }
 
@@ -185,6 +188,7 @@ def transition_mechanism_evidence(
                 status = "unresolved"
             candidate_assessments[row["view_row_id"]] = status
     new_packet["candidate_assessments"] = candidate_assessments
-    new_packet["candidate_compatibility"] = "assessed_with_explicit_mechanism_policies" if policies else "not_assessed_no_falsification_policy"
+    new_packet["physical_model_validation"] = physical_validation
+    new_packet["candidate_compatibility"] = ("assessed_with_explicit_mechanism_policies" if policies and physical_validation["status"] == "validated" else "not_assessed_physical_model_validation_blocked")
     new_packet["root_cause_status"] = "not_established"
     return new_packet
