@@ -14,6 +14,8 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+
+from engine_runtime.invocation_audit_store import SQLiteInvocationAudit
 from typing import Any
 from urllib.parse import urlparse
 
@@ -101,8 +103,8 @@ class TencentTokenHubAdapter:
         raw_base = base_url if base_url is not None else os.getenv("TOKENHUB_BASE_URL", DEFAULT_BASE_URL)
         self.base_url = _safe_endpoint(raw_base)
         self.timeout_seconds = timeout_seconds
-        self.audit = JsonlInvocationAudit(
-            audit_path or os.getenv("ENGINE_MODEL_AUDIT_PATH", "data/model_invocations.jsonl")
+        self.audit = SQLiteInvocationAudit(
+            audit_path or os.getenv("ENGINE_MODEL_AUDIT_PATH", "data/model_invocations.sqlite3")
         )
         if not isinstance(self.api_key, str) or not self.api_key.strip():
             raise ValueError("TOKENHUB_API_KEY is not configured")
