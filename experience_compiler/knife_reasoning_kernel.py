@@ -530,6 +530,66 @@ def _validate_physical_backtrace_scan(
         if dependency_type in ("position", "motion_phase") and coupled_status not in ("relevant", "unknown"):
             errors.append("position/motion-phase dependency requires a relevant or unresolved coupled-motion assessment")
 
+    # Servo/encoder/position-feedback faults require an explicit signal-integrity
+    # review. Alarm labels alone do not distinguish a failed sensor from connector,
+    # cable, shielding, grounding, contamination or routing defects.
+    feedback = scan.get("feedback_signal_integrity_assessment")
+    if not _is_obj(feedback):
+        errors.append("physical_backtrace_scan.feedback_signal_integrity_assessment is required")
+    else:
+        feedback_status = feedback.get("status")
+        if feedback_status not in ("relevant", "not_indicated", "unknown"):
+            errors.append("feedback_signal_integrity_assessment.status must be relevant/not_indicated/unknown")
+        if not _is_text(feedback.get("reason")):
+            errors.append("feedback_signal_integrity_assessment.reason is required")
+        basis = feedback.get("basis_fact_ids")
+        if (not isinstance(basis, list) or not basis
+                or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                       for fid in basis)):
+            errors.append("feedback_signal_integrity_assessment.basis_fact_ids must reference Engine facts")
+        signal_type = feedback.get("signal_type")
+        allowed_signal_types = (
+            "encoder_feedback", "position_feedback", "servo_ready",
+            "control_signal", "communication", "none", "unknown"
+        )
+        if signal_type not in allowed_signal_types:
+            errors.append("feedback_signal_integrity_assessment.signal_type is invalid")
+        candidate_ids = feedback.get("candidate_request_ids", [])
+        if feedback_status == "not_indicated":
+            if signal_type != "none":
+                errors.append("not_indicated feedback assessment requires signal_type=none")
+            if candidate_ids not in ([], None):
+                errors.append("not_indicated feedback assessment cannot claim candidate requests")
+        elif feedback_status in ("unknown", "relevant"):
+            if signal_type in ("none", None):
+                errors.append("unknown/relevant feedback assessment requires a signal type")
+            if not _is_text(feedback.get("target_unknown")) or not _is_text(feedback.get("target_boundary")):
+                errors.append("unknown/relevant feedback assessment requires target_unknown and target_boundary")
+            if not isinstance(candidate_ids, list) or not candidate_ids:
+                errors.append("unknown/relevant feedback assessment requires candidate_request_ids")
+            else:
+                for request_id in candidate_ids:
+                    request = request_by_id.get(request_id)
+                    if (not request or request.get("target_unknown") != feedback.get("target_unknown")
+                            or request.get("target_boundary") != feedback.get("target_boundary")):
+                        errors.append("feedback signal request must target the declared unknown and physical boundary")
+            mapping = scan.get("selected_action_mapping", {})
+            selected_id = mapping.get("request_id") if _is_obj(mapping) else None
+            if selected_id not in candidate_ids:
+                errors.append("unknown/relevant feedback path must be addressed by the first mapped diagnostic action")
+            if feedback_status == "relevant":
+                dimensions = feedback.get("integrity_dimensions")
+                allowed_dimensions = {
+                    "connector_contact", "cable_flex", "moisture_contamination",
+                    "shielding_termination", "protective_earth_bond",
+                    "power_feedback_separation", "source_receiver_signal_state",
+                }
+                if (not isinstance(dimensions, list) or not dimensions
+                        or any(item not in allowed_dimensions for item in dimensions)):
+                    errors.append("relevant feedback assessment requires valid integrity_dimensions")
+        if feedback_status == "not_indicated" and signal_type == "unknown":
+            errors.append("unknown signal type cannot be dismissed as not_indicated")
+
     shared = scan.get("shared_resource_assessment")
     if not _is_obj(shared):
         errors.append("physical_backtrace_scan.shared_resource_assessment is required")
