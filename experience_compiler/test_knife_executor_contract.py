@@ -205,13 +205,13 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("dry/clean side of dryer", protocol["functional_chain"][0])
         self.assertIn("silencer/muffler", protocol["functional_chain"][4])
         self.assertIn("drawbar", protocol["functional_chain"][6])
-        self.assertIn("cylinder stroke alone does not prove unclamping", protocol["decision_branches"][3])
+        self.assertIn("cylinder travel alone does not prove unclamping", protocol["decision_branches"][3])
 
     def test_refrigeration_protocol_checks_leaks_bypass_and_independent_dewpoint(self):
         result = build_executor_contract(self.context, [], [])
         protocol = result["refrigeration_and_dryer_capacity_protocol"]
         self.assertIn("calibrated independent instrument", protocol["required_checks"][0])
-        self.assertIn("hot-gas bypass", protocol["functional_chain"][6])
+        self.assertIn("hot-gas bypass", protocol["functional_chain"][5])
         self.assertIn("pressure-test", protocol["required_checks"][4])
         self.assertIn("Do not vent refrigerant", protocol["safety_boundary"])
 
