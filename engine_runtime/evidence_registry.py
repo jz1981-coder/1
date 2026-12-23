@@ -169,6 +169,7 @@ class EngineEvidenceRegistry:
                 "candidate_view_snapshot_id": envelope["candidate_view_snapshot_id"],
                 "mechanism_identity_refs": envelope["mechanism_identity_refs"],
                 "prediction_identity_refs": envelope["prediction_identity_refs"],
+                "prediction_identity_digest": envelope["prediction_identity_digest"],
                 "execution_status": envelope["execution_status"],
                 "quality_flags": envelope["quality_flags"],
             }
@@ -206,6 +207,7 @@ class EngineEvidenceRegistry:
                 "observation_ids": envelope["raw_observation_ids"],
                 "mechanism_identity_refs": envelope["mechanism_identity_refs"],
                 "prediction_identity_refs": envelope["prediction_identity_refs"],
+                "prediction_identity_digest": envelope["prediction_identity_digest"],
                 "quality_flags": envelope["quality_flags"],
                 "evidence_semantics": "raw_observation_reference_pending_engine_review",
                 "adjudication_status": "pending_review",
@@ -238,7 +240,7 @@ class EngineEvidenceRegistry:
                             "source_event_hash", "source_ledger_sequence",
                             "expected_engine_state_version", "expected_engine_state_sequence",
                             "observation_ids", "mechanism_identity_refs",
-                            "prediction_identity_refs", "quality_flags"):
+                            "prediction_identity_refs", "prediction_identity_digest", "quality_flags"):
                     if prior.get(key) != record.get(key):
                         db.rollback()
                         return {"status": "conflict", "errors": ["source identity was reused with different evidence references"]}
