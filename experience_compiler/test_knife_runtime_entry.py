@@ -1503,6 +1503,24 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(assembled["status"], "assembled", assembled)
         self.assertEqual(assembled["plan"]["action_plan_receipt_id"], "ENGINE-PLAN-RT-01")
 
+    def test_runtime_rejects_receipt_when_prediction_revision_changes(self):
+        p = packet()
+        digest = prediction_identity_digest([
+            {field: row[field] for field in ("prediction_id", "mechanism_id", "registration_id", "revision_id")}
+            for row in p["mechanism_predictions"]
+        ])
+        p["action_plan_receipts"] = [{
+            "owner": "Engine", "action_plan_receipt_id": "ENGINE-PLAN-REV-01",
+            "case_id": p["case_id"], "run_id": p["run_id"],
+            "state_version": p["state_version"], "state_sequence": p["state_sequence"],
+            "candidate_view_snapshot_id": p["candidate_views"]["snapshot_id"],
+            "prediction_identity_digest": digest,
+        }]
+        p["mechanism_predictions"][0]["revision_id"] = "REV-CHANGED"
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("prediction identity revision set" in error for error in result["errors"]))
+
     def test_runtime_rejects_ambiguous_engine_receipts_for_same_snapshot(self):
         p = packet()
         receipt = {
@@ -1513,6 +1531,10 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             "state_version": p["state_version"],
             "state_sequence": p["state_sequence"],
             "candidate_view_snapshot_id": p["candidate_views"]["snapshot_id"],
+            "prediction_identity_digest": prediction_identity_digest([
+                {field: row[field] for field in ("prediction_id", "mechanism_id", "registration_id", "revision_id")}
+                for row in p["mechanism_predictions"]
+            ]),
         }
         p["action_plan_receipts"] = [receipt, {**receipt, "action_plan_receipt_id": "ENGINE-PLAN-RT-02"}]
         assembled = assemble_action_pool(p)
