@@ -47,6 +47,27 @@ C1360 is not a valid root-cause score for the original random-threading fault: t
 5. An axis-specific alarm can be caused by common drive input power; the first action must compare cross-axis module states and shared supply when symptoms support it.
 6. Repair tests such as axis/amplifier swaps can introduce new reference loss and must not be used before baseline state is preserved.
 
-## 4. Acceptance
+## 4. Generic protocol/applicability hardening after the freeze
+
+Added three reusable protocols:
+- **Servo brake supply/release:** compare brake command, documented coil voltage, transformer/rectifier/fuse/relay and actual physical release.
+- **Door safety interlock/actuator:** trace PLC output → intermediate relay contact → solenoid coil → door movement → interlock input.
+- **Tool-changer sequence/position:** preserve the first failed ATC step, inspect sensor contamination/target gap, cylinder buffer and actual tool/drawbar release.
+
+Also added a mandatory **protocol applicability matrix** to every physical backtrace scan. It requires the model to review 17 reusable protocols exactly once as relevant/not_indicated/unknown, cite Engine facts, bind relevant/unknown protocols to concrete action requests, and ensure the selected first action maps to at least one applicable protocol. This is intended to prevent method protocols from remaining passive background text.
+
+### CI validation
+
+Latest code/test head: `2f47121e6be6eead0b75f9579dd56a27df3d9517`
+
+- Push run `51390771812`: success.
+- PR run `51390789556`: success.
+- Experience Compiler: **531 passed**.
+- Engine Runtime: **123 passed**.
+- Total: **654 passed**.
+
+These tests validate schema/contract enforcement. They do not yet prove semantic applicability judgments by the reasoning model.
+
+## 5. Acceptance
 
 **Not accepted.** The first-action screen still contains five partials. The next code change must make domain-protocol applicability explicit in the physical backtrace scan, then add generic brake-supply, ATC sensor/buffer and door relay-output tracing rules. The current 15-case set is now answer-exposed and cannot be reused as a blind holdout.
