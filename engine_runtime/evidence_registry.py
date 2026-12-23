@@ -88,13 +88,16 @@ class EngineEvidenceRegistry:
                 BEGIN SELECT RAISE(ABORT, 'Engine pending evidence records are immutable'); END
             """)
 
-    def register_from_inbox(self, ledger_event_id: str, *, expected_event_hash: str) -> dict[str, Any]:
-        """Register a pending evidence reference from one verified immutable inbox item."""
+    def register_from_inbox(self, ledger_event_id: str, *, expected_event_hash: str, ledger_store: Any) -> dict[str, Any]:
+        """Register a pending reference only after verifying its authoritative Knife ledger event."""
         if not isinstance(ledger_event_id, str) or not ledger_event_id.strip():
             raise ValueError("ledger_event_id must be non-empty text")
         if (not isinstance(expected_event_hash, str) or len(expected_event_hash) != 64
                 or any(ch not in "0123456789abcdef" for ch in expected_event_hash)):
             raise ValueError("expected_event_hash must be a lowercase SHA-256 digest")
+
+        if ledger_store is None or not callable(getattr(ledger_store, "get_verified_event", None)):
+            return {"status": "error", "errors": ["an authoritative Knife ledger verified-read interface is required"]}
 
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -139,6 +142,54 @@ class EngineEvidenceRegistry:
             if row["ledger_event_hash"] != expected_event_hash:
                 db.rollback()
                 return {"status": "error", "errors": ["inbox event hash does not match requested identity"]}
+
+            try:
+                verified_event = ledger_store.get_verified_event(
+                    ledger_event_id, expected_hash=expected_event_hash,
+                    expected_sequence=row["ledger_sequence"],
+                )
+            except (ValueError, RuntimeError, TypeError) as exc:
+                db.rollback()
+                return {"status": "error", "errors": [f"authoritative Knife ledger verification failed: {exc}"]}
+            if verified_event is None:
+                db.rollback()
+                return {"status": "error", "errors": ["authoritative Knife ledger event does not exist"]}
+            source = verified_event.get("payload")
+            if not isinstance(source, dict):
+                db.rollback()
+                return {"status": "error", "errors": ["authoritative Knife ledger payload is malformed"]}
+            expected_source = {
+                "action_result_id": row["action_result_id"],
+                "case_id": row["case_id"],
+                "run_id": row["run_id"],
+                "engine_state_version_at_selection": row["expected_state_version"],
+                "engine_state_sequence_at_selection": row["expected_state_sequence"],
+                "action_plan_receipt_id": envelope["action_plan_receipt_id"],
+                "action_id": envelope["action_id"],
+                "candidate_view_snapshot_id": envelope["candidate_view_snapshot_id"],
+                "mechanism_identity_refs": envelope["mechanism_identity_refs"],
+                "prediction_identity_refs": envelope["prediction_identity_refs"],
+                "execution_status": envelope["execution_status"],
+                "quality_flags": envelope["quality_flags"],
+            }
+            for key, expected in expected_source.items():
+                if source.get(key) != expected:
+                    db.rollback()
+                    return {"status": "error", "errors": [f"inbox {key} does not match the authoritative Knife ledger"]}
+            observations = source.get("observations")
+            if not isinstance(observations, list) or [
+                item.get("observation_id") for item in observations if isinstance(item, dict)
+            ] != envelope["raw_observation_ids"]:
+                db.rollback()
+                return {"status": "error", "errors": ["inbox observation references do not match the authoritative Knife ledger"]}
+            if (verified_event.get("event_id") != ledger_event_id
+                    or verified_event.get("event_hash") != row["ledger_event_hash"]
+                    or verified_event.get("sequence") != row["ledger_sequence"]
+                    or verified_event.get("action_result_id") != row["action_result_id"]
+                    or verified_event.get("case_id") != row["case_id"]
+                    or verified_event.get("run_id") != row["run_id"]):
+                db.rollback()
+                return {"status": "error", "errors": ["verified Knife ledger event identity does not match the inbox"]}
 
             record = {
                 "record_type": "EnginePendingEvidenceReference",
