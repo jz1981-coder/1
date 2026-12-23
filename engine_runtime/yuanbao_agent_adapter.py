@@ -44,8 +44,8 @@ class YuanbaoSearchAgentAdapter:
         self.thinking = thinking
         self.search_mode = search_mode
         self.timeout_seconds = timeout_seconds
-        self.audit = JsonlInvocationAudit(
-            audit_path or os.getenv("ENGINE_MODEL_AUDIT_PATH", "data/model_invocations.jsonl")
+        self.audit = SQLiteInvocationAudit(
+            audit_path or os.getenv("ENGINE_MODEL_AUDIT_PATH", "data/model_invocations.sqlite3")
         )
         parsed = urlparse(ENDPOINT)
         if parsed.scheme != "https" or parsed.hostname != ALLOWED_HOST:
