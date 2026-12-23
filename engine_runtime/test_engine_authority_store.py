@@ -158,9 +158,8 @@ class EngineAuthorityStoreTests(unittest.TestCase):
             saved["ledger_event_id"], expected_hash=saved["event_hash"],
             expected_sequence=saved["sequence"],
         )
-        out = consume_knife_ledger_event(request, ledger_store=self.ledger, engine_authority=self.engine)
-        self.assertEqual(out["status"], "error")
-        self.assertIn("receipt does not exist", out["errors"][0])
+        with self.assertRaisesRegex(ValueError, "receipt does not exist"):
+            self.engine.consume_knife_execution_event_atomically(request, event)
 
     def test_changed_prediction_digest_is_rejected(self):
         request = dict(self.request)
