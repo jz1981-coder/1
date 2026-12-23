@@ -1,0 +1,72 @@
+# Phase58 — Transactional Audit and Multi-Process Persistence Hardening
+
+Date: 2026-12-24  
+Repository: `jz1981-coder/1`  
+Branch: `redesign/knife-diagnostic-strategy-v2`  
+PR: #4 (Draft/Open; do not merge)  
+Phase57 starting head: `3918f9a46da780bad6d4a86194992415b6a39cbf`
+
+## 1. Objective
+
+Remove the single-process append assumption from model-provider invocation auditing and verify that the Knife ledger remains a single valid hash chain under concurrent writers. This phase hardens persistence only; it does not claim improved physical reasoning or root-cause accuracy.
+
+## 2. Changes
+
+### 2.1 Transactional model invocation audit
+
+Added `engine_runtime/invocation_audit_store.py` with `SQLiteInvocationAudit`:
+
+- Uses a persistent SQLite database in WAL mode.
+- Every append obtains the SQLite writer lock with `BEGIN IMMEDIATE`; sequence assignment, previous-hash read, hash calculation and insert occur in one transaction.
+- Concurrent processes therefore cannot independently read the same previous hash and fork the audit chain.
+- Append-only UPDATE/DELETE triggers protect rows against ordinary application-level mutation.
+- `verify_integrity()` validates the complete chain from one read snapshot.
+- Audit stores metadata and SHA-256 digests only; it does not store API keys, prompts or raw model replies.
+- Default path changes to `data/model_invocations.sqlite3`; `ENGINE_MODEL_AUDIT_PATH` still overrides it.
+
+Both `YuanbaoSearchAgentAdapter` and `TencentTokenHubAdapter` now use this transactional audit store. The old JSONL helper remains in the TokenHub module for compatibility with any external import, but the two configured provider adapters no longer use it.
+
+### 2.2 Knife ledger concurrency and snapshot correctness
+
+Updated `experience_compiler/knife_ledger_store.py`:
+
+- The ledger append already used `BEGIN IMMEDIATE`; it now returns the inserted sequence from the same transaction rather than performing a second lookup after commit.
+- `verify_chain()` now pins a read transaction while scanning the chain. A concurrent append cannot make the verifier combine different database snapshots.
+- `verify_event()` now retrieves the target event and validates the complete chain through `get_verified_event()`, avoiding the former split-read race between event retrieval and chain verification.
+
+### 2.3 Regression tests
+
+Added `engine_runtime/test_invocation_audit_store.py`:
+
+- Six independent processes append 72 audit records to one database.
+- Asserts no process failure, no missing sequence, and a valid unbroken hash chain.
+- Verifies immutable-row triggers and rejection of invalid/non-canonical records.
+
+Extended `experience_compiler/test_knife_ledger_store.py`:
+
+- Five independent processes append 40 ledger records to one database.
+- Asserts all processes complete and the final ledger hash chain validates.
+
+Updated Yuanbao and TokenHub adapter tests to read transactional audit records and verify credential/prompt non-disclosure and tamper detection.
+
+## 3. Concurrency model and deployment boundary
+
+SQLite WAL supports concurrent readers and serialized writers, but it permits only one writer at a time. WAL requires all participating processes to be on the same host and is not suitable for a shared network filesystem. The implementation therefore targets multiple worker processes on one host with a local persistent disk. A multi-host deployment requires a server database or dedicated audit service; it must not place this WAL database on NFS or an equivalent network filesystem.
+
+SQLite triggers and a SHA-256 chain detect ordinary record tampering but are not a digital signature, hardware-backed attestation, or protection against an administrator who can rewrite the database and recompute the chain.
+
+## 4. Validation status
+
+At report preparation, GitHub Actions had created the push check for code/test head `aa788a762d9da9184484a898f93aeb670d82f59a`, but it was still queued. Therefore:
+
+- The concurrency tests are added but are **not yet reported as passed**.
+- No real Yuanbao Agent or TokenHub API request was made; provider credentials are not available in this development context.
+- No target-model physical-hypothesis generation run, case-library blind replay, multi-round Knife diagnostic evaluation, root-cause hit-rate measurement, or site trial was performed in Phase58.
+
+## 5. Acceptance decision
+
+**Persistence implementation: awaiting CI execution.**  
+**Production multi-host audit: not accepted.**  
+**Engine/Knife diagnostic accuracy: not evaluated by this phase.**
+
+PR #4 remains Draft/Open and unmerged. `main` remains unchanged at `e72a903e8d5ddf4d4991938558b95ef297fc6ae2`.
