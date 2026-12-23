@@ -101,7 +101,7 @@ def build_engine_ingestion_request(
     # This envelope carries references and provenance, never a second editable copy.
     request = {
         "contract": "EngineKnifeExecutionIngestionRequest",
-        "contract_version": "0.1",
+        "contract_version": "0.2",
         "command": "consume_knife_ledger_event",
         "case_id": engine_packet["case_id"],
         "run_id": engine_packet["run_id"],
