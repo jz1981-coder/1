@@ -399,7 +399,7 @@ def build_executor_contract(
             },
             {
                 "step": "R1_PHYSICAL_CAUSAL_MODEL",
-                "instruction": "从症状反推实际异常的物理变量，再问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。凡存在级联损伤，执行damage_origin_and_propagation_gate；凡有维修结果，执行repair_causal_closure_gate；凡有结构窜位/保持件损坏，执行load_bearing_retention_gate；若故障局限于清洗/换色/吹扫等子工序，执行mode_specific_process_chain_gate；串联供能/控制条件仍须执行serial_multi_factor_chain_gate；当存在共享/容量受限资源、测试条件波动或负载切换时，还须执行dynamic_shared_resource_capacity_gate，核实自然负载变化下源端与目标入口的同一物理量。不要停在坏件/报警/部件类别。"
+                "instruction": "先明确实际能量介质与源端（电气/电信号、液压油、压缩空气、真空、机械、重力、热量、制冷剂或混合介质）；不得把“压力”自动等同液压。介质或源路径未知时保持unknown，并让首刀先识别真实供能路径。再从症状反推实际异常的物理变量，问正常情况下是什么约束/过程维持该变量；沿因果链向上游和横向依赖追因，同时检查负载、反馈、环境和测量链。凡存在级联损伤，执行damage_origin_and_propagation_gate；凡有维修结果，执行repair_causal_closure_gate；凡有结构窜位/保持件损坏，执行load_bearing_retention_gate；若故障局限于清洗/换色/吹扫等子工序，执行mode_specific_process_chain_gate；串联供能/控制条件仍须执行serial_multi_factor_chain_gate；当存在共享/容量受限资源、测试条件波动或负载切换时，还须执行dynamic_shared_resource_capacity_gate，核实自然负载变化下源端与目标入口的同一物理量。不要停在坏件/报警/部件类别。"
             },
             {
                 "step": "R2_COMPETING_EXPLANATIONS",
@@ -1050,6 +1050,15 @@ def build_executor_contract(
             "minimum_functional_path",
             "physical_causal_chain",
             "physical_backtrace_scan",
+            "energy_medium_assessment",
+            "feedback_signal_integrity_assessment",
+            "coupled_motion_assessment",
+            "airflow_and_exhaust_path_review",
+            "pneumatic_cylinder_and_tool_release_review",
+            "refrigeration_and_dryer_capacity_review",
+            "servo_commissioning_and_replacement_review",
+            "positioning_and_scale_configuration_review",
+            "common_power_distribution_review",
             "mechanism_prediction_comparison",
             "operator_application_or_rejection_for_each_retrieved_operator",
             "experience_derived_actions",
