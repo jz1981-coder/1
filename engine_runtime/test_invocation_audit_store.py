@@ -55,6 +55,15 @@ class SQLiteInvocationAuditTests(unittest.TestCase):
                 with self.assertRaises(sqlite3.IntegrityError):
                     db.execute("DELETE FROM invocation_audit WHERE sequence=1")
 
+    def test_legacy_jsonl_file_is_not_mistaken_for_a_sqlite_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "legacy.jsonl"
+            legacy = '{"schema":"legacy-audit"}\\n'
+            path.write_text(legacy, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "legacy JSONL"):
+                SQLiteInvocationAudit(path)
+            self.assertEqual(path.read_text(encoding="utf-8"), legacy)
+
     def test_invalid_records_are_rejected_before_write(self):
         with tempfile.TemporaryDirectory() as directory:
             audit = SQLiteInvocationAudit(Path(directory) / "audit.sqlite3")
