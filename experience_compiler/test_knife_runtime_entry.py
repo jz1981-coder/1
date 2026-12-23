@@ -184,6 +184,29 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "target_node": "expected output signal",
             "candidate_request_ids": [],
         },
+        "protocol_applicability_assessment": {
+            "reviews": [
+                {
+                    "protocol_id": protocol_id,
+                    "status": "not_indicated",
+                    "reason": "No facts in this synthetic input/output transfer fixture trigger this specialized protocol.",
+                    "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+                    "candidate_request_ids": [],
+                }
+                for protocol_id in (
+                "servo_drive_supply_and_load", "servo_commissioning_and_replacement",
+                "servo_brake_supply_and_release", "positioning_and_scale_configuration",
+                "common_power_distribution", "nc_plc_boot_and_communication",
+                "power_up_stuck_input_and_keyboard_matrix",
+                "reference_point_recovery_after_parameter_restore",
+                "software_version_semantics_compatibility", "airflow_and_exhaust_path",
+                "pneumatic_cylinder_and_tool_release", "refrigeration_and_dryer_capacity",
+                "door_safety_interlock_and_actuator", "tool_changer_sequence_and_position",
+                "fluid_power_actuator", "pneumatic_clutch_brake_energy_to_motion",
+                "servo_readiness_chain",
+            )
+            ],
+        },
         "concurrent_fault_assessment": {
             "multiple_faults_possible": False,
             "independent_fault_policy": "Do not force a single cause if separate abnormal boundaries appear in later evidence.",
