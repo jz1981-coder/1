@@ -25,8 +25,9 @@ class SQLiteInvocationAuditTests(unittest.TestCase):
             SQLiteInvocationAudit(path)
             workers = 6
             per_worker = 12
+            context = multiprocessing.get_context("spawn")
             processes = [
-                multiprocessing.Process(target=_append_records, args=(path, worker, per_worker))
+                context.Process(target=_append_records, args=(path, worker, per_worker))
                 for worker in range(workers)
             ]
             for process in processes:
