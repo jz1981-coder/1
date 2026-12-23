@@ -733,6 +733,29 @@ def build_executor_contract(
             "action_rule": "First compare actual simultaneous demand and measured motion of each actuator under the same safe load condition. If the required flow/pressure data are unavailable, mark capacity unknown and request the single missing verified rating/measurement; do not recommend redesign from symptom wording alone.",
             "safety_boundary": "Keep personnel outside crush/pinch zones, use approved guarded test states, and never measure or mark moving linkages by hand."
         },
+        "servo_drive_supply_and_load_protocol": {
+            "trigger": "Servo current-detection error, overcurrent/overload, following error, speed instability, motor overheating or intermittent drive-node alarms.",
+            "required_checks": [
+                "Capture commanded speed/position, actual feedback, following error, torque/current and the exact first alarm transition in the same event window.",
+                "Measure actual AC input voltage at the drive and DC-bus voltage under the fault/load condition; compare with the equipment's specified range and verify transformer tap/output.",
+                "For intermittent fieldbus/drive-node alarms, distinguish an actual bus/PHY/connector fault from a drive supply-voltage or DC-bus abnormality.",
+                "Under isolation, verify motor phase wiring/insulation and inspect motor bearing condition, lubrication, shaft free rotation, coupling, brake and mechanical transmission load.",
+                "Compare encoder/tachogenerator feedback with physical speed/position; a normal static continuity check does not exclude motion-dependent feedback loss."
+            ],
+            "decision_branches": [
+                "Drive input voltage is outside its specified range while bus wiring/termination is sound: correct the upstream transformer/supply before replacing the drive or network hardware.",
+                "Input/DC-bus voltage is normal but one bus node fails: trace the physical communication segment, connector, shield and interface/PHY.",
+                "Motor current/torque rises while actual speed lags and mechanical resistance is present: inspect bearing lubrication, brake release, coupling and transmission load.",
+                "Current is abnormal with no mechanical resistance and correct supply: investigate motor winding, drive power stage and motor/drive compatibility.",
+                "Command remains stable but feedback jumps or distorts: trace encoder/tachogenerator, connector, shield, cable flex and receiver."
+            ],
+            "anti_patterns": [
+                "Assuming a PROFIBUS/drive-node alarm proves the bus cable is faulty without measuring drive input voltage.",
+                "Replacing the amplifier before checking upstream voltage, motor mechanical load and feedback integrity.",
+                "Assuming a new/repaired motor has free bearings, correct phase wiring and a sound feedback path."
+            ],
+            "safety_boundary": "Drive input/DC-bus measurements and motor insulation checks require qualified personnel, rated instruments and the manufacturer's isolation/discharge procedure. No live connector manipulation."
+        },
         "servo_commissioning_and_replacement_protocol": {
             "trigger": "First commissioning, motor replacement/rewind, encoder or drive replacement, axis reassignment, or a servo/overcurrent/direction fault appearing immediately after such work.",
             "required_checks": [
@@ -1143,6 +1166,7 @@ def build_executor_contract(
             "pneumatic_cylinder_and_tool_release_review",
             "refrigeration_and_dryer_capacity_review",
             "servo_commissioning_and_replacement_review",
+            "servo_drive_supply_and_load_review",
             "positioning_and_scale_configuration_review",
             "common_power_distribution_review",
             "nc_plc_boot_and_communication_review",
