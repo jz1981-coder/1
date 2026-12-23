@@ -14,7 +14,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from prediction_identity import prediction_identity_digest
+from engine_runtime.prediction_identity import prediction_identity_digest
 from engine_runtime.prediction_adjudicator import evaluate_engine_predictions
 
 
