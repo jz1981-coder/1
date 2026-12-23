@@ -1,0 +1,42 @@
+# Phase60 — 15-Case Blind First-Action Freeze
+
+Date: 2026-12-24  
+Repository: `jz1981-coder/1`  
+Branch: `redesign/knife-diagnostic-strategy-v2`  
+Purpose: Freeze first diagnostic action and result branches before opening the case answer rows.  
+Status at freeze: **answer key not read for the 15 selected cases**.
+
+## Freeze rules
+
+1. Only the symptom/index row is used for this first pass.
+2. One primary action per case; no answer-key wording, component IDs, repair details or hindsight hints are included.
+3. Each action states a same-window observation and pre-registered result branches.
+4. No bypassing protection, random pin probing, repeated unsafe fault reproduction or unqualified live work.
+5. After this file is committed, answer rows may be opened for scoring. The original frozen action must not be rewritten; any improved action belongs in a separate replay record.
+
+## Frozen actions
+
+| Case | Symptom available at freeze | One frozen first action | Pre-registered branches |
+|---|---|---|---|
+| C1388 | Hydraulic starts, stops after a few seconds; “hydraulic not started” alarm. | During the normal start-to-stop event, compare the hydraulic start command with the pressure-ok feedback in the same window, using existing PLC/PMC diagnostics. | A: command is removed first → trace sequence/interlock/permission. B: command remains but pressure-ok drops → trace hydraulic pressure generation/valve/pump/pressure-feedback path. C: both remain valid while alarm appears → inspect alarm mapping/feedback logic. |
+| C1394 | OKUMA CNC lathe chuck does not clamp/hold the workpiece. | In one normal clamp command window, observe the clamp command and the available pressure/closed-position confirmation at the same time. | A: no clamp command → operator input/permission/control chain. B: command present, pressure/closed confirmation absent → valve/hydraulic/actuator/switch path. C: confirmation present but workpiece not held → chuck/mechanical gripping interface. |
+| C1395 | Automatic machining stops with alarm 2012. | Retrieve the complete alarm text and the exact program block/action recorded at the stop; do not infer from the number alone. | A: same block/action each time → trace the signal/condition required by that operation. B: different blocks or time-dependent occurrence → establish event timing/state dependency before component testing. |
+| C1396 | Rotary table reports “release detection abnormal” during indexing. | In the same indexing window, compare the release command with the release-confirmation input and actual table release state. | A: command absent → sequence/permission/interlock. B: command present, physical release absent → pressure/valve/cylinder path. C: physical release occurs but input does not change → sensor/target/wiring/feedback path. |
+| C1397 | System power cannot be turned on immediately after routine maintenance. | Preserve the maintenance first scene and perform a targeted, de-energized inspection of the last-touched connectors/terminals and their seating/labels before repeated power cycling. | A: displaced/misplaced connection found → restore the documented original connection under isolation. B: no change found → trace incoming/control power to the first missing boundary under qualified procedures. |
+| C1424 | Siemens 840D machine reports AZ2 positioning-monitoring warning during program execution. | Capture the AZ2 commanded position, actual position and following-error/monitor value at the warning window from existing diagnostics. | A: following error grows with motion/load → inspect drive, mechanical load and feedback path. B: actual position tracks command but monitor still trips → verify monitor parameter/configuration and alarm mapping against the machine backup. |
+| C1425 | MAZAK/FANUC B-axis reports SV0417 “illegal DGTL parameter”. | Read and preserve the B-axis digital servo parameter/configuration set and compare it with the machine’s known-good backup/version before editing anything. | A: mismatch, invalid value or version inconsistency → restore/resolve configuration compatibility from verified backup. B: configuration matches → investigate drive/firmware/communication/hardware identity rather than random parameter changes. |
+| C1426 | Spindle orientation angle drifts after long operation or spindle collision; no alarm. | At M19, compare the physical spindle reference mark with the controller/encoder orientation feedback in the natural cold/normal and fault states. | A: physical angle and feedback both shift → inspect mechanical coupling/index relationship. B: physical reference is stable but feedback shifts → inspect encoder/feedback path and signal integrity. |
+| C1427 | X/Y/Z axes all fail to move during reference return; 1120 alarm; coordinates do not change. | Compare NC motion-command state and common servo-ready/enable state for X, Y and Z in the same failed reference-return window. | A: commands are not issued → trace reference-return conditions, limits and interlocks. B: commands exist but all axes are not ready → trace common servo enable/power/permission dependency. C: readiness exists but no motion → trace common drive/communication/feedback path. |
+| C1428 | Actual machining movement/size differs from commanded value; no alarm. | Obtain one representative same-axis, same-direction commanded displacement and independently measured actual displacement, with the measurement reference stated. | A: stable fixed offset → inspect coordinate/work/tool compensation and geometry. B: error varies with travel, direction or reversal → inspect scale/feedback, lead screw, backlash and coupling. |
+| C1429 | After X-axis motor overhaul/reinstallation, handwheel motion is intermittent; 410/411 alarms; screw sometimes does not move. | Under an approved low-speed safe jog, compare motor-shaft rotation with screw movement in the same event, without repeating motor replacement. | A: motor shaft turns but screw slips/stops → mechanical coupling/transmission. B: motor shaft also stops or drive alarm returns → servo power/feedback/enable path. |
+| C1430 | A-axis rotary table no longer returns to the same reference angle; each home position differs. | During one approved homing cycle, compare the reference/index input transition with the physical dial/index mark and recorded actual position. | A: reference input transition varies → sensor/target/bracket/cable path. B: input transition is repeatable but physical angle varies → encoder index, coupling or mechanical transmission. |
+| C1431 | Siemens 810M/611A vertical machining center reports X-axis overcurrent during commissioning. | Establish the exact overcurrent trigger stage from the drive/system record: power-up, servo enable, first motion, acceleration or loaded motion. | A: before motion/at enable → prioritize wiring, insulation, drive power stage and enable configuration. B: only during motion/acceleration/load → compare motor current, mechanical resistance and feedback/commutation under qualified conditions. |
+| C1435 | After startup, X-axis worktable exhibits free movement. | Preserve the current state and read the X-axis servo-ready/holding and brake-control status at the moment the table is free; secure the axis against unintended movement. | A: servo not ready or holding/brake command absent → trace enable/holding/brake-control chain. B: servo ready and holding command present but table moves → investigate brake/mechanical coupling/feedback under isolation and qualified procedures. |
+| C1437 | During machining, LCD has no display while some panel LEDs remain lit. | Establish whether the NC/control system remains responsive independently of the LCD using existing status/keyboard response, while checking the display’s own power/backlight indication. | A: NC remains responsive, display path inactive → trace monitor power/backlight/video connection. B: NC also unresponsive → trace system power/boot/reset before replacing the LCD. |
+
+## Freeze integrity
+
+- The 15 case IDs above were not included in the previously reported Knife replay set.
+- This file records only the first-pass actions and predicted branches; answer-key fields are deliberately excluded.
+- This is one first-pass run per case, not a repeated-run stability result.
+- After answer reveal, scoring must distinguish exact mechanism, causal mechanism family and broad fault family. A case with multiple causes must retain all supported causes; an incomplete source cannot be scored as exact.
