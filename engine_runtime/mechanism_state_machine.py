@@ -1,0 +1,190 @@
+"""Engine-owned multi-round mechanism evidence state transition.
+
+This module aggregates only Engine-adjudicated prediction outcomes. It never
+creates physical predictions, assigns probabilities, or declares a root cause.
+A mechanism can be marked falsified only under an explicit Engine-authored
+necessary-condition policy covering every required prediction.
+"""
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+
+def _text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _prediction_index(packet: dict[str, Any]) -> dict[str, str]:
+    predictions = packet.get("mechanism_predictions")
+    if not isinstance(predictions, list) or not predictions:
+        raise ValueError("Engine mechanism_predictions are required")
+    result: dict[str, str] = {}
+    for row in predictions:
+        if not isinstance(row, dict) or not _text(row.get("prediction_id")) or not _text(row.get("mechanism_id")):
+            raise ValueError("each Engine prediction needs prediction_id and mechanism_id")
+        pid, mid = row["prediction_id"], row["mechanism_id"]
+        if pid in result:
+            raise ValueError("duplicate Engine prediction_id")
+        result[pid] = mid
+    return result
+
+
+def _policies(packet: dict[str, Any], prediction_to_mechanism: dict[str, str]) -> dict[str, tuple[str, ...]]:
+    raw = packet.get("mechanism_falsification_policies", [])
+    if not isinstance(raw, list):
+        raise ValueError("mechanism_falsification_policies must be a list")
+    policies: dict[str, tuple[str, ...]] = {}
+    for row in raw:
+        if not isinstance(row, dict) or not _text(row.get("mechanism_id")):
+            raise ValueError("falsification policy requires mechanism_id")
+        mid = row["mechanism_id"]
+        if mid in policies:
+            raise ValueError("duplicate mechanism falsification policy")
+        if row.get("rule") != "all_required_predictions_contradicted":
+            raise ValueError("unsupported mechanism falsification rule")
+        required = row.get("required_prediction_ids")
+        if not isinstance(required, list) or not required or len(set(required)) != len(required):
+            raise ValueError("falsification policy requires unique prediction IDs")
+        if any(prediction_to_mechanism.get(pid) != mid for pid in required):
+            raise ValueError("falsification policy prediction does not belong to its mechanism")
+        policies[mid] = tuple(required)
+    return policies
+
+
+def transition_mechanism_evidence(
+    packet: dict[str, Any], evaluation: dict[str, Any], ledger_event: dict[str, Any]
+) -> dict[str, Any]:
+    """Return a copied packet with cumulative mechanism and candidate assessments."""
+    if not isinstance(packet, dict) or packet.get("owner") != "Engine":
+        raise ValueError("an Engine-owned state packet is required")
+    if not isinstance(evaluation, dict) or evaluation.get("status") != "evaluated":
+        raise ValueError("a successful Engine prediction evaluation is required")
+    event_id = ledger_event.get("event_id") if isinstance(ledger_event, dict) else None
+    sequence = ledger_event.get("sequence") if isinstance(ledger_event, dict) else None
+    if not _text(event_id) or not isinstance(sequence, int) or isinstance(sequence, bool) or sequence < 1:
+        raise ValueError("verified ledger event identity is required")
+
+    prediction_to_mechanism = _prediction_index(packet)
+    policies = _policies(packet, prediction_to_mechanism)
+    results = evaluation.get("results")
+    if not isinstance(results, list):
+        raise ValueError("prediction evaluation results must be a list")
+    normalized = []
+    seen = set()
+    for result in results:
+        if not isinstance(result, dict):
+            raise ValueError("prediction evaluation result must be an object")
+        pid = result.get("prediction_id")
+        if pid not in prediction_to_mechanism or pid in seen:
+            raise ValueError("prediction result is unknown or duplicated")
+        seen.add(pid)
+        if result.get("mechanism_id") != prediction_to_mechanism[pid]:
+            raise ValueError("prediction result mechanism identity mismatch")
+        validity = result.get("measurement_validity")
+        outcome = result.get("prediction_result")
+        if validity == "valid" and outcome in ("supports", "contradicts"):
+            assessed = outcome
+        else:
+            assessed = "unresolved"
+        normalized.append({
+            "prediction_id": pid,
+            "mechanism_id": prediction_to_mechanism[pid],
+            "assessment": assessed,
+            "measurement_validity": validity,
+            "matched_observation_id": result.get("matched_observation_id"),
+            "reason": result.get("reason"),
+        })
+
+    new_packet = copy.deepcopy(packet)
+    prior_events = new_packet.get("mechanism_evidence_events", [])
+    if not isinstance(prior_events, list):
+        raise ValueError("mechanism_evidence_events must be a list")
+    if any(isinstance(row, dict) and row.get("ledger_event_id") == event_id for row in prior_events):
+        raise ValueError("mechanism evidence event was already applied")
+    prior_events.append({
+        "ledger_event_id": event_id,
+        "ledger_sequence": sequence,
+        "prediction_assessments": normalized,
+    })
+    new_packet["mechanism_evidence_events"] = prior_events
+
+    assessments = {}
+    all_mechanisms = sorted(set(prediction_to_mechanism.values()))
+    for mid in all_mechanisms:
+        per_prediction = {}
+        for pid, owner in prediction_to_mechanism.items():
+            if owner != mid:
+                continue
+            counts = {"supports": 0, "contradicts": 0, "unresolved": 0}
+            evidence_refs = []
+            for event in prior_events:
+                for item in event.get("prediction_assessments", []):
+                    if item.get("prediction_id") == pid:
+                        counts[item["assessment"]] += 1
+                        evidence_refs.append({
+                            "ledger_event_id": event.get("ledger_event_id"),
+                            "ledger_sequence": event.get("ledger_sequence"),
+                            "assessment": item["assessment"],
+                            "observation_id": item.get("matched_observation_id"),
+                        })
+            per_prediction[pid] = {"counts": counts, "evidence_refs": evidence_refs}
+
+        total_supports = sum(v["counts"]["supports"] for v in per_prediction.values())
+        total_contradicts = sum(v["counts"]["contradicts"] for v in per_prediction.values())
+        total_unresolved = sum(v["counts"]["unresolved"] for v in per_prediction.values())
+        required = policies.get(mid, ())
+        falsified = bool(required) and all(
+            per_prediction[pid]["counts"]["contradicts"] > 0
+            and per_prediction[pid]["counts"]["supports"] == 0
+            for pid in required
+        )
+        if falsified:
+            status = "falsified_under_engine_policy"
+        elif total_supports and total_contradicts:
+            status = "conflicting_evidence"
+        elif total_supports:
+            status = "evidence_consistent"
+        else:
+            status = "unresolved"
+        assessments[mid] = {
+            "mechanism_id": mid,
+            "status": status,
+            "counts": {
+                "supports": total_supports,
+                "contradicts": total_contradicts,
+                "unresolved": total_unresolved,
+            },
+            "prediction_assessments": per_prediction,
+            "falsification_policy_applied": bool(required),
+            "required_prediction_ids": list(required),
+        }
+
+    new_packet["mechanism_assessments"] = assessments
+    candidate_assessments = {}
+    views = new_packet.get("candidate_views", {})
+    rows = views.get("rows", []) if isinstance(views, dict) else []
+    if isinstance(rows, list):
+        for row in rows:
+            if not isinstance(row, dict) or not _text(row.get("view_row_id")):
+                continue
+            mechanism_ids = row.get("mechanism_ids")
+            if not isinstance(mechanism_ids, list) or not mechanism_ids:
+                candidate_assessments[row["view_row_id"]] = "not_assessed_no_explicit_mechanism_mapping"
+                continue
+            known = [assessments[mid]["status"] for mid in mechanism_ids if mid in assessments]
+            if len(known) != len(mechanism_ids):
+                status = "not_assessed_incomplete_mechanism_mapping"
+            elif all(value == "falsified_under_engine_policy" for value in known):
+                status = "incompatible_under_engine_policy"
+            elif any(value == "evidence_consistent" for value in known):
+                status = "has_evidence_consistent_mechanism"
+            elif any(value == "conflicting_evidence" for value in known):
+                status = "conflicting_evidence"
+            else:
+                status = "unresolved"
+            candidate_assessments[row["view_row_id"]] = status
+    new_packet["candidate_assessments"] = candidate_assessments
+    new_packet["candidate_compatibility"] = "assessed_with_explicit_mechanism_policies" if policies else "not_assessed_no_falsification_policy"
+    new_packet["root_cause_status"] = "not_established"
+    return new_packet
