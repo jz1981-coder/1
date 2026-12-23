@@ -189,6 +189,6 @@ def transition_mechanism_evidence(
             candidate_assessments[row["view_row_id"]] = status
     new_packet["candidate_assessments"] = candidate_assessments
     new_packet["physical_model_validation"] = physical_validation
-    new_packet["candidate_compatibility"] = ("assessed_with_explicit_mechanism_policies" if policies and physical_validation["status"] == "validated" else "not_assessed_physical_model_validation_blocked")
+    new_packet["candidate_compatibility"] = ("not_assessed_no_falsification_policy" if not policies else ("assessed_with_explicit_mechanism_policies" if physical_validation["status"] == "validated" else "not_assessed_physical_model_validation_blocked"))
     new_packet["root_cause_status"] = "not_established"
     return new_packet
