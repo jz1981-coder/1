@@ -1346,7 +1346,8 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
 
     def _motion_backtrace_fixture(self):
         p = packet()
-        p["experience_atom_catalog"] = static_atom_app.__globals__["load_catalog"]()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
         application = static_atom_app("SNAP-1")
         atom_context = static_atom_context()
         atom_context["snapshot_id"] = "SNAP-1"
