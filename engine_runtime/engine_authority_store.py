@@ -156,10 +156,25 @@ class EngineAuthorityStore:
             if _digest(row["packet_json"]) != row["packet_hash"]:
                 raise RuntimeError("Engine current-state packet integrity check failed")
             packet = json.loads(row["packet_json"])
-            receipts = db.execute("""SELECT receipt_json FROM engine_action_plan_receipts
+            receipts = db.execute("""SELECT * FROM engine_action_plan_receipts
                 WHERE case_id=? AND run_id=? AND state_version=? AND state_sequence=?
                 ORDER BY rowid""", (case_id, run_id, row["state_version"], row["state_sequence"])).fetchall()
-            packet["action_plan_receipts"] = [json.loads(item["receipt_json"]) for item in receipts]
+            packet_receipts = []
+            for item in receipts:
+                if _digest(item["receipt_json"]) != item["receipt_hash"]:
+                    raise RuntimeError("Engine action-plan receipt integrity check failed")
+                receipt = json.loads(item["receipt_json"])
+                indexed = (item["receipt_id"], item["case_id"], item["run_id"],
+                           item["state_version"], item["state_sequence"],
+                           item["candidate_snapshot_id"], item["prediction_identity_digest"])
+                embedded = (receipt.get("action_plan_receipt_id"), receipt.get("case_id"),
+                            receipt.get("run_id"), receipt.get("state_version"),
+                            receipt.get("state_sequence"), receipt.get("candidate_view_snapshot_id"),
+                            receipt.get("prediction_identity_digest"))
+                if indexed != embedded or receipt.get("owner") != "Engine":
+                    raise RuntimeError("Engine receipt indexed identity does not match immutable receipt")
+                packet_receipts.append(receipt)
+            packet["action_plan_receipts"] = packet_receipts
             return packet
 
     def issue_action_plan_receipt(
