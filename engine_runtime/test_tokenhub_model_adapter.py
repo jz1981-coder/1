@@ -56,7 +56,7 @@ class TokenHubAdapterTests(unittest.TestCase):
     def test_real_http_adapter_parses_response_and_writes_audit(self):
         payload = {
             "id": "chatcmpl-test",
-            "choices": [{"message": {"role": "assistant", "content": "{\\"status\\":\\"insufficient_evidence\\",\\"reason\\":\\"need a baseline\\"}"}}],
+            "choices": [{"message": {"role": "assistant", "content": json.dumps({"status": "insufficient_evidence", "reason": "need a baseline"})}}],
             "usage": {"prompt_tokens": 10, "completion_tokens": 8},
         }
         raw = json.dumps(payload).encode("utf-8")
@@ -101,7 +101,7 @@ class TokenHubAdapterTests(unittest.TestCase):
             self.assertEqual(second["previous_record_hash"], json.loads(lines[0])["record_hash"])
             first = json.loads(lines[0])
             first["model_id"] = "tampered"
-            audit_path.write_text(json.dumps(first) + "\\n" + lines[1] + "\\n", encoding="utf-8")
+            audit_path.write_text(json.dumps(first) + "\n" + lines[1] + "\n", encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "integrity"):
                 adapter.audit.append({"schema": "test"})
 
