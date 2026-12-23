@@ -51,7 +51,19 @@ The following are generic, non-case-specific protocols added to the Knife execut
 
 These additions address the five partial cases at the protocol level, but have not yet been rerun on a new blind holdout set.
 
-## 4. Acceptance decision
+## 4. Software validation after protocol additions
+
+Latest code/test head: `7a159724508241149e8b18a0b58ef9e50a86b1f0`
+
+- Push run `51389113063`: success.
+- PR run `51389128243`: success.
+- Experience Compiler: **523 passed**.
+- Engine Runtime: **123 passed**.
+- Total: **646 passed**.
+
+These tests validate the structured contract and regression checks. They do not prove that a model will semantically generate the correct first action on unseen cases.
+
+## 5. Acceptance decision
 
 **Not accepted yet.**
 
