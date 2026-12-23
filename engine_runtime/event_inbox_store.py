@@ -77,7 +77,7 @@ class EngineInboxStore:
             "ledger_event_id", "ledger_event_hash", "ledger_sequence",
             "action_result_id", "action_id", "action_plan_receipt_id",
             "candidate_view_snapshot_id", "mechanism_identity_refs",
-            "prediction_identity_refs", "execution_status", "quality_flags",
+            "prediction_identity_refs", "prediction_identity_digest", "execution_status", "quality_flags",
             "raw_observation_source", "raw_observation_ids",
             "evidence_adjudication_owner", "requested_engine_outputs",
             "write_authority", "status", "limitations",
@@ -100,7 +100,7 @@ class EngineInboxStore:
             raise ValueError("raw observations must remain in the Knife ledger")
         required_text = (
             "ledger_event_id", "ledger_event_hash", "action_result_id", "case_id",
-            "run_id", "action_id", "action_plan_receipt_id", "candidate_view_snapshot_id",
+            "run_id", "action_id", "action_plan_receipt_id", "candidate_view_snapshot_id", "prediction_identity_digest",
         )
         for field in required_text:
             if not isinstance(envelope.get(field), str) or not envelope[field].strip():
@@ -109,9 +109,10 @@ class EngineInboxStore:
             value = envelope.get(field)
             if not isinstance(value, int) or isinstance(value, bool) or value < 1:
                 raise ValueError(f"{field} must be a positive integer")
-        digest = envelope["ledger_event_hash"]
-        if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
-            raise ValueError("ledger_event_hash must be a lowercase SHA-256 digest")
+        for digest_field in ("ledger_event_hash", "prediction_identity_digest"):
+            digest = envelope[digest_field]
+            if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+                raise ValueError(f"{digest_field} must be a lowercase SHA-256 digest")
         for field in ("raw_observation_ids", "mechanism_identity_refs", "prediction_identity_refs"):
             value = envelope.get(field)
             if not isinstance(value, list) or not value:
