@@ -21,7 +21,7 @@ class EngineAuthorityPort(Protocol):
 
         Required transaction guarantees:
         - unique idempotency keys for ledger_event_id and action_result_id;
-        - persisted Engine-owned receipt validation against exact case/run/state/snapshot;
+        - persisted Engine-owned receipt validation against exact case/run/state/snapshot and full prediction identity digest;
         - compare-and-swap expected state_version AND state_sequence;
         - evidence adjudication and fact/event/state-packet persistence in the same commit;
         - replay of the same event returns the original committed result without reapplying;
@@ -74,6 +74,9 @@ def consume_knife_ledger_event(
         return _error("ledger_sequence must be a positive integer")
     if not isinstance(request.get("ledger_event_hash"), str) or len(request["ledger_event_hash"]) != 64:
         return _error("ledger_event_hash must be a SHA-256 hex digest")
+    prediction_digest = request["prediction_identity_digest"]
+    if len(prediction_digest) != 64 or any(ch not in "0123456789abcdef" for ch in prediction_digest):
+        return _error("prediction_identity_digest must be a lowercase SHA-256 digest")
     if not isinstance(request.get("raw_observation_ids"), list) or not request["raw_observation_ids"]:
         return _error("raw_observation_ids must be a non-empty list")
     if not isinstance(request.get("mechanism_identity_refs"), list) or not request["mechanism_identity_refs"]:
