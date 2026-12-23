@@ -10,6 +10,7 @@ import copy
 from typing import Any, Protocol
 
 from knife_ledger_store import KnifeLedgerStore
+from prediction_identity import prediction_identity_digest
 
 
 class EngineAuthorityPort(Protocol):
@@ -59,7 +60,8 @@ def consume_knife_ledger_event(
         return _error("a single-transaction EngineAuthorityPort implementation is required")
 
     for field in ("case_id", "run_id", "action_result_id", "action_id",
-                  "action_plan_receipt_id", "candidate_view_snapshot_id", "ledger_event_id"):
+                  "action_plan_receipt_id", "candidate_view_snapshot_id", "ledger_event_id",
+                  "prediction_identity_digest"):
         if not isinstance(request.get(field), str) or not request[field].strip():
             return _error(f"{field} must be non-empty text")
     if not _is_int(request.get("expected_engine_state_version")) or not _is_int(
@@ -107,6 +109,14 @@ def consume_knife_ledger_event(
         return _error("mechanism identity references do not match the immutable ledger event")
     if payload.get("prediction_identity_refs") != request["prediction_identity_refs"]:
         return _error("prediction identity references do not match the immutable ledger event")
+    if payload.get("prediction_identity_digest") != request["prediction_identity_digest"]:
+        return _error("complete Engine prediction revision digest does not match the immutable ledger event")
+    try:
+        selected_digest = prediction_identity_digest(request["prediction_identity_refs"])
+    except (TypeError, ValueError) as exc:
+        return _error("selected prediction identity references are invalid: " + str(exc))
+    if not isinstance(selected_digest, str) or len(selected_digest) != 64:
+        return _error("selected prediction identity digest is invalid")
     if payload.get("quality_flags", []) != request.get("quality_flags", []):
         return _error("quality flags do not match the immutable ledger event")
 
