@@ -98,11 +98,10 @@ class EngineEventConsumerTests(unittest.TestCase):
         self.assertEqual(out["status"], "idempotent_replay")
 
     def test_rejects_prediction_digest_mismatch_before_engine_transaction(self):
-        store, saved = self._saved_event()
-        req = request(saved)
+        req = request(self.saved)
         req["prediction_identity_digest"] = "0" * 64
         authority = FakeEngineAuthority()
-        result = consume_knife_ledger_event(req, ledger_store=store, engine_authority=authority)
+        result = consume_knife_ledger_event(req, ledger_store=self.store, engine_authority=authority)
         self.assertEqual(result["status"], "error")
         self.assertEqual(authority.calls, 0)
 
