@@ -92,10 +92,10 @@ def build_engine_ingestion_request(
     if (result_record.get("prediction_identity_digest") != prediction_digest
             or matching_receipts[0].get("prediction_identity_digest") != prediction_digest):
         return _error("execution record and Engine receipt do not bind the complete current Engine prediction revision set")
-    if not set(ref["prediction_id"] for ref in result_record["prediction_identity_refs"]).issubset(
-        set(ref["prediction_id"] for ref in engine_prediction_refs)
-    ):
-        return _error("selected action prediction refs are not a subset of the current Engine prediction set")
+    engine_by_id = {ref["prediction_id"]: ref for ref in engine_prediction_refs}
+    for selected_ref in result_record["prediction_identity_refs"]:
+        if engine_by_id.get(selected_ref.get("prediction_id")) != selected_ref:
+            return _error("selected action prediction revision does not exactly match the current Engine prediction set")
 
     # Per the state/event interface, raw readings remain in the Knife ledger.
     # This envelope carries references and provenance, never a second editable copy.
