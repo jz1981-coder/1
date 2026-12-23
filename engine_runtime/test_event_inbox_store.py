@@ -7,7 +7,7 @@ from engine_runtime.event_inbox_store import EngineInboxStore
 
 def envelope():
     return {
-        "contract": "EngineKnifeExecutionIngestionRequest", "contract_version": "0.1",
+        "contract": "EngineKnifeExecutionIngestionRequest", "contract_version": "0.2",
         "command": "consume_knife_ledger_event",
         "status": "ready_for_engine_consumer",
         "write_authority": "Engine_only", "evidence_adjudication_owner": "Engine",
