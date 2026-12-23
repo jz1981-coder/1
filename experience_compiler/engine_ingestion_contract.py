@@ -80,12 +80,22 @@ def build_engine_ingestion_request(
     if len(matching_receipts) != 1:
         return _error("action-plan receipt is absent, stale, or not uniquely verifiable in the Engine packet")
     try:
-        prediction_digest = prediction_identity_digest(result_record["prediction_identity_refs"])
+        engine_prediction_refs = [
+            {field: row.get(field) for field in ("prediction_id", "mechanism_id", "registration_id", "revision_id")}
+            for row in engine_packet.get("mechanism_predictions", [])
+            if isinstance(row, dict)
+        ]
+        prediction_digest = prediction_identity_digest(engine_prediction_refs)
+        selected_prediction_digest = prediction_identity_digest(result_record["prediction_identity_refs"])
     except (TypeError, ValueError) as exc:
-        return _error("execution prediction identity references are invalid: " + str(exc))
+        return _error("Engine or execution prediction identity references are invalid: " + str(exc))
     if (result_record.get("prediction_identity_digest") != prediction_digest
             or matching_receipts[0].get("prediction_identity_digest") != prediction_digest):
-        return _error("execution record and Engine receipt do not bind the same prediction revision digest")
+        return _error("execution record and Engine receipt do not bind the complete current Engine prediction revision set")
+    if not set(ref["prediction_id"] for ref in result_record["prediction_identity_refs"]).issubset(
+        set(ref["prediction_id"] for ref in engine_prediction_refs)
+    ):
+        return _error("selected action prediction refs are not a subset of the current Engine prediction set")
 
     # Per the state/event interface, raw readings remain in the Knife ledger.
     # This envelope carries references and provenance, never a second editable copy.
