@@ -9,6 +9,7 @@ import copy
 from typing import Any
 
 from knife_ledger_store import KnifeLedgerStore
+from prediction_identity import prediction_identity_digest
 
 
 def _error(message: str) -> dict[str, Any]:
@@ -78,6 +79,13 @@ def build_engine_ingestion_request(
     ]
     if len(matching_receipts) != 1:
         return _error("action-plan receipt is absent, stale, or not uniquely verifiable in the Engine packet")
+    try:
+        prediction_digest = prediction_identity_digest(result_record["prediction_identity_refs"])
+    except (TypeError, ValueError) as exc:
+        return _error("execution prediction identity references are invalid: " + str(exc))
+    if (result_record.get("prediction_identity_digest") != prediction_digest
+            or matching_receipts[0].get("prediction_identity_digest") != prediction_digest):
+        return _error("execution record and Engine receipt do not bind the same prediction revision digest")
 
     # Per the state/event interface, raw readings remain in the Knife ledger.
     # This envelope carries references and provenance, never a second editable copy.
@@ -98,6 +106,7 @@ def build_engine_ingestion_request(
         "candidate_view_snapshot_id": result_record["candidate_view_snapshot_id"],
         "mechanism_identity_refs": copy.deepcopy(result_record["mechanism_identity_refs"]),
         "prediction_identity_refs": copy.deepcopy(result_record["prediction_identity_refs"]),
+        "prediction_identity_digest": prediction_digest,
         "execution_status": result_record["execution_status"],
         "quality_flags": copy.deepcopy(result_record.get("quality_flags", [])),
         "raw_observation_source": "knife_ledger_only",
