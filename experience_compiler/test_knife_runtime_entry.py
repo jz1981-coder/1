@@ -1613,6 +1613,54 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         )
         self.assertTrue(any("must match energy_medium_assessment.medium" in error for error in errors))
 
+    def test_relevant_specialized_protocol_must_map_to_the_first_action(self):
+        p, scan = self._motion_backtrace_fixture()
+        row = next(
+            item for item in scan["protocol_applicability_assessment"]["reviews"]
+            if item["protocol_id"] == "servo_drive_supply_and_load"
+        )
+        row.update({
+            "status": "relevant",
+            "reason": "Servo feedback is intermittent during coupled motion, so the drive/feedback supply path must be assessed.",
+            "target_unknown": "coupled-motion topology",
+            "target_boundary": "Z-carried cable and hose path",
+            "candidate_request_ids": ["R1"],
+        })
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertEqual(errors, [], errors)
+        scan["selected_action_mapping"]["request_id"] = "R2"
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("must map to at least one relevant/unknown reusable protocol" in error for error in errors))
+
+    def test_protocol_applicability_review_requires_every_protocol_exactly_once(self):
+        p, scan = self._motion_backtrace_fixture()
+        scan["protocol_applicability_assessment"]["reviews"].pop()
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("must review every required reusable protocol exactly once" in error for error in errors))
+
+    def test_not_indicated_protocol_cannot_claim_a_candidate_action(self):
+        p, scan = self._motion_backtrace_fixture()
+        row = scan["protocol_applicability_assessment"]["reviews"][0]
+        row["candidate_request_ids"] = ["R1"]
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("not_indicated protocol" in error for error in errors))
+
     def test_runtime_rejects_case_bound_experience_that_omits_method_v2_protocol(self):
         p = packet()
         catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
