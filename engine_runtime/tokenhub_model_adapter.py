@@ -18,9 +18,12 @@ from typing import Any
 from urllib.parse import urlparse
 
 DEFAULT_BASE_URL = "https://tokenhub.tencentmaas.com/v1"
+# Product 1823 API docs (updated 2026-12-23) list primary and backup endpoints.
 ALLOWED_HOSTS = {
     "tokenhub.tencentmaas.com",
     "tokenhub-intl.tencentmaas.com",
+    "tokenhub.tencentmaas.cn",
+    "tokenhub-intl.tencentmaas.cn",
 }
 PROVIDER_ID = "tencent_tokenhub_openai_compatible"
 
@@ -108,6 +111,71 @@ class TencentTokenHubAdapter:
         if not isinstance(timeout_seconds, int) or timeout_seconds < 1 or timeout_seconds > 600:
             raise ValueError("timeout_seconds must be an integer between 1 and 600")
 
+    def discover_models(self) -> list[dict[str, str]]:
+        """Query account-scoped /v1/models; never guess model IDs."""
+        started = time.time()
+        started_at = datetime.now(timezone.utc).isoformat()
+        response_bytes = b""
+        http_status = None
+        outcome = "error"
+        try:
+            request = urllib.request.Request(
+                self.base_url + "/models",
+                headers={"Authorization": "Bearer " + self.api_key, "Accept": "application/json"},
+                method="GET",
+            )
+            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+                http_status = response.status
+                response_bytes = response.read()
+            decoded = json.loads(response_bytes.decode("utf-8"))
+            rows = decoded.get("data") if isinstance(decoded, dict) else None
+            if not isinstance(rows, list):
+                raise ValueError("TokenHub /v1/models response must contain a data list")
+            models = []
+            seen = set()
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                model_id = row.get("id")
+                if not isinstance(model_id, str) or not model_id.strip() or model_id in seen:
+                    continue
+                seen.add(model_id)
+                models.append({
+                    "id": model_id,
+                    "name": row.get("name") if isinstance(row.get("name"), str) else model_id,
+                    "status": row.get("status") if isinstance(row.get("status"), str) else "unknown",
+                })
+            outcome = "model_catalog_received"
+            return models
+        except urllib.error.HTTPError as exc:
+            http_status = exc.code
+            raise RuntimeError("TokenHub model discovery failed with HTTP status " + str(exc.code)) from None
+        except urllib.error.URLError:
+            raise RuntimeError("TokenHub model discovery failed at transport layer") from None
+        finally:
+            self.audit.append({
+                "schema": "engine_model_catalog_audit_v1",
+                "provider_id": PROVIDER_ID,
+                "endpoint_host": urlparse(self.base_url).hostname,
+                "configured_model_id": self.model,
+                "response_body_sha256": _sha256(response_bytes) if response_bytes else None,
+                "http_status": http_status,
+                "outcome": outcome,
+                "started_at": started_at,
+                "finished_at": datetime.now(timezone.utc).isoformat(),
+                "duration_ms": round((time.time() - started) * 1000, 3),
+            })
+
+    def preflight(self) -> dict[str, str]:
+        """Require exact configured model ID to be present and online."""
+        models = self.discover_models()
+        match = next((item for item in models if item["id"] == self.model), None)
+        if match is None:
+            raise ValueError("configured TOKENHUB_MODEL is not present in this API key's model catalog")
+        if match["status"].lower() != "online":
+            raise ValueError("configured TOKENHUB_MODEL is not online in the account model catalog")
+        return match
+
     def __call__(self, request: dict[str, Any]) -> str:
         if not isinstance(request, dict) or request.get("status") != "ready_for_model":
             raise ValueError("a ready_for_model request is required")
@@ -130,6 +198,10 @@ class TencentTokenHubAdapter:
         response_bytes = b""
         http_status = None
         outcome = "error"
+        response_id = None
+        returned_model = None
+        finish_reason = None
+        usage = None
         try:
             http_request = urllib.request.Request(
                 self.base_url + "/chat/completions",
@@ -146,9 +218,15 @@ class TencentTokenHubAdapter:
                 http_status = response.status
                 response_bytes = response.read()
             decoded = json.loads(response_bytes.decode("utf-8"))
+            if not isinstance(decoded, dict):
+                raise ValueError("provider response must be a JSON object")
+            response_id = decoded.get("id") if isinstance(decoded.get("id"), str) else None
+            returned_model = decoded.get("model") if isinstance(decoded.get("model"), str) else None
+            usage = decoded.get("usage") if isinstance(decoded.get("usage"), dict) else None
             choices = decoded.get("choices")
             if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
                 raise ValueError("provider response has no chat completion choice")
+            finish_reason = choices[0].get("finish_reason")
             message = choices[0].get("message")
             content = message.get("content") if isinstance(message, dict) else None
             if not isinstance(content, str) or not content.strip():
@@ -161,11 +239,14 @@ class TencentTokenHubAdapter:
         except urllib.error.URLError:
             raise RuntimeError("TokenHub request failed at transport layer") from None
         finally:
-            finished_at = datetime.now(timezone.utc).isoformat()
-            record = {
+            self.audit.append({
                 "schema": "engine_model_invocation_audit_v1",
                 "provider_id": PROVIDER_ID,
                 "model_id": self.model,
+                "returned_model_id": returned_model,
+                "provider_response_id": response_id,
+                "finish_reason": finish_reason,
+                "usage": usage,
                 "endpoint_host": urlparse(self.base_url).hostname,
                 "request_id": request_id,
                 "request_payload_sha256": _sha256(encoded_body),
@@ -173,7 +254,6 @@ class TencentTokenHubAdapter:
                 "http_status": http_status,
                 "outcome": outcome,
                 "started_at": started_at,
-                "finished_at": finished_at,
+                "finished_at": datetime.now(timezone.utc).isoformat(),
                 "duration_ms": round((time.time() - started) * 1000, 3),
-            }
-            self.audit.append(record)
+            })
