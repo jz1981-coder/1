@@ -12,6 +12,7 @@ from typing import Any
 
 from select_next_action import select_next_action
 from knife_ledger_store import KnifeLedgerStore
+from prediction_identity import prediction_identity_digest
 
 
 def _error(message: str) -> dict[str, Any]:
@@ -86,6 +87,18 @@ def record_action_result(
     ]
     if len(matching_receipts) != 1:
         return _error("action-plan receipt is absent, stale, or not uniquely verifiable in the Engine packet")
+    try:
+        current_prediction_refs = [
+            {field: row.get(field) for field in ("prediction_id", "mechanism_id", "registration_id", "revision_id")}
+            for row in engine_packet.get("mechanism_predictions", [])
+            if isinstance(row, dict)
+        ]
+        current_prediction_digest = prediction_identity_digest(current_prediction_refs)
+    except (TypeError, ValueError) as exc:
+        return _error("Engine prediction identity set is invalid: " + str(exc))
+    if (matching_receipts[0].get("prediction_identity_digest") != current_prediction_digest
+            or plan.get("prediction_identity_digest") != current_prediction_digest):
+        return _error("action-plan receipt does not bind the exact Engine prediction revision set")
     if (plan.get("case_id") != engine_packet.get("case_id")
             or plan.get("run_id") != engine_packet.get("run_id")
             or plan.get("engine_state_version") != engine_packet.get("state_version")
@@ -190,6 +203,7 @@ def record_action_result(
         "candidate_view_row_ids": [row["view_row_id"] for row in plan["candidate_views"]["rows"]],
         "mechanism_identity_refs": copy.deepcopy(mechanism_refs),
         "prediction_identity_refs": copy.deepcopy(prediction_refs),
+        "prediction_identity_digest": current_prediction_digest,
         "pre_registered_prediction_matrix": copy.deepcopy(matches[0].get("prediction_matrix")),
         "execution_status": execution["execution_status"],
         "executed_at": execution["executed_at"],
