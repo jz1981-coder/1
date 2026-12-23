@@ -62,9 +62,9 @@ class EngineIngestionContractTests(unittest.TestCase):
         )
 
     def test_rejects_execution_digest_not_bound_to_engine_receipt(self):
-        record = result_record()
-        record["prediction_identity_digest"] = "0" * 64
-        out = self.build(record=record)
+        p = engine_packet()
+        p["action_plan_receipts"][0]["prediction_identity_digest"] = "0" * 64
+        out = self.build(packet=p)
         self.assertEqual(out["status"], "error")
         self.assertTrue(any("complete current Engine prediction" in error for error in out["errors"]))
 
