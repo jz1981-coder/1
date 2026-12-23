@@ -78,7 +78,7 @@ class TokenHubAdapterTests(unittest.TestCase):
             request = mocked.call_args.args[0]
             self.assertEqual(request.full_url, "https://tokenhub.tencentmaas.com/v1/chat/completions")
             self.assertEqual(request.get_header("X-request-id"), "req-123")
-            records = [json.loads(line) for line in audit_path.read_text(encoding="utf-8").splitlines()]
+            records = adapter.audit.read_all()
             self.assertEqual(len(records), 1)
             record = records[0]
             self.assertEqual(record["provider_id"], PROVIDER_ID)
@@ -90,8 +90,9 @@ class TokenHubAdapterTests(unittest.TestCase):
             self.assertEqual(record["http_status"], 200)
             self.assertTrue(record["request_payload_sha256"])
             self.assertTrue(record["response_body_sha256"])
-            self.assertNotIn("test-secret", audit_path.read_text(encoding="utf-8"))
-            self.assertNotIn("need a baseline", audit_path.read_text(encoding="utf-8"))
+            audit_text = json.dumps(records)
+            self.assertNotIn("test-secret", audit_text)
+            self.assertNotIn("need a baseline", audit_text)
 
     def test_audit_chain_detects_tampering(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -103,15 +104,18 @@ class TokenHubAdapterTests(unittest.TestCase):
                        return_value=FakeResponse(b'{"choices":[{"message":{"content":"ok"}}]}')):
                 adapter(sample_request())
                 adapter(sample_request())
-            lines = audit_path.read_text(encoding="utf-8").splitlines()
-            self.assertEqual(len(lines), 2)
-            second = json.loads(lines[1])
-            self.assertEqual(second["previous_record_hash"], json.loads(lines[0])["record_hash"])
-            first = json.loads(lines[0])
-            first["model_id"] = "tampered"
-            audit_path.write_text(json.dumps(first) + "\n" + lines[1] + "\n", encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "integrity"):
-                adapter.audit.append({"schema": "test"})
+            records = adapter.audit.read_all()
+            self.assertEqual(len(records), 2)
+            self.assertEqual(records[1]["previous_record_hash"], records[0]["record_hash"])
+            import sqlite3
+            with sqlite3.connect(audit_path) as db:
+                db.execute("DROP TRIGGER invocation_audit_no_update")
+                row = db.execute("SELECT sequence, record_json FROM invocation_audit ORDER BY sequence LIMIT 1").fetchone()
+                tampered = json.loads(row[1])
+                tampered["model_id"] = "tampered"
+                db.execute("UPDATE invocation_audit SET record_json=? WHERE sequence=?",
+                           (json.dumps(tampered), row[0]))
+            self.assertEqual(adapter.audit.verify_integrity()["status"], "error")
 
     def test_provider_errors_are_audited_without_leaking_credentials(self):
         import urllib.error
@@ -124,10 +128,10 @@ class TokenHubAdapterTests(unittest.TestCase):
             with patch("engine_runtime.tokenhub_model_adapter.urllib.request.urlopen", side_effect=error):
                 with self.assertRaisesRegex(RuntimeError, "HTTP status 429"):
                     adapter(sample_request())
-            record = json.loads(audit_path.read_text(encoding="utf-8").splitlines()[0])
+            record = adapter.audit.read_all()[0]
             self.assertEqual(record["http_status"], 429)
             self.assertEqual(record["outcome"], "error")
-            self.assertNotIn("secret-value", audit_path.read_text(encoding="utf-8"))
+            self.assertNotIn("secret-value", json.dumps(adapter.audit.read_all()))
 
     def test_model_discovery_and_preflight_use_account_catalog(self):
         catalog = {
