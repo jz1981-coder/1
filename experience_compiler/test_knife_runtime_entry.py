@@ -10,6 +10,7 @@ from prediction_identity import prediction_identity_digest
 from select_next_action import select_next_action
 from experience_atom_retrieval import retrieve_strategy_operators
 from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
+from knife_reasoning_kernel import _validate_physical_backtrace_scan
 
 
 def base_action(action_id, origin, mechanisms, predictions):
@@ -1342,6 +1343,94 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertEqual(strategy["ranked_request_ids"][0], "R-EXP", strategy)
         self.assertEqual(strategy["selection_basis"]["physical_alignment_score"], 5)
         self.assertEqual(result["plan"].get("selected_action_id"), None)
+
+    def _motion_backtrace_fixture(self):
+        p = packet()
+        p["experience_atom_catalog"] = static_atom_app.__globals__["load_catalog"]()
+        application = static_atom_app("SNAP-1")
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+        add_method_v2_artifacts(p, application, atom_context, "R1")
+        scan = p["strategy_reasoning"]["physical_backtrace_scan"]
+        request = next(row for row in p["strategy_reasoning"]["information_requests"]
+                       if row["request_id"] == "R1")
+        target_unknown = "coupled-motion topology"
+        target_boundary = "Z-carried cable and hose path"
+        request["target_unknown"] = target_unknown
+        request["target_boundary"] = target_boundary
+        relevant = next(row for row in scan["dimension_assessments"] if row["status"] == "relevant")
+        relevant["physical_boundary"] = target_boundary
+        relevant["field_check"] = "Map every cable, hose and linkage that moves with Z during the original event."
+        relevant["candidate_request_ids"] = ["R1"]
+        scan["first_divergent_boundary_assessment"]["physical_boundary"] = target_boundary
+        scan["first_divergent_boundary_assessment"]["candidate_request_ids"] = ["R1"]
+        scan["load_path_assessment"]["transfer_interface"] = target_boundary
+        scan["load_path_assessment"]["candidate_request_ids"] = ["R1"]
+        scan["partition_test_assessment"]["partition_boundary"] = target_boundary
+        scan["partition_test_assessment"]["candidate_request_ids"] = ["R1"]
+        scan["selected_action_mapping"]["request_id"] = "R1"
+        scan["selected_action_mapping"]["physical_boundary"] = target_boundary
+        scan["selected_action_mapping"]["field_feasibility_basis"] = "Non-invasive visual tracing of the moving cable/hose path by a qualified technician."
+        scan["selected_action_mapping"]["why_first"] = "The actual moving components and their shared flexible paths are not yet mapped."
+        scan["dynamic_dependency_assessment"] = {
+            "dependency_type": "motion_phase",
+            "dependency_observation": "The fault is reported during Z-axis downward travel.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "comparison_states": ["Z stationary", "Z descending"],
+            "candidate_request_ids": ["R1"],
+        }
+        scan["coupled_motion_assessment"] = {
+            "status": "unknown",
+            "reason": "Z-axis motion is observed, but the physical cables, hoses and linkages carried by Z are not yet mapped.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "trigger_event_type": "motion_phase",
+            "target_unknown": target_unknown,
+            "target_boundary": target_boundary,
+            "candidate_request_ids": ["R1"],
+        }
+        return p, scan
+
+    def test_coupled_motion_review_is_mandatory(self):
+        p, scan = self._motion_backtrace_fixture()
+        scan.pop("coupled_motion_assessment")
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("coupled_motion_assessment is required" in error for error in errors))
+
+    def test_position_dependent_fault_cannot_dismiss_coupled_motion(self):
+        p, scan = self._motion_backtrace_fixture()
+        scan["coupled_motion_assessment"] = {
+            "status": "not_indicated",
+            "reason": "No coupled motion was considered.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "trigger_event_type": "none",
+            "candidate_request_ids": [],
+        }
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("position/motion-phase faults cannot dismiss" in error for error in errors))
+
+    def test_unknown_coupled_motion_must_be_the_first_mapped_action(self):
+        p, scan = self._motion_backtrace_fixture()
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertEqual(errors, [], errors)
+        scan["selected_action_mapping"]["request_id"] = "R2"
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("must be resolved by the first mapped diagnostic action" in error for error in errors))
 
     def test_runtime_rejects_case_bound_experience_that_omits_method_v2_protocol(self):
         p = packet()
