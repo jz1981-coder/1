@@ -112,7 +112,14 @@ def _measurement_quality(observation: dict[str, Any], execution: dict[str, Any])
         reasons.append("execution_quality_flags_present")
     if observation.get("measurement_status") != "valid":
         reasons.append("measurement_status_not_valid")
-    if observation.get("calibration_status") not in (None, "valid"):
+    value = observation.get("value")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if observation.get("calibration_status") != "valid":
+            reasons.append("calibration_not_valid")
+        for field in ("unit", "instrument_id", "range"):
+            if not isinstance(observation.get(field), str) or not observation[field].strip():
+                reasons.append("numeric_measurement_missing_" + field)
+    elif observation.get("calibration_status") not in (None, "valid"):
         reasons.append("calibration_not_valid")
     if reasons:
         return "invalid_or_unverified", reasons
@@ -135,6 +142,18 @@ def evaluate_engine_predictions(
     payload = execution_event["payload"]
     if payload.get("record_type") != "KnifeExecutionFactRecord":
         return _error("execution_event payload is not a KnifeExecutionFactRecord")
+    if (not isinstance(execution_event.get("event_id"), str)
+            or not execution_event["event_id"].strip()
+            or not isinstance(execution_event.get("event_hash"), str)
+            or len(execution_event["event_hash"]) != 64
+            or not isinstance(execution_event.get("sequence"), int)
+            or isinstance(execution_event.get("sequence"), bool)
+            or execution_event["sequence"] < 1):
+        return _error("execution_event must include verified ledger identity metadata")
+    if (execution_event.get("action_result_id") != payload.get("action_result_id")
+            or execution_event.get("case_id") != payload.get("case_id")
+            or execution_event.get("run_id") != payload.get("run_id")):
+        return _error("verified ledger event identity does not match its payload")
     if not isinstance(payload.get("observations"), list):
         return _error("ledger payload observations must be a list")
 
