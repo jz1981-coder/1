@@ -61,6 +61,13 @@ class EngineIngestionContractTests(unittest.TestCase):
             ledger_store=self.store, **kwargs
         )
 
+    def test_rejects_execution_digest_not_bound_to_engine_receipt(self):
+        record = result_record()
+        record["prediction_identity_digest"] = "0" * 64
+        out = self.build(record=record)
+        self.assertEqual(out["status"], "error")
+        self.assertTrue(any("complete current Engine prediction" in error for error in out["errors"]))
+
     def test_builds_reference_only_request_without_copying_raw_readings(self):
         out = self.build()
         self.assertEqual(out["status"], "request_built")
