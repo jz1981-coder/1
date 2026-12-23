@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experience_compiler"))
 from knife_ledger_store import KnifeLedgerStore
 from prediction_adjudicator import evaluate_engine_predictions
+from synthesize_engine_actions import synthesize_engine_prediction_actions
 
 
 def prediction():
@@ -185,6 +186,57 @@ class EnginePredictionEvaluatorTests(unittest.TestCase):
         self.assertEqual(out["candidate_compatibility"], "not_assessed")
         self.assertEqual(out["root_cause_status"], "not_assessed")
         self.assertEqual(out["state_mutation"], "none")
+
+
+    def test_engine_action_synthesis_output_flows_into_ledger_prediction_evaluator(self):
+        def test_spec():
+            return {
+                "test_key": "VOLTAGE-AT-FAULT",
+                "purpose": "distinguish supply and load mechanisms",
+                "goal": "measure voltage during active fault",
+                "target_boundary": "terminal X1",
+                "state_window": "fault active",
+                "measure": "voltage",
+                "instrument_or_source": "calibrated multimeter",
+                "method": "measure without disturbing wiring",
+                "feasibility": "approved test point",
+                "cost": "low",
+                "blind_spots": "intermittent faults may be missed",
+                "recovery": "remove probes and restore covers",
+                "decision_basis": "mechanisms predict different voltage signatures",
+                "observation_selector": {
+                    "kind": "numeric_measurement", "source": "terminal X1",
+                    "unit": "V", "window_id": "FAULT-1",
+                },
+                "outcome_predicates": [
+                    {"outcome_id": "voltage_collapsed", "predicate": {"operator": "lt", "value": 20}},
+                    {"outcome_id": "voltage_stable", "predicate": {"operator": "gte", "value": 20}},
+                ],
+                "outcomes": [
+                    {"outcome": "voltage_collapsed", "next_path": "review low voltage",
+                     "interpretation": "supports"},
+                    {"outcome": "voltage_stable", "next_path": "review stable voltage",
+                     "interpretation": "contradicts"},
+                ],
+            }
+        compiled = synthesize_engine_prediction_actions(["M1", "M2"], [
+            {"prediction_id": "P1", "mechanism_id": "M1", "diagnostic_tests": [test_spec()]},
+            {"prediction_id": "P2", "mechanism_id": "M2", "diagnostic_tests": [test_spec()]},
+        ])
+        self.assertEqual(compiled["status"], "synthesized")
+        saved = self.store.append_execution_fact(record())
+        event = self.store.get_verified_event(
+            saved["ledger_event_id"], expected_hash=saved["event_hash"],
+            expected_sequence=saved["sequence"],
+        )
+        result = evaluate_engine_predictions(
+            compiled["actions"][0]["adjudication_predictions"], event
+        )
+        self.assertEqual(result["status"], "evaluated")
+        self.assertEqual(
+            [row["prediction_result"] for row in result["results"]],
+            ["supports", "supports"],
+        )
 
     def test_rejects_unverified_or_malformed_event_shape(self):
         out = evaluate_engine_predictions([prediction()], {"payload": record()})
