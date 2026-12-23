@@ -99,16 +99,6 @@ def record_action_result(
     if (matching_receipts[0].get("prediction_identity_digest") != current_prediction_digest
             or plan.get("prediction_identity_digest") != current_prediction_digest):
         return _error("action-plan receipt does not bind the exact Engine prediction revision set")
-    engine_prediction_by_id = {
-        row.get("prediction_id"): row for row in engine_packet.get("mechanism_predictions", [])
-        if isinstance(row, dict)
-    }
-    for ref in prediction_refs if isinstance(prediction_refs, list) else []:
-        source = engine_prediction_by_id.get(ref.get("prediction_id")) if isinstance(ref, dict) else None
-        if (not isinstance(source, dict)
-                or any(source.get(field) != ref.get(field)
-                       for field in ("prediction_id", "mechanism_id", "registration_id", "revision_id"))):
-            return _error("selected action prediction revision does not exactly match the current Engine packet")
     if (plan.get("case_id") != engine_packet.get("case_id")
             or plan.get("run_id") != engine_packet.get("run_id")
             or plan.get("engine_state_version") != engine_packet.get("state_version")
@@ -127,6 +117,16 @@ def record_action_result(
     prediction_refs = matches[0].get("prediction_refs")
     if not isinstance(mechanism_refs, list) or not mechanism_refs or not isinstance(prediction_refs, list) or not prediction_refs:
         return _error("selected action is missing frozen Engine mechanism/prediction identity references")
+    engine_prediction_by_id = {
+        row.get("prediction_id"): row for row in engine_packet.get("mechanism_predictions", [])
+        if isinstance(row, dict)
+    }
+    for ref in prediction_refs if isinstance(prediction_refs, list) else []:
+        source = engine_prediction_by_id.get(ref.get("prediction_id")) if isinstance(ref, dict) else None
+        if (not isinstance(source, dict)
+                or any(source.get(field) != ref.get(field)
+                       for field in ("prediction_id", "mechanism_id", "registration_id", "revision_id"))):
+            return _error("selected action prediction revision does not exactly match the current Engine packet")
     plan_snapshots = plan.get("engine_mechanism_identity_snapshots")
     if not isinstance(plan_snapshots, list):
         return _error("action pool is missing Engine mechanism identity snapshots")
