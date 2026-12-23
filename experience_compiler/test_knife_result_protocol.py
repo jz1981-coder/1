@@ -170,6 +170,13 @@ def updated_packet():
 
 
 class KnifeResultProtocolTests(unittest.TestCase):
+    def test_rejects_receipt_digest_mismatch_even_when_state_snapshot_matches(self):
+        p = packet()
+        p["action_plan_receipts"][0]["prediction_identity_digest"] = "0" * 64
+        result = record_action_result(p, action_pool(), selection(), execution())
+        self.assertEqual(result["status"], "error")
+        self.assertTrue(any("prediction revision set" in error for error in result["errors"]))
+
     def test_record_and_persist_writes_real_ledger_event(self):
         with tempfile.TemporaryDirectory() as temp:
             store = KnifeLedgerStore(Path(temp) / "knife.sqlite3")
