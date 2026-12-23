@@ -684,11 +684,13 @@ def build_executor_contract(
                 "Identify which modules are dark/not ready and which independent controller/PLC indicators remain normal.",
                 "Check the shared upstream supply/bus at its approved test point before replacing individual modules or the display.",
                 "Compare measured bus/control voltage at the normal and fault states; distinguish absent source, overload/shorted branch and downstream module failure.",
+                "If all axes fail while the DC bus and reported enable signals appear normal, inspect documented factory-installed bridge links, shorting bars and common module interconnects at the shared power/enable module before replacing drives or reconfiguring axes.",
                 "If a shared bus collapses, isolate candidate branches only under the machine's approved power-off/discharge procedure and restore all unrelated connectors exactly as documented."
             ],
             "decision_branches": [
                 "PLC/control logic remains alive but several drive modules are dark and common bus is absent: trace rectifier/E-R supply and bus loading.",
                 "Common bus is present but one module alone is dark/not ready: trace that module's local supply, bus connection and module hardware.",
+                "All axes remain disabled despite normal DC bus and enable indications: verify the documented shared module bridge/jumper and interconnect state before axis reassignment or module substitution.",
                 "Bus returns when a branch is isolated: localize the short/overload on that branch before condemning the upstream supply.",
                 "Display alone is blank while NC and drive status remain normal: then trace the display power/backlight/video path."
             ],
