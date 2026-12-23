@@ -129,8 +129,8 @@ def build_physical_hypothesis_request(packet: dict[str, Any]) -> dict[str, Any]:
         "mutually exclusive machine-evaluable outcome predicates only when a real threshold/baseline is "
         "present in the supplied facts; otherwise mark the hypothesis unsupported and do not include it. "
         "Do not output a final root cause, ranking, repair instruction, or certainty claim. "
-        "Return only JSON matching {\\"hypotheses\\":[...]} or "
-        "{\\"status\\":\\"insufficient_evidence\\",\\"reason\\":\\"...\\"}. "
+        "Return only JSON matching {\"hypotheses\":[...]} or "
+        "{\"status\":\"insufficient_evidence\",\"reason\":\"...\"}. "
         "Each hypothesis must match the physical_causal_hypotheses proposal shape expected by the Engine."
     )
     canonical_input = _canonical(input_payload)
