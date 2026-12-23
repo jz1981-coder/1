@@ -135,6 +135,32 @@ class EngineAuthorityStoreTests(unittest.TestCase):
         self.assertEqual(second["status"], "idempotent_replay")
         self.assertEqual(second["new_engine_state_packet"], first["new_engine_state_packet"])
 
+    def test_distinct_execution_cannot_consume_the_same_prior_state_twice(self):
+        self.consume()
+        record = execution_record(self.receipt["action_plan_receipt_id"])
+        record["action_result_id"] = "AR-SECOND"
+        saved = self.ledger.append_execution_fact(record)
+        built = build_engine_ingestion_request(
+            self.packet_with_receipt, record, ledger_event_id=saved["ledger_event_id"],
+            action_plan_receipt_id=self.receipt["action_plan_receipt_id"], ledger_store=self.ledger,
+        )
+        self.assertEqual(built["status"], "request_built", built)
+        out = consume_knife_ledger_event(
+            built["request"], ledger_store=self.ledger, engine_authority=self.engine
+        )
+        self.assertEqual(out["status"], "error")
+        state = self.engine.get_state_packet("CASE-1", "RUN-1")
+        self.assertEqual((state["state_version"], state["state_sequence"]), (4, 9))
+
+    def test_tampered_persisted_receipt_is_rejected_on_state_read(self):
+        import sqlite3
+        with sqlite3.connect(Path(self.temp.name) / "engine.sqlite3") as db:
+            db.execute("DROP TRIGGER engine_action_plan_receipts_no_update")
+            db.execute("UPDATE engine_action_plan_receipts SET receipt_json='{}' WHERE receipt_id=?",
+                       (self.receipt["action_plan_receipt_id"],))
+        with self.assertRaisesRegex(RuntimeError, "receipt integrity"):
+            self.engine.get_state_packet("CASE-1", "RUN-1")
+
     def test_stale_state_is_rejected_without_advancing_again(self):
         self.consume()
         out = self.consume()
