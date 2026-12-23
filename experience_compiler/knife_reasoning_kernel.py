@@ -399,6 +399,58 @@ def _validate_physical_backtrace_scan(
                 elif candidate_request.get("target_boundary") != load_path.get("transfer_interface"):
                     errors.append("load_path_assessment candidate request must target the declared transfer_interface")
 
+    energy = scan.get("energy_medium_assessment")
+    if not _is_obj(energy):
+        errors.append("physical_backtrace_scan.energy_medium_assessment is required")
+    else:
+        energy_status = energy.get("status")
+        if energy_status not in ("known", "unknown"):
+            errors.append("energy_medium_assessment.status must be known or unknown")
+        if not _is_text(energy.get("reason")):
+            errors.append("energy_medium_assessment.reason is required")
+        basis = energy.get("basis_fact_ids")
+        if (not isinstance(basis, list) or not basis
+                or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                       for fid in basis)):
+            errors.append("energy_medium_assessment.basis_fact_ids must reference Engine facts")
+        allowed_media = {
+            "electrical", "electrical_signal", "hydraulic_oil", "pneumatic_air",
+            "vacuum", "mechanical", "gravity", "thermal", "refrigerant", "mixed", "unknown",
+        }
+        medium = energy.get("medium")
+        if medium not in allowed_media:
+            errors.append("energy_medium_assessment.medium is invalid")
+        if _is_obj(load_path):
+            if load_path.get("energy_medium") != medium:
+                errors.append("load_path_assessment.energy_medium must match energy_medium_assessment.medium")
+        if energy_status == "known":
+            if medium in ("unknown", None):
+                errors.append("known energy medium cannot be unknown")
+            for field in ("source_node", "transfer_path", "target_node"):
+                if not _is_text(energy.get(field)):
+                    errors.append(f"energy_medium_assessment.{field} is required when medium is known")
+            if energy.get("candidate_request_ids", []) not in ([], None):
+                errors.append("known energy medium does not need unresolved-medium candidate requests")
+        elif energy_status == "unknown":
+            if medium != "unknown":
+                errors.append("unknown energy-medium assessment must use medium=unknown")
+            for field in ("target_unknown", "target_boundary"):
+                if not _is_text(energy.get(field)):
+                    errors.append(f"unknown energy-medium assessment requires {field}")
+            candidate_ids = energy.get("candidate_request_ids")
+            if not isinstance(candidate_ids, list) or not candidate_ids:
+                errors.append("unknown energy-medium assessment requires candidate_request_ids")
+            else:
+                for request_id in candidate_ids:
+                    request = request_by_id.get(request_id)
+                    if (not request or request.get("target_unknown") != energy.get("target_unknown")
+                            or request.get("target_boundary") != energy.get("target_boundary")):
+                        errors.append("energy-medium mapping request must target the declared unknown and physical boundary")
+            mapping = scan.get("selected_action_mapping", {})
+            selected_id = mapping.get("request_id") if _is_obj(mapping) else None
+            if selected_id not in candidate_ids:
+                errors.append("unknown energy medium must be resolved by the first mapped diagnostic action")
+
     concurrent = scan.get("concurrent_fault_assessment")
     if not _is_obj(concurrent):
         errors.append("physical_backtrace_scan.concurrent_fault_assessment is required")
