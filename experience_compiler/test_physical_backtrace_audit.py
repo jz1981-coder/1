@@ -120,6 +120,7 @@ def base_packet():
         },
         "load_path_assessment": {
             "energy_or_force_type": "mechanical/electrical transfer",
+            "energy_medium": "electrical_signal",
             "transfer_interface": "transfer-to-output boundary",
             "load_condition": "fault_active under normal production state",
             "why_interface_can_fail": "Input may be present while the transfer interface fails to deliver output.",
