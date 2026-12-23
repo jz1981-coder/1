@@ -451,6 +451,73 @@ def _validate_physical_backtrace_scan(
             if not isinstance(candidate_ids, list) or selected_id not in candidate_ids:
                 errors.append("unknown energy medium must be resolved by the first mapped diagnostic action")
 
+    protocol_review = scan.get("protocol_applicability_assessment")
+    required_protocol_ids = {
+        "servo_drive_supply_and_load", "servo_commissioning_and_replacement",
+        "servo_brake_supply_and_release", "positioning_and_scale_configuration",
+        "common_power_distribution", "nc_plc_boot_and_communication",
+        "power_up_stuck_input_and_keyboard_matrix",
+        "reference_point_recovery_after_parameter_restore",
+        "software_version_semantics_compatibility", "airflow_and_exhaust_path",
+        "pneumatic_cylinder_and_tool_release", "refrigeration_and_dryer_capacity",
+        "door_safety_interlock_and_actuator", "tool_changer_sequence_and_position",
+        "fluid_power_actuator", "pneumatic_clutch_brake_energy_to_motion",
+        "servo_readiness_chain",
+    }
+    if not _is_obj(protocol_review):
+        errors.append("physical_backtrace_scan.protocol_applicability_assessment is required")
+    else:
+        reviews = protocol_review.get("reviews")
+        if not isinstance(reviews, list):
+            errors.append("protocol_applicability_assessment.reviews must be a list")
+        else:
+            review_by_id = {}
+            for index, row in enumerate(reviews):
+                if not _is_obj(row) or row.get("protocol_id") not in required_protocol_ids:
+                    errors.append(f"protocol applicability row {index} has an invalid protocol_id")
+                    continue
+                protocol_id = row["protocol_id"]
+                if protocol_id in review_by_id:
+                    errors.append(f"duplicate protocol applicability review: {protocol_id}")
+                review_by_id[protocol_id] = row
+            if set(review_by_id) != required_protocol_ids:
+                errors.append("protocol applicability assessment must review every required reusable protocol exactly once")
+            mapped_request_ids = set()
+            for protocol_id, row in review_by_id.items():
+                status = row.get("status")
+                if status not in ("relevant", "not_indicated", "unknown"):
+                    errors.append(f"protocol {protocol_id} status must be relevant/not_indicated/unknown")
+                    continue
+                if not _is_text(row.get("reason")):
+                    errors.append(f"protocol {protocol_id} requires a case-grounded reason")
+                basis_ids = row.get("basis_fact_ids")
+                if (not isinstance(basis_ids, list) or not basis_ids
+                        or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                               for fid in basis_ids)):
+                    errors.append(f"protocol {protocol_id} requires Engine fact IDs")
+                candidate_ids = row.get("candidate_request_ids", [])
+                if status in ("relevant", "unknown"):
+                    target_unknown = row.get("target_unknown")
+                    target_boundary = row.get("target_boundary")
+                    if not _is_text(target_unknown) or not _is_text(target_boundary):
+                        errors.append(f"relevant/unknown protocol {protocol_id} requires target_unknown and target_boundary")
+                    if not isinstance(candidate_ids, list) or not candidate_ids:
+                        errors.append(f"relevant/unknown protocol {protocol_id} requires candidate_request_ids")
+                    else:
+                        mapped_request_ids.update(candidate_ids)
+                        for request_id in candidate_ids:
+                            request = request_by_id.get(request_id)
+                            if (not request or request.get("target_unknown") != target_unknown
+                                    or request.get("target_boundary") != target_boundary):
+                                errors.append(f"protocol {protocol_id} request must target its declared unknown and physical boundary")
+                elif candidate_ids not in ([], None):
+                    errors.append(f"not_indicated protocol {protocol_id} cannot claim candidate requests")
+            if mapped_request_ids:
+                mapping = scan.get("selected_action_mapping", {})
+                selected_id = mapping.get("request_id") if _is_obj(mapping) else None
+                if selected_id not in mapped_request_ids:
+                    errors.append("selected first action must map to at least one relevant/unknown reusable protocol")
+
     concurrent = scan.get("concurrent_fault_assessment")
     if not _is_obj(concurrent):
         errors.append("physical_backtrace_scan.concurrent_fault_assessment is required")
