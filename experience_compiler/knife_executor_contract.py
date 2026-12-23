@@ -487,6 +487,44 @@ def build_executor_contract(
             "action_rule": "For intermittent movement faults, choose a same-event test at the earliest accessible boundary after coil command: actual valve shift or pressure response at an approved test point. Coil energization alone may be a prerequisite check, but is not sufficient to close the valve branch.",
             "feasibility_and_safety": "Do not touch or manually override energized valves, loosen pressurized fittings, or infer spool movement from coil voltage alone. Only use confirmed test points and suitable rated instruments under qualified personnel and approved isolation procedures."
         },
+        "protocol_applicability_review_contract": {
+            "mandatory": True,
+            "purpose": "Make the model explicitly decide which reusable engineering protocols apply before choosing an action, rather than listing methods as background text.",
+            "required_protocol_ids": [
+                "servo_drive_supply_and_load",
+                "servo_commissioning_and_replacement",
+                "servo_brake_supply_and_release",
+                "positioning_and_scale_configuration",
+                "common_power_distribution",
+                "nc_plc_boot_and_communication",
+                "power_up_stuck_input_and_keyboard_matrix",
+                "reference_point_recovery_after_parameter_restore",
+                "software_version_semantics_compatibility",
+                "airflow_and_exhaust_path",
+                "pneumatic_cylinder_and_tool_release",
+                "refrigeration_and_dryer_capacity",
+                "door_safety_interlock_and_actuator",
+                "tool_changer_sequence_and_position",
+                "fluid_power_actuator",
+                "pneumatic_clutch_brake_energy_to_motion",
+                "servo_readiness_chain"
+            ],
+            "status_values": ["relevant", "not_indicated", "unknown"],
+            "required_fields_per_review": [
+                "protocol_id", "status", "reason", "basis_fact_ids", "candidate_request_ids"
+            ],
+            "review_rule": (
+                "Every protocol ID must appear exactly once. Use not_indicated only with a case-grounded reason "
+                "and Engine fact IDs. If relevant or unknown, identify the physical boundary and candidate action "
+                "request. The selected first action must map to at least one relevant/unknown protocol; other "
+                "relevant protocols remain in the ranked action pool for later rounds. Do not mark a protocol "
+                "not_indicated merely because the alarm text does not name it."
+            ),
+            "nontransferable_rule": (
+                "Protocols are reusable reasoning patterns, not case-specific component pointers. Do not copy "
+                "part numbers, terminal numbers, thresholds or topology from a different case."
+            )
+        },
         "energy_medium_assessment_output_contract": {
             "mandatory": True,
             "purpose": "Identify the actual energy medium and physical source/path before selecting a pump, valve, actuator or sensor check.",
@@ -1232,6 +1270,7 @@ def build_executor_contract(
             "minimum_functional_path",
             "physical_causal_chain",
             "physical_backtrace_scan",
+            "protocol_applicability_assessment",
             "energy_medium_assessment",
             "feedback_signal_integrity_assessment",
             "coupled_motion_assessment",
