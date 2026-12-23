@@ -97,8 +97,9 @@ class KnifeLedgerStoreTests(unittest.TestCase):
     def test_multiple_processes_append_one_valid_hash_chain(self):
         workers = 5
         per_worker = 8
+        context = multiprocessing.get_context("spawn")
         processes = [
-            multiprocessing.Process(
+            context.Process(
                 target=_append_ledger_facts,
                 args=(str(self.path), worker, per_worker),
             )
