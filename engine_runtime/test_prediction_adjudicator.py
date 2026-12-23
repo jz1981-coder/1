@@ -96,6 +96,14 @@ class EnginePredictionEvaluatorTests(unittest.TestCase):
         self.assertEqual(out["results"][0]["measurement_validity"], "invalid_or_unverified")
         self.assertEqual(out["results"][0]["prediction_result"], "unresolved")
 
+
+    def test_numeric_reading_without_calibration_metadata_is_not_valid(self):
+        observations = copy.deepcopy(record()["observations"])
+        observations[0]["calibration_status"] = None
+        out = self.evaluate(record(observations=observations))
+        self.assertEqual(out["results"][0]["measurement_validity"], "invalid_or_unverified")
+        self.assertEqual(out["results"][0]["prediction_result"], "unresolved")
+
     def test_quality_flag_blocks_causal_interpretation(self):
         out = self.evaluate(record(quality_flags=["fault_window_not_preserved"]))
         self.assertEqual(out["results"][0]["prediction_result"], "unresolved")
@@ -105,7 +113,9 @@ class EnginePredictionEvaluatorTests(unittest.TestCase):
         self.assertEqual(out["results"][0]["prediction_result"], "unresolved")
 
     def test_missing_observation_is_unresolved(self):
-        out = self.evaluate(record(observations=[]))
+        observations = copy.deepcopy(record()["observations"])
+        observations[0]["source"] = "other terminal"
+        out = self.evaluate(record(observations=observations))
         self.assertEqual(out["results"][0]["prediction_result"], "unresolved")
         self.assertEqual(out["results"][0]["reason"], "no_matching_observation")
 
