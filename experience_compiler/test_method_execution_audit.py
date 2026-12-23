@@ -79,6 +79,7 @@ def physical_scan(request_id, boundary):
         },
         "load_path_assessment": {
             "energy_or_force_type": "signal/energy transfer",
+            "energy_medium": "electrical_signal",
             "transfer_interface": boundary,
             "load_condition": "fault window",
             "why_interface_can_fail": "The signal may be lost across this interface.",
