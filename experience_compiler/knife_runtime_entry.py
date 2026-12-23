@@ -24,6 +24,7 @@ from synthesize_engine_actions import synthesize_engine_prediction_actions
 from synthesize_observable_actions import synthesize_observable_actions
 from knife_reasoning_kernel import evaluate_strategy
 from action_policy_checker import check_operator_action
+from prediction_identity import prediction_identity_digest
 
 
 ALLOWED_BASE_ORIGINS = {"physical_model", "existing_evidence", "natural_comparator", "engine_prediction", "engine_observable"}
@@ -526,9 +527,24 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
                             f"actions[{i}].prediction_matrix effect profile is not supported by the Engine observable signature for outcome {branch.get('outcome')}"
                         ]}
 
-    # Bind an Engine-issued action-plan receipt when the Engine packet supplies one.
-    # Knife must never mint this identifier. A receipt is usable only for this exact
-    # case/run/state/candidate snapshot; ambiguous or mismatched receipts fail closed.
+    # Freeze the complete Engine prediction revision set before receipt matching.
+    prediction_identity_refs = {
+        item["prediction_id"]: {
+            "prediction_id": item["prediction_id"],
+            "mechanism_id": item["mechanism_id"],
+            "registration_id": item["registration_id"],
+            "revision_id": item["revision_id"],
+        }
+        for item in predictions
+    }
+    complete_prediction_refs = list(prediction_identity_refs.values())
+    try:
+        expected_prediction_digest = prediction_identity_digest(complete_prediction_refs)
+    except ValueError as exc:
+        return {"status": "error", "errors": [str(exc)]}
+
+    # Bind the Engine receipt to the exact prediction revision set as well as
+    # case/run/state/candidate snapshot. A state-only receipt is insufficient.
     receipts = packet.get("action_plan_receipts", [])
     if not isinstance(receipts, list):
         return {"status": "error", "errors": ["action_plan_receipts must be a list when present"]}
@@ -548,6 +564,10 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
             and receipt.get("state_sequence") == packet.get("state_sequence")
             and receipt.get("candidate_view_snapshot_id") == candidate_views["snapshot_id"]
         )
+        if identity and receipt.get("prediction_identity_digest") != expected_prediction_digest:
+            return {"status": "error", "errors": [
+                "Engine action-plan receipt does not bind the exact current prediction identity revision set"
+            ]}
         if identity:
             matching_receipts.append(receipt)
     if len(matching_receipts) > 1:
@@ -563,15 +583,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     assembled["engine_mechanism_identity_snapshots"] = [
         identity_by_mechanism[mid] for mid in mechanisms
     ]
-    prediction_identity_refs = {
-        item["prediction_id"]: {
-            "prediction_id": item["prediction_id"],
-            "mechanism_id": item["mechanism_id"],
-            "registration_id": item["registration_id"],
-            "revision_id": item["revision_id"],
-        }
-        for item in predictions
-    }
+    assembled["prediction_identity_digest"] = expected_prediction_digest
     generated = []
     atom_audit = []
     atom_operator_retrieval = []
