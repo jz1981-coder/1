@@ -17,6 +17,7 @@ from typing import Any
 from engine_runtime.prediction_identity import prediction_identity_digest
 from engine_runtime.prediction_adjudicator import evaluate_engine_predictions
 from engine_runtime.mechanism_state_machine import transition_mechanism_evidence
+from engine_runtime.causal_model_compiler import compile_physical_causal_hypotheses
 
 
 def _canonical(value: Any) -> str:
@@ -127,10 +128,24 @@ class EngineAuthorityStore:
                 BEGIN SELECT RAISE(ABORT, 'Engine state events are immutable'); END""")
 
     def install_initial_state(self, packet: dict[str, Any]) -> dict[str, Any]:
-        """Privileged one-time bootstrap. Production callers must be Engine state owners."""
-        identity = _state_identity(packet)
+        """Privileged Engine bootstrap; compile submitted causal hypotheses before persistence."""
+        if not isinstance(packet, dict):
+            raise ValueError("Engine bootstrap packet must be an object")
+        source_packet = copy.deepcopy(packet)
+        if "physical_causal_hypotheses" in source_packet:
+            compilation = compile_physical_causal_hypotheses(source_packet)
+            if compilation.get("status") != "compiled":
+                raise ValueError("Engine physical causal model compilation blocked: " +
+                                 "; ".join(compilation.get("errors", [])))
+            for field in ("mechanism_predictions", "mechanism_physical_models",
+                          "mechanism_falsification_policies"):
+                if field in source_packet and source_packet[field] != compilation[field]:
+                    raise ValueError(f"caller-supplied {field} conflicts with Engine causal compilation")
+                source_packet[field] = compilation[field]
+            source_packet["causal_model_compilation"] = compilation["provenance"]
+        identity = _state_identity(source_packet)
         case_id, run_id, version, sequence, _, _ = identity
-        stored_packet = copy.deepcopy(packet)
+        stored_packet = copy.deepcopy(source_packet)
         stored_packet.pop("action_plan_receipts", None)
         encoded = _canonical(stored_packet)
         with self._connect() as db:
