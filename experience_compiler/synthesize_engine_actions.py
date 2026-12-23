@@ -6,6 +6,8 @@ mechanisms, decide evidence status, or authorize field work.
 """
 from __future__ import annotations
 
+import copy
+import math
 import re
 from typing import Any
 
@@ -15,6 +17,8 @@ SPEC_FIELDS = (
     "measure", "instrument_or_source", "method", "feasibility", "cost",
     "blind_spots", "recovery", "decision_basis", "outcomes",
 )
+ADJUDICATION_SELECTOR_FIELDS = ("kind", "source", "unit", "window_id")
+PREDICATE_OPERATORS = {"eq", "ne", "gt", "gte", "lt", "lte", "between"}
 
 
 def _error(message: str) -> dict[str, Any]:
@@ -77,6 +81,47 @@ def synthesize_engine_prediction_actions(
                 if label in outcome_map:
                     return _error(f"prediction {pid} has duplicate outcome label {label}")
                 outcome_map[label] = (next_path, interpretation)
+            selector = spec.get("observation_selector")
+            predicates = spec.get("outcome_predicates")
+            if (selector is None) != (predicates is None):
+                return _error(f"prediction {pid} test spec must provide observation_selector and outcome_predicates together")
+            if selector is not None:
+                if not isinstance(selector, dict) or any(
+                    not isinstance(selector.get(field), str) or not selector[field].strip()
+                    for field in ADJUDICATION_SELECTOR_FIELDS
+                ):
+                    return _error(f"prediction {pid} observation_selector must define kind, source, unit and window_id")
+                if not isinstance(predicates, list) or len(predicates) != len(outcomes):
+                    return _error(f"prediction {pid} outcome_predicates must cover every outcome exactly once")
+                predicate_map = {}
+                for predicate_row in predicates:
+                    if not isinstance(predicate_row, dict):
+                        return _error(f"prediction {pid} outcome_predicates entries must be objects")
+                    outcome_id, predicate = predicate_row.get("outcome_id"), predicate_row.get("predicate")
+                    if outcome_id not in outcome_map or outcome_id in predicate_map:
+                        return _error(f"prediction {pid} outcome_predicates contain unknown or duplicate outcome_id")
+                    if not isinstance(predicate, dict) or predicate.get("operator") not in PREDICATE_OPERATORS:
+                        return _error(f"prediction {pid} has an invalid outcome predicate")
+                    op, value = predicate["operator"], predicate.get("value")
+                    if op in {"gt", "gte", "lt", "lte", "between"} and (
+                        not isinstance(value, (int, float)) or isinstance(value, bool)
+                        or not math.isfinite(value)
+                    ):
+                        return _error(f"prediction {pid} numeric predicate value must be finite")
+                    if op == "between":
+                        upper = predicate.get("upper")
+                        if (not isinstance(upper, (int, float)) or isinstance(upper, bool)
+                                or not math.isfinite(upper) or upper < value):
+                            return _error(f"prediction {pid} between upper must be finite and >= value")
+                    elif "upper" in predicate:
+                        return _error(f"prediction {pid} predicate upper is only valid for between")
+                    predicate_map[outcome_id] = copy.deepcopy(predicate)
+                if set(predicate_map) != set(outcome_map):
+                    return _error(f"prediction {pid} outcome_predicates must cover each outcome exactly once")
+                spec["_validated_adjudication"] = {
+                    "observation_selector": copy.deepcopy(selector),
+                    "predicates": predicate_map,
+                }
             groups.setdefault(key, []).append((prediction, spec))
 
     actions = []
@@ -113,6 +158,33 @@ def synthesize_engine_prediction_actions(
         safe_key = re.sub(r"[^A-Za-z0-9_-]+", "-", key).strip("-")
         if not safe_key:
             return _error(f"test_key {key} cannot form a stable action ID")
+        adjudication_predictions = []
+        adjudication_specs = [
+            (prediction, spec, spec.get("_validated_adjudication"))
+            for prediction, spec in entries
+        ]
+        if any(item[2] is not None for item in adjudication_specs):
+            if not all(item[2] is not None for item in adjudication_specs):
+                return _error(f"test_key {key} must provide machine-evaluable predicates for every mechanism or none")
+            first_adjudication = adjudication_specs[0][2]
+            for _, _, adjudication in adjudication_specs[1:]:
+                if adjudication != first_adjudication:
+                    return _error(f"test_key {key} has conflicting observation selectors or predicates")
+            for prediction, spec, adjudication in adjudication_specs:
+                adjudication_predictions.append({
+                    "prediction_id": prediction["prediction_id"],
+                    "mechanism_id": prediction["mechanism_id"],
+                    "observation_selector": copy.deepcopy(adjudication["observation_selector"]),
+                    "outcomes": [
+                        {
+                            "outcome_id": label,
+                            "predicate": copy.deepcopy(adjudication["predicates"][label]),
+                            "interpretation": outcome_maps[prediction["mechanism_id"]][label][1],
+                        }
+                        for label in sorted(labels)
+                    ],
+                })
+
         matrix = []
         for label in sorted(labels):
             paths = {outcome_maps[mid][label][0] for mid in outcome_maps}
@@ -145,6 +217,7 @@ def synthesize_engine_prediction_actions(
             "relevant_mechanism_ids": sorted(set(mids)),
             "covered_prediction_ids": sorted(pids),
             "prediction_matrix": matrix,
+            "adjudication_predictions": adjudication_predictions,
             "synthesis_provenance": {
                 "owner": "Engine",
                 "test_key": key,
