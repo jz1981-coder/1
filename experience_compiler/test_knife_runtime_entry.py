@@ -189,6 +189,13 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "trigger_event_type": "none",
             "candidate_request_ids": [],
         },
+        "feedback_signal_integrity_assessment": {
+            "status": "not_indicated",
+            "reason": "The synthetic transfer fixture contains no servo, encoder or position-feedback symptom.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "signal_type": "none",
+            "candidate_request_ids": [],
+        },
         "partition_test_assessment": {
             "partition_status": "available",
             "partition_boundary": request["target_boundary"],
