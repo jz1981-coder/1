@@ -1,0 +1,199 @@
+"""Integration tests for the persistent Engine authority transaction."""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+COMPILER = ROOT / "experience_compiler"
+if str(COMPILER) not in sys.path:
+    sys.path.insert(0, str(COMPILER))
+
+from engine_runtime.engine_authority_store import EngineAuthorityStore
+from knife_ledger_store import KnifeLedgerStore
+from engine_ingestion_contract import build_engine_ingestion_request
+from engine_event_consumer import consume_knife_ledger_event
+from prediction_identity import prediction_identity_digest
+
+
+PREDICTIONS = [{
+    "prediction_id": "P-1", "mechanism_id": "M-1",
+    "registration_id": "REG-1", "revision_id": "REV-1",
+    "observation_selector": {
+        "kind": "voltage", "source": "control_terminal", "unit": "V", "window_id": "fault_active"
+    },
+    "outcomes": [
+        {"outcome_id": "low", "predicate": {"operator": "lte", "value": 10}, "interpretation": "supports"},
+        {"outcome_id": "normal", "predicate": {"operator": "gt", "value": 10}, "interpretation": "contradicts"},
+    ],
+}]
+PREDICTION_REFS = [{
+    key: PREDICTIONS[0][key]
+    for key in ("prediction_id", "mechanism_id", "registration_id", "revision_id")
+}]
+PREDICTION_DIGEST = prediction_identity_digest(PREDICTION_REFS)
+
+
+def initial_packet():
+    return {
+        "owner": "Engine", "case_id": "CASE-1", "run_id": "RUN-1",
+        "state_version": 3, "state_sequence": 8,
+        "engine_mechanism_ids": ["M-1"],
+        "candidate_views": {"snapshot_id": "CV-3", "candidate_count": 1, "sigma": 1.0,
+                            "rows": [{"view_row_id": "C-1", "row_no": 1, "row_status": "active"}]},
+        "mechanism_predictions": PREDICTIONS,
+        "mechanism_identity_snapshots": [
+            {"mechanism_id": "M-1", "registration_id": "REG-1", "revision_id": "REV-1"}
+        ],
+    }
+
+
+def execution_record(receipt_id=""):
+    return {
+        "record_type": "KnifeExecutionFactRecord",
+        "case_id": "CASE-1", "run_id": "RUN-1", "action_result_id": "AR-1",
+        "action_id": "ACT-1", "action_plan_receipt_id": receipt_id,
+        "candidate_view_snapshot_id": "CV-3",
+        "engine_state_version_at_selection": 3, "engine_state_sequence_at_selection": 8,
+        "mechanism_identity_refs": [
+            {"mechanism_id": "M-1", "registration_id": "REG-1", "revision_id": "REV-1"}
+        ],
+        "prediction_identity_refs": PREDICTION_REFS,
+        "prediction_identity_digest": PREDICTION_DIGEST,
+        "execution_status": "executed", "fault_window_status": "preserved",
+        "quality_flags": [],
+        "observations": [{
+            "observation_id": "OBS-1", "kind": "voltage", "source": "control_terminal",
+            "unit": "V", "window_id": "fault_active", "value": 8,
+            "measurement_status": "valid", "calibration_status": "valid",
+            "instrument_id": "METER-1", "range": "0-600 V",
+        }],
+        "interpretation_authority": "Engine_only", "knife_evidence_adjudication": "PROHIBITED",
+    }
+
+
+class EngineAuthorityStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        root = Path(self.temp.name)
+        self.engine = EngineAuthorityStore(root / "engine.sqlite3")
+        self.ledger = KnifeLedgerStore(root / "knife.sqlite3")
+        self.packet = initial_packet()
+        self.engine.install_initial_state(self.packet)
+        issued = self.engine.issue_action_plan_receipt(
+            "CASE-1", "RUN-1", expected_state_version=3, expected_state_sequence=8,
+            candidate_view_snapshot_id="CV-3",
+        )
+        self.receipt = issued["receipt"]
+        self.packet_with_receipt = issued["engine_state_packet"]
+        self.record = execution_record(self.receipt["action_plan_receipt_id"])
+        self.saved = self.ledger.append_execution_fact(self.record)
+        built = build_engine_ingestion_request(
+            self.packet_with_receipt, self.record,
+            ledger_event_id=self.saved["ledger_event_id"],
+            action_plan_receipt_id=self.receipt["action_plan_receipt_id"],
+            ledger_store=self.ledger,
+        )
+        self.assertEqual(built["status"], "request_built", built)
+        self.request = built["request"]
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def consume(self, request=None):
+        event = self.ledger.get_verified_event(
+            self.saved["ledger_event_id"], expected_hash=self.saved["event_hash"],
+            expected_sequence=self.saved["sequence"],
+        )
+        return consume_knife_ledger_event(
+            request or self.request, ledger_store=self.ledger, engine_authority=self.engine
+        )
+
+    def test_engine_issues_persisted_receipt_from_its_own_state(self):
+        self.assertEqual(self.receipt["owner"], "Engine")
+        self.assertEqual(self.receipt["prediction_identity_digest"], PREDICTION_DIGEST)
+        reopened = EngineAuthorityStore(Path(self.temp.name) / "engine.sqlite3")
+        state = reopened.get_state_packet("CASE-1", "RUN-1")
+        self.assertEqual(state["action_plan_receipts"], [self.receipt])
+
+    def test_engine_atomically_evaluates_and_advances_state(self):
+        out = self.consume()
+        self.assertEqual(out["status"], "engine_state_advanced", out)
+        packet = out["new_engine_state_packet"]
+        self.assertEqual((packet["state_version"], packet["state_sequence"]), (4, 9))
+        self.assertEqual(packet["last_consumed_ledger_event_id"], self.saved["ledger_event_id"])
+        self.assertEqual(packet["last_evidence_evaluation"]["results"][0]["prediction_result"], "supports")
+        self.assertEqual(packet["candidate_compatibility"], "not_assessed")
+        self.assertEqual(packet["root_cause_status"], "not_assessed")
+
+    def test_identical_event_replay_returns_original_commit(self):
+        first = self.consume()
+        second = self.consume()
+        self.assertEqual(first["status"], "engine_state_advanced")
+        self.assertEqual(second["status"], "idempotent_replay")
+        self.assertEqual(second["new_engine_state_packet"], first["new_engine_state_packet"])
+
+    def test_stale_state_is_rejected_without_advancing_again(self):
+        self.consume()
+        out = self.consume()
+        self.assertEqual(out["status"], "idempotent_replay")
+        state = self.engine.get_state_packet("CASE-1", "RUN-1")
+        self.assertEqual((state["state_version"], state["state_sequence"]), (4, 9))
+
+    def test_wrong_or_unknown_receipt_is_rejected(self):
+        request = dict(self.request)
+        request["action_plan_receipt_id"] = "EPR-NOT-ISSUED"
+        out = self.consume(request)
+        self.assertEqual(out["status"], "error")
+        self.assertIn("receipt does not exist", out["errors"][0])
+
+    def test_changed_prediction_digest_is_rejected(self):
+        request = dict(self.request)
+        request["prediction_identity_digest"] = "0" * 64
+        out = self.consume(request)
+        self.assertEqual(out["status"], "error")
+
+    def test_changed_event_identity_cannot_reuse_idempotency_key(self):
+        request = dict(self.request)
+        request["action_id"] = "ACT-OTHER"
+        out = self.consume(request)
+        self.assertEqual(out["status"], "error")
+
+    def test_invalid_measurement_is_persisted_as_unresolved_not_as_support(self):
+        # The evaluator must not convert a poor-quality measurement into causal support.
+        event = self.ledger.get_verified_event(
+            self.saved["ledger_event_id"], expected_hash=self.saved["event_hash"],
+            expected_sequence=self.saved["sequence"],
+        )
+        payload = event["payload"]
+        payload["observations"][0]["measurement_status"] = "invalid"
+        from engine_runtime.prediction_adjudicator import evaluate_engine_predictions
+        evaluated = evaluate_engine_predictions(PREDICTIONS, event)
+        self.assertEqual(evaluated["status"], "evaluated")
+        self.assertEqual(evaluated["results"][0]["prediction_result"], "unresolved")
+
+    def test_bootstrap_rejects_imported_receipts(self):
+        packet = initial_packet()
+        packet["action_plan_receipts"] = [self.receipt]
+        with self.assertRaises(ValueError):
+            self.engine.install_initial_state(packet)
+
+    def test_stale_receipt_issue_request_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.engine.issue_action_plan_receipt(
+                "CASE-1", "RUN-1", expected_state_version=2, expected_state_sequence=8,
+                candidate_view_snapshot_id="CV-3",
+            )
+
+    def test_database_reopen_preserves_committed_state_and_integrity(self):
+        self.consume()
+        reopened = EngineAuthorityStore(Path(self.temp.name) / "engine.sqlite3")
+        state = reopened.get_state_packet("CASE-1", "RUN-1")
+        self.assertEqual(state["state_sequence"], 9)
+        self.assertEqual(reopened.verify_integrity()["status"], "valid")
+
+
+if __name__ == "__main__":
+    unittest.main()
