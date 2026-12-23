@@ -448,7 +448,7 @@ def _validate_physical_backtrace_scan(
                         errors.append("energy-medium mapping request must target the declared unknown and physical boundary")
             mapping = scan.get("selected_action_mapping", {})
             selected_id = mapping.get("request_id") if _is_obj(mapping) else None
-            if selected_id not in candidate_ids:
+            if not isinstance(candidate_ids, list) or selected_id not in candidate_ids:
                 errors.append("unknown energy medium must be resolved by the first mapped diagnostic action")
 
     concurrent = scan.get("concurrent_fault_assessment")
@@ -545,7 +545,7 @@ def _validate_physical_backtrace_scan(
                         errors.append("coupled-motion mapping request must target the declared unknown and physical boundary")
             mapping = scan.get("selected_action_mapping", {})
             selected_id = mapping.get("request_id") if _is_obj(mapping) else None
-            if selected_id not in candidate_ids:
+            if not isinstance(candidate_ids, list) or selected_id not in candidate_ids:
                 errors.append("unknown coupled-motion topology must be resolved by the first mapped diagnostic action")
         elif coupled_status == "relevant":
             if trigger_type not in ("motion_phase", "position", "coordinated_cycle"):
@@ -573,7 +573,7 @@ def _validate_physical_backtrace_scan(
                         errors.append("coupled-motion request must inspect a mapped physical path")
                 mapping = scan.get("selected_action_mapping", {})
                 selected_id = mapping.get("request_id") if _is_obj(mapping) else None
-                if selected_id not in candidate_ids:
+                if not isinstance(candidate_ids, list) or selected_id not in candidate_ids:
                     errors.append("relevant coupled-motion path must be covered by the first mapped diagnostic action")
             mechanism_ids_for_motion = coupled.get("candidate_mechanism_ids")
             if (not isinstance(mechanism_ids_for_motion, list) or not mechanism_ids_for_motion
@@ -627,7 +627,7 @@ def _validate_physical_backtrace_scan(
                         errors.append("feedback signal request must target the declared unknown and physical boundary")
             mapping = scan.get("selected_action_mapping", {})
             selected_id = mapping.get("request_id") if _is_obj(mapping) else None
-            if selected_id not in candidate_ids:
+            if not isinstance(candidate_ids, list) or selected_id not in candidate_ids:
                 errors.append("unknown/relevant feedback path must be addressed by the first mapped diagnostic action")
             dimension_rows = feedback.get("integrity_dimension_assessments")
             expected_integrity_dimensions = {
