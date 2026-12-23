@@ -77,3 +77,12 @@
 - 不合并PR #4，不改main。
 - 不在仓库保存API Key、Agent ID密钥或真实现场敏感内容。
 - 本阶段不更新上传包，不宣称Engine/Knife根因准确率提升。
+
+## CI结果
+
+- PR run `51370938967`：success。
+- Experience Compiler：503 tests passed。
+- Engine Runtime：105 tests passed。
+- 合计：**608 tests passed**。
+- 该CI验证适配器HTTP协议处理、配置fail-closed、审计链及现有Engine Runtime回归；没有真实调用腾讯服务，不构成目标模型能力或根因准确率验收。
+- PR #4仍为Draft/Open/Not merged；本阶段所有提交均在研发分支。
