@@ -142,10 +142,23 @@ class EngineAuthorityStoreTests(unittest.TestCase):
         state = self.engine.get_state_packet("CASE-1", "RUN-1")
         self.assertEqual((state["state_version"], state["state_sequence"]), (4, 9))
 
-    def test_wrong_or_unknown_receipt_is_rejected(self):
-        request = dict(self.request)
-        request["action_plan_receipt_id"] = "EPR-NOT-ISSUED"
-        out = self.consume(request)
+    def test_unregistered_receipt_in_caller_packet_is_rejected_by_authority(self):
+        record = execution_record("EPR-NOT-ISSUED")
+        record["action_result_id"] = "AR-UNREGISTERED"
+        saved = self.ledger.append_execution_fact(record)
+        packet = dict(self.packet_with_receipt)
+        packet["action_plan_receipts"] = [dict(self.receipt, action_plan_receipt_id="EPR-NOT-ISSUED")]
+        built = build_engine_ingestion_request(
+            packet, record, ledger_event_id=saved["ledger_event_id"],
+            action_plan_receipt_id="EPR-NOT-ISSUED", ledger_store=self.ledger,
+        )
+        self.assertEqual(built["status"], "request_built", built)
+        request = built["request"]
+        event = self.ledger.get_verified_event(
+            saved["ledger_event_id"], expected_hash=saved["event_hash"],
+            expected_sequence=saved["sequence"],
+        )
+        out = self.engine.consume_knife_execution_event_atomically(request, event)
         self.assertEqual(out["status"], "error")
         self.assertIn("receipt does not exist", out["errors"][0])
 
