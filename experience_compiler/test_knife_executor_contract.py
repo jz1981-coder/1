@@ -181,6 +181,38 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("Replacing the LCD or NCU", protocol["anti_patterns"][0])
         self.assertIn("No live module swapping", protocol["safety_boundary"])
 
+    def test_energy_medium_contract_rejects_pressure_word_assumptions(self):
+        result = build_executor_contract(self.context, [], [])
+        contract = result["energy_medium_assessment_output_contract"]
+        self.assertIn("hydraulic_oil", contract["allowed_media"])
+        self.assertIn("pneumatic_air", contract["allowed_media"])
+        self.assertIn("Do not infer hydraulic oil", contract["unknown_rule"])
+        self.assertIn("actual source and path", contract["unknown_rule"])
+
+    def test_airflow_protocol_segments_filter_duct_fan_and_backflow(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["airflow_and_exhaust_path_protocol"]
+        self.assertIn("filter/separator and its differential pressure", protocol["functional_chain"][2])
+        self.assertIn("largest pressure loss", protocol["required_checks"][1])
+        self.assertIn("non-return valve", protocol["required_checks"][4])
+        self.assertIn("reverse flow", protocol["decision_branches"][3])
+
+    def test_pneumatic_protocol_traces_air_quality_exhaust_and_final_tool_release(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["pneumatic_cylinder_and_tool_release_protocol"]
+        self.assertIn("dry/clean side of dryer", protocol["functional_chain"][0])
+        self.assertIn("silencer/muffler", protocol["functional_chain"][4])
+        self.assertIn("drawbar", protocol["functional_chain"][6])
+        self.assertIn("cylinder stroke alone does not prove unclamping", protocol["decision_branches"][3])
+
+    def test_refrigeration_protocol_checks_leaks_bypass_and_independent_dewpoint(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["refrigeration_and_dryer_capacity_protocol"]
+        self.assertIn("calibrated independent instrument", protocol["required_checks"][0])
+        self.assertIn("hot-gas bypass", protocol["functional_chain"][6])
+        self.assertIn("pressure-test", protocol["required_checks"][4])
+        self.assertIn("Do not vent refrigerant", protocol["safety_boundary"])
+
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
         self.assertIn("唯一拥有机理身份", result["authority"]["Engine"])
