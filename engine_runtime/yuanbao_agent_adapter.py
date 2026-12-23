@@ -15,10 +15,10 @@ from typing import Any
 from urllib.parse import urlparse
 
 from engine_runtime.tokenhub_model_adapter import (
-    JsonlInvocationAudit,
     _canonical,
     _sha256,
 )
+from engine_runtime.invocation_audit_store import SQLiteInvocationAudit
 
 PROVIDER_ID = "tencent_yuanbao_search_agent"
 ENDPOINT = "https://agentapi.tybas.cloud.tencentcs.com/openapi/v1/chat/completions"
