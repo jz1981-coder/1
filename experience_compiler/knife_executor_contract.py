@@ -561,11 +561,17 @@ def build_executor_contract(
             "required_fields": [
                 "status", "reason", "basis_fact_ids", "signal_type", "candidate_request_ids"
             ],
-            "integrity_dimensions": [
+            "integrity_dimension_assessments": [
                 "connector_contact", "cable_flex", "moisture_contamination",
                 "shielding_termination", "protective_earth_bond",
                 "power_feedback_separation", "source_receiver_signal_state"
             ],
+            "dimension_rule": (
+                "Assess every listed dimension as relevant, not_relevant or unknown with a case-grounded reason "
+                "and Engine fact IDs. Relevant/unknown dimensions must point to a concrete request and target boundary; "
+                "the selected first action must resolve at least one of those dimensions. Do not silently omit PE bonding "
+                "or shield termination when an encoder/servo feedback path is implicated."
+            ),
             "review_rule": (
                 "When the symptom includes servo-ready, control-loop, encoder, position-feedback, intermittent "
                 "axis alarms or position drift, trace the actual sensor/encoder source through connector, cable "
