@@ -261,6 +261,36 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("No live connector manipulation", protocol["safety_boundary"])
         self.assertIn("servo_drive_supply_and_load_review", result["required_intermediate_artifacts"])
 
+    def test_brake_supply_protocol_checks_rectifier_and_coil_voltage(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["servo_brake_supply_and_release_protocol"]
+        self.assertIn("brake-coil voltage", protocol["required_checks"][0])
+        self.assertIn("rectifier bridge", protocol["required_checks"][1])
+        self.assertIn("Bypassing the brake", protocol["anti_patterns"][2])
+        self.assertIn("Never bypass", protocol["safety_boundary"])
+
+    def test_door_interlock_protocol_traces_plc_relay_coil_and_input(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["door_safety_interlock_and_actuator_protocol"]
+        self.assertIn("intermediate relay contact", protocol["functional_chain"][2])
+        self.assertIn("PLC output present", protocol["decision_branches"][1])
+        self.assertIn("Bridging the door interlock", protocol["anti_patterns"][0])
+
+    def test_tool_changer_protocol_checks_sensor_contamination_and_final_mechanical_state(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["tool_changer_sequence_and_position_protocol"]
+        self.assertIn("first state that failed", protocol["required_checks"][0])
+        self.assertIn("chips, oil, coolant, rust", protocol["required_checks"][2])
+        self.assertIn("final mechanical state", protocol["required_checks"][4])
+        self.assertIn("Never force the ATC", protocol["safety_boundary"])
+
+    def test_protocol_applicability_contract_requires_complete_review(self):
+        result = build_executor_contract(self.context, [], [])
+        review = result["protocol_applicability_review_contract"]
+        self.assertEqual(len(review["required_protocol_ids"]), 17)
+        self.assertIn("not_indicated", review["status_values"])
+        self.assertIn("selected first action must map", review["review_rule"])
+
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
         self.assertIn("唯一拥有机理身份", result["authority"]["Engine"])
