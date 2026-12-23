@@ -16,6 +16,7 @@ from typing import Any
 
 from engine_runtime.prediction_identity import prediction_identity_digest
 from engine_runtime.prediction_adjudicator import evaluate_engine_predictions
+from engine_runtime.mechanism_state_machine import transition_mechanism_evidence
 
 
 def _canonical(value: Any) -> str:
@@ -347,15 +348,15 @@ class EngineAuthorityStore:
             if evaluation.get("status") != "evaluated":
                 db.rollback()
                 raise ValueError("Engine prediction evaluation failed closed: " + "; ".join(evaluation.get("errors", [])))
-            new_packet = copy.deepcopy(packet)
+            # Apply the Engine-owned cumulative mechanism transition inside this same
+            # transaction; unresolved or unconfigured mechanisms remain unresolved.
+            new_packet = transition_mechanism_evidence(packet, evaluation, ledger_event)
             new_packet["state_version"] = row["state_version"] + 1
             new_packet["state_sequence"] = row["state_sequence"] + 1
             new_packet["last_consumed_action_result_id"] = request["action_result_id"]
             new_packet["last_consumed_ledger_event_id"] = event_id
             new_packet["last_evidence_evaluation"] = evaluation
             new_packet["evidence_event_count"] = int(new_packet.get("evidence_event_count", 0)) + 1
-            new_packet["candidate_compatibility"] = "not_assessed"
-            new_packet["root_cause_status"] = "not_assessed"
             new_packet.pop("action_plan_receipts", None)
             encoded_packet = _canonical(new_packet)
             packet_hash = _digest(encoded_packet)
