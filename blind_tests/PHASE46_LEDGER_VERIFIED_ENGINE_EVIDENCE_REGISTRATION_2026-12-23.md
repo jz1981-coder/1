@@ -21,7 +21,7 @@ Updated tests:
 
 ## Verification status
 
-The repository workflow automatically discovers the new Engine runtime tests and the updated Experience Compiler integration tests. CI runs are triggered by the latest code commit; final run IDs and conclusions are recorded after completion.
+The repository workflow automatically discovers the new Engine runtime tests and the updated Experience Compiler integration tests. The first CI attempts exposed a test import-path defect (the runtime test could not import the ledger module); the test path was corrected to include `experience_compiler/`, and the complete rerun passed. Push run `51283397597` and PR run `51283407667` both succeeded. The logs report 493 Experience Compiler tests and 25 Engine runtime tests (518 total).
 
 ## Boundary / not delivered
 
