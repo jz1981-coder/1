@@ -9,6 +9,8 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from engine_runtime.prediction_adjudicator import _validate_prediction
+
 
 def _text(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
@@ -173,6 +175,17 @@ def compile_physical_causal_hypotheses(packet: dict[str, Any]) -> dict[str, Any]
         necessary = proposal.get("necessary_conditions")
         if not isinstance(necessary, list) or not necessary or any(not _text(x) for x in necessary):
             errors.append(f"{prefix} necessary_conditions must be explicit")
+            continue
+
+        compiled_prediction = {
+            "prediction_id": pid,
+            "mechanism_id": mid,
+            "observation_selector": selector,
+            "outcomes": outcomes,
+        }
+        predicate_errors = _validate_prediction(compiled_prediction, index)
+        if predicate_errors:
+            errors.extend(f"{prefix}: {message}" for message in predicate_errors)
             continue
 
         models.append({
