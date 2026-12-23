@@ -6,6 +6,7 @@ from pathlib import Path
 from test_experience_atom_library import app as static_atom_app, context as static_atom_context
 
 from knife_runtime_entry import assemble_action_pool, _validate_candidate_views
+from prediction_identity import prediction_identity_digest
 from select_next_action import select_next_action
 from experience_atom_retrieval import retrieve_strategy_operators
 from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
@@ -1493,6 +1494,10 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
             "state_version": p["state_version"],
             "state_sequence": p["state_sequence"],
             "candidate_view_snapshot_id": p["candidate_views"]["snapshot_id"],
+            "prediction_identity_digest": prediction_identity_digest([
+                {field: row[field] for field in ("prediction_id", "mechanism_id", "registration_id", "revision_id")}
+                for row in p["mechanism_predictions"]
+            ]),
         }]
         assembled = assemble_action_pool(p)
         self.assertEqual(assembled["status"], "assembled", assembled)
