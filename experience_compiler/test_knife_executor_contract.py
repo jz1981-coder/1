@@ -176,6 +176,8 @@ class KnifeExecutorContractTests(unittest.TestCase):
         protocol = result["common_power_distribution_protocol"]
         self.assertIn("shared upstream supply/bus", protocol["required_checks"][1])
         self.assertIn("several drive modules are dark", protocol["decision_branches"][0])
+        self.assertIn("factory-installed bridge links", protocol["required_checks"][3])
+        self.assertIn("shared module bridge/jumper", protocol["decision_branches"][2])
         self.assertIn("Replacing the LCD or NCU", protocol["anti_patterns"][0])
         self.assertIn("No live module swapping", protocol["safety_boundary"])
 
