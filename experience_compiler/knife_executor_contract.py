@@ -554,6 +554,37 @@ def build_executor_contract(
                 "field-realistic mapping/observation."
             )
         },
+        "feedback_signal_integrity_output_contract": {
+            "mandatory": True,
+            "purpose": "Separate a true sensor/encoder/drive failure from feedback cable, connector, shield, grounding, routing, moisture or intermittent contact faults.",
+            "required_status": ["relevant", "not_indicated", "unknown"],
+            "required_fields": [
+                "status", "reason", "basis_fact_ids", "signal_type", "candidate_request_ids"
+            ],
+            "integrity_dimensions": [
+                "connector_contact", "cable_flex", "moisture_contamination",
+                "shielding_termination", "protective_earth_bond",
+                "power_feedback_separation", "source_receiver_signal_state"
+            ],
+            "review_rule": (
+                "When the symptom includes servo-ready, control-loop, encoder, position-feedback, intermittent "
+                "axis alarms or position drift, trace the actual sensor/encoder source through connector, cable "
+                "route, moving carrier, shield termination, protective-earth bond and controller/drive receiver. "
+                "Check whether motor power and feedback cables share a route and whether coolant/oil/moisture can "
+                "enter connectors. Compare source and receiver in the same fault window when safe and available."
+            ),
+            "anti_patterns": [
+                "Replacing a servo drive, motor or encoder solely because its alarm label names that component",
+                "Assuming a displayed axis is the physical origin when axes share a dual-axis module or moving cable path",
+                "Using repeated continuity probing that can spread connector contacts or damage female pin terminals",
+                "Swapping modules/cables without confirming compatible versions, signal definitions and a controlled test"
+            ],
+            "unknown_rule": (
+                "If the feedback path topology, shield termination or grounding is unknown, keep it unknown and "
+                "make the first mapped action inspect/trace the field-accessible path. Do not jump directly to "
+                "module replacement or parameter changes."
+            )
+        },
         "pneumatic_clutch_brake_energy_to_motion_protocol": {
             "trigger": "Mechanical press flywheel rotates but slide does not move, single stroke becomes continuous, clutch does not engage/release, or brake/stop behavior is unreliable.",
             "functional_chain": [
