@@ -134,6 +134,13 @@ def base_packet():
             "status": "not_indicated",
             "reason": "The fixture contains no evidence that multiple units share a fault-coupled resource.",
         },
+        "coupled_motion_assessment": {
+            "status": "not_indicated",
+            "reason": "The fixture reports an input/output transfer discrepancy without a motion, position or coordinated-cycle trigger.",
+            "basis_fact_ids": ["F1"],
+            "trigger_event_type": "none",
+            "candidate_request_ids": [],
+        },
         "partition_test_assessment": {
             "partition_status": "available",
             "partition_boundary": "transfer-to-output boundary",
