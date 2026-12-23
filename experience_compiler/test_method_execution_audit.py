@@ -57,11 +57,18 @@ def physical_scan(request_id, boundary):
             "candidate_request_ids": [request_id],
         },
         "dynamic_dependency_assessment": {
-            "dependency_type": "motion_phase",
-            "dependency_observation": "The signal transition is evaluated during motion in the active fault window.",
+            "dependency_type": "command_state",
+            "dependency_observation": "The signal transition is evaluated during the active fault state versus normal state.",
             "basis_fact_ids": ["F1"],
-            "comparison_states": ["during_motion", "normal_state"],
+            "comparison_states": ["fault_active", "normal_state"],
             "candidate_request_ids": [request_id],
+        },
+        "coupled_motion_assessment": {
+            "status": "not_indicated",
+            "reason": "This synthetic signal-transfer case contains no motion, position or coordinated-cycle trigger.",
+            "basis_fact_ids": ["F1"],
+            "trigger_event_type": "none",
+            "candidate_request_ids": [],
         },
         "load_path_assessment": {
             "energy_or_force_type": "signal/energy transfer",
