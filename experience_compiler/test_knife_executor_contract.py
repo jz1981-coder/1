@@ -254,7 +254,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         result = build_executor_contract(self.context, [], [])
         protocol = result["servo_drive_supply_and_load_protocol"]
         self.assertIn("AC input voltage", protocol["required_checks"][1])
-        self.assertIn("bus/PHY fault", protocol["required_checks"][2])
+        self.assertIn("bus/PHY/connector fault", protocol["required_checks"][2])
         self.assertIn("bearing condition", protocol["required_checks"][3])
         self.assertIn("outside its specified range", protocol["decision_branches"][0])
         self.assertIn("Assuming a PROFIBUS/drive-node alarm", protocol["anti_patterns"][0])
