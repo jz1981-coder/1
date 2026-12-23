@@ -14,7 +14,10 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from event_inbox_store import EngineInboxStore
+try:
+    from .event_inbox_store import EngineInboxStore
+except ImportError:  # pragma: no cover - direct-module execution
+    from event_inbox_store import EngineInboxStore
 
 
 def _canonical(value: Any) -> str:
@@ -102,6 +105,9 @@ class EngineEvidenceRegistry:
             if row is None:
                 db.rollback()
                 return {"status": "error", "errors": ["inbox event does not exist"]}
+            if row["status"] != "pending_adjudication":
+                db.rollback()
+                return {"status": "error", "errors": ["inbox event is not pending adjudication"]}
             envelope = json.loads(row["envelope_json"])
             envelope_hash = _digest(_canonical(envelope))
             if envelope_hash != row["envelope_hash"]:
