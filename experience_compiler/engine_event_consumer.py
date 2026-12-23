@@ -44,8 +44,10 @@ def consume_knife_ledger_event(
     engine_authority: EngineAuthorityPort,
 ) -> dict[str, Any]:
     """Verify Knife ledger provenance and require a single Engine atomic transaction."""
-    if not isinstance(request, dict) or request.get("contract") != "EngineKnifeExecutionIngestionRequest":
-        return _error("unsupported Engine ingestion request")
+    if (not isinstance(request, dict)
+            or request.get("contract") != "EngineKnifeExecutionIngestionRequest"
+            or request.get("contract_version") != "0.2"):
+        return _error("unsupported Engine ingestion request or contract version")
     if request.get("status") != "ready_for_engine_consumer":
         return _error("request is not marked ready for Engine consumption")
     if request.get("write_authority") != "Engine_only" or request.get("evidence_adjudication_owner") != "Engine":
