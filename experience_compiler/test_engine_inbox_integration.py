@@ -8,6 +8,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engine_runtime.event_inbox_store import EngineInboxStore
+from engine_runtime.evidence_registry import EngineEvidenceRegistry
 from knife_ledger_store import KnifeLedgerStore
 from engine_ingestion_contract import build_engine_ingestion_request
 
@@ -72,6 +73,25 @@ class EngineInboxIntegrationTests(unittest.TestCase):
         self.assertEqual(persisted["status"], "pending_adjudication")
         self.assertEqual(persisted["envelope"]["ledger_event_hash"], self.saved["event_hash"])
         self.assertNotIn("observations", persisted["envelope"])
+
+    def test_full_ledger_to_inbox_to_engine_pending_registry_chain(self):
+        request = self.build()["request"]
+        queued = self.inbox.enqueue(request)
+        self.assertEqual(queued["status"], "queued_for_engine_adjudication")
+        registry = EngineEvidenceRegistry(self.inbox.database_path, inbox_store=self.inbox)
+        result = registry.register_from_inbox(
+            self.saved["ledger_event_id"], expected_event_hash=self.saved["event_hash"],
+            ledger_store=self.ledger,
+        )
+        self.assertEqual(result["status"], "registered_pending_review")
+        self.assertEqual(result["record"]["observation_ids"], ["OBS-1"])
+        self.assertEqual(result["record"]["adjudication_status"], "pending_review")
+        self.assertNotIn("observations", result["record"])
+        replay = registry.register_from_inbox(
+            self.saved["ledger_event_id"], expected_event_hash=self.saved["event_hash"],
+            ledger_store=self.ledger,
+        )
+        self.assertEqual(replay["status"], "idempotent_replay")
 
     def test_retry_is_idempotent_across_store_reopen(self):
         request = self.build()["request"]
