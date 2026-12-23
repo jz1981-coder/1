@@ -1440,6 +1440,61 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         )
         self.assertTrue(any("must be resolved by the first mapped diagnostic action" in error for error in errors))
 
+    def test_unknown_feedback_path_must_be_resolved_by_first_action(self):
+        p, scan = self._motion_backtrace_fixture()
+        scan["feedback_signal_integrity_assessment"] = {
+            "status": "unknown",
+            "reason": "The alarm path includes encoder feedback, but connector, shield and cable topology are not yet known.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "signal_type": "encoder_feedback",
+            "target_unknown": "coupled-motion topology",
+            "target_boundary": "Z-carried cable and hose path",
+            "candidate_request_ids": ["R1"],
+        }
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertEqual(errors, [], errors)
+        scan["selected_action_mapping"]["request_id"] = "R2"
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("feedback path must be addressed by the first mapped diagnostic action" in error
+                            for error in errors))
+
+    def test_relevant_feedback_review_requires_grounded_integrity_dimensions(self):
+        p, scan = self._motion_backtrace_fixture()
+        scan["feedback_signal_integrity_assessment"] = {
+            "status": "relevant",
+            "reason": "The current servo feedback symptom and moving cable path make signal integrity a live explanation.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "signal_type": "position_feedback",
+            "target_unknown": "coupled-motion topology",
+            "target_boundary": "Z-carried cable and hose path",
+            "candidate_request_ids": ["R1"],
+            "integrity_dimensions": [
+                "connector_contact", "cable_flex", "shielding_termination",
+                "protective_earth_bond", "power_feedback_separation"
+            ],
+        }
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertEqual(errors, [], errors)
+        scan["feedback_signal_integrity_assessment"]["integrity_dimensions"] = ["random_pin_scan"]
+        errors = _validate_physical_backtrace_scan(
+            scan, p["engine_mechanism_ids"], p["engine_fact_registry"],
+            p["strategy_reasoning"]["functional_path"],
+            p["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("requires valid integrity_dimensions" in error for error in errors))
+
     def test_runtime_rejects_case_bound_experience_that_omits_method_v2_protocol(self):
         p = packet()
         catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
