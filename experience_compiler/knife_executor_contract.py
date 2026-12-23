@@ -525,6 +525,35 @@ def build_executor_contract(
                 "Calling a fault position-specific without identifying which physical component changes state at that position"
             ]
         },
+        "coupled_motion_assessment_output_contract": {
+            "mandatory": True,
+            "purpose": "Prevent an alarmed/displayed axis or subsystem from being mistaken for the physical origin when another moving component changes state during the trigger event.",
+            "required_status": ["relevant", "not_indicated", "unknown"],
+            "required_fields": [
+                "status", "reason", "basis_fact_ids", "trigger_event_type", "candidate_request_ids"
+            ],
+            "trigger_event_types": ["motion_phase", "position", "coordinated_cycle", "none", "unknown"],
+            "unknown_rule": (
+                "If a fault occurs during axis motion, at a position, or during a coordinated cycle but the "
+                "coupled cable/hose/linkage topology is not known, mark status=unknown and make the first mapped "
+                "diagnostic action resolve that topology. Do not substitute a pressure, sensor, drive or alarm-name "
+                "check that leaves the moving-path relationship unresolved."
+            ),
+            "relevant_rule": (
+                "If another component moves with the alarmed axis, identify at least two moving entities, the "
+                "specific cable/hose/linkage/structural paths, and the Engine mechanisms affected; the first mapped "
+                "action must inspect or compare the relevant path in the natural fault window."
+            ),
+            "not_indicated_rule": (
+                "Use not_indicated only when Engine facts provide no motion/position/coordinated-cycle trigger. "
+                "A position- or motion-phase dependency cannot be dismissed as not_indicated."
+            ),
+            "nontransferable_boundary": (
+                "Never assume a second axis, cable route, hose carrier, pin number or connector topology from a "
+                "different case. If the actual target topology is unavailable, keep it unknown and request a "
+                "field-realistic mapping/observation."
+            )
+        },
         "pneumatic_clutch_brake_energy_to_motion_protocol": {
             "trigger": "Mechanical press flywheel rotates but slide does not move, single stroke becomes continuous, clutch does not engage/release, or brake/stop behavior is unreliable.",
             "functional_chain": [
