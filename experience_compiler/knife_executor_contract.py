@@ -487,6 +487,105 @@ def build_executor_contract(
             "action_rule": "For intermittent movement faults, choose a same-event test at the earliest accessible boundary after coil command: actual valve shift or pressure response at an approved test point. Coil energization alone may be a prerequisite check, but is not sufficient to close the valve branch.",
             "feasibility_and_safety": "Do not touch or manually override energized valves, loosen pressurized fittings, or infer spool movement from coil voltage alone. Only use confirmed test points and suitable rated instruments under qualified personnel and approved isolation procedures."
         },
+        "energy_medium_assessment_output_contract": {
+            "mandatory": True,
+            "purpose": "Identify the actual energy medium and physical source/path before selecting a pump, valve, actuator or sensor check.",
+            "allowed_media": [
+                "electrical", "electrical_signal", "hydraulic_oil", "pneumatic_air",
+                "vacuum", "mechanical", "gravity", "thermal", "refrigerant", "mixed", "unknown"
+            ],
+            "required_fields": [
+                "status", "medium", "reason", "basis_fact_ids",
+                "source_node", "transfer_path", "target_node"
+            ],
+            "unknown_rule": (
+                "If the energy medium or source architecture is not established by Engine facts, mark it unknown "
+                "and make the first mapped action identify the actual source and path. Do not infer hydraulic oil "
+                "from the word 'pressure'; air-hydrostatic bearings, pneumatic control air, vacuum and hydraulic "
+                "oil are different systems."
+            ),
+            "anti_patterns": [
+                "Calling an air-hydrostatic pressure source a hydraulic pump without evidence",
+                "Treating a normal source gauge as proof that the actuator chamber or downstream branch receives flow",
+                "Assuming the energy medium from an alarm label rather than the equipment function and actual plumbing"
+            ]
+        },
+        "airflow_and_exhaust_path_protocol": {
+            "trigger": "Dust extraction, oil-mist collection, ventilation or exhaust flow is weak; mist/dust accumulates; a fan vibrates/noises; or flow degrades after continuous operation.",
+            "functional_chain": [
+                "capture hood/enclosure and source generation",
+                "branch duct, joints, flexible hose and dampers",
+                "filter/separator and its differential pressure",
+                "fan inlet, impeller and casing",
+                "fan outlet, non-return valve/damper and exhaust stack",
+                "room cross-drafts and actual capture at the work point"
+            ],
+            "required_checks": [
+                "Compare actual capture airflow with a known baseline/design value under the same production load.",
+                "Measure static pressure at the relevant segment boundaries to locate the largest pressure loss; do not infer the blocked segment from total low airflow alone.",
+                "Check filter differential pressure, but do not assume the filter is the only restriction.",
+                "Inspect duct oil sludge, collapsed/blocked hoses, leaking joints, fan impeller deposits and damper position.",
+                "For fan vibration/noise or dust backflow, check inlet/outlet flow direction and non-return valve sealing; a failed check valve can allow dust to flow backward and obstruct the fan."
+            ],
+            "decision_branches": [
+                "Largest pressure drop is across the filter: inspect filter loading, saturation and drainage.",
+                "Largest pressure drop is in a duct/branch: inspect oil sludge, dust deposits, crushed hose, damper and leakage.",
+                "Duct/filter pressure drops are normal but capture airflow is low: inspect fan speed, rotation, impeller fouling and drive.",
+                "Vibration/noise follows shutdown or reverse flow: inspect non-return valve/damper and backflow path before condemning bearings.",
+                "Capture airflow at the hood is adequate but mist escapes: inspect hood geometry, enclosure openings and cross-drafts."
+            ],
+            "action_rule": "Choose one segment boundary with the highest measured loss or the most discriminating flow-direction observation. Preserve the possibility of multiple restrictions; do not replace the fan before checking the path.",
+            "safety_boundary": "Stop and isolate the fan before opening ducts, touching impellers or removing filters. No hands/tools near rotating machinery."
+        },
+        "pneumatic_cylinder_and_tool_release_protocol": {
+            "trigger": "Pneumatic cylinder is slow/stuck, a dryer vessel fails to switch, tool release/unclamp fails, or an actuator reaches its commanded position but the mechanical function does not complete.",
+            "functional_chain": [
+                "actual compressed-air source and takeoff point (dry/clean side of dryer)",
+                "filter/regulator/lubricator and supply pressure/flow",
+                "solenoid coil command and actual valve-spool transition",
+                "actuator chamber supply and opposite-chamber exhaust",
+                "silencer/muffler and exhaust backpressure",
+                "cylinder piston/rod actual travel and return speed",
+                "mechanical linkage, drawbar, spring collet or tool-retention interface",
+                "actual unclamp/release state and confirmation sensor"
+            ],
+            "decision_branches": [
+                "Control air is wet/contaminated or taken upstream of the dryer: correct the source/takeoff and restore air preparation before replacing valves.",
+                "Coil command exists but valve does not shift: inspect coil, connector and spool sticking.",
+                "Supply pressure is present but cylinder returns slowly: inspect exhaust restriction, silencer/muffler backpressure and opposite-chamber return.",
+                "Cylinder stroke is complete but the tool remains clamped: inspect push rod, drawbar, spring collet and mechanical release interface; cylinder travel alone does not prove unclamping.",
+                "Physical actuator state changes but PLC does not recognize it: inspect limit/position sensor, target and wiring."
+            ],
+            "action_rule": "Observe command, valve state, chamber/exhaust behavior, actual stroke and final mechanical result in the same cycle. Select the first boundary where the expected physical state diverges.",
+            "safety_boundary": "Isolate and depressurize before removing cylinders, valves or silencers. Secure tools/loads against falling; never bypass tool-retention or safety interlocks."
+        },
+        "refrigeration_and_dryer_capacity_protocol": {
+            "trigger": "Refrigerated dryer dew point is high, cooling capacity falls, refrigerant/oil leakage is reported, or a compressor/dryer fails to reach operating pressure/temperature.",
+            "functional_chain": [
+                "actual dew point at outlet and measurement sensor",
+                "compressor state/current and suction/discharge pressure-temperature",
+                "condenser fan and heat rejection",
+                "filter-drier/capillary or expansion device",
+                "evaporator heat exchange",
+                "hot-gas bypass valve and its adjustment",
+                "refrigerant/oil leak points and circuit tightness",
+                "air inlet temperature, pressure, flow and load"
+            ],
+            "required_checks": [
+                "Verify actual outlet dew point with a calibrated independent instrument when display accuracy is uncertain.",
+                "Compare compressor suction/discharge pressure and pipe temperatures with the equipment's approved operating envelope.",
+                "Verify condenser fan operation and heat rejection before attributing poor cooling to the sensor.",
+                "Inspect capillary/expansion device and filter-drier for restriction, and verify hot-gas bypass valve operation/adjustment.",
+                "When refrigerant/oil leakage is reported, localize and repair all leak points, pressure-test and evacuate according to the manufacturer's procedure before charging."
+            ],
+            "decision_branches": [
+                "Independent dew point is normal but display is high: inspect sensor, sampling and calibration.",
+                "Dew point is high with abnormal refrigeration pressures/temperatures: trace compressor, condenser, expansion/capillary, evaporator and bypass path.",
+                "Leak is confirmed: repair leak and verify circuit tightness before refrigerant charge; do not simply top up.",
+                "Pressure/temperature are normal but outlet dew point remains high: compare inlet air temperature, pressure, flow and load against rated conditions."
+            ],
+            "safety_boundary": "Refrigerant recovery, pressure testing, evacuation and charging must be performed by qualified refrigeration personnel with approved equipment. Do not vent refrigerant."
+        },
         "fluid_power_actuator_protocol": {
             "functional_chain": [
                 "operator/PLC command and sequence precondition",
