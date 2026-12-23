@@ -126,6 +126,16 @@ def base_packet():
             "why_interface_can_fail": "Input may be present while the transfer interface fails to deliver output.",
             "candidate_request_ids": ["R1"],
         },
+        "energy_medium_assessment": {
+            "status": "known",
+            "medium": "electrical_signal",
+            "reason": "The synthetic fixture describes an electrical transfer path.",
+            "basis_fact_ids": ["F1"],
+            "source_node": "observed input",
+            "transfer_path": "transfer interface",
+            "target_node": "expected output",
+            "candidate_request_ids": [],
+        },
         "concurrent_fault_assessment": {
             "multiple_faults_possible": False,
             "independent_fault_policy": "Keep multiple faults open if later evidence shows more than one abnormal boundary.",
