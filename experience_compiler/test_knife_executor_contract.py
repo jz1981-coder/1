@@ -154,6 +154,31 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("segment at approved connectors", protocol["shared_supply_protocol"])
         self.assertIn("first divergent boundary", protocol["action_selection_rule"])
 
+    def test_servo_commissioning_protocol_checks_phase_sequence_motor_id_and_feedback_supply(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["servo_commissioning_and_replacement_protocol"]
+        self.assertIn("phase sequence", protocol["required_checks"][0])
+        self.assertIn("motor identity/type", protocol["required_checks"][1])
+        self.assertIn("feedback supply pins", protocol["required_checks"][2])
+        self.assertIn("opposite to the commanded direction", protocol["decision_branches"][1])
+        self.assertIn("No forced contactor closure", result["servo_readiness_chain_protocol"]["safety_boundary"])
+
+    def test_positioning_and_scale_protocol_checks_units_scaling_and_spindle_steps(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["positioning_and_scale_configuration_protocol"]
+        self.assertIn("metric/imperial", protocol["required_checks"][2])
+        self.assertIn("steps-per-revolution", protocol["required_checks"][3])
+        self.assertIn("stable scale factor", protocol["decision_branches"][0])
+        self.assertTrue(any("machine-specific backup" in item for item in protocol["anti_patterns"]))
+
+    def test_common_power_protocol_checks_shared_bus_before_display_or_module_replacement(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["common_power_distribution_protocol"]
+        self.assertIn("shared upstream supply/bus", protocol["required_checks"][1])
+        self.assertIn("several drive modules are dark", protocol["decision_branches"][0])
+        self.assertIn("Replacing the LCD or NCU", protocol["anti_patterns"][0])
+        self.assertIn("No live module swapping", protocol["safety_boundary"])
+
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
         self.assertIn("唯一拥有机理身份", result["authority"]["Engine"])
