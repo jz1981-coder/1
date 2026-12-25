@@ -26,6 +26,12 @@ def validate_method_execution_trace(
         return ["method_execution_trace.schema_version must be method_execution_v2"]
 
     retrieved = retrieved_operators if retrieved_operators is not None else trace.get("retrieved_operators")
+    if retrieved_operators is not None:
+        trace_retrieved = trace.get("retrieved_operators")
+        if (not isinstance(trace_retrieved, list)
+                or [row.get("operator_id") for row in trace_retrieved if isinstance(row, dict)]
+                != [row.get("operator_id") for row in retrieved if isinstance(row, dict)]):
+            errors.append("method_execution_trace.retrieved_operators must exactly match host Engine retrieval")
     applications = trace.get("applications")
     evaluated = trace.get("evaluated_operator_ids")
     if not isinstance(retrieved, list) or not isinstance(applications, list):
