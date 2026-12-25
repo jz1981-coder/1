@@ -1223,7 +1223,7 @@ def build_executor_contract(
             "purpose": "Identify the actual energy/material medium and source path, and prevent a pump/valve diagnosis from ignoring the condition of the medium itself.",
             "allowed_media": [
                 "electrical", "electrical_signal", "hydraulic_oil", "lubricant_oil",
-                "coolant", "cutting_fluid", "process_water", "pneumatic_air", "vacuum", "mechanical",
+                "coolant", "cutting_fluid", "process_water", "process_liquid", "pneumatic_air", "vacuum", "mechanical",
                 "gravity", "thermal", "refrigerant", "mixed", "unknown"
             ],
             "required_fields": [
@@ -1231,11 +1231,11 @@ def build_executor_contract(
                 "source_node", "transfer_path", "target_node"
             ],
             "conditional_medium_condition_assessment": {
-                "required_for_media": ["hydraulic_oil", "lubricant_oil", "coolant", "cutting_fluid", "process_water", "pneumatic_air", "refrigerant", "mixed"],
+                "required_for_media": ["hydraulic_oil", "lubricant_oil", "coolant", "cutting_fluid", "process_water", "process_liquid", "pneumatic_air", "refrigerant", "mixed"],
                 "fields": ["status", "reason", "basis_fact_ids", "variables_considered", "target_unknown", "target_boundary", "candidate_request_ids"],
                 "status_values": ["verified_normal", "suspect", "unknown"],
                 "rule": "If fluid/air condition has not been verified, keep it unknown or suspect and place a concrete medium-condition request in the action pool. A verified_normal status requires observed Engine evidence. Do not automatically make this the first action if another boundary has greater discrimination, but do not omit it from the candidate action pool.",
-                "variables": ["identity", "viscosity_or_consistency", "contamination_or_sludge", "water_or_air_ingress", "foaming_or_oil_carryover", "temperature", "filterability", "moisture_or_condensate", "water_quality", "mineral_content", "scale_or_deposit", "water_flow_rate", "refrigerant_charge_and_leakage", "refrigerant_pressure_temperature", "hot_gas_bypass_state", "control_air_source_identity", "process_air_source_identity", "drying_agent_regeneration", "source_takeoff_point"]
+                "variables": ["identity", "viscosity_or_consistency", "contamination_or_sludge", "water_or_air_ingress", "foaming_or_oil_carryover", "temperature", "filterability", "moisture_or_condensate", "water_quality", "mineral_content", "scale_or_deposit", "water_flow_rate", "fluid_level", "specific_gravity_or_conductivity", "level_sensor_wetting", "refrigerant_charge_and_leakage", "refrigerant_pressure_temperature", "hot_gas_bypass_state", "control_air_source_identity", "process_air_source_identity", "drying_agent_regeneration", "source_takeoff_point"]
             },
             "multi_medium_components": {
                 "required_when": "The Engine functional path contains more than one physical medium or separates process air from control/actuation air.",
