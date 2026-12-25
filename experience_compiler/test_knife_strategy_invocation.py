@@ -10,7 +10,7 @@ from knife_strategy_invocation import (
 
 class KnifeStrategyInvocationTests(unittest.TestCase):
     def setUp(self):
-        self.prompt = json.dumps({
+        self.prompt = "Knife executor instructions\\n\\n" + json.dumps({
             "executor_contract": {"contract_version": "test"},
             "response_requirements": {"required_response_shape": ["strategy_reasoning"]},
         })
