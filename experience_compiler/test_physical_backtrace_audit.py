@@ -390,6 +390,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
     def test_empty_operator_retrieval_without_complete_negative_audit_is_rejected(self):
         packet = base_packet()
         packet["experience_atom_operator_retrieval"] = []
+        packet.pop("experience_atom_operator_retrieval_audit", None)
         packet["method_execution_trace"]["retrieved_operators"] = []
         packet["method_execution_trace"]["applications"] = []
         packet["method_execution_trace"]["evaluated_operator_ids"] = []
