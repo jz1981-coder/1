@@ -6,7 +6,7 @@
       "case_id": "C1343",
       "snapshot_id": "P92-C1343-R0",
       "prompt_file": "C1343.txt",
-      "prompt_sha256": "4510f02499251685707733eb5d3896fa20a63868557d2793404ff000393a7b37",
+      "prompt_sha256": "47d854d1db5a94be030fd41031b89c2a2f6a66aa988a122c8a01723bb494e4db",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K01",
@@ -28,7 +28,7 @@
       "case_id": "C1361",
       "snapshot_id": "P92-C1361-R0",
       "prompt_file": "C1361.txt",
-      "prompt_sha256": "4d04cf99903d70c926e2e75d48211bf2a31e8c0c08b95954c1dc1cc8086458a6",
+      "prompt_sha256": "fb61c69ae3a63e7f06c4872ca82b3ded9d406a0894cf3d0afea48cc9034d2c74",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K02",
@@ -44,7 +44,7 @@
       "case_id": "C1363",
       "snapshot_id": "P92-C1363-R0",
       "prompt_file": "C1363.txt",
-      "prompt_sha256": "aed7d82b193eba76bd5568580b12183d5b45822240a2e35d600096af773adbc3",
+      "prompt_sha256": "2001928f062e38816f3aecf459e89e46dd23447c5d7905b9679cd754b4248ed9",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K02",
@@ -60,7 +60,7 @@
       "case_id": "C1376",
       "snapshot_id": "P92-C1376-R0",
       "prompt_file": "C1376.txt",
-      "prompt_sha256": "b5af4b85cb14c90df3a25dbdcf398dea0aa668556f6e80cacf11e6c98eb7a2d2",
+      "prompt_sha256": "5fa3959980ebbb461fa2f35cc2fcd2012ba9eb15dc2f737cd5821519a6841165",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K04",
@@ -76,7 +76,7 @@
       "case_id": "C1387",
       "snapshot_id": "P92-C1387-R0",
       "prompt_file": "C1387.txt",
-      "prompt_sha256": "0ef5f0ad00a575b1b96aec0d5f9144610f91a4937948015d8af0c2d41ddb8853",
+      "prompt_sha256": "c49609fcc1c53a206b654cb9ad6c25e8a503a2e61fd11020621c21acdd750094",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K01",
@@ -99,7 +99,7 @@
       "case_id": "C1390",
       "snapshot_id": "P92-C1390-R0",
       "prompt_file": "C1390.txt",
-      "prompt_sha256": "cb7f44e1ff01032f2b9bd53d35f42b097ccac401f1c503d1351df1b79470f4fd",
+      "prompt_sha256": "2bc5524169ae1447d852995ea79f2ee194fdf86e5394973ee4f0156598f8c3ea",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K04"
