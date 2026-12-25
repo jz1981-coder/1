@@ -347,6 +347,43 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("requires at least two separately mapped medium_components" in error for error in result["errors"]))
 
+    def test_process_water_requires_condition_assessment_and_candidate_request(self):
+        packet = base_packet()
+        scan = packet["physical_backtrace_scan"]
+        energy = scan["energy_medium_assessment"]
+        energy["medium"] = "process_water"
+        scan["load_path_assessment"]["energy_medium"] = "process_water"
+        request = copy.deepcopy(packet["information_requests"][0])
+        request["request_id"] = "R3"
+        request["action_id"] = "A3"
+        request["target_unknown"] = "process-water quality and scaling condition"
+        request["target_boundary"] = "water source, filter/pump inlet and heater path"
+        packet["information_requests"].append(request)
+        energy["medium_condition_assessment"] = {
+            "status": "unknown",
+            "reason": "Water quality, mineral scaling and flow condition have not been measured.",
+            "basis_fact_ids": ["F1"],
+            "variables_considered": ["water_quality", "mineral_content", "scale_or_deposit", "water_flow_rate", "temperature"],
+            "target_unknown": "process-water quality and scaling condition",
+            "target_boundary": "water source, filter/pump inlet and heater path",
+            "candidate_request_ids": ["R3"],
+        }
+        errors = _validate_physical_backtrace_scan(
+            scan, packet["engine_mechanism_ids"], packet["engine_fact_registry"],
+            packet["functional_path"], packet["information_requests"],
+        )
+        self.assertFalse(any("process_water" in error for error in errors), errors)
+
+    def test_process_water_without_condition_assessment_is_rejected(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["energy_medium_assessment"]["medium"] = "process_water"
+        packet["physical_backtrace_scan"]["load_path_assessment"]["energy_medium"] = "process_water"
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"], packet["information_requests"],
+        )
+        self.assertTrue(any("fluid energy medium requires medium_condition_assessment" in error for error in errors))
+
     def test_fluid_medium_requires_condition_assessment_and_candidate_request(self):
         packet = base_packet()
         scan = packet["physical_backtrace_scan"]
