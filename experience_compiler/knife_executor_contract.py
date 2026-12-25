@@ -1291,9 +1291,9 @@ def build_executor_contract(
             "decision_branches": [
                 "Coil command exists but valve does not shift: inspect coil, connector and spool sticking.",
                 "Supply pressure is present but cylinder returns slowly: inspect exhaust restriction, silencer/muffler backpressure and opposite-chamber return.",
+                "Control air is wet/contaminated or taken upstream of the dryer while process air is dry: correct the control-air takeoff/source and air preparation before replacing valves.",
                 "Cylinder stroke is complete but the tool remains clamped: inspect push rod, drawbar, spring collet and mechanical release interface; cylinder travel alone does not prove unclamping.",
                 "Physical actuator state changes but PLC does not recognize it: inspect limit/position sensor, target and wiring.",
-                "Control air is wet/contaminated or taken upstream of the dryer while process air is dry: correct the control-air takeoff/source and air preparation before replacing valves.",
                 "Process air and control air have different condition states: keep their source nodes and treatment paths separate; do not let a normal process-air dew point clear the control-air branch."
             ],
             "action_rule": "Observe command, valve state, chamber/exhaust behavior, actual stroke and final mechanical result in the same cycle. Select the first boundary where the expected physical state diverges.",
