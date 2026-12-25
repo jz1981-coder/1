@@ -95,6 +95,7 @@ def physical_scan(request_id, boundary):
             "target_node": "expected output signal",
             "candidate_request_ids": [],
         },
+        "no_specialized_protocol_reason": "No specialized protocol trigger is established by this synthetic signal-transfer fixture; the unresolved signal boundary is addressed by general physical backtrace.",
         "protocol_applicability_assessment": {
             "reviews": [
                 {
