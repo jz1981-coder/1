@@ -125,3 +125,19 @@ def invoke_knife_strategy_model(
     result = validate_knife_strategy_model_response(raw_response, request["request_id"])
     result["provider_invocation"] = "adapter_called"
     return result
+
+
+def invoke_configured_knife_strategy_model(
+    prompt: str,
+    *,
+    provider: str | None = None,
+    environ: dict[str, str] | None = None,
+    audit_path: str | None = None,
+) -> dict[str, Any]:
+    """Invoke Knife through the explicitly selected Engine target-model provider."""
+    from engine_runtime.model_provider_factory import build_configured_model_adapter
+
+    adapter = build_configured_model_adapter(
+        provider=provider, environ=environ, audit_path=audit_path
+    )
+    return invoke_knife_strategy_model(prompt, adapter)
