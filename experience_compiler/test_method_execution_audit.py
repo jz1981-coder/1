@@ -127,6 +127,9 @@ def physical_scan(request_id, boundary):
                 "rotational_torque_transfer_and_feedback_direction",
                 "dual_drive_independent_branch_and_torque_shaft_retention",
                 "hydraulic_actuator_physical_obstruction",
+                "cip_dilution_and_utility_interface_valve",
+                "high_pressure_homogenizer_flow_and_plunger_integrity",
+                "preheat_heat_exchanger_process_performance",
             )
             ],
         },
