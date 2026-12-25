@@ -287,7 +287,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_protocol_applicability_contract_requires_complete_review(self):
         result = build_executor_contract(self.context, [], [])
         review = result["protocol_applicability_review_contract"]
-        self.assertEqual(len(review["required_protocol_ids"]), 35)
+        self.assertEqual(len(review["required_protocol_ids"]), 38)
         self.assertIn("not_indicated", review["status_values"])
         self.assertIn("selected first action must map", review["review_rule"])
 
@@ -431,6 +431,27 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("keypad STOP state", protocol["required_checks"][0])
         self.assertIn("control-board supply", protocol["required_checks"][3])
         self.assertIn("emergency-stop/safety-stop", protocol["anti_patterns"][0])
+
+    def test_recurring_fault_protocol_checks_environment_and_base_sealing(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["recurring_fault_environmental_ingress_and_base_seal_protocol"]
+        self.assertIn("base perimeter sealing", protocol["required_checks"][1])
+        self.assertIn("moisture or contamination", protocol["decision_branches"][0])
+        self.assertIn("repeatedly without checking", protocol["anti_patterns"][0])
+
+    def test_hydraulic_press_protocol_includes_filter_and_platen_level(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["hydraulic_press_pressure_decay_filter_and_level_protocol"]
+        self.assertIn("filter differential/condition", protocol["required_checks"][1])
+        self.assertIn("platen/mold/table level", protocol["required_checks"][2])
+        self.assertIn("unsupported press platen", protocol["safety_boundary"])
+
+    def test_line_handshake_protocol_checks_mode_and_fieldbus(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["line_synchronization_mode_and_fieldbus_handshake_protocol"]
+        self.assertIn("single/manual versus linked/automatic", protocol["required_checks"][0])
+        self.assertIn("fieldbus/serial connectors", protocol["required_checks"][2])
+        self.assertIn("bypassing communication", protocol["anti_patterns"][2])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
