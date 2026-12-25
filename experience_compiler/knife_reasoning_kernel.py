@@ -932,6 +932,107 @@ def _validate_physical_backtrace_scan(
             if not _is_text(priority.get("priority_reason")):
                 errors.append("first_action_priority.priority_reason is required")
 
+    if functional_element_roles is not None:
+        host_role_ids = [
+            row.get("role_id") for row in functional_element_roles if _is_obj(row)
+        ]
+        if (len(host_role_ids) != len(functional_element_roles)
+                or len(host_role_ids) != len(set(host_role_ids))
+                or not host_role_ids):
+            errors.append("host functional_element_roles must contain unique role_id values")
+        else:
+            inventory = scan.get("functional_element_inventory")
+            if not isinstance(inventory, list):
+                errors.append("physical_backtrace_scan.functional_element_inventory is required")
+                inventory = []
+            inventory_ids = [
+                row.get("role_id") for row in inventory if _is_obj(row)
+            ]
+            if (len(inventory_ids) != len(host_role_ids)
+                    or set(inventory_ids) != set(host_role_ids)
+                    or len(inventory_ids) != len(set(inventory_ids))):
+                errors.append("functional_element_inventory must classify every host role_id exactly once")
+            role_by_id = {
+                row.get("role_id"): row for row in inventory if _is_obj(row)
+            }
+            valid_statuses = {"observed", "unknown", "not_applicable"}
+            unknown_roles = []
+            for role_id, row in role_by_id.items():
+                status = row.get("status")
+                if status not in valid_statuses:
+                    errors.append(f"functional element role {role_id} has invalid status")
+                    continue
+                if not _is_text(row.get("component_or_boundary")):
+                    errors.append(f"functional element role {role_id} requires component_or_boundary")
+                basis = row.get("basis_fact_ids")
+                if (not isinstance(basis, list) or not basis
+                        or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                               for fid in basis)):
+                    errors.append(f"functional element role {role_id} requires valid Engine basis_fact_ids")
+                request_ids = row.get("candidate_request_ids", [])
+                if status == "observed":
+                    if any(fact_status.get(fid) not in ("observed", "inferred") for fid in (basis or [])):
+                        errors.append(f"observed functional element role {role_id} must cite observed/inferred facts")
+                    if request_ids not in ([], None):
+                        errors.append(f"observed functional element role {role_id} cannot claim unresolved candidate_request_ids")
+                elif status == "unknown":
+                    unknown_roles.append(role_id)
+                    if (not _is_text(row.get("target_unknown"))
+                            or not _is_text(row.get("target_boundary"))
+                            or not isinstance(request_ids, list) or not request_ids):
+                        errors.append(f"unknown functional element role {role_id} requires target_unknown, target_boundary and candidate_request_ids")
+                    else:
+                        for request_id in request_ids:
+                            if request_id not in request_by_id:
+                                errors.append(f"unknown functional element role {role_id} cites missing request {request_id}")
+                                continue
+                            request = request_by_id[request_id]
+                            if (request.get("target_unknown") != row.get("target_unknown")
+                                    or request.get("target_boundary") != row.get("target_boundary")):
+                                errors.append(f"unknown functional element role {role_id} request {request_id} does not match its target boundary")
+                elif status == "not_applicable":
+                    if request_ids not in ([], None):
+                        errors.append(f"not_applicable functional element role {role_id} cannot cite candidate requests")
+                    if not _is_text(row.get("reason")):
+                        errors.append(f"not_applicable functional element role {role_id} requires a case-grounded reason")
+            if mechanism_ids and not unknown_roles:
+                errors.append("functional_element_inventory must retain at least one unknown physical role while Engine mechanisms remain unresolved")
+            mechanism_mapping = scan.get("candidate_mechanism_role_mapping")
+            if not isinstance(mechanism_mapping, list):
+                errors.append("physical_backtrace_scan.candidate_mechanism_role_mapping is required")
+                mechanism_mapping = []
+            mapped_mechanism_ids = [
+                row.get("mechanism_id") for row in mechanism_mapping if _is_obj(row)
+            ]
+            if (len(mapped_mechanism_ids) != len(mechanism_ids)
+                    or set(mapped_mechanism_ids) != set(mechanism_ids)
+                    or len(mapped_mechanism_ids) != len(set(mapped_mechanism_ids))):
+                errors.append("candidate_mechanism_role_mapping must map every Engine mechanism exactly once")
+            for row in mechanism_mapping:
+                if not _is_obj(row):
+                    errors.append("candidate_mechanism_role_mapping rows must be objects")
+                    continue
+                role_ids = row.get("functional_element_role_ids")
+                if (not isinstance(role_ids, list) or not role_ids
+                        or any(role_id not in role_by_id for role_id in role_ids)):
+                    errors.append(f"candidate mechanism {row.get('mechanism_id')} must map to valid functional element role IDs")
+                elif any(role_by_id[role_id].get("status") == "not_applicable" for role_id in role_ids):
+                    errors.append(f"candidate mechanism {row.get('mechanism_id')} cannot map to a not_applicable functional role")
+                if not _is_text(row.get("prediction")) or not _is_text(row.get("contrary_observable")):
+                    errors.append(f"candidate mechanism {row.get('mechanism_id')} requires prediction and contrary_observable")
+                basis = row.get("basis_fact_ids")
+                if (not isinstance(basis, list) or not basis
+                        or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                               for fid in basis)):
+                    errors.append(f"candidate mechanism {row.get('mechanism_id')} requires valid Engine basis_fact_ids")
+            priority = scan.get("first_action_priority")
+            selected_id = priority.get("selected_request_id") if _is_obj(priority) else None
+            if unknown_roles and not any(
+                selected_id in role_by_id[role_id].get("candidate_request_ids", [])
+                for role_id in unknown_roles
+            ):
+                errors.append("first action must target at least one unknown functional element role")
+
     if len(review_by_id) == len(required_protocol_ids) and review_by_id:
         all_protocols_not_indicated = all(
             row.get("status") == "not_indicated" for row in review_by_id.values()
