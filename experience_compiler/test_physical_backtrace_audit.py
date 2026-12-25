@@ -243,7 +243,11 @@ def base_packet():
         },
         "method_execution_trace": {
             "schema_version": "method_execution_v2",
-            "retrieved_operators": [],
+            "retrieved_operators": [{
+                "operator_id": "K04", "source_atom_ids": ["D4"],
+                "matched_signal_tags": [], "disable_conditions": [],
+                "result_branches": [{"branch_id": "A"}, {"branch_id": "B"}],
+            }],
             "applications": [{
                 "application_id": "APP-K04", "operator_id": "K04",
                 "source_atom_id": "D4", "matched_signal_tags": [],
@@ -262,6 +266,10 @@ def base_packet():
             "matched_signal_tags": [], "disable_conditions": [],
             "result_branches": [{"branch_id": "A"}, {"branch_id": "B"}],
         }],
+        "experience_atom_operator_retrieval_audit": [
+            {"operator_id": f"K{index:02d}", "eligible": index == 4}
+            for index in range(1, 20)
+        ],
         "physical_backtrace_scan": scan,
         "information_requests": requests,
     }
@@ -361,15 +369,35 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         self.assertTrue(result["selection_gate"]["method_execution_audited"])
         self.assertTrue(result["selection_gate"]["physical_backtrace_audited"])
 
-    def test_empty_method_trace_cannot_pass_selection_gate(self):
+    def test_no_eligible_operator_can_use_independent_physical_action(self):
         packet = base_packet()
         packet["experience_atom_operator_retrieval"] = []
+        packet["experience_atom_operator_retrieval_audit"] = [
+            {"operator_id": f"K{index:02d}", "eligible": False}
+            for index in range(1, 20)
+        ]
+        packet["method_execution_trace"]["retrieved_operators"] = []
         packet["method_execution_trace"]["applications"] = []
         packet["method_execution_trace"]["evaluated_operator_ids"] = []
+        packet["method_execution_trace"]["no_applicable_operator_reason"] = (
+            "No K01-K19 trigger is established by the Engine-observed facts; retain the independent physical-boundary action."
+        )
+        packet["information_requests"][1].pop("method_provenance", None)
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "selected", result)
+        self.assertEqual(result["selected_request_id"], "R1")
+
+    def test_empty_operator_retrieval_without_complete_negative_audit_is_rejected(self):
+        packet = base_packet()
+        packet["experience_atom_operator_retrieval"] = []
+        packet["method_execution_trace"]["retrieved_operators"] = []
+        packet["method_execution_trace"]["applications"] = []
+        packet["method_execution_trace"]["evaluated_operator_ids"] = []
+        packet["method_execution_trace"]["no_applicable_operator_reason"] = "No K operator applies."
+        packet["information_requests"][1].pop("method_provenance", None)
         result = evaluate_strategy(packet)
         self.assertEqual(result["status"], "rejected")
-        self.assertTrue(any("at least one retrieved strategy operator" in e for e in result["errors"]))
-        self.assertTrue(any("at least one retrieved method operator must be applied" in e for e in result["errors"]))
+        self.assertTrue(any("complete K01-K19 negative retrieval audit" in e for e in result["errors"]))
 
     def test_dynamic_dependency_assessment_is_mandatory(self):
         packet = base_packet()
