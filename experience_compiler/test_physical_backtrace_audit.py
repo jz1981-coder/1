@@ -2,6 +2,7 @@ import copy
 import unittest
 
 from knife_reasoning_kernel import evaluate_strategy, _physical_alignment_score, _validate_physical_backtrace_scan
+from knife_executor_contract import build_protocol_required_check_catalog
 from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 
@@ -481,6 +482,83 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         result = evaluate_strategy(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("must include a load and a distinct signal/auxiliary branch" in error for error in result["errors"]))
+
+    def _protocol_coverage_packet(self):
+        packet = base_packet()
+        scan = packet["physical_backtrace_scan"]
+        required = build_protocol_required_check_catalog()
+        protocol_id = "nc_plc_boot_and_communication"
+        review = next(row for row in scan["protocol_applicability_assessment"]["reviews"]
+                      if row["protocol_id"] == protocol_id)
+        request = packet["information_requests"][0]
+        review.update({
+            "status": "relevant",
+            "reason": "Startup communication is the first unresolved boundary.",
+            "basis_fact_ids": ["F1"],
+            "target_unknown": request["target_unknown"],
+            "target_boundary": request["target_boundary"],
+            "candidate_request_ids": [request["request_id"]],
+            "required_check_coverage": [
+                {
+                    "check_id": item["check_id"],
+                    "status": "covered_by_request" if index == 0 else "deferred_to_later_round",
+                    "request_ids": [request["request_id"]],
+                    "reason": "This required boot/communication check is explicitly mapped to the ranked diagnostic plan.",
+                    "basis_fact_ids": ["F1"],
+                }
+                for index, item in enumerate(required[protocol_id])
+            ],
+        })
+        return packet, required, review
+
+    def test_relevant_protocol_requires_complete_required_check_coverage(self):
+        packet, required, _ = self._protocol_coverage_packet()
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], required,
+        )
+        self.assertFalse(any("required_check_coverage" in error for error in errors), errors)
+
+    def test_relevant_protocol_rejects_omitted_required_check(self):
+        packet, required, review = self._protocol_coverage_packet()
+        review["required_check_coverage"].pop()
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], required,
+        )
+        self.assertTrue(any("must classify every host check exactly once" in error for error in errors))
+
+    def test_not_applicable_protocol_check_requires_reason_and_basis(self):
+        packet, required, review = self._protocol_coverage_packet()
+        check = review["required_check_coverage"][0]
+        check.update({"status": "not_applicable", "request_ids": [], "reason": "", "basis_fact_ids": []})
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], required,
+        )
+        self.assertTrue(any("requires a reason" in error for error in errors))
+        self.assertTrue(any("requires Engine basis_fact_ids" in error for error in errors))
+
+    def test_not_indicated_protocol_cannot_claim_required_check_coverage(self):
+        packet = base_packet()
+        required = build_protocol_required_check_catalog()
+        review = packet["physical_backtrace_scan"]["protocol_applicability_assessment"]["reviews"][0]
+        review["required_check_coverage"] = [{
+            "check_id": required[review["protocol_id"]][0]["check_id"],
+            "status": "covered_by_request",
+            "request_ids": ["R1"],
+            "reason": "test",
+            "basis_fact_ids": ["F1"],
+        }]
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], required,
+        )
+        self.assertTrue(any("cannot claim required_check_coverage" in error for error in errors))
 
     def test_all_specialized_protocols_not_indicated_requires_general_reason(self):
         packet = base_packet()
