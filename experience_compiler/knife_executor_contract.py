@@ -917,6 +917,48 @@ def build_executor_contract(
             ],
             "safety_boundary": "Preserve machine guarding and sequence interlocks. Verify line is clear and safe before testing synchronized motion; do not bypass communication or safety permissives."
         },
+        "machine_tool_gib_clearance_and_lubrication_delivery_protocol": {
+            "trigger": "Machining-center spindle box/slide vibrates or chatters under cutting load, axis motion is inconsistent, or surface accuracy changes after a gib/guideway adjustment.",
+            "required_checks": [
+                "Compare no-load and cutting-load vibration, spindle current, axis position and actual movement to determine whether the disturbance begins at tool contact or exists before cutting.",
+                "Inspect gib/pressure-plate clearance, guideway contact, locking screws and slide support; do not infer correct clearance from a smooth handwheel alone.",
+                "Verify automatic lubrication-pump operation, timed delivery, oil level, metering units and actual oil arrival at the guideway points; a pump command or indicator does not prove lubrication flow.",
+                "For multi-axis machining errors, retain separate axis branches and compare backlash/positioning on each axis rather than attributing all bore/shape errors to spindle vibration."
+            ],
+            "decision_branches": [
+                "Vibration appears with cutting load and axis/slide movement is unstable: inspect gib clearance, guideway contact and structural support.",
+                "Lubrication pump command exists but oil does not reach guideways: inspect pump, timer, metering unit, filter and blocked lines.",
+                "Spindle vibration exists at no-load and follows spindle speed: inspect spindle bearing, toolholder and balance.",
+                "Spindle box is stable but bore geometry/backlash is wrong on another axis: inspect that axis' backlash, screw/nut and position loop independently."
+            ],
+            "anti_patterns": [
+                "Adjusting servo gains or cutting parameters before checking gib clearance and actual lubrication delivery.",
+                "Treating a running lubrication pump as proof that all guideway points receive oil.",
+                "Tightening a gib until motion becomes heavy without checking the machine's specified clearance and thermal state."
+            ],
+            "safety_boundary": "Use guarded measurement and approved axis motion. Isolate before opening lubrication lines or adjusting guideway hardware; keep clear of pinch/crush zones."
+        },
+        "machine_tool_spindle_coolant_ingress_and_waterproofing_protocol": {
+            "trigger": "Machine tool spindle/slide surges, vibrates, crawls or loses accuracy after repeated bearing repairs, especially where coolant or washdown is present.",
+            "required_checks": [
+                "Reconstruct the history of bearing replacements, temporary recoveries, coolant exposure, washdown and recurring failure intervals before another component swap.",
+                "Inspect spindle-bearing seals, labyrinths, splash guards, drain paths and coolant return geometry for a physical route by which water can reach the bearing or sleeve.",
+                "Check lubricant condition for water contamination/emulsification and inspect bearing/sleeve condition; compare the affected spindle with a protected/normal spindle where available.",
+                "Verify the coolant source and direction of splash under the normal guarded process; do not reproduce ingress by directing coolant at an unprotected spindle."
+            ],
+            "decision_branches": [
+                "Water is present in spindle lubricant or bearing cavity and ingress path is visible: repair sealing/waterproofing and drain/splash protection before replacing bearings again.",
+                "Lubricant is clean and spindle sealing is intact but vibration persists: inspect bearing fit, preload, alignment and drive.",
+                "Surging/crawling occurs with coolant off but axis/guideway load is abnormal: replan to gib, lubrication and feed transmission branches.",
+                "Repeated replacements fail with no stable component defect: keep environmental ingress and assembly design open rather than declaring bearing quality the root."
+            ],
+            "anti_patterns": [
+                "Replacing spindle bearings repeatedly without checking coolant ingress and waterproofing design.",
+                "Treating water-contaminated lubricant as a bearing-only failure.",
+                "Reproducing coolant ingress by spraying an exposed spindle during operation."
+            ],
+            "safety_boundary": "Isolate spindle and coolant energy before opening seals or drains. Follow guarding and coolant-handling requirements; never spray coolant toward exposed rotating assemblies."
+        },
         "protocol_applicability_review_contract": {
             "mandatory": True,
             "purpose": "Make the model explicitly decide which reusable engineering protocols apply before choosing an action, rather than listing methods as background text.",
@@ -958,7 +1000,9 @@ def build_executor_contract(
                 "vfd_keypad_stop_leakage_and_local_remote_control",
                 "recurring_fault_environmental_ingress_and_base_seal",
                 "hydraulic_press_pressure_decay_filter_and_level",
-                "line_synchronization_mode_and_fieldbus_handshake"
+                "line_synchronization_mode_and_fieldbus_handshake",
+                "machine_tool_gib_clearance_and_lubrication_delivery",
+                "machine_tool_spindle_coolant_ingress_and_waterproofing"
             ],
             "status_values": ["relevant", "not_indicated", "unknown"],
             "required_fields_per_review": [
