@@ -310,7 +310,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         protocol = result["phase_sequence_rotation_and_coupling_protocol"]
         self.assertIn("actual rotation direction", protocol["required_checks"][0])
         self.assertIn("phase sequence", protocol["required_checks"][1])
-        self.assertIn("wrong direction", protocol["decision_branches"][0])
+        self.assertIn("rotation is reversed", protocol["decision_branches"][0])
 
     def test_brake_and_contactor_protocol_distinguishes_residual_magnetism(self):
         result = build_executor_contract(self.context, [], [])
