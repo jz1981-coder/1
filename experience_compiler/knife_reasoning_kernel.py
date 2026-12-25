@@ -499,6 +499,71 @@ def _validate_physical_backtrace_scan(
                                     or request.get("target_boundary") != condition.get("target_boundary")):
                                 errors.append("medium-condition request must target the declared unknown and physical boundary")
 
+        components = energy.get("medium_components")
+        if medium == "mixed" and (not isinstance(components, list) or len(components) < 2):
+            errors.append("mixed energy medium requires at least two separately mapped medium_components")
+        if components is not None:
+            if not isinstance(components, list) or len(components) < 2:
+                errors.append("medium_components must contain at least two distinct physical medium/source paths")
+            else:
+                component_ids = []
+                allowed_component_roles = {
+                    "process_supply", "control_actuation", "refrigeration_loop",
+                    "lubrication", "cooling", "other",
+                }
+                component_media = {
+                    "hydraulic_oil", "lubricant_oil", "coolant", "cutting_fluid",
+                    "pneumatic_air", "refrigerant", "electrical", "electrical_signal",
+                    "vacuum", "thermal", "mechanical",
+                }
+                for index, component in enumerate(components):
+                    if not _is_obj(component):
+                        errors.append(f"medium_components[{index}] must be an object")
+                        continue
+                    component_id = component.get("component_id")
+                    if not _is_text(component_id) or component_id in component_ids:
+                        errors.append("medium component IDs must be nonempty and unique")
+                    else:
+                        component_ids.append(component_id)
+                    if component.get("role") not in allowed_component_roles:
+                        errors.append(f"medium component {component_id!r} has invalid role")
+                    if component.get("medium") not in component_media:
+                        errors.append(f"medium component {component_id!r} has invalid medium")
+                    for field in ("source_node", "transfer_path", "target_node"):
+                        if not _is_text(component.get(field)):
+                            errors.append(f"medium component {component_id!r} requires {field}")
+                    condition = component.get("condition_assessment")
+                    if not _is_obj(condition):
+                        errors.append(f"medium component {component_id!r} requires condition_assessment")
+                        continue
+                    status = condition.get("status")
+                    if status not in ("verified_normal", "suspect", "unknown"):
+                        errors.append(f"medium component {component_id!r} condition status is invalid")
+                    if not _is_text(condition.get("reason")):
+                        errors.append(f"medium component {component_id!r} condition reason is required")
+                    basis_ids = condition.get("basis_fact_ids")
+                    if (not isinstance(basis_ids, list) or not basis_ids
+                            or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                                   for fid in basis_ids)):
+                        errors.append(f"medium component {component_id!r} condition basis must reference Engine facts")
+                    variables = condition.get("variables_considered")
+                    if not isinstance(variables, list) or not variables:
+                        errors.append(f"medium component {component_id!r} requires variables_considered")
+                    if status == "verified_normal":
+                        if any(fact_status.get(fid) != "observed" for fid in basis_ids):
+                            errors.append(f"medium component {component_id!r} verified_normal requires observed facts")
+                        if condition.get("candidate_request_ids", []) not in ([], None):
+                            errors.append(f"medium component {component_id!r} verified_normal cannot have unresolved requests")
+                    else:
+                        for field in ("target_unknown", "target_boundary"):
+                            if not _is_text(condition.get(field)):
+                                errors.append(f"medium component {component_id!r} unverified condition requires {field}")
+                        request_ids = condition.get("candidate_request_ids")
+                        if not isinstance(request_ids, list) or not request_ids:
+                            errors.append(f"medium component {component_id!r} unverified condition requires candidate_request_ids")
+                        elif any(request_id not in request_by_id for request_id in request_ids):
+                            errors.append(f"medium component {component_id!r} references an unknown condition request")
+
     co_activated = scan.get("co_activated_branch_assessment")
     if not _is_obj(co_activated):
         errors.append("physical_backtrace_scan.co_activated_branch_assessment is required")
@@ -522,7 +587,8 @@ def _validate_physical_backtrace_scan(
         allowed_roles = {
             "load_or_actuator", "sensor_feedback", "pressure_flow_switch",
             "permissive_or_interlock", "control_output", "common_supply_or_return",
-            "other_auxiliary",
+            "other_auxiliary", "command_source", "output_device",
+            "physical_actuator", "feedback_sensor", "driven_load",
         }
         for index, row in enumerate(branch_rows):
             if not _is_obj(row):
@@ -545,9 +611,10 @@ def _validate_physical_backtrace_scan(
         if co_status == "relevant":
             if not _is_text(co_activated.get("trigger_event")):
                 errors.append("relevant co-activated branch assessment requires trigger_event")
-            if "load_or_actuator" not in branch_roles or not branch_roles.intersection({
-                "sensor_feedback", "pressure_flow_switch", "permissive_or_interlock",
-                "control_output", "common_supply_or_return", "other_auxiliary",
+            if not branch_roles.intersection({"load_or_actuator", "driven_load"}) or not branch_roles.intersection({
+                "sensor_feedback", "feedback_sensor", "pressure_flow_switch", "permissive_or_interlock",
+                "control_output", "output_device", "command_source", "physical_actuator",
+                "common_supply_or_return", "other_auxiliary",
             }):
                 errors.append("relevant co-activated branch assessment must include a load and a distinct signal/auxiliary branch")
             if not isinstance(co_requests, list) or not co_requests:
@@ -564,6 +631,47 @@ def _validate_physical_backtrace_scan(
         else:
             if branch_rows or co_requests not in ([], None):
                 errors.append("not_indicated co-activated branch assessment cannot claim branch requests")
+
+        if co_status in ("relevant", "unknown"):
+            chain = co_activated.get("branch_chain_assessment")
+            if not _is_obj(chain):
+                errors.append("relevant/unknown co-activated branch assessment requires branch_chain_assessment")
+            else:
+                if not _is_text(chain.get("reason")):
+                    errors.append("branch_chain_assessment.reason is required")
+                role_map = {
+                    "command_source": {"command_source"},
+                    "output_device": {"output_device", "control_output"},
+                    "physical_actuator": {"physical_actuator", "other_auxiliary"},
+                    "feedback_sensor": {"feedback_sensor", "sensor_feedback", "pressure_flow_switch"},
+                    "driven_load": {"driven_load", "load_or_actuator"},
+                }
+                roles = chain.get("roles")
+                if not _is_obj(roles) or set(roles) != set(role_map):
+                    errors.append("branch_chain_assessment.roles must explicitly cover command_source/output_device/physical_actuator/feedback_sensor/driven_load")
+                else:
+                    for role_name, allowed_branch_roles in role_map.items():
+                        row = roles.get(role_name)
+                        if not _is_obj(row):
+                            errors.append(f"branch_chain_assessment.{role_name} must be an object")
+                            continue
+                        role_status = row.get("status")
+                        if role_status not in ("present", "absent", "unknown"):
+                            errors.append(f"branch_chain_assessment.{role_name}.status is invalid")
+                        if not _is_text(row.get("reason")):
+                            errors.append(f"branch_chain_assessment.{role_name}.reason is required")
+                        branch_id = row.get("branch_id")
+                        if role_status == "present":
+                            if branch_id not in branch_ids:
+                                errors.append(f"branch_chain_assessment.{role_name} must reference a listed branch_id")
+                            else:
+                                matching = next((item for item in branch_rows if _is_obj(item) and item.get("branch_id") == branch_id), None)
+                                if not matching or matching.get("branch_role") not in allowed_branch_roles:
+                                    errors.append(f"branch_chain_assessment.{role_name} branch role does not match branch_inventory")
+                        elif branch_id not in (None, ""):
+                            errors.append(f"branch_chain_assessment.{role_name} cannot claim branch_id when not present")
+                        if role_status == "unknown" and (not isinstance(co_requests, list) or not co_requests):
+                            errors.append(f"unknown branch_chain_assessment.{role_name} requires a candidate mapping request")
 
     protocol_review = scan.get("protocol_applicability_assessment")
     required_protocol_ids = {
