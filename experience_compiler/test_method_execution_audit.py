@@ -396,6 +396,21 @@ class MethodExecutionAuditTests(unittest.TestCase):
             [],
         )
 
+    def test_model_trace_cannot_claim_different_retrieved_operator_set(self):
+        audit = [
+            {"operator_id": f"K{index:02d}", "eligible": False}
+            for index in range(1, 20)
+        ]
+        trace = {
+            "schema_version": "method_execution_v2",
+            "retrieved_operators": [{"operator_id": "K04", "source_atom_ids": ["D4"]}],
+            "evaluated_operator_ids": [],
+            "applications": [],
+            "no_applicable_operator_reason": "No K operator trigger is established.",
+        }
+        errors = validate_method_execution_trace(trace, [], self.facts, self.path, [], audit)
+        self.assertTrue(any("must exactly match host Engine retrieval" in error for error in errors))
+
     def test_no_applicable_operator_requires_complete_audit(self):
         audit = [
             {"operator_id": f"K{index:02d}", "eligible": False}
