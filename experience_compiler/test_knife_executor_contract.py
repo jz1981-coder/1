@@ -287,9 +287,58 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_protocol_applicability_contract_requires_complete_review(self):
         result = build_executor_contract(self.context, [], [])
         review = result["protocol_applicability_review_contract"]
-        self.assertEqual(len(review["required_protocol_ids"]), 17)
+        self.assertEqual(len(review["required_protocol_ids"]), 24)
         self.assertIn("not_indicated", review["status_values"])
         self.assertIn("selected first action must map", review["review_rule"])
+
+    def test_concurrent_motor_start_protocol_checks_auxiliary_load_and_multiple_faults(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["concurrent_motor_start_auxiliary_permissives_protocol"]
+        self.assertIn("jacking/lift oil", protocol["required_checks"][1])
+        self.assertIn("all required lubrication", protocol["decision_branches"][1])
+        self.assertIn("concurrent faults", protocol["decision_branches"][3])
+
+    def test_reduced_voltage_starter_protocol_freezes_transition_timing(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["reduced_voltage_starter_transition_protocol"]
+        self.assertIn("timer/transition setting", protocol["required_checks"][0])
+        self.assertIn("universal timer value", protocol["required_checks"][1])
+        self.assertIn("trial and error", protocol["anti_patterns"][0])
+
+    def test_phase_sequence_protocol_checks_actual_rotation_before_coupling(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["phase_sequence_rotation_and_coupling_protocol"]
+        self.assertIn("actual rotation direction", protocol["required_checks"][0])
+        self.assertIn("phase sequence", protocol["required_checks"][1])
+        self.assertIn("wrong direction", protocol["decision_branches"][0])
+
+    def test_brake_and_contactor_protocol_distinguishes_residual_magnetism(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["brake_and_contactor_release_physics_protocol"]
+        self.assertIn("residual magnetism", protocol["required_checks"][1])
+        self.assertIn("armature releases slowly", protocol["decision_branches"][2])
+        self.assertIn("Secure suspended loads", protocol["safety_boundary"])
+
+    def test_ac_actuator_protocol_checks_phase_shifting_capacitor(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["ac_actuator_phase_shift_circuit_protocol"]
+        self.assertIn("phase-shifting capacitor", protocol["required_checks"][0])
+        self.assertIn("capacitor branch is open", protocol["decision_branches"][1])
+        self.assertIn("discharge capacitors", protocol["safety_boundary"])
+
+    def test_vibration_instrument_protocol_inspects_junction_box_mounting(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["vibration_induced_instrument_signal_protocol"]
+        self.assertIn("junction box", protocol["required_checks"][1])
+        self.assertIn("natural vibration/load changes", protocol["required_checks"][2])
+        self.assertIn("terminal loosening", protocol["anti_patterns"][0])
+
+    def test_position_indexed_load_protocol_requires_full_travel_profile(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["position_indexed_mechanical_load_protocol"]
+        self.assertIn("complete accessible travel", protocol["required_checks"][0])
+        self.assertIn("position-indexed", protocol["anti_patterns"][0])
+        self.assertIn("position-dependent mechanical resistance", protocol["anti_patterns"][1])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
