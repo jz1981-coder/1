@@ -1279,14 +1279,14 @@ def build_executor_contract(
             "trigger": "Pneumatic cylinder is slow/stuck, a dryer vessel fails to switch, tool release/unclamp fails, or an actuator reaches its commanded position but the mechanical function does not complete.",
             "functional_chain": [
                 "actual process-air source and takeoff point (dry/clean side of dryer)",
-                "separate control/actuation-air source and takeoff point; do not assume it is supplied from the same side of the dryer as process air",
                 "filter/regulator/lubricator and supply pressure/flow",
                 "solenoid coil command and actual valve-spool transition",
                 "actuator chamber supply and opposite-chamber exhaust",
                 "silencer/muffler and exhaust backpressure",
                 "cylinder piston/rod actual travel and return speed",
                 "mechanical linkage, drawbar, spring collet or tool-retention interface",
-                "actual unclamp/release state and confirmation sensor"
+                "actual unclamp/release state and confirmation sensor",
+                "separate control/actuation-air source and takeoff point; do not assume it is supplied from the same side of the dryer as process air"
             ],
             "decision_branches": [
                 "Control air is wet/contaminated or taken upstream of the dryer while process air is dry: correct the control-air takeoff/source and air preparation before replacing valves.",
