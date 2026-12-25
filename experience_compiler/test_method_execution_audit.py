@@ -352,6 +352,67 @@ class MethodExecutionAuditTests(unittest.TestCase):
         errors = validate_method_execution_trace(trace, self.requests, self.facts, self.path)
         self.assertTrue(any("evaluated exactly once" in e for e in errors))
 
+    def test_no_applicable_operator_is_allowed_with_complete_negative_audit(self):
+        audit = [
+            {"operator_id": f"K{index:02d}", "eligible": False}
+            for index in range(1, 20)
+        ]
+        trace = {
+            "schema_version": "method_execution_v2",
+            "retrieved_operators": [],
+            "evaluated_operator_ids": [],
+            "applications": [],
+            "no_applicable_operator_reason": "No K operator trigger is established by the Engine-observed facts in this snapshot.",
+        }
+        self.assertEqual(
+            validate_method_execution_trace(trace, [], self.facts, self.path, [], audit),
+            [],
+        )
+
+    def test_no_applicable_operator_requires_complete_audit(self):
+        audit = [
+            {"operator_id": f"K{index:02d}", "eligible": False}
+            for index in range(1, 19)
+        ]
+        trace = {
+            "schema_version": "method_execution_v2",
+            "retrieved_operators": [],
+            "evaluated_operator_ids": [],
+            "applications": [],
+            "no_applicable_operator_reason": "No eligible operator.",
+        }
+        errors = validate_method_execution_trace(trace, [], self.facts, self.path, [], audit)
+        self.assertTrue(any("cover K01-K19 exactly once" in error for error in errors))
+
+    def test_no_applicable_operator_rejects_hidden_eligible_operator(self):
+        audit = [
+            {"operator_id": f"K{index:02d}", "eligible": index == 4}
+            for index in range(1, 20)
+        ]
+        trace = {
+            "schema_version": "method_execution_v2",
+            "retrieved_operators": [],
+            "evaluated_operator_ids": [],
+            "applications": [],
+            "no_applicable_operator_reason": "No eligible operator.",
+        }
+        errors = validate_method_execution_trace(trace, [], self.facts, self.path, [], audit)
+        self.assertTrue(any("must exactly match the eligible IDs" in error for error in errors))
+
+    def test_no_applicable_operator_requires_case_grounded_reason(self):
+        audit = [
+            {"operator_id": f"K{index:02d}", "eligible": False}
+            for index in range(1, 20)
+        ]
+        trace = {
+            "schema_version": "method_execution_v2",
+            "retrieved_operators": [],
+            "evaluated_operator_ids": [],
+            "applications": [],
+        }
+        errors = validate_method_execution_trace(trace, [], self.facts, self.path, [], audit)
+        self.assertTrue(any("case-grounded no_applicable_operator_reason" in error for error in errors))
+
     def test_method_delta_is_computed_from_actual_paired_outputs(self):
         baseline = [{"request_id": "B1", "target_unknown": "U1", "question": "observe input",
                      "source_type": "approved_measurement", "expected_outcomes": []}]
