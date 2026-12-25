@@ -7,6 +7,9 @@ on:
     paths:
       - "blind_tests/phase91_inputs/phase91_engine_snapshots_v1.json"
       - "blind_tests/render_phase91_prompts.py"
+      - "experience_compiler/knife_executor_contract.py"
+      - "experience_compiler/KNIFE_METHOD_EXECUTOR_PROTOCOL_v2.md"
+      - "experience_compiler/experience_atom_catalog_v1.json"
       - ".github/workflows/build-phase91-prompts.yml"
 
 permissions:
