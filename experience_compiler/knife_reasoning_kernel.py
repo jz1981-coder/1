@@ -476,6 +476,10 @@ def _validate_physical_backtrace_scan(
                     "identity", "viscosity_or_consistency", "contamination_or_sludge",
                     "water_or_air_ingress", "foaming_or_oil_carryover", "temperature",
                     "filterability", "moisture_or_condensate",
+                    "refrigerant_charge_and_leakage", "refrigerant_pressure_temperature",
+                    "hot_gas_bypass_state", "control_air_source_identity",
+                    "process_air_source_identity", "drying_agent_regeneration",
+                    "source_takeoff_point",
                 }
                 if (not isinstance(variables, list) or not variables
                         or any(value not in allowed_variables for value in variables)):
@@ -561,8 +565,13 @@ def _validate_physical_backtrace_scan(
                         request_ids = condition.get("candidate_request_ids")
                         if not isinstance(request_ids, list) or not request_ids:
                             errors.append(f"medium component {component_id!r} unverified condition requires candidate_request_ids")
-                        elif any(request_id not in request_by_id for request_id in request_ids):
-                            errors.append(f"medium component {component_id!r} references an unknown condition request")
+                        elif any(
+                            request_id not in request_by_id
+                            or request_by_id[request_id].get("target_unknown") != condition.get("target_unknown")
+                            or request_by_id[request_id].get("target_boundary") != condition.get("target_boundary")
+                            for request_id in request_ids
+                        ):
+                            errors.append(f"medium component {component_id!r} condition request must target its own declared source/physical boundary")
 
     co_activated = scan.get("co_activated_branch_assessment")
     if not _is_obj(co_activated):
