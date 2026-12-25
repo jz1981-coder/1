@@ -61,6 +61,9 @@ class KnifePromptHarnessTests(unittest.TestCase):
         self.assertIn("process_water", payload["executor_contract"]["energy_medium_assessment_output_contract"]["allowed_media"])
         self.assertIn("process_water", payload["executor_contract"]["energy_medium_assessment_output_contract"]["conditional_medium_condition_assessment"]["required_for_media"])
         self.assertIn("no_specialized_protocol_fallback", payload["response_requirements"])
+        self.assertIn("protocol_to_action_coverage", payload["response_requirements"])
+        self.assertEqual(payload["required_protocol_review_count"], len(payload["protocol_required_checks"]))
+        self.assertTrue(all(rows for rows in payload["protocol_required_checks"].values()))
         self.assertIn("control/actuation air", payload["method_executor_protocol_text"])
 
     def test_rendered_prompt_includes_full_method_protocol_and_response_contract(self):
