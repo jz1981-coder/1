@@ -287,7 +287,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_protocol_applicability_contract_requires_complete_review(self):
         result = build_executor_contract(self.context, [], [])
         review = result["protocol_applicability_review_contract"]
-        self.assertEqual(len(review["required_protocol_ids"]), 24)
+        self.assertEqual(len(review["required_protocol_ids"]), 27)
         self.assertIn("not_indicated", review["status_values"])
         self.assertIn("selected first action must map", review["review_rule"])
 
@@ -339,6 +339,28 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("complete accessible travel", protocol["required_checks"][0])
         self.assertIn("position-indexed", protocol["anti_patterns"][0])
         self.assertIn("position-dependent mechanical resistance", protocol["anti_patterns"][1])
+
+    def test_process_fouling_protocol_checks_shutdown_settling_and_filter_integrity(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["process_solids_ingress_and_startup_fouling_protocol"]
+        self.assertIn("shutdown duration", protocol["required_checks"][0])
+        self.assertIn("tank-bottom sediment", protocol["required_checks"][1])
+        self.assertIn("failed filter", protocol["anti_patterns"][0])
+
+    def test_pneumatic_electric_oscillation_protocol_traces_full_actuation_chain(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["pneumatic_electric_oscillation_actuator_protocol"]
+        self.assertIn("solenoid coil", protocol["required_checks"][0])
+        self.assertIn("actual traverse/oscillation", protocol["required_checks"][1])
+        self.assertIn("solenoid energization", protocol["anti_patterns"][1])
+
+    def test_rotational_torque_transfer_protocol_compares_motor_and_driven_member(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["rotational_torque_transfer_and_feedback_direction_protocol"]
+        self.assertIn("actual driven shaft/roll/agitator/impeller direction", protocol["required_checks"][0])
+        self.assertIn("key/keyway, pin, spline", protocol["required_checks"][1])
+        self.assertIn("negative speed", protocol["required_checks"][2])
+        self.assertIn("zero energy", protocol["safety_boundary"])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
