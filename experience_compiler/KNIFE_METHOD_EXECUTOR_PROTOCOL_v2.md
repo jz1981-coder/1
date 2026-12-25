@@ -82,6 +82,7 @@ For fluid, lubricant, coolant, compressed-air and refrigeration paths, the mediu
 - For desiccant dryers, trace process air separately from pneumatic control/actuation air. Verify the actual control-air takeoff point; a wet upstream takeoff can corrode/stick tower-switching valves even when the delivered process air is dry.
 - If more than one medium/path exists, emit separate medium_components with role, source, transfer path, target and condition assessment; never collapse them into one generic "air" or "fluid" chain.
 - If all 48 specialized protocols are genuinely not_indicated, do not force-fit a specialist protocol. State no_specialized_protocol_reason and continue with the general physical-backtrace/interface-localization path; the absence of a specialist protocol does not cancel the physical diagnosis.
+- For every relevant/unknown protocol, classify every host-supplied required check exactly once as covered_by_request, deferred_to_later_round, not_applicable or unavailable. Covered/deferred checks must cite existing request IDs; not_applicable/unavailable checks require a case-grounded reason and Engine fact IDs. This is a coverage audit, not a demand to perform every check in the first round.
 - Do not invent fluid thresholds or mix/change media without OEM/site approval.
 
 Keep separate causal chains when multiple mechanisms can produce the same symptom. Do not turn a broad family such as “servo fault”, “electrical fault” or “feedback problem” into an exact mechanism without identifying the failed interface or component-level prediction.
