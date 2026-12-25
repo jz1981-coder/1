@@ -163,6 +163,9 @@ def base_packet():
                 "ac_actuator_phase_shift_circuit",
                 "vibration_induced_instrument_signal",
                 "position_indexed_mechanical_load",
+                "process_solids_ingress_and_startup_fouling",
+                "pneumatic_electric_oscillation_actuator",
+                "rotational_torque_transfer_and_feedback_direction",
             )
             ],
         },
