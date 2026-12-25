@@ -351,7 +351,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         result = build_executor_contract(self.context, [], [])
         protocol = result["pneumatic_electric_oscillation_actuator_protocol"]
         self.assertIn("solenoid coil", protocol["required_checks"][0])
-        self.assertIn("actual traverse/oscillation", protocol["required_checks"][1])
+        self.assertIn("actual motion", protocol["required_checks"][1])
         self.assertIn("solenoid energization", protocol["anti_patterns"][1])
 
     def test_rotational_torque_transfer_protocol_compares_motor_and_driven_member(self):
