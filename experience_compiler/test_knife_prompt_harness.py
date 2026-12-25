@@ -57,6 +57,8 @@ class KnifePromptHarnessTests(unittest.TestCase):
         self.assertEqual(payload["host_operator_retrieval_audit"][3]["operator_id"], "K04")
         self.assertIn("branch_chain_assessment", payload["executor_contract"]["physical_backtrace_scan"]["required_schema"])
         self.assertIn("medium_components", payload["executor_contract"]["physical_backtrace_scan"]["required_schema"])
+        self.assertIn("no_specialized_protocol_reason", payload["executor_contract"]["physical_backtrace_scan"]["required_schema"])
+        self.assertIn("no_specialized_protocol_fallback", payload["response_requirements"])
         self.assertIn("control/actuation air", payload["method_executor_protocol_text"])
 
     def test_rendered_prompt_includes_full_method_protocol_and_response_contract(self):
