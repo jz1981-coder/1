@@ -287,7 +287,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_protocol_applicability_contract_requires_complete_review(self):
         result = build_executor_contract(self.context, [], [])
         review = result["protocol_applicability_review_contract"]
-        self.assertEqual(len(review["required_protocol_ids"]), 38)
+        self.assertEqual(len(review["required_protocol_ids"]), 40)
         self.assertIn("not_indicated", review["status_values"])
         self.assertIn("selected first action must map", review["review_rule"])
 
@@ -452,6 +452,20 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("single/manual versus linked/automatic", protocol["required_checks"][0])
         self.assertIn("fieldbus/serial connectors", protocol["required_checks"][2])
         self.assertIn("bypassing sequence interlocks", protocol["anti_patterns"][2])
+
+    def test_machine_tool_gib_protocol_checks_clearance_and_oil_delivery(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["machine_tool_gib_clearance_and_lubrication_delivery_protocol"]
+        self.assertIn("gib/pressure-plate clearance", protocol["required_checks"][1])
+        self.assertIn("actual oil arrival", protocol["required_checks"][2])
+        self.assertIn("lubrication pump", protocol["anti_patterns"][1])
+
+    def test_spindle_coolant_ingress_protocol_checks_waterproofing_history(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["machine_tool_spindle_coolant_ingress_and_waterproofing_protocol"]
+        self.assertIn("coolant exposure", protocol["required_checks"][0])
+        self.assertIn("physical route", protocol["required_checks"][1])
+        self.assertIn("Replacing spindle bearings repeatedly", protocol["anti_patterns"][0])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
