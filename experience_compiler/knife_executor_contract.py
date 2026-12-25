@@ -959,6 +959,173 @@ def build_executor_contract(
             ],
             "safety_boundary": "Isolate spindle and coolant energy before opening seals or drains. Follow guarding and coolant-handling requirements; never spray coolant toward exposed rotating assemblies."
         },
+        "hoisting_wire_rope_integrity_and_load_sharing_protocol": {
+            "trigger": "Hoist/stacker lift reports overspeed, drift, uneven lifting, abnormal load sharing or speed error while a load is suspended.",
+            "required_checks": [
+                "Secure the load and inspect each load-bearing rope for broken strands, diameter change, corrosion, kinks, flattening and damage at sheaves/terminations.",
+                "Compare rope tension/length sharing, sheave groove condition, reeving and attachment points; do not rely only on encoder speed or drive output frequency.",
+                "Compare commanded/actual lift speed, brake state and load position with the physical rope condition before returning the equipment to service.",
+                "If one rope is damaged or tension sharing is unequal, preserve the load path and use the site-approved controlled lowering/replacement procedure."
+            ],
+            "decision_branches": [
+                "Broken strands, flattening or uneven rope tension are found: remove the hoist from service and replace/retension according to the rated rope procedure.",
+                "Ropes and sheaves are sound but speed feedback is implausible: inspect encoder/laser feedback and drive configuration.",
+                "Rope path is sound but brake slips or load drifts: inspect brake mechanism, brake supply and mechanical transmission."
+            ],
+            "anti_patterns": [
+                "Treating overspeed as an encoder/drive fault before inspecting load-bearing ropes and sheaves.",
+                "Running a hoist with a damaged rope to reproduce the overspeed alarm.",
+                "Equalizing rope tension while a suspended load is unsupported."
+            ],
+            "safety_boundary": "No personnel beneath suspended loads. Isolate, secure and lower the load only with the approved lifting and rope-replacement procedure."
+        },
+        "multi_vehicle_obstacle_sensor_interference_protocol": {
+            "trigger": "AGV/RGV reports an obstacle with no visible object, or the fault appears only when another vehicle approaches, faces it or enters a nearby aisle.",
+            "required_checks": [
+                "Identify every active obstacle/safety sensor type (laser scanner, contour sensor, photoelectric beam, ultrasonic, bumper) and preserve the raw event from each source.",
+                "Compare vehicle positions, headings, sensor fields and event timestamps for neighboring vehicles; check for optical/photoelectric beam cross-talk or overlapping safety fields.",
+                "Separate raw sensor detection from safety-controller interpretation and navigation-map obstacle reporting; a laser contour message does not prove the laser caused the stop.",
+                "Test only under an approved low-speed/guarded arrangement with the safety field intact; never disable a safety sensor to prove interference."
+            ],
+            "decision_branches": [
+                "Alarm occurs only when two vehicles face/approach each other and a photoelectric beam changes: inspect beam alignment, sensor orientation and traffic staging.",
+                "Raw laser scan contains a reflection but no physical obstacle: inspect reflective surfaces, scanner window, mounting and map transform.",
+                "Raw sensor data is clear but safety controller trips: inspect safety field configuration, I/O and controller event mapping.",
+                "Alarm follows one vehicle/load geometry: inspect overhang, rack pose and vehicle-specific sensor mounting."
+            ],
+            "anti_patterns": [
+                "Assuming the sensor named in the HMI message is the sensor that physically triggered the safety stop.",
+                "Disabling or bypassing safety scanners/photocells to eliminate nuisance stops.",
+                "Changing map geometry before comparing sensor type, heading and neighboring-vehicle interaction."
+            ],
+            "safety_boundary": "Preserve all safety fields and emergency-stop functions. Conduct controlled tests at approved speed with exclusion zones and no personnel in vehicle paths."
+        },
+        "hydraulic_fluid_identity_viscosity_and_contamination_protocol": {
+            "trigger": "Hydraulic actuator speed suddenly changes, leakage/internal bypass increases, or valve/cylinder behavior becomes abnormal after oil refill, maintenance or fluid top-up.",
+            "required_checks": [
+                "Verify the actual fluid identity against the equipment specification and maintenance record; do not assume the fluid in the tank matches the label.",
+                "Check oil level, temperature and a representative sample for viscosity, water, fuel/solvent contamination, foaming and mixed-fluid evidence.",
+                "Compare actuator speed, pressure, return flow and internal leakage under the same load; distinguish low-viscosity fluid from a worn cylinder/valve.",
+                "If the wrong fluid is confirmed, stop the machine and follow the approved drain, flush, filter and refill procedure before further tuning."
+            ],
+            "decision_branches": [
+                "Fluid identity or viscosity is wrong after refill/top-up: correct the fluid and flush the affected circuit before adjusting flow controls.",
+                "Fluid is correct but pressure/flow is abnormal: inspect pump, relief, valve and cylinder leakage.",
+                "Fluid is aerated or water-contaminated: inspect suction leaks, reservoir sealing, cooler and water ingress.",
+                "Oil condition is normal but one actuator is fast/slow: inspect local flow-control, load-holding valve, cylinder and mechanical linkage."
+            ],
+            "anti_patterns": [
+                "Adjusting flow-control valves to compensate for an incorrect or contaminated hydraulic fluid.",
+                "Replacing cylinder seals before verifying fluid identity and viscosity after maintenance.",
+                "Mixing unknown oils to restore operation without compatibility approval."
+            ],
+            "safety_boundary": "Depressurize and isolate before sampling/opening hydraulic lines. Handle hot oil and contaminated fluid using approved PPE and disposal procedures."
+        },
+        "electrohydraulic_valve_coil_voltage_drop_and_thermal_protocol": {
+            "trigger": "Electrohydraulic valve works cold but fails after warming, valve spool will not shift, or a recent wiring/relay modification is followed by intermittent hydraulic action.",
+            "required_checks": [
+                "Measure voltage and current at each valve coil during the actual command, both cold and at the fault temperature; compare with the coil's specified rating.",
+                "Trace the complete output path: controller/relay contact, wiring length and gauge, connector, common return and each parallel coil; measure voltage drop at the coil rather than only at the supply.",
+                "Compare coil resistance/temperature and physical spool response; distinguish insufficient magnetic force from a mechanically stuck spool.",
+                "Review recent wiring changes, parallel connections and added loads before replacing the valve or hydraulic pump."
+            ],
+            "decision_branches": [
+                "Supply voltage is normal but coil-terminal voltage falls under load: inspect wiring resistance, relay contacts, connectors and parallel load.",
+                "Coil voltage is correct but spool does not move: inspect coil heating, armature, contamination and spool friction.",
+                "Voltage falls only after warming: inspect thermal contact resistance, coil temperature and undersized supply path.",
+                "Spool shifts but actuator does not move: replan to hydraulic pressure/flow, cylinder and mechanical load."
+            ],
+            "anti_patterns": [
+                "Measuring only the power-supply output while assuming the valve coil receives the same voltage.",
+                "Replacing the hydraulic valve before checking coil voltage under hot/load conditions.",
+                "Adding parallel coils or changing wiring without verifying the supply and driver rating."
+            ],
+            "safety_boundary": "Use rated meters and qualified electrical personnel. Isolate electrical and hydraulic energy before disconnecting coils or opening the valve."
+        },
+        "chain_conveyor_key_and_station_actuator_protocol": {
+            "trigger": "Chain/plate conveyor jams at one station, overloads locally, or a lift/stop actuator prevents the chain from passing a transfer point.",
+            "required_checks": [
+                "Under zero-energy isolation, inspect the drive-shaft key/keyway, coupling, sprocket engagement, chain tension and guide clearance at the first jam location.",
+                "Compare the local station actuator command, cylinder stroke, rod straightness, position switch and mechanical clearance with a normal station.",
+                "Check whether the chain is blocked by a station actuator that has not fully retracted or by a worn/loose drive connection; do not treat every overload as a motor fault.",
+                "After repair, verify chain alignment and station-actuator sequencing through a guarded empty cycle before production load."
+            ],
+            "decision_branches": [
+                "Drive shaft rotates but sprocket/chain does not follow consistently: inspect key, keyway, hub and sprocket retention.",
+                "Chain binds only at one transfer station and actuator is not fully retracted: inspect cylinder rod, valve, stroke and limit switch.",
+                "Chain tension or tracking changes along the path: inspect sprocket alignment, take-up, chain pitch and guide wear.",
+                "Mechanical path is free but motor overload remains: inspect motor, gearbox, brake and protection."
+            ],
+            "anti_patterns": [
+                "Increasing motor overload settings before checking the drive key and station actuator.",
+                "Forcing the chain through a raised or partially retracted station mechanism.",
+                "Replacing the motor when the drive shaft/sprocket torque connection is slipping."
+            ],
+            "safety_boundary": "Lock out the conveyor and secure raised actuators before reaching into the chain path. Keep guards and interlocks functional during verification."
+        },
+        "pneumatic_guide_cylinder_seal_and_pressure_retention_protocol": {
+            "trigger": "Trolley, shuttle or transfer guide becomes unstable through a curve, guide wheel load is uneven, or a pneumatic guide rod fails to reach/hold position.",
+            "required_checks": [
+                "Compare guide-cylinder command, supply pressure, pressure decay, rod stroke and actual guide-wheel position under the approved stationary/guarded test.",
+                "Inspect cylinder seals, rod surface, fittings, tubing, directional valve and exhaust path for leakage or restricted return.",
+                "Compare left/right or paired guide-cylinder movement and pressure retention; do not infer adequate guide force from compressor pressure alone.",
+                "Check guide-wheel alignment and rail contact only after confirming the cylinder reaches and holds its required mechanical position."
+            ],
+            "decision_branches": [
+                "Pressure decays at one cylinder and rod force/travel falls: inspect piston/rod seals and cylinder bore.",
+                "Cylinder holds pressure but does not extend/retract fully: inspect valve, tubing, exhaust and mechanical binding.",
+                "Cylinder movement is correct but guide wheel contact is uneven: inspect linkage, bracket and wheel alignment.",
+                "Both cylinders lose pressure together: inspect common air supply, regulator and shared valve."
+            ],
+            "anti_patterns": [
+                "Changing curve speed or rail geometry before checking guide-cylinder pressure retention.",
+                "Assuming the guide cylinder is sound because the compressor/header pressure is normal.",
+                "Running the trolley through a curve with a guide cylinder that cannot hold position."
+            ],
+            "safety_boundary": "Isolate/depressurize before opening pneumatic lines or cylinders. Secure the trolley and prevent uncontrolled movement during inspection."
+        },
+        "multi_spindle_drill_belt_and_exhaust_flow_protocol": {
+            "trigger": "Multi-spindle drill bank has weak/inconsistent stroke, varying hole depth, or several drills stop together in a dusty environment.",
+            "required_checks": [
+                "Compare common drive-belt tension, pulley engagement and spindle speed with the affected and normal drill heads.",
+                "Check pneumatic supply pressure at the manifold and actual exhaust flow from each valve/actuator; inspect exhaust passages and silencers for dust/wood-powder blockage.",
+                "Compare individual command, cylinder stroke, tool movement and position input to distinguish one local actuator fault from a common belt/air-path problem.",
+                "Inspect dust accumulation at valve exhaust and belt/tensioner condition before changing drilling depth parameters."
+            ],
+            "decision_branches": [
+                "Multiple drill heads weaken together and belt speed/tension is abnormal: inspect common belt, pulleys and tensioner.",
+                "Valve command exists but cylinder returns slowly or does not stroke: inspect exhaust blockage, silencer and valve spool.",
+                "Only one spindle is weak with normal common drive/air: inspect local cylinder, guide, seal and tool binding.",
+                "All motion stops with a shared permissive/pressure drop: inspect common supply and sequence."
+            ],
+            "anti_patterns": [
+                "Changing individual drill depth parameters before checking common belt tension and pneumatic exhaust.",
+                "Treating normal manifold pressure as proof that each valve can exhaust freely.",
+                "Replacing multiple cylinders before checking wood-dust contamination in the common exhaust path."
+            ],
+            "safety_boundary": "Isolate electrical and pneumatic energy before opening drill heads or belt guards. Control wood dust and keep hands clear of drill spindles."
+        },
+        "cnc_axis_motor_screw_mechanical_isolation_protocol": {
+            "trigger": "One CNC axis has servo error, homing failure, overload or motion resistance while other axes remain normal.",
+            "required_checks": [
+                "Preserve the first axis alarm and compare drive-ready, motor current, encoder feedback and actual axis position before resetting.",
+                "Inspect the ball-screw end bearing, bearing cover, coupling, screw support and dust ingress for mechanical damage or binding.",
+                "Where the machine's approved procedure permits, compare motor-only behavior with motor-plus-screw coupling under zero load to distinguish motor/drive fault from screw/bearing resistance.",
+                "Verify axis parameters and reference data after mechanical repair; do not assume a parameter change caused the original mechanical resistance."
+            ],
+            "decision_branches": [
+                "Motor-only test is normal but coupled axis binds/current rises: inspect screw-end bearing, nut, guideway and coupling.",
+                "Motor-only test remains abnormal: inspect motor, encoder, brake, drive and supply.",
+                "Mechanical motion is free but homing/reference fails: inspect home switch, target, encoder reference and axis parameters.",
+                "Several axes fail together: replan to common supply, enable, safety chain and communication."
+            ],
+            "anti_patterns": [
+                "Replacing a servo drive before checking the screw-end bearing and mechanical coupling.",
+                "Disconnecting motor/screw without the machine's approved isolation and support procedure.",
+                "Changing axis parameters to mask a mechanically binding screw."
+            ],
+            "safety_boundary": "Use the machine's approved axis support and decoupling procedure. Isolate energy, secure vertical axes and keep clear of pinch/crush zones."
+        },
         "protocol_applicability_review_contract": {
             "mandatory": True,
             "purpose": "Make the model explicitly decide which reusable engineering protocols apply before choosing an action, rather than listing methods as background text.",
@@ -1002,7 +1169,15 @@ def build_executor_contract(
                 "hydraulic_press_pressure_decay_filter_and_level",
                 "line_synchronization_mode_and_fieldbus_handshake",
                 "machine_tool_gib_clearance_and_lubrication_delivery",
-                "machine_tool_spindle_coolant_ingress_and_waterproofing"
+                "machine_tool_spindle_coolant_ingress_and_waterproofing",
+                "hoisting_wire_rope_integrity_and_load_sharing",
+                "multi_vehicle_obstacle_sensor_interference",
+                "hydraulic_fluid_identity_viscosity_and_contamination",
+                "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+                "chain_conveyor_key_and_station_actuator",
+                "pneumatic_guide_cylinder_seal_and_pressure_retention",
+                "multi_spindle_drill_belt_and_exhaust_flow",
+                "cnc_axis_motor_screw_mechanical_isolation"
             ],
             "status_values": ["relevant", "not_indicated", "unknown"],
             "required_fields_per_review": [
