@@ -473,6 +473,8 @@ def _validate_physical_backtrace_scan(
         "process_solids_ingress_and_startup_fouling",
         "pneumatic_electric_oscillation_actuator",
         "rotational_torque_transfer_and_feedback_direction",
+        "dual_drive_independent_branch_and_torque_shaft_retention",
+        "hydraulic_actuator_physical_obstruction",
     }
     if not _is_obj(protocol_review):
         errors.append("physical_backtrace_scan.protocol_applicability_assessment is required")
