@@ -35,8 +35,20 @@ class Phase95SignalProvenanceTests(unittest.TestCase):
     def test_d4_path_tracing_atom_remains_retrievable_for_all_seven_cases(self):
         for case in self.source["cases"]:
             with self.subTest(case_id=case["case_id"]):
-                result = retrieve_static_atoms(self.catalog, case["engine_snapshot"])
-                self.assertEqual(result["status"], "retrieved")
+                snapshot = dict(case["engine_snapshot"])
+                snapshot["owner"] = "Engine"
+                snapshot["experience_catalog_id"] = self.catalog["catalog_id"]
+                snapshot["signal_vocabulary_version"] = self.catalog["signal_vocabulary"]["version"]
+                snapshot["observed_fact_ids"] = [
+                    row["fact_id"] for row in snapshot["engine_fact_registry"]
+                    if row["epistemic_status"] == "observed"
+                ]
+                snapshot["unknown_ids"] = [
+                    row["fact_id"] for row in snapshot["engine_fact_registry"]
+                    if row["epistemic_status"] == "unknown"
+                ]
+                result = retrieve_static_atoms(self.catalog, snapshot)
+                self.assertEqual(result["status"], "retrieved", result.get("errors"))
                 d4 = next((row for row in result["candidates"] if row["atom_id"] == "D4"), None)
                 self.assertIsNotNone(d4, "D4 must be retrievable when the case record leaves a functional boundary unresolved")
 
