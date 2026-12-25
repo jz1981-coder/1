@@ -491,7 +491,7 @@ def build_executor_contract(
             "trigger": "A pump, motor, actuator or valve start/enable coincides with an alarm, trip, pressure/flow change, control fault or intermittent signal; includes cases where the motor itself continues to run normally.",
             "required_checks": [
                 "Record the exact transition and the first variable/alarm that changes: command, contactor/drive output, motor current, pressure/flow, protection state and control input.",
-                "Inventory every branch that becomes energized, pressurized, mechanically loaded or vibrated at the same transition: main motor/actuator branch, pressure/flow/level/temperature switches, feedback sensors, permissives, relay outputs, common returns and auxiliary devices where present.",
+                "Inventory every branch that becomes energized, pressurized, mechanically loaded or vibrated at the same transition: main motor/actuator branch, jacking/lift oil and lubrication auxiliaries where present, pressure/flow/level/temperature switches, feedback sensors, permissives, relay outputs, common returns and other auxiliary devices.",
                 "Do not stop at the main load branch. A motor start may be the trigger that exposes a shorted pressure switch, damaged feedback lead, common-return fault or vibration-sensitive sensor branch.",
                 "Compare the main load branch and co-activated signal/auxiliary branches in the same event window; use schematic-defined points and approved diagnostics.",
                 "Verify physical operation and process confirmation independently; include jacking/lift oil, lubrication, cooling, brake release and coupling permissives only where the actual equipment uses them; do not infer flow, pressure, switch state or valve movement from a PLC bit, indicator or contactor sound.",
@@ -1023,7 +1023,7 @@ def build_executor_contract(
                 "Source and medium are verified normal but only one branch fails: inspect that branch's metering device, seal, check valve and local interface."
             ],
             "anti_patterns": [
-                "Replacing a pump before checking the medium and inlet path when delivery is absent.",
+                "Replacing a pump before checking the actual fluid identity and condition, including incorrect or contaminated hydraulic fluid, and the inlet path when delivery is absent.",
                 "Treating oil level as proof that the oil is usable or correctly specified.",
                 "Adjusting flow controls to compensate for degraded, contaminated or incompatible medium.",
                 "Removing filters or bypassing filtration to restore temporary flow.",
