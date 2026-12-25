@@ -685,6 +685,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
                 "request_id": case["selected_action_mapping"]["request_id"],
                 "target_unknown": target_unknown,
                 "target_boundary": target_boundary,
+                "physical_boundary": target_boundary,
                 "why_first": case["first_action_priority"]["priority_reason"],
             })
             scan["first_action_priority"] = copy.deepcopy(case["first_action_priority"])
