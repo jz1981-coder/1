@@ -287,7 +287,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_protocol_applicability_contract_requires_complete_review(self):
         result = build_executor_contract(self.context, [], [])
         review = result["protocol_applicability_review_contract"]
-        self.assertEqual(len(review["required_protocol_ids"]), 40)
+        self.assertEqual(len(review["required_protocol_ids"]), 48)
         self.assertIn("not_indicated", review["status_values"])
         self.assertIn("selected first action must map", review["review_rule"])
 
@@ -466,6 +466,62 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("coolant exposure", protocol["required_checks"][0])
         self.assertIn("physical route", protocol["required_checks"][1])
         self.assertIn("Replacing spindle bearings repeatedly", protocol["anti_patterns"][0])
+
+    def test_hoisting_rope_protocol_checks_rope_integrity_before_drive(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["hoisting_wire_rope_integrity_and_load_sharing_protocol"]
+        self.assertIn("broken strands", protocol["required_checks"][0])
+        self.assertIn("rope tension/length sharing", protocol["required_checks"][1])
+        self.assertIn("damaged rope", protocol["anti_patterns"][0])
+
+    def test_multi_vehicle_sensor_protocol_checks_cross_talk_without_bypass(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["multi_vehicle_obstacle_sensor_interference_protocol"]
+        self.assertIn("photoelectric beam", protocol["required_checks"][1])
+        self.assertIn("raw sensor detection", protocol["required_checks"][2])
+        self.assertIn("bypassing safety scanners", protocol["anti_patterns"][1])
+
+    def test_hydraulic_fluid_protocol_verifies_identity_and_viscosity(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["hydraulic_fluid_identity_viscosity_and_contamination_protocol"]
+        self.assertIn("actual fluid identity", protocol["required_checks"][0])
+        self.assertIn("viscosity", protocol["required_checks"][1])
+        self.assertIn("incorrect or contaminated hydraulic fluid", protocol["anti_patterns"][0])
+
+    def test_electrohydraulic_coil_protocol_measures_voltage_at_hot_coil(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["electrohydraulic_valve_coil_voltage_drop_and_thermal_protocol"]
+        self.assertIn("each valve coil", protocol["required_checks"][0])
+        self.assertIn("parallel coil", protocol["required_checks"][1])
+        self.assertIn("hot/load conditions", protocol["anti_patterns"][1])
+
+    def test_chain_conveyor_protocol_checks_key_and_station_cylinder(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["chain_conveyor_key_and_station_actuator_protocol"]
+        self.assertIn("key/keyway", protocol["required_checks"][0])
+        self.assertIn("cylinder stroke", protocol["required_checks"][1])
+        self.assertIn("drive key", protocol["anti_patterns"][0])
+
+    def test_pneumatic_guide_cylinder_protocol_checks_pressure_retention(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["pneumatic_guide_cylinder_seal_and_pressure_retention_protocol"]
+        self.assertIn("pressure decay", protocol["required_checks"][0])
+        self.assertIn("cylinder seals", protocol["required_checks"][1])
+        self.assertIn("guide cylinder is sound", protocol["anti_patterns"][1])
+
+    def test_multi_spindle_drill_protocol_checks_belt_and_exhaust(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["multi_spindle_drill_belt_and_exhaust_flow_protocol"]
+        self.assertIn("belt tension", protocol["required_checks"][0])
+        self.assertIn("exhaust flow", protocol["required_checks"][1])
+        self.assertIn("wood-dust contamination", protocol["anti_patterns"][2])
+
+    def test_cnc_axis_isolation_protocol_checks_motor_vs_screw(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["cnc_axis_motor_screw_mechanical_isolation_protocol"]
+        self.assertIn("motor-only behavior", protocol["required_checks"][2])
+        self.assertIn("screw-end bearing", protocol["required_checks"][1])
+        self.assertIn("approved procedure", protocol["safety_boundary"])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
