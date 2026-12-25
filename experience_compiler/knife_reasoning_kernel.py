@@ -924,7 +924,7 @@ def _validate_physical_backtrace_scan(
                 errors.append("selected first action must directly cover at least one required check from a relevant/unknown protocol")
             separated = priority.get("separated_mechanism_ids")
             if (not isinstance(separated, list) or len(separated) != len(set(separated))
-                    or any(mid not in engine_mechanism_ids for mid in separated)):
+                    or any(mid not in mechanism_ids for mid in separated)):
                 errors.append("first_action_priority.separated_mechanism_ids must be unique Engine mechanism IDs")
             elif len(engine_mechanism_ids) >= 2 and len(separated) < 2:
                 errors.append("first_action_priority must name at least two Engine mechanisms separated by the first action")
