@@ -4,6 +4,7 @@ import unittest
 from knife_strategy_invocation import (
     build_knife_strategy_model_request,
     invoke_knife_strategy_model,
+    invoke_configured_knife_strategy_model,
     validate_knife_strategy_model_response,
 )
 
@@ -57,6 +58,12 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
             digest,
         )
         self.assertEqual(result["status"], "rejected")
+
+    def test_configured_provider_selection_fails_closed_without_provider(self):
+        with self.assertRaisesRegex(ValueError, "ENGINE_MODEL_PROVIDER"):
+            invoke_configured_knife_strategy_model(self.prompt, environ={})
+        with self.assertRaisesRegex(ValueError, "unsupported ENGINE_MODEL_PROVIDER"):
+            invoke_configured_knife_strategy_model(self.prompt, environ={"ENGINE_MODEL_PROVIDER": "unknown"})
 
     def test_adapter_errors_are_not_hidden(self):
         def adapter(_request):
