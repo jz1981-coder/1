@@ -1201,13 +1201,14 @@ def build_executor_contract(
                 "covered_by_request", "deferred_to_later_round", "not_applicable", "unavailable"
             ],
             "required_check_coverage_fields": [
-                "check_id", "status", "request_ids", "reason", "basis_fact_ids"
+                "check_id", "status", "request_ids", "reason", "basis_fact_ids", "coverage_evidence"
             ],
             "review_rule": (
                 "Every protocol ID must appear exactly once. Use not_indicated only with a case-grounded reason "
                 "and Engine fact IDs. If relevant or unknown, identify the physical boundary and candidate action "
                 "request. For every relevant/unknown protocol, classify every host-supplied required check exactly once as covered_by_request, "
-                "deferred_to_later_round, not_applicable or unavailable. Covered/deferred checks must cite existing request IDs; "
+                "deferred_to_later_round, not_applicable or unavailable. Covered/deferred checks must cite existing request IDs and provide coverage_evidence "
+                "equal to the exact host required_check text; that exact text must appear in the cited request question/action. "
                 "not_applicable/unavailable checks require case-grounded reason and basis facts. Do not omit a check because it is not the first action. "
                 "If one or more specialized protocols are relevant/unknown, the selected first action must map to at least one of them. "
                 "If all specialized protocols are not_indicated, do not force-fit: require no_specialized_protocol_reason and allow the first action "
@@ -1929,7 +1930,8 @@ def build_executor_contract(
                 "co_activated_branch_assessment": "每案必填status(relevant/not_indicated/unknown)、reason、basis_fact_ids、trigger_event、branch_inventory、candidate_request_ids。若泵/电机/执行器启动与报警、压力/流量变化或控制信号异常同时发生，必须标relevant或unknown；relevant至少列主负载支路及一个同时激活的传感器/压力流量开关/许可/反馈/公共回流支路，并给出同一事件窗的可观测量和候选请求。",
                 "branch_chain_assessment": "co_activated_branch_assessment为relevant/unknown时必填：逐项标记command_source、output_device、physical_actuator、feedback_sensor、driven_load的present/absent/unknown；present必须链接branch_inventory中的branch_id，absent/unknown必须说明依据；unknown须由候选请求覆盖。不得把中间继电器/接触器、阀线圈、压力开关、制动机构或被驱动负载合并成一个笼统支路。not_indicated时可省略。",
                 "medium_components": "当Engine功能路径包含多个物理介质或将工艺空气与控制/执行空气分开时必填数组；每个component必须有component_id、role、medium、source_node、transfer_path、target_node和独立condition_assessment。refrigerated dryer应分别表示process_supply pneumatic_air与refrigeration_loop refrigerant；desiccant dryer tower switching应在事实支持时分别表示process_supply与control_actuation两条空气路径。not applicable时可省略。",
-                "no_specialized_protocol_reason": "当全部required_protocol_ids均为not_indicated时必填：说明当前物理因果链为何仍可由通用物理回溯/接口定位生成动作，以及为何没有任何专用协议适用；禁止为了满足覆盖率强行套用专用协议。若存在relevant/unknown专用协议，此字段可省略。"
+                "no_specialized_protocol_reason": "当全部required_protocol_ids均为not_indicated时必填：说明当前物理因果链为何仍可由通用物理回溯/接口定位生成动作，以及为何没有任何专用协议适用；禁止为了满足覆盖率强行套用专用协议。若存在relevant/unknown专用协议，此字段可省略。",
+                "first_action_priority": "必须显式给出selected_request_id、covered_check_ids、separated_mechanism_ids和priority_reason；selected_request_id必须等于selected_action_mapping.request_id。若存在relevant/unknown专用协议，covered_check_ids必须至少包含一个由selected_request_id覆盖的required_check_id；若全部专用协议not_indicated，则covered_check_ids可为空，但必须说明通用物理边界如何区分候选机制。separated_mechanism_ids必须来自Engine机制集合。"
             },
             "enforcement": "method_execution_v2下缺少扫描、漏项、相关维度无Engine事实依据、边界不在functional_path、动作未映射到相关物理维度，或映射动作不是内核排序首刀，均拒绝策略包。"
         },
@@ -2189,6 +2191,8 @@ def build_knife_executor_prompt_payload(
             "no_force_fit": "If no K operator is eligible, return an empty operator list with the required reason and continue physical causal reasoning.",
             "no_specialized_protocol_fallback": "If all 48 specialized protocols are not_indicated, include no_specialized_protocol_reason and continue general physical-backtrace/interface-localization reasoning; never force-fit a specialist protocol.",
             "protocol_to_action_coverage": "For every relevant/unknown protocol, classify every supplied protocol_required_checks.check_id exactly once as covered_by_request, deferred_to_later_round, not_applicable or unavailable. Each covered/deferred check must name an existing request_id; not_applicable/unavailable must give a case-grounded reason and basis_fact_ids. Do not omit a required check merely because it is not the first action.",
+            "verbatim_coverage_evidence": "For covered_by_request/deferred_to_later_round, coverage_evidence must equal the exact host required_check string, and that exact string must be included in the cited request's question/action text. For not_applicable/unavailable, coverage_evidence must be empty.",
+            "first_action_priority": "Emit first_action_priority with selected_request_id, covered_check_ids, separated_mechanism_ids and priority_reason. It must match selected_action_mapping, identify which required checks the first action actually performs, and name the Engine candidate mechanisms it separates.",
             "no_answer_claim": "Do not declare a root cause or treat any candidate as settled; return falsifiable predictions and next actions only.",
         },
     }
