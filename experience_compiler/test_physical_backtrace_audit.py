@@ -375,6 +375,43 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         )
         self.assertFalse(any("process_water" in error for error in errors), errors)
 
+    def test_process_liquid_requires_condition_assessment_and_candidate_request(self):
+        packet = base_packet()
+        scan = packet["physical_backtrace_scan"]
+        energy = scan["energy_medium_assessment"]
+        energy["medium"] = "process_liquid"
+        scan["load_path_assessment"]["energy_medium"] = "process_liquid"
+        request = copy.deepcopy(packet["information_requests"][0])
+        request["request_id"] = "R4"
+        request["action_id"] = "A4"
+        request["target_unknown"] = "hardening-liquid condition and level-sensor interaction"
+        request["target_boundary"] = "hardening-liquid tank/level sensor to PLC input"
+        packet["information_requests"].append(request)
+        energy["medium_condition_assessment"] = {
+            "status": "unknown",
+            "reason": "Liquid level, specific gravity/conductivity and sensor wetting have not been independently verified.",
+            "basis_fact_ids": ["F1"],
+            "variables_considered": ["fluid_level", "specific_gravity_or_conductivity", "level_sensor_wetting", "temperature", "contamination_or_sludge"],
+            "target_unknown": "hardening-liquid condition and level-sensor interaction",
+            "target_boundary": "hardening-liquid tank/level sensor to PLC input",
+            "candidate_request_ids": ["R4"],
+        }
+        errors = _validate_physical_backtrace_scan(
+            scan, packet["engine_mechanism_ids"], packet["engine_fact_registry"],
+            packet["functional_path"], packet["information_requests"],
+        )
+        self.assertFalse(any("process_liquid" in error for error in errors), errors)
+
+    def test_process_liquid_without_condition_assessment_is_rejected(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["energy_medium_assessment"]["medium"] = "process_liquid"
+        packet["physical_backtrace_scan"]["load_path_assessment"]["energy_medium"] = "process_liquid"
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"], packet["information_requests"],
+        )
+        self.assertTrue(any("fluid energy medium requires medium_condition_assessment" in error for error in errors))
+
     def test_process_water_without_condition_assessment_is_rejected(self):
         packet = base_packet()
         packet["physical_backtrace_scan"]["energy_medium_assessment"]["medium"] = "process_water"
