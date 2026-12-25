@@ -1,0 +1,45 @@
+name: Build full-contract Phase91 blind prompts
+
+on:
+  push:
+    branches:
+      - redesign/knife-diagnostic-strategy-v2
+    paths:
+      - "blind_tests/phase91_inputs/phase91_engine_snapshots_v1.json"
+      - "blind_tests/render_phase91_prompts.py"
+      - ".github/workflows/build-phase91-prompts.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: redesign/knife-diagnostic-strategy-v2
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Render blind prompts using production retrieval and full executor contract
+        run: python blind_tests/render_phase91_prompts.py
+
+      - name: Commit rendered prompt files and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add blind_tests/phase91_rendered_prompts
+          if git diff --cached --quiet; then
+            echo "No rendered prompt changes."
+            exit 0
+          fi
+          git commit -m "Render Phase91 blind prompts with full Knife executor contract"
+          git push origin HEAD:refs/heads/redesign/knife-diagnostic-strategy-v2
