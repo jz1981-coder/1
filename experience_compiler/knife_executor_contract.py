@@ -689,6 +689,49 @@ def build_executor_contract(
             ],
             "safety_boundary": "Use guarded observation and approved commissioning tests. Isolate, verify zero energy and secure stored mechanical energy before inspecting couplings, keys, pins, shafts or gears."
         },
+        "dual_drive_independent_branch_and_torque_shaft_retention_protocol": {
+            "trigger": "Two traction sides, drives or parallel actuators show different symptoms, or one side reports a drive fault while the other has heat, oil loss, load imbalance or failure to transmit torque.",
+            "required_checks": [
+                "Build separate command, supply, drive, motor, coupling, gearbox, load and feedback chains for each side before claiming a common cause.",
+                "Compare each side's actual speed, current/torque, load and process output under the same operating condition; identify whether one side is overloaded while the other is unloaded or unable to engage.",
+                "Inspect the complete mechanical torque path, including axial retention, limit blocks/stops, keys, pins, splines, coupling fit and gear engagement; a normal VFD indication does not prove torque reaches the load.",
+                "Only after independent branches are checked, test whether a shared power, command, interlock or process dependency explains both abnormalities."
+            ],
+            "decision_branches": [
+                "One side is overloaded and the other fails to load/engage: preserve two independent faults until each side's mechanical and drive path is verified.",
+                "Both sides change together with one common supply/command event: inspect the verified shared dependency, while keeping branch-specific damage open.",
+                "Drive command and motor rotation are present but gearbox/traction output is absent: inspect mechanical retention and torque transfer before replacing the drive.",
+                "A side reports oil loss or overheating: inspect local gearbox/bearing/seal load and lubrication independently of the parallel side's VFD state."
+            ],
+            "anti_patterns": [
+                "Assuming two simultaneous side faults share one electrical cause.",
+                "Treating a reported VFD alarm as proof that the drive is the only failed boundary.",
+                "Closing a multi-side case after correcting one branch while the other branch remains unverified."
+            ],
+            "safety_boundary": "Secure the machine and isolate electrical and stored mechanical energy before inspecting torque shafts, limit blocks, couplings or gearboxes."
+        },
+        "hydraulic_actuator_physical_obstruction_protocol": {
+            "trigger": "Hydraulic actuator/guide vane reports an unexpected end position, cannot return, stalls despite command, or command and physical position disagree.",
+            "required_checks": [
+                "Compare governor/PLC command, valve output, servo pressure, cylinder stroke, actual actuator position and independent position feedback in the same event.",
+                "If command/pressure is present but physical travel is blocked or incomplete, preserve a mechanical obstruction/foreign-material branch before blaming the servo valve or position sensor.",
+                "Inspect the accessible linkage, guide, stop and travel envelope under the approved outage/isolation boundary; for submerged or pressure-boundary equipment, use the site-approved dewatering/access/entry procedure rather than forced motion.",
+                "If physical position is normal but indication is at an end stop, verify switch target, transmitter linkage, mounting and signal reference independently.",
+                "After removal of an obstruction or repair, verify full travel and position feedback using the approved commissioning procedure."
+            ],
+            "decision_branches": [
+                "Command and servo pressure are present but cylinder/vane travel is blocked: inspect mechanical obstruction, foreign material, linkage and stop.",
+                "Cylinder moves but vane position does not follow: inspect linkage, coupling and mechanical connection.",
+                "Physical travel is normal but end-position input is false: inspect limit switch/target/transmitter and wiring.",
+                "Command is absent or servo pressure is absent: trace control permissive, hydraulic supply and valve chain."
+            ],
+            "anti_patterns": [
+                "Changing limit-switch settings before confirming actual actuator position and mechanical travel.",
+                "Forcing a jammed guide vane or actuator to move against an obstruction.",
+                "Assuming a command/position mismatch is an electrical sensor fault without inspecting the physical load path."
+            ],
+            "safety_boundary": "Hydraulic turbine guide-vane inspection requires unit shutdown, isolation and site-approved water/pressure/entry controls. Never force the actuator or bypass overspeed/position protections."
+        },
         "protocol_applicability_review_contract": {
             "mandatory": True,
             "purpose": "Make the model explicitly decide which reusable engineering protocols apply before choosing an action, rather than listing methods as background text.",
@@ -719,7 +762,9 @@ def build_executor_contract(
                 "position_indexed_mechanical_load",
                 "process_solids_ingress_and_startup_fouling",
                 "pneumatic_electric_oscillation_actuator",
-                "rotational_torque_transfer_and_feedback_direction"
+                "rotational_torque_transfer_and_feedback_direction",
+                "dual_drive_independent_branch_and_torque_shaft_retention",
+                "hydraulic_actuator_physical_obstruction"
             ],
             "status_values": ["relevant", "not_indicated", "unknown"],
             "required_fields_per_review": [
