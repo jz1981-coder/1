@@ -436,7 +436,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         result = build_executor_contract(self.context, [], [])
         protocol = result["recurring_fault_environmental_ingress_and_base_seal_protocol"]
         self.assertIn("base perimeter sealing", protocol["required_checks"][1])
-        self.assertIn("moisture or contamination", protocol["decision_branches"][0])
+        self.assertIn("Moisture or contamination", protocol["decision_branches"][0])
         self.assertIn("repeatedly without checking", protocol["anti_patterns"][0])
 
     def test_hydraulic_press_protocol_includes_filter_and_platen_level(self):
@@ -451,7 +451,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         protocol = result["line_synchronization_mode_and_fieldbus_handshake_protocol"]
         self.assertIn("single/manual versus linked/automatic", protocol["required_checks"][0])
         self.assertIn("fieldbus/serial connectors", protocol["required_checks"][2])
-        self.assertIn("bypassing communication", protocol["anti_patterns"][2])
+        self.assertIn("bypassing sequence interlocks", protocol["anti_patterns"][2])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
