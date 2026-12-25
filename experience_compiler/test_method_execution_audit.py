@@ -50,6 +50,12 @@ def physical_scan(request_id, boundary):
             "operating_window": "fault window", "field_feasibility_basis": "existing status/measurement",
             "why_first": "it tests the first unresolved transition with low field burden",
         },
+        "first_action_priority": {
+            "selected_request_id": request_id,
+            "covered_check_ids": [],
+            "separated_mechanism_ids": ["M1", "M2"],
+            "priority_reason": "The selected request tests the first unresolved transfer boundary and separates the two Engine mechanisms.",
+        },
         "state_transition_assessment": {
             "failure_phase": "during_motion",
             "failure_observation": "Signal transition is not completed across the unresolved boundary.",
