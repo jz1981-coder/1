@@ -587,6 +587,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     generated = []
     atom_audit = []
     atom_operator_retrieval = []
+    atom_operator_retrieval_audit = []
     static_catalog = packet.get("experience_atom_catalog")
     case_applications = packet.get("experience_atom_applications")
     experience_atoms = packet.get("experience_atoms", [])
@@ -621,6 +622,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
         generated.extend(atom_result.get("actions", []))
         atom_audit = atom_result.get("audit", [])
         atom_operator_retrieval = atom_result.get("operator_retrieval", {}).get("candidates", [])
+        atom_operator_retrieval_audit = atom_result.get("operator_retrieval", {}).get("audit", [])
     elif experience_atoms:
         atom_context = packet.get("experience_case_context")
         if (not isinstance(atom_context, dict)
@@ -674,8 +676,9 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
     # Strategy evaluation must happen after case-bound experience retrieval/compilation.
     # Otherwise the kernel cannot validate that an experience request uses an operator
     # actually retrieved for this exact Engine snapshot.
-    if atom_operator_retrieval:
+    if static_catalog is not None:
         strategy_packet["experience_atom_operator_retrieval"] = copy.deepcopy(atom_operator_retrieval)
+        strategy_packet["experience_atom_operator_retrieval_audit"] = copy.deepcopy(atom_operator_retrieval_audit)
         strategy_packet["engine_snapshot_id"] = candidate_views["snapshot_id"]
         strategy_packet["experience_atom_snapshot_id"] = candidate_views["snapshot_id"]
 
