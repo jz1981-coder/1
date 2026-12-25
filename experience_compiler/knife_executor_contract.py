@@ -499,9 +499,9 @@ def build_executor_contract(
             ],
             "decision_branches": [
                 "Motor current/phase or drive output is abnormal before auxiliary signals change: inspect the motor supply, output device, cable and mechanical load.",
-                "Motor runs normally but a pressure/flow/level/temperature switch or feedback input changes abnormally at the start event: inspect that sensor branch, its wiring, common reference/return and pressure/vibration exposure.",
+                "Motor runs normally but a pressure/flow/level/temperature switch or feedback input changes abnormally at the start event: inspect that sensor branch, its wiring, common reference/return and pressure/vibration exposure; also verify all required lubrication, jacking/lift oil, brake-release and coupling auxiliaries where the machine uses them.",
                 "A sensor command/input is stable but physical flow/pressure is absent: trace the medium supply, actuator, valve and downstream path.",
-                "One auxiliary command is present but physical operation is absent: trace that auxiliary's own supply, actuator and confirmation chain.",
+                "One auxiliary command is present but physical operation is absent: trace that auxiliary's own supply, actuator and confirmation chain, and keep concurrent faults open until each abnormal branch is independently closed.",
                 "More than one branch is abnormal: preserve and track concurrent faults; do not stop after finding the first."
             ],
             "anti_patterns": [
