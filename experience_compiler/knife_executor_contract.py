@@ -506,7 +506,8 @@ def build_executor_contract(
             ],
             "anti_patterns": [
                 "Assuming the motor or pump is defective merely because its start coincides with the alarm.",
-                "Inspecting only the motor power branch while ignoring pressure switches, flow switches, feedback, permissives or common returns.",
+                "Inspecting only the motor power branch while ignoring output relays/contactors, physical actuators, pressure switches, feedback, permissives or common returns.",
+                "Collapsing the command source, output device, actuator, feedback and driven load into one generic auxiliary branch.",
                 "Assuming a pressure/flow switch is healthy because its static continuity test passes when the pump is stopped.",
                 "Treating a PLC bit or contactor sound as proof of physical flow, pressure or actuator motion.",
                 "Closing the diagnosis after finding one fault when another independent branch remains abnormal."
@@ -1222,7 +1223,13 @@ def build_executor_contract(
                 "fields": ["status", "reason", "basis_fact_ids", "variables_considered", "target_unknown", "target_boundary", "candidate_request_ids"],
                 "status_values": ["verified_normal", "suspect", "unknown"],
                 "rule": "If fluid/air condition has not been verified, keep it unknown or suspect and place a concrete medium-condition request in the action pool. A verified_normal status requires observed Engine evidence. Do not automatically make this the first action if another boundary has greater discrimination, but do not omit it from the candidate action pool.",
-                "variables": ["identity", "viscosity_or_consistency", "contamination_or_sludge", "water_or_air_ingress", "foaming_or_oil_carryover", "temperature", "filterability", "moisture_or_condensate"]
+                "variables": ["identity", "viscosity_or_consistency", "contamination_or_sludge", "water_or_air_ingress", "foaming_or_oil_carryover", "temperature", "filterability", "moisture_or_condensate", "refrigerant_charge_and_leakage", "refrigerant_pressure_temperature", "hot_gas_bypass_state", "control_air_source_identity", "process_air_source_identity", "drying_agent_regeneration", "source_takeoff_point"]
+            },
+            "multi_medium_components": {
+                "required_when": "The Engine functional path contains more than one physical medium or separates process air from control/actuation air.",
+                "component_fields": ["component_id", "role", "medium", "source_node", "transfer_path", "target_node", "condition_assessment"],
+                "role_values": ["process_supply", "control_actuation", "refrigeration_loop", "lubrication", "cooling", "other"],
+                "rule": "Represent each medium/source path separately. A refrigerated dryer may require process_air and refrigerant components; a desiccant dryer may require process_air and a separate control_actuation_air component even when both use pneumatic_air. Do not merge distinct takeoff points into one generic pneumatic_air label."
             },
             "unknown_rule": (
                 "If the energy medium or source architecture is not established by Engine facts, mark it unknown "
@@ -1235,6 +1242,8 @@ def build_executor_contract(
                 "Treating a normal source gauge as proof that the actuator chamber or downstream branch receives flow",
                 "Assuming the medium from an alarm label rather than equipment function and actual plumbing",
                 "Treating oil level as proof that lubricant identity, viscosity or consistency is usable",
+                "Treating process-air dew point as proof that pneumatic control air is dry",
+                "Treating a dew-point alarm as proof of a sensor fault without checking the refrigerant circuit and hot-gas bypass",
                 "Replacing a pump before checking fluid condition and the inlet path when delivery is absent",
                 "Removing or bypassing a filter to temporarily restore flow"
             ]
@@ -1269,7 +1278,8 @@ def build_executor_contract(
         "pneumatic_cylinder_and_tool_release_protocol": {
             "trigger": "Pneumatic cylinder is slow/stuck, a dryer vessel fails to switch, tool release/unclamp fails, or an actuator reaches its commanded position but the mechanical function does not complete.",
             "functional_chain": [
-                "actual compressed-air source and takeoff point (dry/clean side of dryer)",
+                "actual process-air source and takeoff point (dry/clean side of dryer)",
+                "separate control/actuation-air source and takeoff point; do not assume it is supplied from the same side of the dryer as process air",
                 "filter/regulator/lubricator and supply pressure/flow",
                 "solenoid coil command and actual valve-spool transition",
                 "actuator chamber supply and opposite-chamber exhaust",
@@ -1279,7 +1289,8 @@ def build_executor_contract(
                 "actual unclamp/release state and confirmation sensor"
             ],
             "decision_branches": [
-                "Control air is wet/contaminated or taken upstream of the dryer: correct the source/takeoff and restore air preparation before replacing valves.",
+                "Control air is wet/contaminated or taken upstream of the dryer while process air is dry: correct the control-air takeoff/source and air preparation before replacing valves.",
+                "Process air and control air have different condition states: keep their source nodes and treatment paths separate; do not let a normal process-air dew point clear the control-air branch.",
                 "Coil command exists but valve does not shift: inspect coil, connector and spool sticking.",
                 "Supply pressure is present but cylinder returns slowly: inspect exhaust restriction, silencer/muffler backpressure and opposite-chamber return.",
                 "Cylinder stroke is complete but the tool remains clamped: inspect push rod, drawbar, spring collet and mechanical release interface; cylinder travel alone does not prove unclamping.",
@@ -1298,19 +1309,25 @@ def build_executor_contract(
                 "evaporator heat exchange",
                 "hot-gas bypass valve and its adjustment",
                 "refrigerant/oil leak points and circuit tightness",
-                "air inlet temperature, pressure, flow and load"
+                "hot-gas bypass valve position and adjustment",
+                "air inlet temperature, pressure, flow and load",
+                "separate compressed-air process path from refrigerant refrigeration loop and any pneumatic control-air takeoff"
             ],
             "required_checks": [
                 "Verify actual outlet dew point with a calibrated independent instrument when display accuracy is uncertain.",
                 "Compare compressor suction/discharge pressure and pipe temperatures with the equipment's approved operating envelope.",
                 "Verify condenser fan operation and heat rejection before attributing poor cooling to the sensor.",
                 "Inspect capillary/expansion device and filter-drier for restriction, and verify hot-gas bypass valve operation/adjustment.",
-                "When refrigerant/oil leakage is reported, localize and repair all leak points, pressure-test and evacuate according to the manufacturer's procedure before charging."
+                "When refrigerant/oil leakage is reported, localize and repair all leak points, pressure-test and evacuate according to the manufacturer's procedure before charging.",
+                "For a refrigerated dryer, treat compressed process air and refrigerant as separate media with separate source nodes, observables and condition assessments; do not infer refrigerant charge or capillary integrity from air-side dew point alone.",
+                "For desiccant tower switching, trace the pneumatic control-air takeoff separately from the dried process-air outlet; verify whether valve actuators receive wet upstream air or dry downstream air."
             ],
             "decision_branches": [
                 "Independent dew point is normal but display is high: inspect sensor, sampling and calibration.",
                 "Dew point is high with abnormal refrigeration pressures/temperatures: trace compressor, condenser, expansion/capillary, evaporator and bypass path.",
-                "Leak is confirmed: repair leak and verify circuit tightness before refrigerant charge; do not simply top up.",
+                "Leak is confirmed: repair all leak points and verify circuit tightness before refrigerant charge; do not simply top up.",
+                "High dew point persists with normal air-side readings: inspect refrigerant-side capillary/expansion device, condenser fan and hot-gas bypass independently.",
+                "Tower switching fails while process-air quality is acceptable: trace the separate control-air takeoff, filter/regulator/lubricator, actuator valve and valve-stem condition.",
                 "Pressure/temperature are normal but outlet dew point remains high: compare inlet air temperature, pressure, flow and load against rated conditions."
             ],
             "safety_boundary": "Refrigerant recovery, pressure testing, evacuation and charging must be performed by qualified refrigeration personnel with approved equipment. Do not vent refrigerant."
@@ -1897,7 +1914,9 @@ def build_executor_contract(
                 "dimension_assessments": "每个dimensions项目恰好一行：dimension、status(relevant/not_relevant/unknown)、reason；relevant还必须提供basis_fact_ids、physical_relation、observable、field_check、physical_boundary、candidate_request_ids、candidate_mechanism_ids；每个candidate_request_id必须对应真实请求且target_boundary与physical_boundary一致。",
                 "failure_boundary": "from_role、to_role、unresolved_boundary、physical_transition、epistemic_status、candidate_mechanism_ids；必须连接当前functional_path中的两个角色并引用Engine未闭合边界。",
                 "selected_action_mapping": "request_id、dimension、path_boundary、physical_boundary、physical_variable、operating_window、field_feasibility_basis、why_first；path_boundary必须等于failure_boundary.unresolved_boundary，physical_boundary必须与实际information_request.target_boundary一致。",
-                "co_activated_branch_assessment": "每案必填status(relevant/not_indicated/unknown)、reason、basis_fact_ids、trigger_event、branch_inventory、candidate_request_ids。若泵/电机/执行器启动与报警、压力/流量变化或控制信号异常同时发生，必须标relevant或unknown；relevant至少列主负载支路及一个同时激活的传感器/压力流量开关/许可/反馈/公共回流支路，并给出同一事件窗的可观测量和候选请求。not_indicated必须有事实依据，不得仅因报警名称未提及传感器就忽略并发支路。"
+                "co_activated_branch_assessment": "每案必填status(relevant/not_indicated/unknown)、reason、basis_fact_ids、trigger_event、branch_inventory、candidate_request_ids。若泵/电机/执行器启动与报警、压力/流量变化或控制信号异常同时发生，必须标relevant或unknown；relevant至少列主负载支路及一个同时激活的传感器/压力流量开关/许可/反馈/公共回流支路，并给出同一事件窗的可观测量和候选请求。",
+                "branch_chain_assessment": "co_activated_branch_assessment为relevant/unknown时必填：逐项标记command_source、output_device、physical_actuator、feedback_sensor、driven_load的present/absent/unknown；present必须链接branch_inventory中的branch_id，absent/unknown必须说明依据；unknown须由候选请求覆盖。不得把中间继电器/接触器、阀线圈、压力开关、制动机构或被驱动负载合并成一个笼统支路。not_indicated时可省略。",
+                "medium_components": "当Engine功能路径包含多个物理介质或将工艺空气与控制/执行空气分开时必填数组；每个component必须有component_id、role、medium、source_node、transfer_path、target_node和独立condition_assessment。refrigerated dryer应分别表示process_supply pneumatic_air与refrigeration_loop refrigerant；desiccant dryer tower switching应在事实支持时分别表示process_supply与control_actuation两条空气路径。not applicable时可省略。"
             },
             "enforcement": "method_execution_v2下缺少扫描、漏项、相关维度无Engine事实依据、边界不在functional_path、动作未映射到相关物理维度，或映射动作不是内核排序首刀，均拒绝策略包。"
         },
