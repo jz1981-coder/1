@@ -20,8 +20,6 @@ CI after prompt-harness changes: 51809351582 (success; 597 EC + 123 Engine inbox
 
 ## 2. Results
 
-<|endoftext|>
-
 | Case | Revealed source cause | First-action score | Exact-root compatibility |
 |---|---|---|---|
 | C1320 | Heater tube burnt/scaled; thermostat or temperature sensor may fail; water-flow switch can stick from scale and falsely cut heating; control board is another possible fault. | Strong | Hit |
