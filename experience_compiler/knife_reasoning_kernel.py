@@ -414,8 +414,9 @@ def _validate_physical_backtrace_scan(
                        for fid in basis)):
             errors.append("energy_medium_assessment.basis_fact_ids must reference Engine facts")
         allowed_media = {
-            "electrical", "electrical_signal", "hydraulic_oil", "pneumatic_air",
-            "vacuum", "mechanical", "gravity", "thermal", "refrigerant", "mixed", "unknown",
+            "electrical", "electrical_signal", "hydraulic_oil", "lubricant_oil",
+            "coolant", "cutting_fluid", "pneumatic_air", "vacuum", "mechanical",
+            "gravity", "thermal", "refrigerant", "mixed", "unknown",
         }
         medium = energy.get("medium")
         if medium not in allowed_media:
@@ -450,6 +451,119 @@ def _validate_physical_backtrace_scan(
             selected_id = mapping.get("request_id") if _is_obj(mapping) else None
             if not isinstance(candidate_ids, list) or selected_id not in candidate_ids:
                 errors.append("unknown energy medium must be resolved by the first mapped diagnostic action")
+
+        fluid_media = {
+            "hydraulic_oil", "lubricant_oil", "coolant", "cutting_fluid",
+            "pneumatic_air", "refrigerant", "mixed",
+        }
+        if medium in fluid_media:
+            condition = energy.get("medium_condition_assessment")
+            if not _is_obj(condition):
+                errors.append("fluid energy medium requires medium_condition_assessment")
+            else:
+                condition_status = condition.get("status")
+                if condition_status not in ("verified_normal", "suspect", "unknown"):
+                    errors.append("medium_condition_assessment.status must be verified_normal/suspect/unknown")
+                if not _is_text(condition.get("reason")):
+                    errors.append("medium_condition_assessment.reason is required")
+                condition_basis = condition.get("basis_fact_ids")
+                if (not isinstance(condition_basis, list) or not condition_basis
+                        or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                               for fid in condition_basis)):
+                    errors.append("medium_condition_assessment.basis_fact_ids must reference Engine facts")
+                variables = condition.get("variables_considered")
+                allowed_variables = {
+                    "identity", "viscosity_or_consistency", "contamination_or_sludge",
+                    "water_or_air_ingress", "foaming_or_oil_carryover", "temperature",
+                    "filterability", "moisture_or_condensate",
+                }
+                if (not isinstance(variables, list) or not variables
+                        or any(value not in allowed_variables for value in variables)):
+                    errors.append("medium_condition_assessment.variables_considered must list valid fluid-condition variables")
+                if condition_status == "verified_normal":
+                    if any(fact_status.get(fid) != "observed" for fid in condition_basis):
+                        errors.append("verified_normal medium condition requires observed Engine facts")
+                    if condition.get("candidate_request_ids", []) not in ([], None):
+                        errors.append("verified_normal medium condition cannot claim unresolved condition requests")
+                else:
+                    for field in ("target_unknown", "target_boundary"):
+                        if not _is_text(condition.get(field)):
+                            errors.append(f"unverified medium condition requires {field}")
+                    condition_requests = condition.get("candidate_request_ids")
+                    if not isinstance(condition_requests, list) or not condition_requests:
+                        errors.append("unverified medium condition requires candidate_request_ids")
+                    else:
+                        for request_id in condition_requests:
+                            request = request_by_id.get(request_id)
+                            if (not request or request.get("target_unknown") != condition.get("target_unknown")
+                                    or request.get("target_boundary") != condition.get("target_boundary")):
+                                errors.append("medium-condition request must target the declared unknown and physical boundary")
+
+    co_activated = scan.get("co_activated_branch_assessment")
+    if not _is_obj(co_activated):
+        errors.append("physical_backtrace_scan.co_activated_branch_assessment is required")
+    else:
+        co_status = co_activated.get("status")
+        if co_status not in ("relevant", "not_indicated", "unknown"):
+            errors.append("co_activated_branch_assessment.status must be relevant/not_indicated/unknown")
+        if not _is_text(co_activated.get("reason")):
+            errors.append("co_activated_branch_assessment.reason is required")
+        co_basis = co_activated.get("basis_fact_ids")
+        if (not isinstance(co_basis, list) or not co_basis
+                or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                       for fid in co_basis)):
+            errors.append("co_activated_branch_assessment.basis_fact_ids must reference Engine facts")
+        branch_rows = co_activated.get("branch_inventory")
+        if not isinstance(branch_rows, list):
+            errors.append("co_activated_branch_assessment.branch_inventory must be a list")
+            branch_rows = []
+        branch_ids = []
+        branch_roles = set()
+        allowed_roles = {
+            "load_or_actuator", "sensor_feedback", "pressure_flow_switch",
+            "permissive_or_interlock", "control_output", "common_supply_or_return",
+            "other_auxiliary",
+        }
+        for index, row in enumerate(branch_rows):
+            if not _is_obj(row):
+                errors.append(f"co_activated_branch_assessment.branch_inventory[{index}] must be an object")
+                continue
+            branch_id = row.get("branch_id")
+            role = row.get("branch_role")
+            if not _is_text(branch_id) or branch_id in branch_ids:
+                errors.append("co-activated branch IDs must be nonempty and unique")
+            else:
+                branch_ids.append(branch_id)
+            if role not in allowed_roles:
+                errors.append(f"co-activated branch {branch_id!r} has invalid branch_role")
+            else:
+                branch_roles.add(role)
+            for field in ("activation_relation", "same_event_observable"):
+                if not _is_text(row.get(field)):
+                    errors.append(f"co-activated branch {branch_id!r} requires {field}")
+        co_requests = co_activated.get("candidate_request_ids")
+        if co_status == "relevant":
+            if not _is_text(co_activated.get("trigger_event")):
+                errors.append("relevant co-activated branch assessment requires trigger_event")
+            if "load_or_actuator" not in branch_roles or not branch_roles.intersection({
+                "sensor_feedback", "pressure_flow_switch", "permissive_or_interlock",
+                "control_output", "common_supply_or_return", "other_auxiliary",
+            }):
+                errors.append("relevant co-activated branch assessment must include a load and a distinct signal/auxiliary branch")
+            if not isinstance(co_requests, list) or not co_requests:
+                errors.append("relevant co-activated branch assessment requires candidate_request_ids")
+            elif any(request_id not in request_by_id for request_id in co_requests):
+                errors.append("co-activated branch assessment references an unknown request")
+        elif co_status == "unknown":
+            if not _is_text(co_activated.get("trigger_event")):
+                errors.append("unknown co-activated branch assessment requires trigger_event")
+            if not isinstance(co_requests, list) or not co_requests:
+                errors.append("unknown co-activated branch assessment requires a branch-mapping request")
+            elif any(request_id not in request_by_id for request_id in co_requests):
+                errors.append("co-activated branch assessment references an unknown request")
+        else:
+            if branch_rows or co_requests not in ([], None):
+                errors.append("not_indicated co-activated branch assessment cannot claim branch requests")
 
     protocol_review = scan.get("protocol_applicability_assessment")
     required_protocol_ids = {
