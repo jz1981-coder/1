@@ -166,6 +166,8 @@ def base_packet():
                 "process_solids_ingress_and_startup_fouling",
                 "pneumatic_electric_oscillation_actuator",
                 "rotational_torque_transfer_and_feedback_direction",
+                "dual_drive_independent_branch_and_torque_shaft_retention",
+                "hydraulic_actuator_physical_obstruction",
             )
             ],
         },
