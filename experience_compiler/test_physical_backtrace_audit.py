@@ -177,6 +177,8 @@ def base_packet():
                 "recurring_fault_environmental_ingress_and_base_seal",
                 "hydraulic_press_pressure_decay_filter_and_level",
                 "line_synchronization_mode_and_fieldbus_handshake",
+                "machine_tool_gib_clearance_and_lubrication_delivery",
+                "machine_tool_spindle_coolant_ingress_and_waterproofing",
             )
             ],
         },
