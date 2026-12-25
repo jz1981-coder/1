@@ -23,7 +23,7 @@ from experience_atom_library import compile_static_atom_applications, prepare_ex
 from synthesize_engine_actions import synthesize_engine_prediction_actions
 from synthesize_observable_actions import synthesize_observable_actions
 from knife_reasoning_kernel import evaluate_strategy
-from knife_executor_contract import build_protocol_required_check_catalog
+from knife_executor_contract import build_protocol_required_check_catalog, build_functional_element_role_catalog
 from action_policy_checker import check_operator_action
 from prediction_identity import prediction_identity_digest
 
@@ -734,6 +734,7 @@ def assemble_action_pool(packet: dict[str, Any]) -> dict[str, Any]:
 
     if strategy_packet.get("strategy_protocol_version") == "method_execution_v2":
         strategy_packet["protocol_required_checks"] = build_protocol_required_check_catalog()
+        strategy_packet["functional_element_roles"] = build_functional_element_role_catalog()
 
     strategy_result = evaluate_strategy(strategy_packet)
     if strategy_result.get("status") == "rejected":
