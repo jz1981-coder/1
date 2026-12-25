@@ -2075,6 +2075,16 @@ def build_knife_executor_prompt_payload(
         raise ValueError("engine_snapshot must be an Engine-owned object")
     if not isinstance(engine_snapshot.get("snapshot_id"), str) or not engine_snapshot["snapshot_id"].strip():
         raise ValueError("engine_snapshot.snapshot_id is required")
+    if not isinstance(engine_snapshot.get("engine_fact_registry"), list):
+        raise ValueError("engine_snapshot.engine_fact_registry must be a host-owned list")
+    if not isinstance(engine_snapshot.get("engine_signal_registry"), list):
+        raise ValueError("engine_snapshot.engine_signal_registry must be a host-owned list")
+    candidate_views = engine_snapshot.get("candidate_views")
+    if (not isinstance(candidate_views, dict)
+            or candidate_views.get("snapshot_id") != engine_snapshot["snapshot_id"]
+            or not isinstance(candidate_views.get("rows"), list)
+            or not candidate_views["rows"]):
+        raise ValueError("engine_snapshot.candidate_views must contain rows for the exact Engine snapshot")
     if not isinstance(candidate_atoms, list) or not isinstance(candidate_operators, list):
         raise ValueError("candidate_atoms and candidate_operators must be separate lists")
     if not isinstance(operator_retrieval_audit, list):
@@ -2117,8 +2127,13 @@ def build_knife_executor_prompt_payload(
     ]
     if len(atom_ids) != len(candidate_atoms) or len(atom_ids) != len(set(atom_ids)):
         raise ValueError("candidate_atoms must contain unique atom_id objects")
-    if any(not isinstance(atom_id, str) or atom_id.startswith("K") for atom_id in atom_ids):
-        raise ValueError("D/B/Q source atoms must remain separate from K strategy operator IDs")
+    if any(not isinstance(atom_id, str) or not atom_id or atom_id[0] not in {"D", "B", "Q"} for atom_id in atom_ids):
+        raise ValueError("candidate_atoms must contain D/B/Q source atom IDs only")
+    supplied_atom_ids = set(atom_ids)
+    for operator in candidate_operators:
+        missing_atoms = set(operator.get("source_atom_ids", [])) - supplied_atom_ids
+        if missing_atoms:
+            raise ValueError(f"retrieved operator {operator['operator_id']} is missing supporting source atoms: {sorted(missing_atoms)}")
 
     contract = build_executor_contract(
         engine_snapshot,
