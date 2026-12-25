@@ -73,11 +73,14 @@ For every leading Engine mechanism, reconstruct a falsifiable chain in this orde
 5. **Predicted observable:** what should be seen if this chain is correct, in the actual trigger window.
 6. **Contrary observable:** what would be seen if this chain is wrong or if a competing chain is correct.
 
-For fluid, lubricant, coolant and compressed-air paths, the medium itself is a candidate physical failure point, not merely a carrier:
+For fluid, lubricant, coolant, compressed-air and refrigeration paths, the medium itself is a candidate physical failure point, not merely a carrier. A machine may contain several different media or separate takeoff paths at once:
 - Verify actual medium identity/compatibility against the machine specification where evidence permits.
 - If delivery is absent, weak or filter-loading, consider viscosity/consistency, sludge/paste, particles, water/air ingress, foaming, temperature, moisture/condensate and filterability as relevant unknowns.
 - Compare source/reservoir condition, inlet/suction, pump outlet and downstream target; do not condemn a pump because it runs without delivery.
 - Keep medium condition as a candidate action in the ranked pool whenever it is unverified. It need not be the first action if another boundary has higher discrimination, but it may not be omitted.
+- For refrigerated dryers, keep compressed process air and the refrigerant circuit as separate media with separate source nodes, pressure/temperature observations, leak checks and condition requests.
+- For desiccant dryers, trace process air separately from pneumatic control/actuation air. Verify the actual control-air takeoff point; a wet upstream takeoff can corrode/stick tower-switching valves even when the delivered process air is dry.
+- If more than one medium/path exists, emit separate medium_components with role, source, transfer path, target and condition assessment; never collapse them into one generic "air" or "fluid" chain.
 - Do not invent fluid thresholds or mix/change media without OEM/site approval.
 
 Keep separate causal chains when multiple mechanisms can produce the same symptom. Do not turn a broad family such as “servo fault”, “electrical fault” or “feedback problem” into an exact mechanism without identifying the failed interface or component-level prediction.
@@ -109,6 +112,8 @@ The executor must:
 6. Prefer a controlled, safe comparison or isolation that changes one supported branch while preserving the relevant machine state. Record what changed and what remained stable.
 7. If the common supply/node recovers when one peripheral branch is isolated, localize the cause to that branch before condemning the controller, drive or power supply. If the common supply remains stable, move to the next Engine-supported local path.
 8. Treat moisture, abrasion, crushing, intermittent contact and connector damage as physical possibilities only when environmental, movement or inspection evidence supports them; do not list them as generic guesses without a discriminating test.
+
+For a relevant co-activated event, explicitly map five roles before selecting the first action: command source, output device (relay/contactor/valve coil), physical actuator (brake/valve/cylinder), feedback sensor or pressure/flow switch, and driven load. Mark each present/absent/unknown and link present roles to separate branch IDs. A single start event may expose several independent faults; do not collapse the relay, actuator, sensor and load into one "auxiliary" branch.
 
 The first action should capture the trigger transition and its causal boundary, not merely read the alarm or perform a static continuity check. Never instruct live disconnection, repeated resets, bypassing protection or unsafe access. Isolation and measurements must follow approved machine-specific procedures and be performed by qualified personnel.
 
