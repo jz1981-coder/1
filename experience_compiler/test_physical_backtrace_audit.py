@@ -284,6 +284,64 @@ def base_packet():
 
 
 class PhysicalBacktraceAuditTests(unittest.TestCase):
+    def test_mixed_medium_requires_separate_source_and_condition_components(self):
+        packet = base_packet()
+        scan = packet["physical_backtrace_scan"]
+        energy = scan["energy_medium_assessment"]
+        energy["medium"] = "mixed"
+        scan["load_path_assessment"]["energy_medium"] = "mixed"
+        request = copy.deepcopy(packet["information_requests"][1])
+        request["request_id"] = "R3"
+        request["action_id"] = "A3"
+        request["target_unknown"] = "refrigerant and process-air condition"
+        request["target_boundary"] = "dryer refrigerant loop and compressed-air inlet/outlet"
+        request.pop("method_provenance", None)
+        packet["information_requests"].append(request)
+        energy["medium_condition_assessment"] = {
+            "status": "unknown",
+            "reason": "The dryer contains separate process-air and refrigeration media whose condition is not verified.",
+            "basis_fact_ids": ["F1"],
+            "variables_considered": ["moisture_or_condensate", "refrigerant_charge_and_leakage", "refrigerant_pressure_temperature"],
+            "target_unknown": "refrigerant and process-air condition",
+            "target_boundary": "dryer refrigerant loop and compressed-air inlet/outlet",
+            "candidate_request_ids": ["R3"],
+        }
+        energy["medium_components"] = [
+            {
+                "component_id": "AIR-PROCESS", "role": "process_supply", "medium": "pneumatic_air",
+                "source_node": "wet compressed-air inlet", "transfer_path": "dryer air path",
+                "target_node": "dry-air outlet",
+                "condition_assessment": {
+                    "status": "unknown", "reason": "Air dew point is not verified.",
+                    "basis_fact_ids": ["F1"], "variables_considered": ["moisture_or_condensate", "temperature"],
+                    "target_unknown": "process-air moisture", "target_boundary": "dryer air inlet/outlet",
+                    "candidate_request_ids": ["R3"],
+                },
+            },
+            {
+                "component_id": "REFRIG", "role": "refrigeration_loop", "medium": "refrigerant",
+                "source_node": "refrigerant circuit", "transfer_path": "compressor/capillary/evaporator/bypass",
+                "target_node": "evaporator heat-exchange surface",
+                "condition_assessment": {
+                    "status": "unknown", "reason": "Refrigerant charge/leak condition is not verified.",
+                    "basis_fact_ids": ["F1"], "variables_considered": ["refrigerant_charge_and_leakage", "refrigerant_pressure_temperature", "hot_gas_bypass_state"],
+                    "target_unknown": "refrigerant circuit condition", "target_boundary": "refrigerant loop",
+                    "candidate_request_ids": ["R3"],
+                },
+            },
+        ]
+        result = evaluate_strategy(packet)
+        self.assertNotEqual(result["status"], "rejected", result)
+        self.assertFalse(any("medium_components" in error for error in result.get("errors", [])))
+
+    def test_mixed_medium_without_separate_components_is_rejected(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["energy_medium_assessment"]["medium"] = "mixed"
+        packet["physical_backtrace_scan"]["load_path_assessment"]["energy_medium"] = "mixed"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("requires at least two separately mapped medium_components" in error for error in result["errors"]))
+
     def test_fluid_medium_requires_condition_assessment_and_candidate_request(self):
         packet = base_packet()
         scan = packet["physical_backtrace_scan"]
@@ -327,9 +385,22 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
             "basis_fact_ids": ["F1", "F2"],
             "trigger_event": "lubrication pump start",
             "branch_inventory": [
-                {"branch_id": "PUMP", "branch_role": "load_or_actuator", "activation_relation": "pump motor energizes", "same_event_observable": "motor current and pump pressure"},
-                {"branch_id": "PRSW", "branch_role": "pressure_flow_switch", "activation_relation": "pressure switch is pressurized/vibrated during pump operation", "same_event_observable": "switch output and reference-to-ground state"},
+                {"branch_id": "PUMP", "branch_role": "driven_load", "activation_relation": "pump motor energizes", "same_event_observable": "motor current and pump pressure"},
+                {"branch_id": "CMD", "branch_role": "command_source", "activation_relation": "PLC issues pump-start command", "same_event_observable": "start request state"},
+                {"branch_id": "REL", "branch_role": "output_device", "activation_relation": "intermediate relay energizes", "same_event_observable": "relay coil/contact state"},
+                {"branch_id": "ACT", "branch_role": "physical_actuator", "activation_relation": "pump/brake actuator changes physical state", "same_event_observable": "pressure and physical release"},
+                {"branch_id": "PRSW", "branch_role": "feedback_sensor", "activation_relation": "pressure switch is pressurized/vibrated during pump operation", "same_event_observable": "switch output and reference-to-ground state"},
             ],
+            "branch_chain_assessment": {
+                "reason": "The pump start activates a command, relay, actuator, pressure feedback and driven motor load.",
+                "roles": {
+                    "command_source": {"status": "present", "branch_id": "CMD", "reason": "PLC start request is observed."},
+                    "output_device": {"status": "present", "branch_id": "REL", "reason": "Intermediate relay is in the output path."},
+                    "physical_actuator": {"status": "present", "branch_id": "ACT", "reason": "Pump/brake physical state changes."},
+                    "feedback_sensor": {"status": "present", "branch_id": "PRSW", "reason": "Pressure switch reports the physical state."},
+                    "driven_load": {"status": "present", "branch_id": "PUMP", "reason": "Motor/pump is the driven load."},
+                },
+            },
             "candidate_request_ids": ["R1"],
         }
         result = evaluate_strategy(packet)
