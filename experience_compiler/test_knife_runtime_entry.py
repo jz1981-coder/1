@@ -9,7 +9,7 @@ from knife_runtime_entry import assemble_action_pool, _validate_candidate_views
 from prediction_identity import prediction_identity_digest
 from select_next_action import select_next_action
 from experience_atom_retrieval import retrieve_strategy_operators
-from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
+from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS, build_functional_element_role_catalog
 from knife_reasoning_kernel import _validate_physical_backtrace_scan
 
 
@@ -276,6 +276,33 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "signal_type": "none",
             "candidate_request_ids": [],
         },
+        "functional_element_inventory": [
+            {
+                "role_id": role["role_id"],
+                "status": "unknown",
+                "component_or_boundary": role["name"],
+                "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+                "target_unknown": request["target_unknown"],
+                "target_boundary": request["target_boundary"],
+                "candidate_request_ids": [request_id],
+                "reason": "This physical role is not yet directly measured in the synthetic runtime fixture.",
+            }
+            for role in build_functional_element_role_catalog()
+        ],
+        "candidate_mechanism_role_mapping": [
+            {
+                "mechanism_id": mechanism_id,
+                "functional_element_role_ids": (
+                    ["source_prime_mover", "control_element", "distribution_transfer_path"]
+                    if index == 0 else
+                    ["actuator_load", "mechanical_force_torque_transmission", "feedback_sensor"]
+                ),
+                "prediction": f"{mechanism_id} produces the observed loss at its mapped physical element.",
+                "contrary_observable": f"{mechanism_id} is contradicted if its mapped physical element remains normal during the fault.",
+                "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            }
+            for index, mechanism_id in enumerate(packet_value["engine_mechanism_ids"])
+        ],
         "partition_test_assessment": {
             "partition_status": "available",
             "partition_boundary": request["target_boundary"],
