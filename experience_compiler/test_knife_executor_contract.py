@@ -287,7 +287,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_protocol_applicability_contract_requires_complete_review(self):
         result = build_executor_contract(self.context, [], [])
         review = result["protocol_applicability_review_contract"]
-        self.assertEqual(len(review["required_protocol_ids"]), 27)
+        self.assertEqual(len(review["required_protocol_ids"]), 29)
         self.assertIn("not_indicated", review["status_values"])
         self.assertIn("selected first action must map", review["review_rule"])
 
@@ -361,6 +361,20 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("key/keyway, pin, spline", protocol["required_checks"][1])
         self.assertIn("negative speed", protocol["required_checks"][2])
         self.assertIn("zero energy", protocol["safety_boundary"])
+
+    def test_dual_drive_protocol_preserves_independent_faults_and_torque_path(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["dual_drive_independent_branch_and_torque_shaft_retention_protocol"]
+        self.assertIn("separate command, supply, drive", protocol["required_checks"][0])
+        self.assertIn("axial retention, limit blocks/stops", protocol["required_checks"][2])
+        self.assertIn("two independent faults", protocol["decision_branches"][0])
+
+    def test_hydraulic_actuator_protocol_preserves_foreign_object_branch(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["hydraulic_actuator_physical_obstruction_protocol"]
+        self.assertIn("mechanical obstruction/foreign-material branch", protocol["required_checks"][1])
+        self.assertIn("mechanical obstruction, foreign material", protocol["decision_branches"][0])
+        self.assertIn("Never force the actuator", protocol["safety_boundary"])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
