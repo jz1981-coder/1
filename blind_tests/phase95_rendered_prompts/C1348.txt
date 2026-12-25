@@ -36,6 +36,12 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
         "epistemic_status": "unknown",
         "source_ref": "case-library-symptom:C1348",
         "fact": "Actual feedback sensor type, sensor output, motor speed, following error, shaft coupling, bearing condition and mechanical load have not been measured during the vibration."
+      },
+      {
+        "fact_id": "F05",
+        "epistemic_status": "observed",
+        "source_ref": "phase95-input-scope:case-library-symptom-only",
+        "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
       }
     ],
     "engine_signal_registry": [
@@ -51,8 +57,7 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
         "signal_tag": "path_boundary_unknown",
         "epistemic_status": "observed",
         "fact_ids": [
-          "F01",
-          "F03"
+          "F05"
         ]
       },
       {
@@ -136,7 +141,8 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
     "observed_fact_ids": [
       "F01",
       "F02",
-      "F03"
+      "F03",
+      "F05"
     ],
     "unknown_ids": [
       "F04"
@@ -1033,7 +1039,8 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
       "observed_fact_ids": [
         "F01",
         "F02",
-        "F03"
+        "F03",
+        "F05"
       ],
       "unknown_fact_ids": [
         "F04"

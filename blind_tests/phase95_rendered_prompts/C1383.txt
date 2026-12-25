@@ -36,6 +36,12 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
         "epistemic_status": "unknown",
         "source_ref": "case-library-symptom:C1383",
         "fact": "Control transformer secondary rails, 24V supply, lighting branch, panel lamp supply, E-stop loop and spindle enable output have not been measured."
+      },
+      {
+        "fact_id": "F05",
+        "epistemic_status": "observed",
+        "source_ref": "phase95-input-scope:case-library-symptom-only",
+        "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
       }
     ],
     "engine_signal_registry": [
@@ -73,9 +79,9 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
       },
       {
         "signal_tag": "path_boundary_unknown",
-        "epistemic_status": "unknown",
+        "epistemic_status": "observed",
         "fact_ids": [
-          "F04"
+          "F05"
         ]
       },
       {
@@ -150,7 +156,8 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
     "observed_fact_ids": [
       "F01",
       "F02",
-      "F03"
+      "F03",
+      "F05"
     ],
     "unknown_ids": [
       "F04"
@@ -195,19 +202,17 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
       },
       {
         "atom_id": "D4",
-        "eligible": false,
-        "matched_required_signal_tags": [],
+        "eligible": true,
+        "matched_required_signal_tags": [
+          "path_boundary_unknown"
+        ],
         "matched_any_signal_tags": [
           "signal_or_energy_chain"
         ],
-        "missing_required_signal_tags": [
-          "path_boundary_unknown"
-        ],
+        "missing_required_signal_tags": [],
         "blocked_by_signal_tags": [],
         "uncertain_forbidden_signal_tags": [],
-        "unknown_relevant_signal_tags": [
-          "path_boundary_unknown"
-        ]
+        "unknown_relevant_signal_tags": []
       },
       {
         "atom_id": "D5",
@@ -528,19 +533,17 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
       },
       {
         "operator_id": "K04",
-        "eligible": false,
-        "matched_required_signal_tags": [],
+        "eligible": true,
+        "matched_required_signal_tags": [
+          "path_boundary_unknown"
+        ],
         "matched_any_signal_tags": [
           "signal_or_energy_chain"
         ],
-        "missing_required_signal_tags": [
-          "path_boundary_unknown"
-        ],
+        "missing_required_signal_tags": [],
         "blocked_by_signal_tags": [],
         "uncertain_forbidden_signal_tags": [],
-        "unknown_relevant_signal_tags": [
-          "path_boundary_unknown"
-        ]
+        "unknown_relevant_signal_tags": []
       },
       {
         "operator_id": "K05",
@@ -756,19 +759,17 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
     },
     {
       "operator_id": "K04",
-      "eligible": false,
-      "matched_required_signal_tags": [],
+      "eligible": true,
+      "matched_required_signal_tags": [
+        "path_boundary_unknown"
+      ],
       "matched_any_signal_tags": [
         "signal_or_energy_chain"
       ],
-      "missing_required_signal_tags": [
-        "path_boundary_unknown"
-      ],
+      "missing_required_signal_tags": [],
       "blocked_by_signal_tags": [],
       "uncertain_forbidden_signal_tags": [],
-      "unknown_relevant_signal_tags": [
-        "path_boundary_unknown"
-      ]
+      "unknown_relevant_signal_tags": []
     },
     {
       "operator_id": "K05",
@@ -971,6 +972,35 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
       ],
       "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
       "case_application_required": true
+    },
+    {
+      "operator_id": "K04",
+      "name": "能量/信号纵向追踪刀",
+      "source_atom_ids": [
+        "D4"
+      ],
+      "matched_signal_tags": [
+        "path_boundary_unknown",
+        "signal_or_energy_chain"
+      ],
+      "trigger_description": "已识别输入—中间传递—输出路径，但不知道信号/能量在哪一级首次中断。",
+      "action_pattern": "选当前最关键的一个边界，在同一故障窗口对照该边界输入与输出；逐级推进，不全链扫端子。",
+      "result_branches": [
+        {
+          "branch_id": "A",
+          "interpretation": "输入成立、输出缺失/变形：Engine 重点重推该传递边界及其相邻机理。"
+        },
+        {
+          "branch_id": "B",
+          "interpretation": "输入与输出均成立：该边界未显示失效，沿路径向下一段或其他竞争链转移。"
+        }
+      ],
+      "disable_conditions": [
+        "路径角色未识别；不同状态下读数直接比较；无目标全端子测量。",
+        "目标测点、状态窗口和可判读结果必须由当前结构映射给出。"
+      ],
+      "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+      "case_application_required": true
     }
   ],
   "supporting_source_atoms": [
@@ -1051,6 +1081,46 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
         "forbidden_signal_tags": [],
         "min_any_matches": 1
       }
+    },
+    {
+      "atom_id": "D4",
+      "source_id": "D4",
+      "lineage": "道电份子",
+      "source_domain": "electrical",
+      "source_ref": "5-刀法_七阶段方法论.md#第3节",
+      "source_grade": "C",
+      "source_basis": "该文件将三库内容标为方法论/能力蒸馏；本条作为方法讲解级策略来源，不冒充单条A/B级现场闭环。",
+      "source_observation": "not provided at per-atom level in this source excerpt",
+      "source_intervention": "not provided at per-atom level",
+      "source_result": "not provided at per-atom level",
+      "source_resolution": "not provided at per-atom level",
+      "strategy_rule": "沿电源/信号源到保护、分配、中间处理、控制器、输出和执行端逐级对照输入与输出。",
+      "transferable_part": "定位预期传递首次中断或变形的功能边界。",
+      "nontransferable_part": "测量必须绑定同一故障窗口；各级都有信号但动作不一致时应转查映射、时序或负载链。",
+      "misuse_boundary": "目标路径拓扑和对应边界未确认",
+      "applicability_status": "static_strategy_only",
+      "target_mapping": null,
+      "application_required_fields": [
+        "Engine snapshot ID",
+        "Engine observed/unknown fact registry",
+        "target functional roles and structural relations",
+        "current Engine mechanisms and falsifiable predictions",
+        "evidence-backed source-role to target-role mapping",
+        "distinct outcome branches",
+        "G0-G7 safety/permission review"
+      ],
+      "no_action_until_case_mapping": true,
+      "trigger_profile": {
+        "all_signal_tags": [
+          "path_boundary_unknown"
+        ],
+        "any_signal_tags": [
+          "signal_or_energy_chain",
+          "input_output_comparison_available"
+        ],
+        "forbidden_signal_tags": [],
+        "min_any_matches": 1
+      }
     }
   ],
   "executor_contract": {
@@ -1067,7 +1137,8 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
       "observed_fact_ids": [
         "F01",
         "F02",
-        "F03"
+        "F03",
+        "F05"
       ],
       "unknown_fact_ids": [
         "F04"
@@ -3176,6 +3247,46 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
           "forbidden_signal_tags": [],
           "min_any_matches": 1
         }
+      },
+      {
+        "atom_id": "D4",
+        "source_id": "D4",
+        "lineage": "道电份子",
+        "source_domain": "electrical",
+        "source_ref": "5-刀法_七阶段方法论.md#第3节",
+        "source_grade": "C",
+        "source_basis": "该文件将三库内容标为方法论/能力蒸馏；本条作为方法讲解级策略来源，不冒充单条A/B级现场闭环。",
+        "source_observation": "not provided at per-atom level in this source excerpt",
+        "source_intervention": "not provided at per-atom level",
+        "source_result": "not provided at per-atom level",
+        "source_resolution": "not provided at per-atom level",
+        "strategy_rule": "沿电源/信号源到保护、分配、中间处理、控制器、输出和执行端逐级对照输入与输出。",
+        "transferable_part": "定位预期传递首次中断或变形的功能边界。",
+        "nontransferable_part": "测量必须绑定同一故障窗口；各级都有信号但动作不一致时应转查映射、时序或负载链。",
+        "misuse_boundary": "目标路径拓扑和对应边界未确认",
+        "applicability_status": "static_strategy_only",
+        "target_mapping": null,
+        "application_required_fields": [
+          "Engine snapshot ID",
+          "Engine observed/unknown fact registry",
+          "target functional roles and structural relations",
+          "current Engine mechanisms and falsifiable predictions",
+          "evidence-backed source-role to target-role mapping",
+          "distinct outcome branches",
+          "G0-G7 safety/permission review"
+        ],
+        "no_action_until_case_mapping": true,
+        "trigger_profile": {
+          "all_signal_tags": [
+            "path_boundary_unknown"
+          ],
+          "any_signal_tags": [
+            "signal_or_energy_chain",
+            "input_output_comparison_available"
+          ],
+          "forbidden_signal_tags": [],
+          "min_any_matches": 1
+        }
       }
     ],
     "retrieved_operators": [
@@ -3205,6 +3316,35 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
         "disable_conditions": [
           "单一症状无共享依赖证据；把多个症状先验合并为一个根因。",
           "公共点优先是待验证假设，不是共因定罪。"
+        ],
+        "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+        "case_application_required": true
+      },
+      {
+        "operator_id": "K04",
+        "name": "能量/信号纵向追踪刀",
+        "source_atom_ids": [
+          "D4"
+        ],
+        "matched_signal_tags": [
+          "path_boundary_unknown",
+          "signal_or_energy_chain"
+        ],
+        "trigger_description": "已识别输入—中间传递—输出路径，但不知道信号/能量在哪一级首次中断。",
+        "action_pattern": "选当前最关键的一个边界，在同一故障窗口对照该边界输入与输出；逐级推进，不全链扫端子。",
+        "result_branches": [
+          {
+            "branch_id": "A",
+            "interpretation": "输入成立、输出缺失/变形：Engine 重点重推该传递边界及其相邻机理。"
+          },
+          {
+            "branch_id": "B",
+            "interpretation": "输入与输出均成立：该边界未显示失效，沿路径向下一段或其他竞争链转移。"
+          }
+        ],
+        "disable_conditions": [
+          "路径角色未识别；不同状态下读数直接比较；无目标全端子测量。",
+          "目标测点、状态窗口和可判读结果必须由当前结构映射给出。"
         ],
         "safety_gate": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
         "case_application_required": true
