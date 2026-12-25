@@ -9,32 +9,118 @@
         "snapshot_id": "P92-C1343-R0",
         "case_id": "C1343",
         "engine_fact_registry": [
-          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1343", "fact": "SINUMERIK 802D four-axis machine sometimes reports Profibus-DP drive error 380500 on A1, or on X/Y/Z."},
-          {"fact_id": "F02", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1343", "fact": "After switching power off briefly and restarting, the machine can return to normal operation."},
-          {"fact_id": "F03", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1343", "fact": "Bus master diagnostics, node error counters, physical connector/cable state, termination, drive-ready states and control supply during the fault have not been captured."}
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1343",
+            "fact": "SINUMERIK 802D four-axis machine sometimes reports Profibus-DP drive error 380500 on A1, or on X/Y/Z."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1343",
+            "fact": "After switching power off briefly and restarting, the machine can return to normal operation."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1343",
+            "fact": "Bus master diagnostics, node error counters, physical connector/cable state, termination, drive-ready states and control supply during the fault have not been captured."
+          }
         ],
         "engine_signal_registry": [
-          {"signal_tag": "intermittent_or_unclear", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "multiple_symptoms_or_branches", "epistemic_status": "observed", "fact_ids": ["F01"]},
-          {"signal_tag": "shared_dependency_candidate", "epistemic_status": "observed", "fact_ids": ["F01"]},
-          {"signal_tag": "common_node_possible", "epistemic_status": "observed", "fact_ids": ["F01"]},
-          {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F01", "F03"]},
-          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F01"]},
-          {"signal_tag": "input_output_comparison_available", "epistemic_status": "observed", "fact_ids": ["F03"]}
+          {
+            "signal_tag": "intermittent_or_unclear",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          },
+          {
+            "signal_tag": "shared_dependency_candidate",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          },
+          {
+            "signal_tag": "common_node_possible",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          }
         ],
         "candidate_views": {
           "snapshot_id": "P92-C1343-R0",
           "rows": [
-            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "A shared Profibus-DP segment, connector, cable, termination or node interface intermittently loses communication.", "contrary_observable": "Bus diagnostics show no physical/link errors and only one drive reports a local fault."},
-            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "One drive or its local supply/ready chain fails while the bus remains healthy.", "contrary_observable": "Multiple nodes show correlated bus errors before any drive-local fault."},
-            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "Common control supply, reference or grounding becomes unstable and affects different nodes intermittently.", "contrary_observable": "Common supply/reference remains stable during the fault while a single bus segment is lost."}
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "A shared Profibus-DP segment, connector, cable, termination or node interface intermittently loses communication.",
+              "contrary_observable": "Bus diagnostics show no physical/link errors and only one drive reports a local fault."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "One drive or its local supply/ready chain fails while the bus remains healthy.",
+              "contrary_observable": "Multiple nodes show correlated bus errors before any drive-local fault."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Common control supply, reference or grounding becomes unstable and affects different nodes intermittently.",
+              "contrary_observable": "Common supply/reference remains stable during the fault while a single bus segment is lost."
+            }
           ]
         },
-        "engine_mechanism_ids": ["M01", "M02", "M03"],
-        "functional_path": ["Profibus-DP master", "bus cable/connectors/termination", "drive node interface", "drive-ready state", "axis enable and motion"],
-        "unresolved_boundaries": ["master to physical bus", "bus to drive-node communication", "drive-node communication to local ready state"],
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03"
+        ],
+        "functional_path": [
+          "Profibus-DP master",
+          "bus cable/connectors/termination",
+          "drive node interface",
+          "drive-ready state",
+          "axis enable and motion"
+        ],
+        "unresolved_boundaries": [
+          "master to physical bus",
+          "bus to drive-node communication",
+          "drive-node communication to local ready state"
+        ],
         "operating_state": "naturally occurring fault and normal restart windows; do not induce repeated power cycling",
-        "safety_constraints": ["Preserve bus diagnostics before reset.", "Do not unplug live fieldbus connectors or alter termination while energized."]
+        "safety_constraints": [
+          "Preserve bus diagnostics before reset.",
+          "Do not unplug live fieldbus connectors or alter termination while energized."
+        ]
       }
     },
     {
@@ -43,30 +129,117 @@
         "snapshot_id": "P92-C1361-R0",
         "case_id": "C1361",
         "engine_fact_registry": [
-          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1361", "fact": "Hydraulic power station produces abnormal noise."},
-          {"fact_id": "F02", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1361", "fact": "Hydraulic chuck cannot clamp the workpiece normally."},
-          {"fact_id": "F03", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1361", "fact": "Oil identity/condition, reservoir level, pump inlet condition, filter restriction, pump outlet pressure and chuck-side pressure have not been measured."}
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1361",
+            "fact": "Hydraulic power station produces abnormal noise."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1361",
+            "fact": "Hydraulic chuck cannot clamp the workpiece normally."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1361",
+            "fact": "Oil identity/condition, reservoir level, pump inlet condition, filter restriction, pump outlet pressure and chuck-side pressure have not been measured."
+          }
         ],
         "engine_signal_registry": [
-          {"signal_tag": "multiple_symptoms_or_branches", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "shared_dependency_candidate", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "common_node_possible", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F02", "F03"]},
-          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]}
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "shared_dependency_candidate",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "common_node_possible",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          }
         ],
         "candidate_views": {
           "snapshot_id": "P92-C1361-R0",
           "rows": [
-            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "Oil level/identity/viscosity or contamination is unsuitable and degrades pump supply or pressure delivery.", "contrary_observable": "Oil identity, condition and reservoir level are verified within the machine specification."},
-            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "Pump inlet restriction, air ingress or cavitation causes abnormal noise and weak pressure output.", "contrary_observable": "Pump inlet pressure/flow and suction path remain stable under the clamping request."},
-            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "Pump/relief valve/manifold or chuck actuator path leaks or fails to build/hold pressure.", "contrary_observable": "Pump outlet and chuck-side pressure build and hold normally."}
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Oil level/identity/viscosity or contamination is unsuitable and degrades pump supply or pressure delivery.",
+              "contrary_observable": "Oil identity, condition and reservoir level are verified within the machine specification."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Pump inlet restriction, air ingress or cavitation causes abnormal noise and weak pressure output.",
+              "contrary_observable": "Pump inlet pressure/flow and suction path remain stable under the clamping request."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Pump/relief valve/manifold or chuck actuator path leaks or fails to build/hold pressure.",
+              "contrary_observable": "Pump outlet and chuck-side pressure build and hold normally."
+            }
           ]
         },
-        "engine_mechanism_ids": ["M01", "M02", "M03"],
-        "functional_path": ["hydraulic reservoir and oil", "pump suction/filter", "pump", "relief valve/manifold", "chuck directional valve", "chuck cylinder", "clamping force"],
-        "unresolved_boundaries": ["reservoir/oil condition to pump inlet", "pump outlet to manifold pressure", "manifold to chuck cylinder pressure/force"],
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03"
+        ],
+        "functional_path": [
+          "hydraulic reservoir and oil",
+          "pump suction/filter",
+          "pump",
+          "relief valve/manifold",
+          "chuck directional valve",
+          "chuck cylinder",
+          "clamping force"
+        ],
+        "unresolved_boundaries": [
+          "reservoir/oil condition to pump inlet",
+          "pump outlet to manifold pressure",
+          "manifold to chuck cylinder pressure/force"
+        ],
         "operating_state": "normal authorized clamp request; do not force clamp against an unsecured workpiece",
-        "safety_constraints": ["Depressurize before opening hydraulic lines.", "Secure the workpiece and use rated pressure test points only."]
+        "safety_constraints": [
+          "Depressurize before opening hydraulic lines.",
+          "Secure the workpiece and use rated pressure test points only."
+        ]
       }
     },
     {
@@ -75,33 +248,126 @@
         "snapshot_id": "P92-C1363-R0",
         "case_id": "C1363",
         "engine_fact_registry": [
-          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1363", "fact": "During a tool-change event, the tool turret releases/unclamps."},
-          {"fact_id": "F02", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1363", "fact": "At the same event, a chuck pressure alarm appears and the spindle stops."},
-          {"fact_id": "F03", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1363", "fact": "Chuck pressure, turret release pressure, shared hydraulic supply, valve command, pressure-switch feedback and PLC permissive timing have not been captured synchronously."}
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1363",
+            "fact": "During a tool-change event, the tool turret releases/unclamps."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1363",
+            "fact": "At the same event, a chuck pressure alarm appears and the spindle stops."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1363",
+            "fact": "Chuck pressure, turret release pressure, shared hydraulic supply, valve command, pressure-switch feedback and PLC permissive timing have not been captured synchronously."
+          }
         ],
         "engine_signal_registry": [
-          {"signal_tag": "multiple_symptoms_or_branches", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "shared_dependency_candidate", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "common_node_possible", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F02", "F03"]},
-          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "permissive_chain_unknown", "epistemic_status": "observed", "fact_ids": ["F03"]},
-          {"signal_tag": "input_output_comparison_available", "epistemic_status": "observed", "fact_ids": ["F03"]}
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "shared_dependency_candidate",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "common_node_possible",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          }
         ],
         "candidate_views": {
           "snapshot_id": "P92-C1363-R0",
           "rows": [
-            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "Turret release consumes or diverts a shared hydraulic supply and chuck pressure falls below its permissive threshold.", "contrary_observable": "Chuck pressure remains stable during turret release."},
-            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "Chuck pressure switch, wiring or PLC feedback falsely reports low pressure during the tool-change transition.", "contrary_observable": "Independent chuck-side pressure measurement confirms a real pressure drop at the same time."},
-            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "Tool-change release sequence or valve timing creates an unintended pressure path or permissive interruption.", "contrary_observable": "Turret release command and physical response are normal and do not precede the pressure change."},
-            {"view_row_id": "CV04", "mechanism_id": "M04", "prediction_id": "P04", "prediction": "Chuck circuit has an independent leak/accumulator/holding fault exposed by the tool-change event.", "contrary_observable": "Chuck pressure holds normally outside the tool-change event and drops only when the turret releases."}
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Turret release consumes or diverts a shared hydraulic supply and chuck pressure falls below its permissive threshold.",
+              "contrary_observable": "Chuck pressure remains stable during turret release."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Chuck pressure switch, wiring or PLC feedback falsely reports low pressure during the tool-change transition.",
+              "contrary_observable": "Independent chuck-side pressure measurement confirms a real pressure drop at the same time."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Tool-change release sequence or valve timing creates an unintended pressure path or permissive interruption.",
+              "contrary_observable": "Turret release command and physical response are normal and do not precede the pressure change."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Chuck circuit has an independent leak/accumulator/holding fault exposed by the tool-change event.",
+              "contrary_observable": "Chuck pressure holds normally outside the tool-change event and drops only when the turret releases."
+            }
           ]
         },
-        "engine_mechanism_ids": ["M01", "M02", "M03", "M04"],
-        "functional_path": ["tool-change command", "turret release output/valve", "turret physical release", "shared hydraulic supply/manifold", "chuck valve/cylinder", "chuck pressure feedback", "spindle permissive and stop"],
-        "unresolved_boundaries": ["turret release command to physical release", "shared hydraulic supply to chuck-side pressure", "pressure switch feedback to PLC permissive/spindle stop"],
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "tool-change command",
+          "turret release output/valve",
+          "turret physical release",
+          "shared hydraulic supply/manifold",
+          "chuck valve/cylinder",
+          "chuck pressure feedback",
+          "spindle permissive and stop"
+        ],
+        "unresolved_boundaries": [
+          "turret release command to physical release",
+          "shared hydraulic supply to chuck-side pressure",
+          "pressure switch feedback to PLC permissive/spindle stop"
+        ],
         "operating_state": "tool change disabled until pressure interaction is understood; use stored traces or approved low-risk commissioning conditions",
-        "safety_constraints": ["Do not perform tool change with an unsecured workpiece.", "Do not bypass chuck-pressure or spindle permissives.", "Use rated test points and qualified hydraulic personnel."]
+        "safety_constraints": [
+          "Do not perform tool change with an unsecured workpiece.",
+          "Do not bypass chuck-pressure or spindle permissives.",
+          "Use rated test points and qualified hydraulic personnel."
+        ]
       }
     },
     {
@@ -110,32 +376,113 @@
         "snapshot_id": "P92-C1376-R0",
         "case_id": "C1376",
         "engine_fact_registry": [
-          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1376", "fact": "In automatic program operation, the tool-change mechanism executes two consecutive tool changes."},
-          {"fact_id": "F02", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1376", "fact": "Manual tool-change operation behaves normally."},
-          {"fact_id": "F03", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1376", "fact": "NC tool request, PLC edge/handshake, mode-dependent sequence state, macro/program calls and tool-position feedback have not been compared in the same event."}
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1376",
+            "fact": "In automatic program operation, the tool-change mechanism executes two consecutive tool changes."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1376",
+            "fact": "Manual tool-change operation behaves normally."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1376",
+            "fact": "NC tool request, PLC edge/handshake, mode-dependent sequence state, macro/program calls and tool-position feedback have not been compared in the same event."
+          }
         ],
         "engine_signal_registry": [
-          {"signal_tag": "manual_auto_or_local_remote_divergence", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "automatic_path_failed", "epistemic_status": "observed", "fact_ids": ["F01"]},
-          {"signal_tag": "manual_path_operational", "epistemic_status": "observed", "fact_ids": ["F02"]},
-          {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F01", "F03"]},
-          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F01", "F03"]},
-          {"signal_tag": "input_output_comparison_available", "epistemic_status": "observed", "fact_ids": ["F03"]},
-          {"signal_tag": "event_timing_unknown", "epistemic_status": "observed", "fact_ids": ["F03"]}
+          {
+            "signal_tag": "manual_auto_or_local_remote_divergence",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "automatic_path_failed",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          },
+          {
+            "signal_tag": "manual_path_operational",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          }
         ],
         "candidate_views": {
           "snapshot_id": "P92-C1376-R0",
           "rows": [
-            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "Automatic-mode program or macro issues duplicate tool-change requests while manual mode issues one.", "contrary_observable": "NC/program emits exactly one tool request in automatic mode."},
-            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "PLC edge/handshake or mode-dependent sequence state retriggers the tool-change cycle.", "contrary_observable": "PLC receives one clean request edge and completes one sequence."},
-            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "Tool-position/confirmation feedback is unstable and causes a second cycle only in automatic sequence timing.", "contrary_observable": "Position feedback remains stable and the second command is already present upstream."}
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Automatic-mode program or macro issues duplicate tool-change requests while manual mode issues one.",
+              "contrary_observable": "NC/program emits exactly one tool request in automatic mode."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "PLC edge/handshake or mode-dependent sequence state retriggers the tool-change cycle.",
+              "contrary_observable": "PLC receives one clean request edge and completes one sequence."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Tool-position/confirmation feedback is unstable and causes a second cycle only in automatic sequence timing.",
+              "contrary_observable": "Position feedback remains stable and the second command is already present upstream."
+            }
           ]
         },
-        "engine_mechanism_ids": ["M01", "M02", "M03"],
-        "functional_path": ["automatic program/macro tool request", "NC output", "PLC input/edge latch", "tool-change sequence state", "tool-change actuator", "tool-position feedback", "cycle completion"],
-        "unresolved_boundaries": ["NC/program request to PLC input", "PLC request edge to sequence-state transition", "physical tool position to cycle-complete feedback"],
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03"
+        ],
+        "functional_path": [
+          "automatic program/macro tool request",
+          "NC output",
+          "PLC input/edge latch",
+          "tool-change sequence state",
+          "tool-change actuator",
+          "tool-position feedback",
+          "cycle completion"
+        ],
+        "unresolved_boundaries": [
+          "NC/program request to PLC input",
+          "PLC request edge to sequence-state transition",
+          "physical tool position to cycle-complete feedback"
+        ],
         "operating_state": "compare stored/traceable automatic and manual events; do not allow an unverified second physical tool change",
-        "safety_constraints": ["Disable automatic tool change until the duplicate command is understood.", "Do not defeat tool-position or door interlocks."]
+        "safety_constraints": [
+          "Disable automatic tool change until the duplicate command is understood.",
+          "Do not defeat tool-position or door interlocks."
+        ]
       }
     },
     {
@@ -144,34 +491,136 @@
         "snapshot_id": "P92-C1387-R0",
         "case_id": "C1387",
         "engine_fact_registry": [
-          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1387", "fact": "Multiple servo-related alarms recur during morning startup."},
-          {"fact_id": "F02", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1387", "fact": "On some occasions the PSM power-supply module does not light or become ready."},
-          {"fact_id": "F03", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1387", "fact": "Oil contamination is visible around the PSM side-panel fan area."},
-          {"fact_id": "F04", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1387", "fact": "Oil ingress path, fan airflow, cabinet sealing, PSM input/output rails and servo-node readiness correlation have not been measured."}
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1387",
+            "fact": "Multiple servo-related alarms recur during morning startup."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1387",
+            "fact": "On some occasions the PSM power-supply module does not light or become ready."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1387",
+            "fact": "Oil contamination is visible around the PSM side-panel fan area."
+          },
+          {
+            "fact_id": "F04",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1387",
+            "fact": "Oil ingress path, fan airflow, cabinet sealing, PSM input/output rails and servo-node readiness correlation have not been measured."
+          }
         ],
         "engine_signal_registry": [
-          {"signal_tag": "multiple_symptoms_or_branches", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "shared_dependency_candidate", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "common_node_possible", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "intermittent_or_unclear", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "thermal_or_time_dependent_fault", "epistemic_status": "observed", "fact_ids": ["F01"]},
-          {"signal_tag": "electrical_control_fault", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F02", "F04"]},
-          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F02", "F04"]}
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "shared_dependency_candidate",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "common_node_possible",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "intermittent_or_unclear",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "electrical_control_fault",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F02"
+            ]
+          }
         ],
         "candidate_views": {
           "snapshot_id": "P92-C1387-R0",
           "rows": [
-            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "Oil ingress through the fan/side-panel opening contaminates the PSM and degrades cooling or electrical insulation.", "contrary_observable": "Contamination is external only and no oil reaches the fan, heatsink or electrical compartment."},
-            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "PSM input supply or internal power module fails independently of the oil contamination.", "contrary_observable": "PSM rails and readiness recover when contamination/airflow path is corrected."},
-            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "Oil-contaminated or blocked fan path reduces airflow and causes thermal derating/shutdown of the PSM and downstream servo supply.", "contrary_observable": "Airflow and thermal condition are normal during failed startup."}
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Oil ingress through the fan/side-panel opening contaminates the PSM and degrades cooling or electrical insulation.",
+              "contrary_observable": "Contamination is external only and no oil reaches the fan, heatsink or electrical compartment."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "PSM input supply or internal power module fails independently of the oil contamination.",
+              "contrary_observable": "PSM rails and readiness recover when contamination/airflow path is corrected."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Oil-contaminated or blocked fan path reduces airflow and causes thermal derating/shutdown of the PSM and downstream servo supply.",
+              "contrary_observable": "Airflow and thermal condition are normal during failed startup."
+            }
           ]
         },
-        "engine_mechanism_ids": ["M01", "M02", "M03"],
-        "functional_path": ["lubrication/oil source", "cabinet ingress path and seal", "PSM fan/airflow", "PSM input and output rails", "servo power nodes", "servo-ready state"],
-        "unresolved_boundaries": ["oil source to cabinet ingress", "fan/airflow to PSM thermal/electrical state", "PSM output rails to servo-ready nodes"],
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03"
+        ],
+        "functional_path": [
+          "lubrication/oil source",
+          "cabinet ingress path and seal",
+          "PSM fan/airflow",
+          "PSM input and output rails",
+          "servo power nodes",
+          "servo-ready state"
+        ],
+        "unresolved_boundaries": [
+          "oil source to cabinet ingress",
+          "fan/airflow to PSM thermal/electrical state",
+          "PSM output rails to servo-ready nodes"
+        ],
         "operating_state": "preserve morning failed-start state and inspect only after safe isolation",
-        "safety_constraints": ["Isolate and verify cabinet power before opening or cleaning.", "Do not energize contaminated power modules for exploratory testing."]
+        "safety_constraints": [
+          "Isolate and verify cabinet power before opening or cleaning.",
+          "Do not energize contaminated power modules for exploratory testing."
+        ]
       }
     },
     {
@@ -180,30 +629,106 @@
         "snapshot_id": "P92-C1390-R0",
         "case_id": "C1390",
         "engine_fact_registry": [
-          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1390", "fact": "Hardening-liquid level alarm prevents the machine from operating."},
-          {"fact_id": "F02", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1390", "fact": "Visual inspection reports the liquid level is well above the indicated minimum."},
-          {"fact_id": "F03", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1390", "fact": "Actual sensor type, sensing principle, liquid conductivity/specific gravity, sensor wetting, wiring and PLC input state are not verified."}
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1390",
+            "fact": "Hardening-liquid level alarm prevents the machine from operating."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1390",
+            "fact": "Visual inspection reports the liquid level is well above the indicated minimum."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1390",
+            "fact": "Actual sensor type, sensing principle, liquid conductivity/specific gravity, sensor wetting, wiring and PLC input state are not verified."
+          }
         ],
         "engine_signal_registry": [
-          {"signal_tag": "feedback_path_suspected", "epistemic_status": "observed", "fact_ids": ["F01", "F02", "F03"]},
-          {"signal_tag": "measurement_conflict_or_untrusted_reading", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F01", "F03"]},
-          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F01", "F03"]},
-          {"signal_tag": "input_output_comparison_available", "epistemic_status": "observed", "fact_ids": ["F03"]}
+          {
+            "signal_tag": "feedback_path_suspected",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "measurement_conflict_or_untrusted_reading",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          }
         ],
         "candidate_views": {
           "snapshot_id": "P92-C1390-R0",
           "rows": [
-            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "Level sensor/float/probe is stuck, fouled, misadjusted or not wetted and reports low level despite sufficient physical level.", "contrary_observable": "Independent physical level and sensor state agree."},
-            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "Hardening-liquid properties (conductivity, specific gravity, temperature or contamination) are incompatible with the sensing principle.", "contrary_observable": "Liquid properties are within the sensor's specified operating range."},
-            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "Sensor wiring, reference supply or PLC input path falsely reports low level.", "contrary_observable": "PLC input state follows the sensor output correctly while the sensor itself reports low level."}
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Level sensor/float/probe is stuck, fouled, misadjusted or not wetted and reports low level despite sufficient physical level.",
+              "contrary_observable": "Independent physical level and sensor state agree."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Hardening-liquid properties (conductivity, specific gravity, temperature or contamination) are incompatible with the sensing principle.",
+              "contrary_observable": "Liquid properties are within the sensor's specified operating range."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Sensor wiring, reference supply or PLC input path falsely reports low level.",
+              "contrary_observable": "PLC input state follows the sensor output correctly while the sensor itself reports low level."
+            }
           ]
         },
-        "engine_mechanism_ids": ["M01", "M02", "M03"],
-        "functional_path": ["hardening-liquid tank", "liquid level and properties", "level sensor/probe", "sensor wiring/reference", "PLC input", "level permissive and machine enable"],
-        "unresolved_boundaries": ["physical liquid level/properties to sensor output", "sensor output to PLC input", "PLC input to level permissive"],
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03"
+        ],
+        "functional_path": [
+          "hardening-liquid tank",
+          "liquid level and properties",
+          "level sensor/probe",
+          "sensor wiring/reference",
+          "PLC input",
+          "level permissive and machine enable"
+        ],
+        "unresolved_boundaries": [
+          "physical liquid level/properties to sensor output",
+          "sensor output to PLC input",
+          "PLC input to level permissive"
+        ],
         "operating_state": "machine inhibited by level alarm; no bypass of level permissive",
-        "safety_constraints": ["Do not bypass level protection or run the hardening process with unverified level.", "Use the sensor manufacturer's approved test method and compatible materials."]
+        "safety_constraints": [
+          "Do not bypass level protection or run the hardening process with unverified level.",
+          "Use the sensor manufacturer's approved test method and compatible materials."
+        ]
       }
     }
   ]
