@@ -416,7 +416,7 @@ def _validate_physical_backtrace_scan(
             errors.append("energy_medium_assessment.basis_fact_ids must reference Engine facts")
         allowed_media = {
             "electrical", "electrical_signal", "hydraulic_oil", "lubricant_oil",
-            "coolant", "cutting_fluid", "process_water", "pneumatic_air", "vacuum", "mechanical",
+            "coolant", "cutting_fluid", "process_water", "process_liquid", "pneumatic_air", "vacuum", "mechanical",
             "gravity", "thermal", "refrigerant", "mixed", "unknown",
         }
         medium = energy.get("medium")
@@ -455,7 +455,7 @@ def _validate_physical_backtrace_scan(
 
         fluid_media = {
             "hydraulic_oil", "lubricant_oil", "coolant", "cutting_fluid",
-            "process_water", "pneumatic_air", "refrigerant", "mixed",
+            "process_water", "process_liquid", "pneumatic_air", "refrigerant", "mixed",
         }
         if medium in fluid_media:
             condition = energy.get("medium_condition_assessment")
@@ -477,7 +477,8 @@ def _validate_physical_backtrace_scan(
                     "identity", "viscosity_or_consistency", "contamination_or_sludge",
                     "water_or_air_ingress", "foaming_or_oil_carryover", "temperature",
                     "filterability", "moisture_or_condensate", "water_quality",
-                    "mineral_content", "scale_or_deposit", "water_flow_rate",
+                    "mineral_content", "scale_or_deposit", "water_flow_rate", "fluid_level",
+                    "specific_gravity_or_conductivity", "level_sensor_wetting",
                     "refrigerant_charge_and_leakage", "refrigerant_pressure_temperature",
                     "hot_gas_bypass_state", "control_air_source_identity",
                     "process_air_source_identity", "drying_agent_regeneration",
@@ -519,7 +520,7 @@ def _validate_physical_backtrace_scan(
                 }
                 component_media = {
                     "hydraulic_oil", "lubricant_oil", "coolant", "cutting_fluid",
-                    "process_water", "pneumatic_air", "refrigerant", "electrical", "electrical_signal",
+                    "process_water", "process_liquid", "pneumatic_air", "refrigerant", "electrical", "electrical_signal",
                     "vacuum", "thermal", "mechanical",
                 }
                 for index, component in enumerate(components):
