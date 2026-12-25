@@ -926,7 +926,7 @@ def _validate_physical_backtrace_scan(
             if (not isinstance(separated, list) or len(separated) != len(set(separated))
                     or any(mid not in mechanism_ids for mid in separated)):
                 errors.append("first_action_priority.separated_mechanism_ids must be unique Engine mechanism IDs")
-            elif len(engine_mechanism_ids) >= 2 and len(separated) < 2:
+            elif len(mechanism_ids) >= 2 and len(separated) < 2:
                 errors.append("first_action_priority must name at least two Engine mechanisms separated by the first action")
             if not _is_text(priority.get("priority_reason")):
                 errors.append("first_action_priority.priority_reason is required")
