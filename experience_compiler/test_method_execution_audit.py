@@ -563,6 +563,9 @@ class MethodExecutionAuditTests(unittest.TestCase):
             ],
             "method_execution_trace": {
                 "schema_version": "method_execution_v2",
+                "retrieved_operators": [
+                    {"operator_id": "Q04", "source_atom_ids": ["Q2"], "matched_signal_tags": ["signal_transition_unknown"], "disable_conditions": ["unsafe access"], "result_branches": [{"branch_id": "A"}, {"branch_id": "B"}]}
+                ],
                 "evaluated_operator_ids": ["Q04"],
                 "applications": [self.trace["applications"][0]],
             },
@@ -584,6 +587,9 @@ class MethodExecutionAuditTests(unittest.TestCase):
             ],
             "method_execution_trace": {
                 "schema_version": "method_execution_v2",
+                "retrieved_operators": [
+                    {"operator_id": "Q04", "source_atom_ids": ["Q2"], "matched_signal_tags": ["signal_transition_unknown"], "disable_conditions": ["unsafe access"], "result_branches": [{"branch_id": "A"}, {"branch_id": "B"}]}
+                ],
                 "evaluated_operator_ids": ["Q04"],
                 "applications": [{
                     **self.trace["applications"][0],
