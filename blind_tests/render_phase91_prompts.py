@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "experience_compiler"))
 
 from experience_atom_retrieval import retrieve_static_atoms, retrieve_strategy_operators
-from knife_executor_contract import render_knife_executor_prompt
+from knife_executor_contract import build_knife_executor_prompt_payload, render_knife_executor_prompt
 
 
 INPUT_PATH = REPO_ROOT / "blind_tests" / "phase91_inputs" / "phase91_engine_snapshots_v1.json"
@@ -87,6 +87,12 @@ def main() -> None:
 
         engine_snapshot["host_atom_retrieval_audit"] = atom_result["audit"]
         engine_snapshot["host_operator_retrieval_audit"] = operator_result["audit"]
+        payload = build_knife_executor_prompt_payload(
+            engine_snapshot,
+            candidate_atoms,
+            operator_candidates,
+            operator_result["audit"],
+        )
         prompt = render_knife_executor_prompt(
             engine_snapshot,
             candidate_atoms,
@@ -95,8 +101,7 @@ def main() -> None:
         )
         output_path = OUTPUT_DIR / f"{case_id}.txt"
         output_path.write_text(prompt, encoding="utf-8")
-        rendered_payload = json.loads(prompt.split("\\n\\n", 1)[1])
-        protocol_count = rendered_payload["required_protocol_review_count"]
+        protocol_count = payload["required_protocol_review_count"]
         if protocol_count != 48:
             raise SystemExit(f"{case_id}: expected 48 required protocol reviews, got {protocol_count}")
         manifest["cases"].append({
