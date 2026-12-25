@@ -133,6 +133,9 @@ def physical_scan(request_id, boundary):
                 "textile_periodic_defect_transmission_mapping",
                 "twist_plate_travel_and_limit_switch",
                 "vfd_keypad_stop_leakage_and_local_remote_control",
+                "recurring_fault_environmental_ingress_and_base_seal",
+                "hydraulic_press_pressure_decay_filter_and_level",
+                "line_synchronization_mode_and_fieldbus_handshake",
             )
             ],
         },
