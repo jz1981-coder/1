@@ -32,6 +32,12 @@
             "epistemic_status": "unknown",
             "source_ref": "case-library-symptom:C1348",
             "fact": "Actual feedback sensor type, sensor output, motor speed, following error, shaft coupling, bearing condition and mechanical load have not been measured during the vibration."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
           }
         ],
         "engine_signal_registry": [
@@ -47,8 +53,7 @@
             "signal_tag": "path_boundary_unknown",
             "epistemic_status": "observed",
             "fact_ids": [
-              "F01",
-              "F03"
+              "F05"
             ]
           },
           {
@@ -151,6 +156,12 @@
             "epistemic_status": "unknown",
             "source_ref": "case-library-symptom:C1350",
             "fact": "NC speed command, actual speed feedback, encoder signal/polarity, drive output frequency/current, motor wiring and feedback coupling have not been captured during the event."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
           }
         ],
         "engine_signal_registry": [
@@ -174,8 +185,7 @@
             "signal_tag": "path_boundary_unknown",
             "epistemic_status": "observed",
             "fact_ids": [
-              "F01",
-              "F02"
+              "F05"
             ]
           },
           {
@@ -276,6 +286,12 @@
             "epistemic_status": "unknown",
             "source_ref": "case-library-symptom:C1354",
             "fact": "Commanded versus measured travel, backlash, screw pitch error, coupling/keys, encoder/scale feedback, tool offset and thermal state have not been compared."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
           }
         ],
         "engine_signal_registry": [
@@ -283,8 +299,7 @@
             "signal_tag": "path_boundary_unknown",
             "epistemic_status": "observed",
             "fact_ids": [
-              "F01",
-              "F02"
+              "F05"
             ]
           },
           {
@@ -381,6 +396,12 @@
             "epistemic_status": "unknown",
             "source_ref": "case-library-symptom:C1362",
             "fact": "Valve command, solenoid coil voltage/current, air supply, spool position, seal condition, downstream pressure and exhaust path have not been checked."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
           }
         ],
         "engine_signal_registry": [
@@ -388,7 +409,7 @@
             "signal_tag": "path_boundary_unknown",
             "epistemic_status": "observed",
             "fact_ids": [
-              "F01"
+              "F05"
             ]
           },
           {
@@ -488,6 +509,12 @@
             "epistemic_status": "unknown",
             "source_ref": "case-library-symptom:C1368",
             "fact": "Hook end-position sensor, PLC input, hydraulic pressure/flow, valve command, physical engagement and sequence permissive have not been captured."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
           }
         ],
         "engine_signal_registry": [
@@ -495,7 +522,7 @@
             "signal_tag": "path_boundary_unknown",
             "epistemic_status": "observed",
             "fact_ids": [
-              "F02"
+              "F05"
             ]
           },
           {
@@ -603,6 +630,12 @@
             "epistemic_status": "unknown",
             "source_ref": "case-library-symptom:C1372",
             "fact": "Tailstock clamp pressure, cylinder hold/decay, mechanical lock/rod/nut connection, valve state and position feedback have not been measured."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
           }
         ],
         "engine_signal_registry": [
@@ -618,8 +651,7 @@
             "signal_tag": "path_boundary_unknown",
             "epistemic_status": "observed",
             "fact_ids": [
-              "F01",
-              "F02"
+              "F05"
             ]
           },
           {
@@ -727,6 +759,12 @@
             "epistemic_status": "unknown",
             "source_ref": "case-library-symptom:C1383",
             "fact": "Control transformer secondary rails, 24V supply, lighting branch, panel lamp supply, E-stop loop and spindle enable output have not been measured."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
           }
         ],
         "engine_signal_registry": [
@@ -764,9 +802,9 @@
           },
           {
             "signal_tag": "path_boundary_unknown",
-            "epistemic_status": "unknown",
+            "epistemic_status": "observed",
             "fact_ids": [
-              "F04"
+              "F05"
             ]
           },
           {
