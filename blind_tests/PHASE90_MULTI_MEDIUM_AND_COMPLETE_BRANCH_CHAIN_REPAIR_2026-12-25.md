@@ -83,3 +83,18 @@ Phase89's five-case GPT-6 run used simulated Engine snapshots and a reduced auth
 3. Freeze model outputs before reveal and score protocol applicability, source-path mapping, complete branch-chain coverage, first action and exact root separately.
 4. Run three genuinely isolated sessions only after the first run is structurally compliant; do not substitute repeated turns in one session for independent runs.
 5. Keep production acceptance blocked until the model—not only the validator—passes the unseen multi-round cases.
+
+
+## 8. Upload-package refresh
+
+After the code and method document changes:
+- 05_刀法_七阶段方法论.md was upgraded to **v1.2** on branch 装载件, adding mandatory fluid/multi-medium source-path review and the five-role co-activated branch/multi-fault review.
+- README_上传说明.md was updated to identify 05 v1.2 as the on-demand Knife document; it remains a construction candidate, not a production release.
+- GitHub Actions package refresh run **51807496590** completed successfully and pushed both ZIPs to branch 装载件:
+  - Knife预测推导运行时接口包/Knife预测推导运行时接口包.zip — 172,966 bytes.
+  - 元宝装载件_完整上传包.zip — 465,116 bytes.
+- Upload branch commit: 58e1e77beb2bbe0f0c63c3afb8afb475de706e83.
+- The full Yuanbao package remains a document-based load package; Python runtime files are repository-side audit/runtime assets and are not required dependencies for Yuanbao ordinary-chat reasoning.
+- No Yuanbao target-model test or production acceptance was performed.
+
+The development branch remains separate from main. Main remains at e72a903e8d5ddf4d4991938558b95ef297fc6ae2; no merge or auto-merge was performed.
