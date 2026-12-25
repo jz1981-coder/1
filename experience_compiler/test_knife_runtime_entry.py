@@ -174,6 +174,14 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "why_interface_can_fail": "The input may be present while the output is lost across this interface.",
             "candidate_request_ids": [request_id],
         },
+        "co_activated_branch_assessment": {
+            "status": "not_indicated",
+            "reason": "The synthetic input/output transfer fixture contains no event-linked pump/motor start or auxiliary signal branch.",
+            "basis_fact_ids": ["F-IN", "F-OUT-ABSENT"],
+            "trigger_event": "No co-activation transition is established in this fixture.",
+            "branch_inventory": [],
+            "candidate_request_ids": [],
+        },
         "energy_medium_assessment": {
             "status": "known",
             "medium": "electrical_signal",
