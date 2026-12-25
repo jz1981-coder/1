@@ -856,6 +856,67 @@ def build_executor_contract(
             ],
             "safety_boundary": "Use the manufacturer's control-mode and keypad-disconnection procedure. Preserve all emergency-stop and safety-stop functions; isolate mains before opening the drive."
         },
+        "recurring_fault_environmental_ingress_and_base_seal_protocol": {
+            "trigger": "A machine repeats the same fault after pump/valve/sensor replacements or adjustments, or failures recur after a similar interval without a stable component-level explanation.",
+            "required_checks": [
+                "Build a repair timeline showing each replaced/adjusted component, temporary recovery duration, recurrence condition and exact first alarm.",
+                "Inspect external environmental and installation boundaries that can affect multiple replaced components: base perimeter sealing, water ingress, condensation, dust, vibration, foundation movement and cable/pipe entry points.",
+                "Compare dry/wet state, ambient conditions, washdown/rain exposure and machine-base condition with the recurrence timeline; do not assume a hydraulic/electrical component is the root because it was the failed part replaced.",
+                "If repeated component repairs only give temporary recovery, preserve the possibility of an upstream environmental cause and verify it before another parts swap."
+            ],
+            "decision_branches": [
+                "Moisture or contamination is found at base/cable/terminal entry and aligns with recurrence: correct ingress and sealing, then verify insulation/control stability.",
+                "Environment and base are dry/stable but one hydraulic/electrical boundary repeatedly fails: investigate that boundary and its upstream load/quality conditions.",
+                "No reliable recurrence timeline or access exists: keep environmental cause unknown; do not infer it from repair duration alone."
+            ],
+            "anti_patterns": [
+                "Replacing the same pump, valve or sensor repeatedly without checking the surrounding base, sealing and environment.",
+                "Treating temporary recovery after a repair as proof that the replaced component was the initiating root."
+            ],
+            "safety_boundary": "Isolate electrical and hydraulic energy before opening enclosures or inspecting bases. Do not enter wet electrical areas or disturb foundations without site approval."
+        },
+        "hydraulic_press_pressure_decay_filter_and_level_protocol": {
+            "trigger": "Hydraulic press pressure falls rapidly after pressurization, pressure cannot be held, or force/pressure varies between press cycles.",
+            "required_checks": [
+                "Compare pump outlet and actuator/platen pressure during build-up and hold; record pressure decay and actuator drift using rated gauges and approved test points.",
+                "Check hydraulic filter differential/condition and suction restriction before concluding that the pump or cylinder is defective.",
+                "Verify platen/mold/table level and load distribution; a tilted or unevenly loaded platen can create misleading pressure/force behavior.",
+                "Inspect relief/check valve leakage, hose/fitting leakage and cylinder internal bypass after source/filter/level conditions are established."
+            ],
+            "decision_branches": [
+                "Pump outlet and platen pressure both fall: inspect pump supply, filter restriction, relief and check valves.",
+                "Pump outlet holds but platen pressure falls/drifts: inspect downstream hose, valve, cylinder seal and internal bypass.",
+                "Pressure is stable but press force/contact is uneven: inspect platen/table level, mold seating and load distribution.",
+                "Filter differential is high or element is contaminated: correct contamination source and replace the filter before repeated pressure tests."
+            ],
+            "anti_patterns": [
+                "Replacing the pump before checking filter restriction, relief/check valve leakage and suction conditions.",
+                "Adjusting pressure settings to compensate for a tilted platen or uneven mold seating.",
+                "Repeatedly pressurizing a leaking or mechanically unstable press."
+            ],
+            "safety_boundary": "Use rated pressure instruments and lockout/depressurization procedures. Secure the platen and tooling before inspection; never work beneath an unsupported press platen."
+        },
+        "line_synchronization_mode_and_fieldbus_handshake_protocol": {
+            "trigger": "A downstream unit does not start while upstream machines run, line speed is unsynchronized, or a linked production line intermittently fails to exchange run/ready status.",
+            "required_checks": [
+                "Verify upstream and downstream machine modes (single/manual versus linked/automatic) before interpreting the downstream drive as failed.",
+                "Compare run request, ready/permission handshake, speed reference, communication status and actual drive enable at both sides of the line in the same event.",
+                "Inspect fieldbus/serial connectors, terminal retention, shield/reference and communication diagnostics when status or speed data is intermittent despite normal power/LED indications.",
+                "After mode/communication is restored, verify the full sequence from upstream ready through downstream enable and actual material/shaft movement; a blinking start indicator is not proof of completed handshake."
+            ],
+            "decision_branches": [
+                "Downstream unit is in single/manual mode while line requires linked mode: restore the approved linked-mode sequence and verify handshake.",
+                "Mode is correct but ready/run status is not received: trace fieldbus/serial communication and terminal connection.",
+                "Handshake and speed reference are valid but drive output is absent: inspect drive enable, protection and supply.",
+                "Drive runs but material transfer/speed remains unsynchronized: inspect speed scaling, encoder feedback and mechanical transmission."
+            ],
+            "anti_patterns": [
+                "Replacing a downstream drive before checking upstream/downstream linked-mode state and handshake.",
+                "Treating normal switch LEDs as proof that serial/fieldbus data is valid.",
+                "Forcing linked operation or bypassing sequence interlocks to make the line run."
+            ],
+            "safety_boundary": "Preserve machine guarding and sequence interlocks. Verify line is clear and safe before testing synchronized motion; do not bypass communication or safety permissives."
+        },
         "protocol_applicability_review_contract": {
             "mandatory": True,
             "purpose": "Make the model explicitly decide which reusable engineering protocols apply before choosing an action, rather than listing methods as background text.",
@@ -894,7 +955,10 @@ def build_executor_contract(
                 "preheat_heat_exchanger_process_performance",
                 "textile_periodic_defect_transmission_mapping",
                 "twist_plate_travel_and_limit_switch",
-                "vfd_keypad_stop_leakage_and_local_remote_control"
+                "vfd_keypad_stop_leakage_and_local_remote_control",
+                "recurring_fault_environmental_ingress_and_base_seal",
+                "hydraulic_press_pressure_decay_filter_and_level",
+                "line_synchronization_mode_and_fieldbus_handshake"
             ],
             "status_values": ["relevant", "not_indicated", "unknown"],
             "required_fields_per_review": [
