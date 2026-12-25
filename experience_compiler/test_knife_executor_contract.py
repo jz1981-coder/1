@@ -287,7 +287,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_protocol_applicability_contract_requires_complete_review(self):
         result = build_executor_contract(self.context, [], [])
         review = result["protocol_applicability_review_contract"]
-        self.assertEqual(len(review["required_protocol_ids"]), 29)
+        self.assertEqual(len(review["required_protocol_ids"]), 32)
         self.assertIn("not_indicated", review["status_values"])
         self.assertIn("selected first action must map", review["review_rule"])
 
@@ -389,6 +389,27 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("mechanical obstruction/foreign-material branch", protocol["required_checks"][1])
         self.assertIn("mechanical obstruction, foreign material", protocol["decision_branches"][0])
         self.assertIn("Never force the actuator", protocol["safety_boundary"])
+
+    def test_cip_dilution_protocol_checks_utility_valve_physical_state(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["cip_dilution_and_utility_interface_valve_protocol"]
+        self.assertIn("actual valve/actuator position", protocol["required_checks"][1])
+        self.assertIn("water continues entering", protocol["required_checks"][3])
+        self.assertIn("Increasing acid/alkali dosing", protocol["anti_patterns"][0])
+
+    def test_homogenizer_protocol_checks_interaction_chamber_and_seal_fragments(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["high_pressure_homogenizer_flow_and_plunger_integrity_protocol"]
+        self.assertIn("interaction chamber/orifice for blockage", protocol["required_checks"][2])
+        self.assertIn("seal fragments/debris", protocol["required_checks"][2])
+        self.assertIn("force flow through a suspected blocked", protocol["anti_patterns"][1])
+
+    def test_preheat_exchanger_protocol_maps_thermal_performance_to_quality(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["preheat_heat_exchanger_process_performance_protocol"]
+        self.assertIn("inlet/outlet temperature", protocol["required_checks"][0])
+        self.assertIn("first boundary", protocol["required_checks"][1])
+        self.assertIn("validated sterilization", protocol["anti_patterns"][0])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
