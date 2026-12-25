@@ -225,6 +225,8 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
                 "recurring_fault_environmental_ingress_and_base_seal",
                 "hydraulic_press_pressure_decay_filter_and_level",
                 "line_synchronization_mode_and_fieldbus_handshake",
+                "machine_tool_gib_clearance_and_lubrication_delivery",
+                "machine_tool_spindle_coolant_ingress_and_waterproofing",
             )
             ],
         },
