@@ -109,3 +109,9 @@ Phase92's frozen output predates this gate and is not retroactively treated as p
 ## 7. Next phase
 
 Phase94 must use a fresh answer-hidden set. The model must produce the complete runtime packet, including exact required-check evidence and first-action priority. Freeze the output before reveal, run it through the actual runtime validator, then score first-action quality and root-cause compatibility separately. Do not reuse the revealed Phase91/92 cases as blind evidence and do not test Yuanbao yet.
+
+## 8. Repository safety state
+
+- `main` remains at `e72a903e8d5ddf4d4991938558b95ef297fc6ae2`; no merge or auto-merge was performed.
+- The Knife redesign pull request remains open and draft.
+- The latest runtime upload-package refresh was pushed to `装载件` at commit `6b68f292`.
