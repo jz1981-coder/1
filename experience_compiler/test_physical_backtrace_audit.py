@@ -580,7 +580,9 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         packet, required, review = self._protocol_coverage_packet()
         check = review["required_check_coverage"][0]
         check.update({"status": "not_applicable", "request_ids": [], "reason": "", "basis_fact_ids": [], "coverage_evidence": ""})
-        packet["physical_backtrace_scan"]["first_action_priority"]["covered_check_ids"] = []
+        remaining = review["required_check_coverage"][1]
+        remaining["status"] = "covered_by_request"
+        packet["physical_backtrace_scan"]["first_action_priority"]["covered_check_ids"] = [remaining["check_id"]]
         errors = _validate_physical_backtrace_scan(
             packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
             packet["engine_fact_registry"], packet["functional_path"],
