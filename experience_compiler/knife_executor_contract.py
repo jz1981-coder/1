@@ -6,7 +6,9 @@ to the reasoning model; provenance validation remains in the deterministic kerne
 """
 from __future__ import annotations
 
+import json
 from copy import deepcopy
+from pathlib import Path
 from typing import Any
 
 
@@ -2034,3 +2036,152 @@ def build_executor_contract(
         ],
         "output_rule": "内部完成全部中间产物；给现场只输出一把刀、为何现在选它、不同结果如何改变路径、安全/资格边界及需要回报的原始事实。"
     }
+
+
+_FORBIDDEN_BLIND_INPUT_KEYS = {
+    "answer_key", "gold_label", "root_cause", "confirmed_root_cause",
+    "actual_root_cause", "verified_root_cause", "repair_result",
+    "corrective_action", "final_diagnosis", "confirmed_failure",
+}
+
+
+def _find_forbidden_blind_fields(value: Any, path: str = "$") -> list[str]:
+    """Find answer-bearing keys before a blind prompt is rendered."""
+    found: list[str] = []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            normalized = str(key).strip().lower()
+            if normalized in _FORBIDDEN_BLIND_INPUT_KEYS:
+                found.append(f"{path}.{key}")
+            found.extend(_find_forbidden_blind_fields(child, f"{path}.{key}"))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            found.extend(_find_forbidden_blind_fields(child, f"{path}[{index}]"))
+    return found
+
+
+def build_knife_executor_prompt_payload(
+    engine_snapshot: dict[str, Any],
+    candidate_atoms: list[dict[str, Any]],
+    candidate_operators: list[dict[str, Any]],
+    operator_retrieval_audit: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Build a blind-safe, fully contracted model input from the exact Engine snapshot.
+
+    The host retrieval audit is authoritative. K operators and D/B/Q source atoms
+    are kept in separate fields. No answer ledger is accepted by this API.
+    """
+    if not isinstance(engine_snapshot, dict):
+        raise ValueError("engine_snapshot must be an Engine-owned object")
+    if not isinstance(engine_snapshot.get("snapshot_id"), str) or not engine_snapshot["snapshot_id"].strip():
+        raise ValueError("engine_snapshot.snapshot_id is required")
+    if not isinstance(candidate_atoms, list) or not isinstance(candidate_operators, list):
+        raise ValueError("candidate_atoms and candidate_operators must be separate lists")
+    if not isinstance(operator_retrieval_audit, list):
+        raise ValueError("operator_retrieval_audit must be a complete host-owned list")
+
+    forbidden = (
+        _find_forbidden_blind_fields(engine_snapshot)
+        + _find_forbidden_blind_fields(candidate_atoms, "$.candidate_atoms")
+        + _find_forbidden_blind_fields(candidate_operators, "$.candidate_operators")
+        + _find_forbidden_blind_fields(operator_retrieval_audit, "$.operator_retrieval_audit")
+    )
+    if forbidden:
+        raise ValueError("answer-bearing fields are forbidden in blind prompt input: " + ", ".join(forbidden))
+
+    expected_ids = {f"K{index:02d}" for index in range(1, 20)}
+    audit_ids = [
+        row.get("operator_id") for row in operator_retrieval_audit
+        if isinstance(row, dict) and isinstance(row.get("operator_id"), str)
+    ]
+    if (len(operator_retrieval_audit) != 19 or set(audit_ids) != expected_ids
+            or len(audit_ids) != len(set(audit_ids))):
+        raise ValueError("operator_retrieval_audit must cover K01-K19 exactly once")
+    if any(not isinstance(row, dict) or not isinstance(row.get("eligible"), bool)
+           for row in operator_retrieval_audit):
+        raise ValueError("every host operator audit row requires an explicit boolean eligible value")
+
+    eligible_ids = {
+        row["operator_id"] for row in operator_retrieval_audit if row["eligible"] is True
+    }
+    operator_ids = [
+        row.get("operator_id") for row in candidate_operators if isinstance(row, dict)
+    ]
+    if len(operator_ids) != len(candidate_operators) or len(operator_ids) != len(set(operator_ids)):
+        raise ValueError("candidate_operators must contain unique operator_id objects")
+    if set(operator_ids) != eligible_ids:
+        raise ValueError("candidate_operators must exactly match host-audited eligible K operator IDs")
+
+    atom_ids = [
+        row.get("atom_id") for row in candidate_atoms if isinstance(row, dict)
+    ]
+    if len(atom_ids) != len(candidate_atoms) or len(atom_ids) != len(set(atom_ids)):
+        raise ValueError("candidate_atoms must contain unique atom_id objects")
+    if any(not isinstance(atom_id, str) or atom_id.startswith("K") for atom_id in atom_ids):
+        raise ValueError("D/B/Q source atoms must remain separate from K strategy operator IDs")
+
+    contract = build_executor_contract(
+        engine_snapshot,
+        candidate_atoms,
+        candidate_operators,
+        source_evidence_map=None,
+        source_case_ledger=None,
+    )
+    protocol_path = Path(__file__).with_name("KNIFE_METHOD_EXECUTOR_PROTOCOL_v2.md")
+    if not protocol_path.is_file():
+        raise ValueError("KNIFE_METHOD_EXECUTOR_PROTOCOL_v2.md is missing beside the executor contract")
+    method_protocol = protocol_path.read_text(encoding="utf-8")
+    protocol_review = contract.get("protocol_applicability_review_contract", {})
+    required_protocol_ids = protocol_review.get("required_protocol_ids", [])
+    if not isinstance(required_protocol_ids, list) or not required_protocol_ids:
+        raise ValueError("executor contract is missing required reusable protocol IDs")
+
+    return {
+        "prompt_version": "knife_full_executor_prompt_v1",
+        "snapshot_id": engine_snapshot["snapshot_id"],
+        "authority": "Engine owns facts, candidate identities and root-cause settlement; Knife only proposes and ranks diagnostic actions.",
+        "engine_snapshot": deepcopy(engine_snapshot),
+        "host_operator_retrieval_audit": deepcopy(operator_retrieval_audit),
+        "retrieved_strategy_operators": deepcopy(candidate_operators),
+        "supporting_source_atoms": deepcopy(candidate_atoms),
+        "executor_contract": contract,
+        "method_executor_protocol_text": method_protocol,
+        "required_protocol_ids": list(required_protocol_ids),
+        "required_protocol_review_count": len(required_protocol_ids),
+        "response_requirements": {
+            "format": "JSON object only; no free-form preamble",
+            "separate_fields": [
+                "retrieved_operators and primary_operator_id contain K01-K19 IDs only",
+                "supporting_source_atom_ids contain D/B/Q IDs only",
+                "operator applications/rejections are separate from source atom citations",
+                "physical_backtrace_scan and protocol_applicability_assessment are explicit",
+                "medium_components are separate for multiple media/source paths",
+                "co_activated_branch_assessment and branch_chain_assessment are explicit when relevant/unknown",
+                "information_requests contain one narrow first action and distinct result branches",
+            ],
+            "no_force_fit": "If no K operator is eligible, return an empty operator list with the required reason and continue physical causal reasoning.",
+            "no_answer_claim": "Do not declare a root cause or treat any candidate as settled; return falsifiable predictions and next actions only.",
+        },
+    }
+
+
+def render_knife_executor_prompt(
+    engine_snapshot: dict[str, Any],
+    candidate_atoms: list[dict[str, Any]],
+    candidate_operators: list[dict[str, Any]],
+    operator_retrieval_audit: list[dict[str, Any]],
+) -> str:
+    """Render the complete blind-safe prompt consumed by a reasoning model."""
+    payload = build_knife_executor_prompt_payload(
+        engine_snapshot, candidate_atoms, candidate_operators, operator_retrieval_audit
+    )
+    instructions = (
+        "你是工业设备故障诊断 Knife 执行器。必须先读取完整 executor_contract 和 "
+        "KNIFE_METHOD_EXECUTOR_PROTOCOL_v2，再读取 Engine snapshot。\n"
+        "Engine facts、candidate IDs、predictions 和 host retrieval audit 是唯一当前案事实边界。\n"
+        "K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不得混写。\n"
+        "逐项完成全部 required_protocol_ids 的适用性审查；不得只列协议名称。\n"
+        "必须重建物理因果链，审查介质状态/多介质路径和同时激活支路；不得强行套刀。\n"
+        "只输出符合 response_requirements 的 JSON；不宣布根因，不改写 Engine 候选身份，不编造测点、数值、图纸、权限或现场结果。\n\n"
+    )
+    return instructions + json.dumps(payload, ensure_ascii=False, indent=2)
