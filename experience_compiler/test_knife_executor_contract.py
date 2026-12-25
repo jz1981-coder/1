@@ -472,7 +472,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         protocol = result["hoisting_wire_rope_integrity_and_load_sharing_protocol"]
         self.assertIn("broken strands", protocol["required_checks"][0])
         self.assertIn("rope tension/length sharing", protocol["required_checks"][1])
-        self.assertIn("damaged rope", protocol["anti_patterns"][0])
+        self.assertIn("load-bearing ropes", protocol["anti_patterns"][0])
 
     def test_multi_vehicle_sensor_protocol_checks_cross_talk_without_bypass(self):
         result = build_executor_contract(self.context, [], [])
@@ -520,7 +520,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         result = build_executor_contract(self.context, [], [])
         protocol = result["cnc_axis_motor_screw_mechanical_isolation_protocol"]
         self.assertIn("motor-only behavior", protocol["required_checks"][2])
-        self.assertIn("screw-end bearing", protocol["required_checks"][1])
+        self.assertIn("ball-screw end bearing", protocol["required_checks"][1])
         self.assertIn("approved procedure", protocol["safety_boundary"])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
