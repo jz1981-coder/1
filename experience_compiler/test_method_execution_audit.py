@@ -352,6 +352,33 @@ class MethodExecutionAuditTests(unittest.TestCase):
         errors = validate_method_execution_trace(trace, self.requests, self.facts, self.path)
         self.assertTrue(any("evaluated exactly once" in e for e in errors))
 
+    def test_retrieved_operators_can_all_be_not_applicable_without_forcing_a_method_action(self):
+        candidate = {
+            "operator_id": "K04",
+            "source_atom_ids": ["D4"],
+            "matched_signal_tags": ["path_boundary_unknown"],
+            "disable_conditions": ["target boundary not safely accessible"],
+            "result_branches": [{"branch_id": "A"}, {"branch_id": "B"}],
+        }
+        trace = {
+            "schema_version": "method_execution_v2",
+            "retrieved_operators": [candidate],
+            "evaluated_operator_ids": ["K04"],
+            "applications": [{
+                "application_id": "APP-K04",
+                "operator_id": "K04",
+                "source_atom_id": "D4",
+                "status": "not_applicable",
+                "reason": "The only mapped target boundary is not safely accessible in the current work state.",
+                "generated_request_ids": [],
+            }],
+            "no_applicable_operator_reason": "K04 is trigger-eligible but disabled by the current access/safety boundary; use only the independent physical path.",
+        }
+        self.assertEqual(
+            validate_method_execution_trace(trace, [], self.facts, self.path, [candidate]),
+            [],
+        )
+
     def test_no_applicable_operator_is_allowed_with_complete_negative_audit(self):
         audit = [
             {"operator_id": f"K{index:02d}", "eligible": False}
