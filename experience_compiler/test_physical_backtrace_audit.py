@@ -1,5 +1,7 @@
 import copy
+import json
 import unittest
+from pathlib import Path
 
 from knife_reasoning_kernel import evaluate_strategy, _physical_alignment_score, _validate_physical_backtrace_scan
 from knife_executor_contract import build_protocol_required_check_catalog
