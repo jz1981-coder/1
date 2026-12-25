@@ -780,6 +780,16 @@ def _validate_physical_backtrace_scan(
                 if selected_id not in mapped_request_ids:
                     errors.append("selected first action must map to at least one relevant/unknown reusable protocol")
 
+    if len(review_by_id) == len(required_protocol_ids) and review_by_id:
+        all_protocols_not_indicated = all(
+            row.get("status") == "not_indicated" for row in review_by_id.values()
+        )
+        if all_protocols_not_indicated and not _is_text(scan.get("no_specialized_protocol_reason")):
+            errors.append(
+                "when all specialized protocols are not_indicated, no_specialized_protocol_reason is required; "
+                "use general physical reasoning without force-fitting"
+            )
+
     concurrent = scan.get("concurrent_fault_assessment")
     if not _is_obj(concurrent):
         errors.append("physical_backtrace_scan.concurrent_fault_assessment is required")
