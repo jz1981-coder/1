@@ -376,6 +376,20 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("mechanical obstruction, foreign material", protocol["decision_branches"][0])
         self.assertIn("Never force the actuator", protocol["safety_boundary"])
 
+    def test_dual_drive_protocol_checks_each_side_and_mechanical_retention(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["dual_drive_independent_branch_and_torque_shaft_retention_protocol"]
+        self.assertIn("separate command, supply, drive", protocol["required_checks"][0])
+        self.assertIn("axial retention, limit blocks/stops", protocol["required_checks"][2])
+        self.assertIn("two independent faults", protocol["decision_branches"][0])
+
+    def test_hydraulic_actuator_protocol_includes_foreign_object_obstruction(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["hydraulic_actuator_physical_obstruction_protocol"]
+        self.assertIn("mechanical obstruction/foreign-material branch", protocol["required_checks"][1])
+        self.assertIn("mechanical obstruction, foreign material", protocol["decision_branches"][0])
+        self.assertIn("Never force the actuator", protocol["safety_boundary"])
+
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
         self.assertIn("唯一拥有机理身份", result["authority"]["Engine"])
