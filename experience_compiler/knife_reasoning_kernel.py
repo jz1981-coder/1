@@ -832,6 +832,11 @@ def _validate_physical_backtrace_scan(
                                     f"protocol {protocol_id} check {item.get('check_id')} requires a reason"
                                 )
                             request_ids = item.get("request_ids", [])
+                            expected_check = next(
+                                (row.get("required_check") for row in expected_rows
+                                 if _is_obj(row) and row.get("check_id") == item.get("check_id")),
+                                None,
+                            )
                             if check_status in ("covered_by_request", "deferred_to_later_round"):
                                 if not isinstance(request_ids, list) or not request_ids:
                                     errors.append(
@@ -839,15 +844,35 @@ def _validate_physical_backtrace_scan(
                                     )
                                 else:
                                     actionable_count += 1
+                                    evidence = item.get("coverage_evidence")
+                                    if not _is_text(evidence) or evidence != expected_check:
+                                        errors.append(
+                                            f"protocol {protocol_id} check {item.get('check_id')} coverage_evidence must exactly equal the host required_check text"
+                                        )
                                     for request_id in request_ids:
                                         if request_id not in request_by_id or request_id not in candidate_ids:
                                             errors.append(
                                                 f"protocol {protocol_id} check {item.get('check_id')} cites a request outside its candidate_request_ids"
                                             )
+                                            continue
+                                        request = request_by_id[request_id]
+                                        request_text = " ".join(
+                                            str(request.get(key, "")) for key in (
+                                                "question", "action", "action_text", "target_unknown", "target_boundary"
+                                            )
+                                        )
+                                        if _is_text(expected_check) and expected_check not in request_text:
+                                            errors.append(
+                                                f"protocol {protocol_id} check {item.get('check_id')} required_check text is absent from cited request {request_id}"
+                                            )
                             else:
                                 if request_ids not in ([], None):
                                     errors.append(
                                         f"protocol {protocol_id} check {item.get('check_id')} cannot cite requests when {check_status}"
+                                    )
+                                if item.get("coverage_evidence") not in ("", None):
+                                    errors.append(
+                                        f"protocol {protocol_id} check {item.get('check_id')} {check_status} cannot claim coverage_evidence"
                                     )
                                 basis = item.get("basis_fact_ids")
                                 if (not isinstance(basis, list) or not basis
@@ -866,6 +891,45 @@ def _validate_physical_backtrace_scan(
                 selected_id = mapping.get("request_id") if _is_obj(mapping) else None
                 if selected_id not in mapped_request_ids:
                     errors.append("selected first action must map to at least one relevant/unknown reusable protocol")
+
+    if protocol_required_checks is not None:
+        priority = scan.get("first_action_priority")
+        selected_mapping = scan.get("selected_action_mapping")
+        if not _is_obj(priority):
+            errors.append("first_action_priority object is required when host protocol checks are supplied")
+        elif not _is_obj(selected_mapping):
+            errors.append("first_action_priority requires selected_action_mapping")
+        else:
+            selected_request_id = selected_mapping.get("request_id")
+            if priority.get("selected_request_id") != selected_request_id:
+                errors.append("first_action_priority.selected_request_id must match selected_action_mapping.request_id")
+            if selected_request_id not in request_by_id:
+                errors.append("first_action_priority must select an existing information request")
+            covered_ids = priority.get("covered_check_ids")
+            if not isinstance(covered_ids, list) or len(covered_ids) != len(set(covered_ids)):
+                errors.append("first_action_priority.covered_check_ids must be a unique list")
+                covered_ids = []
+            actual_first_checks = []
+            for row in review_by_id.values():
+                if row.get("status") not in ("relevant", "unknown"):
+                    continue
+                for coverage in row.get("required_check_coverage", []):
+                    if (_is_obj(coverage)
+                            and coverage.get("status") == "covered_by_request"
+                            and selected_request_id in coverage.get("request_ids", [])):
+                        actual_first_checks.append(coverage.get("check_id"))
+            if set(covered_ids) != set(actual_first_checks):
+                errors.append("first_action_priority.covered_check_ids must exactly match required checks covered by the selected first request")
+            if any(row.get("status") in ("relevant", "unknown") for row in review_by_id.values()) and not actual_first_checks:
+                errors.append("selected first action must directly cover at least one required check from a relevant/unknown protocol")
+            separated = priority.get("separated_mechanism_ids")
+            if (not isinstance(separated, list) or len(separated) != len(set(separated))
+                    or any(mid not in engine_mechanism_ids for mid in separated)):
+                errors.append("first_action_priority.separated_mechanism_ids must be unique Engine mechanism IDs")
+            elif len(engine_mechanism_ids) >= 2 and len(separated) < 2:
+                errors.append("first_action_priority must name at least two Engine mechanisms separated by the first action")
+            if not _is_text(priority.get("priority_reason")):
+                errors.append("first_action_priority.priority_reason is required")
 
     if len(review_by_id) == len(required_protocol_ids) and review_by_id:
         all_protocols_not_indicated = all(
