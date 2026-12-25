@@ -484,6 +484,8 @@ def _validate_physical_backtrace_scan(
         "recurring_fault_environmental_ingress_and_base_seal",
         "hydraulic_press_pressure_decay_filter_and_level",
         "line_synchronization_mode_and_fieldbus_handshake",
+        "machine_tool_gib_clearance_and_lubrication_delivery",
+        "machine_tool_spindle_coolant_ingress_and_waterproofing",
     }
     if not _is_obj(protocol_review):
         errors.append("physical_backtrace_scan.protocol_applicability_assessment is required")
