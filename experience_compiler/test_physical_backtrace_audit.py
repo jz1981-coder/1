@@ -639,6 +639,59 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         )
         self.assertTrue(any("cannot claim required_check_coverage" in error for error in errors))
 
+    def test_phase94_frozen_outputs_pass_host_protocol_coverage_gate(self):
+        output_path = Path(__file__).resolve().parents[1] / "blind_tests" / "PHASE94_EVIDENCE_BACKED_7_CASE_GPT6_RUN1_FROZEN_2026-12-25.json"
+        frozen = json.loads(output_path.read_text(encoding="utf-8"))
+        required = build_protocol_required_check_catalog()
+        fact_id_map = {"F01": "F1", "F02": "F2", "F03": "F3", "F04": "F4"}
+        for case in frozen["cases"]:
+            packet = base_packet()
+            scan = packet["physical_backtrace_scan"]
+            template = copy.deepcopy(packet["information_requests"][0])
+            requests = []
+            for row in case["requests"]:
+                request = copy.deepcopy(template)
+                request.update({
+                    "request_id": row["request_id"],
+                    "action_id": f"A-{case['case_id']}-{row['request_id']}",
+                    "question": row["question"],
+                    "target_unknown": row["target_unknown"],
+                    "target_boundary": row["target_boundary"],
+                })
+                requests.append(request)
+            reviews = []
+            for original in case["protocol_reviews"]:
+                review = copy.deepcopy(original)
+                review["basis_fact_ids"] = [
+                    fact_id_map.get(fid, fid) for fid in review.get("basis_fact_ids", [])
+                ]
+                for coverage in review.get("required_check_coverage", []):
+                    coverage["basis_fact_ids"] = [
+                        fact_id_map.get(fid, fid) for fid in coverage.get("basis_fact_ids", [])
+                    ]
+                reviews.append(review)
+            scan["protocol_applicability_assessment"]["required_protocol_ids"] = list(required)
+            scan["protocol_applicability_assessment"]["reviews"] = reviews
+            scan["selected_action_mapping"].update({
+                "request_id": case["selected_action_mapping"]["request_id"],
+                "target_unknown": case["selected_action_mapping"]["target_unknown"],
+                "target_boundary": case["selected_action_mapping"]["target_boundary"],
+                "why_first": case["first_action_priority"]["priority_reason"],
+            })
+            scan["first_action_priority"] = copy.deepcopy(case["first_action_priority"])
+            scan["first_action_priority"]["separated_mechanism_ids"] = ["M1", "M2"]
+            scan["no_specialized_protocol_reason"] = case.get("no_specialized_protocol_reason")
+            facts = [
+                {"fact_id": "F1", "epistemic_status": "observed", "source_ref": "phase94-test", "fact": "Observed symptom fact one."},
+                {"fact_id": "F2", "epistemic_status": "observed", "source_ref": "phase94-test", "fact": "Observed symptom fact two."},
+                {"fact_id": "F3", "epistemic_status": "unknown", "source_ref": "phase94-test", "fact": "Unmeasured physical boundary."},
+                {"fact_id": "F4", "epistemic_status": "unknown", "source_ref": "phase94-test", "fact": "Unmeasured secondary boundary."},
+            ]
+            errors = _validate_physical_backtrace_scan(
+                scan, ["M1", "M2"], facts, packet["functional_path"], requests, required
+            )
+            self.assertEqual(errors, [], f"{case['case_id']}: {errors}")
+
     def test_all_specialized_protocols_not_indicated_requires_general_reason(self):
         packet = base_packet()
         packet["physical_backtrace_scan"].pop("no_specialized_protocol_reason", None)
