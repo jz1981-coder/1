@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from knife_reasoning_kernel import evaluate_strategy, _physical_alignment_score, _validate_physical_backtrace_scan
-from knife_executor_contract import build_protocol_required_check_catalog
+from knife_executor_contract import build_protocol_required_check_catalog, build_functional_element_role_catalog
 from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 
@@ -701,6 +701,90 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
                 scan, ["M1", "M2"], facts, packet["functional_path"], requests, required
             )
             self.assertEqual(errors, [], f"{case['case_id']}: {errors}")
+
+    def _functional_element_packet(self):
+        packet = base_packet()
+        scan = packet["physical_backtrace_scan"]
+        roles = build_functional_element_role_catalog()
+        request = packet["information_requests"][0]
+        scan["functional_element_inventory"] = [
+            {
+                "role_id": role["role_id"],
+                "status": "unknown",
+                "component_or_boundary": role["name"],
+                "basis_fact_ids": ["F1"],
+                "target_unknown": request["target_unknown"],
+                "target_boundary": request["target_boundary"],
+                "candidate_request_ids": ["R1"],
+                "reason": "The physical role has not yet been directly measured in this case.",
+            }
+            for role in roles
+        ]
+        scan["candidate_mechanism_role_mapping"] = [
+            {
+                "mechanism_id": mechanism_id,
+                "functional_element_role_ids": ["source_prime_mover", "mechanical_force_torque_transmission"],
+                "prediction": f"{mechanism_id} predicts a measurable failure at its mapped physical element.",
+                "contrary_observable": f"{mechanism_id} is contradicted if the mapped element remains normal during the fault.",
+                "basis_fact_ids": ["F1"],
+            }
+            for mechanism_id in packet["engine_mechanism_ids"]
+        ]
+        return packet, roles
+
+    def test_functional_element_inventory_passes_complete_host_role_mapping(self):
+        packet, roles = self._functional_element_packet()
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], None, roles,
+        )
+        self.assertEqual(errors, [])
+
+    def test_functional_element_inventory_rejects_missing_mechanical_transmission_role(self):
+        packet, roles = self._functional_element_packet()
+        packet["physical_backtrace_scan"]["functional_element_inventory"] = [
+            row for row in packet["physical_backtrace_scan"]["functional_element_inventory"]
+            if row["role_id"] != "mechanical_force_torque_transmission"
+        ]
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], None, roles,
+        )
+        self.assertTrue(any("must classify every host role_id exactly once" in error for error in errors))
+
+    def test_candidate_mechanism_role_mapping_must_cover_every_engine_mechanism(self):
+        packet, roles = self._functional_element_packet()
+        packet["physical_backtrace_scan"]["candidate_mechanism_role_mapping"].pop()
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], None, roles,
+        )
+        self.assertTrue(any("must map every Engine mechanism exactly once" in error for error in errors))
+
+    def test_unknown_functional_element_role_requires_matching_existing_request(self):
+        packet, roles = self._functional_element_packet()
+        packet["physical_backtrace_scan"]["functional_element_inventory"][0]["candidate_request_ids"] = ["R999"]
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], None, roles,
+        )
+        self.assertTrue(any("cites missing request R999" in error for error in errors))
+
+    def test_candidate_mechanism_cannot_map_to_not_applicable_role(self):
+        packet, roles = self._functional_element_packet()
+        row = packet["physical_backtrace_scan"]["functional_element_inventory"][0]
+        row.update({"status": "not_applicable", "candidate_request_ids": [], "reason": "No such element exists in this machine path."})
+        packet["physical_backtrace_scan"]["candidate_mechanism_role_mapping"][0]["functional_element_role_ids"] = [row["role_id"]]
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], None, roles,
+        )
+        self.assertTrue(any("cannot map to a not_applicable functional role" in error for error in errors))
 
     def test_all_specialized_protocols_not_indicated_requires_general_reason(self):
         packet = base_packet()
