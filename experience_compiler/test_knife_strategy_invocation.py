@@ -82,8 +82,17 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
         }
         prompt = "Knife instructions\\n" + json.dumps(prompt_payload)
         engine_packet = {
+            "owner": "Engine",
             "case_id": "C1348",
+            "run_id": "RUN-C1348",
+            "state_version": 1,
+            "state_sequence": 1,
+            "engine_mechanism_ids": [],
             "candidate_views": {"snapshot_id": "P95-C1348-R0"},
+            "mechanism_identity_snapshots": [],
+            "mechanism_predictions": [],
+            "experiences": [],
+            "actions": [],
         }
         response = {"strategy_reasoning": {"information_requests": []}}
         with patch("knife_runtime_entry.assemble_action_pool") as assemble:
@@ -93,6 +102,20 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
         self.assertEqual(result["knife_assembly"]["status"], "assembled")
         self.assertEqual(assemble.call_args.args[0]["strategy_reasoning"], response["strategy_reasoning"])
         self.assertNotIn("strategy_reasoning", engine_packet)
+
+    def test_incomplete_engine_packet_is_rejected_before_model_call(self):
+        prompt = "Knife instructions\\n" + json.dumps({
+            "engine_snapshot": {"snapshot_id": "P95-C1348-R0", "case_id": "C1348"},
+        })
+        packet = {
+            "case_id": "C1348",
+            "candidate_views": {"snapshot_id": "P95-C1348-R0"},
+        }
+        called = []
+        result = execute_knife_strategy(prompt, packet, lambda request: called.append(request))
+        self.assertEqual(result["status"], "engine_packet_incomplete")
+        self.assertIn("owner", result["errors"][0])
+        self.assertEqual(called, [])
 
     def test_handoff_rejects_stale_snapshot_or_preinjected_strategy(self):
         prompt = "Knife instructions\\n" + json.dumps({
@@ -107,6 +130,25 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
         result = execute_knife_strategy(prompt, packet, lambda _request: {})
         self.assertEqual(result["status"], "rejected")
         self.assertIn("caller-supplied", result["errors"][0])
+
+    def test_assembler_rejection_is_not_reported_as_successful_handoff(self):
+        prompt = "Knife instructions\\n" + json.dumps({
+            "engine_snapshot": {"snapshot_id": "P95-C1348-R0", "case_id": "C1348"},
+        })
+        packet = {
+            "owner": "Engine", "case_id": "C1348", "run_id": "RUN-C1348",
+            "state_version": 1, "state_sequence": 1, "engine_mechanism_ids": [],
+            "candidate_views": {"snapshot_id": "P95-C1348-R0"},
+            "mechanism_identity_snapshots": [], "mechanism_predictions": [],
+            "experiences": [], "actions": [],
+        }
+        with patch("knife_runtime_entry.assemble_action_pool") as assemble:
+            assemble.return_value = {"status": "error", "errors": ["fixture rejected"]}
+            result = execute_knife_strategy(
+                prompt, packet, lambda _request: {"strategy_reasoning": {"information_requests": []}}
+            )
+        self.assertEqual(result["status"], "knife_assembly_rejected")
+        self.assertEqual(result["knife_assembly"]["status"], "error")
 
     def test_handoff_rejects_model_envelope_before_runtime(self):
         prompt = "Knife instructions\\n" + json.dumps({
