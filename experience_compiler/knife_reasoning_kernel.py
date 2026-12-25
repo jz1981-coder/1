@@ -277,6 +277,7 @@ def _validate_physical_backtrace_scan(
     fact_registry: list[dict[str, Any]],
     functional_path: dict[str, Any],
     requests: list[dict[str, Any]],
+    protocol_required_checks: dict[str, list[dict[str, str]]] | None = None,
 ) -> list[str]:
     """Require a fact-grounded physical backtrace and bind it to the proposed first action."""
     errors: list[str] = []
@@ -1282,6 +1283,7 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
             packet.get("engine_fact_registry", []),
             path if _is_obj(path) else {},
             requests,
+            packet.get("protocol_required_checks"),
         ))
         errors.extend(validate_method_execution_trace(
             packet.get("method_execution_trace"),
