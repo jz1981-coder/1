@@ -192,6 +192,7 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "target_node": "expected output signal",
             "candidate_request_ids": [],
         },
+        "no_specialized_protocol_reason": "No specialized protocol trigger is established by this synthetic input/output transfer fixture; the unresolved transfer boundary is addressed by general physical backtrace.",
         "protocol_applicability_assessment": {
             "reviews": [
                 {
