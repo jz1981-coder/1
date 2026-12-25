@@ -795,6 +795,67 @@ def build_executor_contract(
             ],
             "safety_boundary": "Do not alter validated sterilization or pharmaceutical utility parameters without change control. Isolate, depressurize and follow hygienic procedures before opening exchanger or steam lines."
         },
+        "textile_periodic_defect_transmission_mapping_protocol": {
+            "trigger": "Yarn/sliver/fabric quality shows periodic waves, repeated bands or mechanical defects with a measurable wavelength/frequency.",
+            "required_checks": [
+                "Measure defect wavelength/frequency at a known line speed and compare it with roller circumference, gear/belt tooth pitch, pulley ratio and shaft rotational frequencies.",
+                "Trace the periodic signal backward through drafting rollers, apron/roller drives, toothed belts, pulleys, gears and bearings; verify actual speed ratios rather than relying only on setpoints.",
+                "Compare affected and normal spindles/lanes under the same material and speed conditions to localize the first position where the periodic defect appears.",
+                "Inspect toothed-belt tooth engagement, tension, pulley wear, eccentricity and roller runout when the defect frequency is synchronous with a transmission element."
+            ],
+            "decision_branches": [
+                "Defect wavelength matches roller circumference or its harmonic: inspect roller eccentricity, bearing and pressure.",
+                "Defect frequency matches belt tooth/pulley ratio or drive shaft: inspect belt engagement, tension, pulley and gear transmission.",
+                "Defect varies with draft/speed ratio but not one rotating component: inspect drive synchronization, drafting settings and feed tension.",
+                "Defect is not repeatable across speed/material or instrument methods: verify sampling, test method and material input before changing mechanics."
+            ],
+            "anti_patterns": [
+                "Changing draft ratio, roller pressure and speed simultaneously before locating the periodic source.",
+                "Treating a periodic product defect as a material-quality problem without comparing its wavelength with machine kinematics."
+            ],
+            "safety_boundary": "Use guarded measurement and approved stopped-machine inspection. Never touch belts, rollers or rotating shafts during operation."
+        },
+        "twist_plate_travel_and_limit_switch_protocol": {
+            "trigger": "Spinning twist/twist-setting is incorrect, twist plate does not reach its set position, or a travel/limit switch is intermittently made.",
+            "required_checks": [
+                "Compare twist setpoint, plate command, actual plate travel, limit-switch contact position and controller/relay response in the same setup or approved cycle.",
+                "Inspect plate-bearing freedom, shaft play, linkage, stop and switch bracket alignment before adjusting the switch contact point.",
+                "Verify the actual switch state at the electrical input and the physical point of contact; a normal PLC bit does not prove the mechanism reaches the required travel.",
+                "After repair, verify the plate completes its full travel and the switch changes state with repeatable mechanical margin."
+            ],
+            "decision_branches": [
+                "Plate travel is restricted or rough and switch contact is missed: inspect bearing, shaft, linkage and mechanical stop.",
+                "Plate travel is correct but switch input is absent: inspect switch, wiring, bracket and contact adjustment.",
+                "Switch input changes correctly but twist remains wrong: verify drive/gear ratio, spindle/delivery speed and process setting.",
+                "Plate position and switch state are correct but control output is wrong: inspect relay/PLC logic and parameter mapping."
+            ],
+            "anti_patterns": [
+                "Adjusting the limit switch to compensate for a seized or worn plate bearing.",
+                "Changing twist parameters before verifying actual spindle/delivery ratio and plate travel."
+            ],
+            "safety_boundary": "Isolate motion and secure stored mechanical energy before inspecting plate bearings, linkage or limit-switch mounting."
+        },
+        "vfd_keypad_stop_leakage_and_local_remote_control_protocol": {
+            "trigger": "VFD or machine intermittently fails to start, stops without a clear external command, or control-board voltage/status changes when the keypad/front panel is connected.",
+            "required_checks": [
+                "Compare external start/stop input, keypad STOP state, local/remote control mode, drive enable and control-board supply voltage during successful and failed attempts.",
+                "Under isolation, disconnect the keypad/front-panel interface only according to the drive procedure; compare behavior with external-terminal control without bypassing any safety stop.",
+                "Inspect keypad membrane/STOP key leakage, connector contamination, ribbon cable and front-panel board for unintended current paths or voltage drop.",
+                "Verify control-board supply and reference at the drive while the keypad is connected and disconnected; do not replace the power board before confirming the load causing the voltage drop."
+            ],
+            "decision_branches": [
+                "Failure appears only with keypad connected and STOP input is active/leaky: inspect keypad membrane, STOP key and front-panel connector.",
+                "Failure remains with keypad isolated and external start input absent: trace external control wiring, selector and permissive chain.",
+                "Start input is valid but control-board voltage collapses: inspect internal supply loading, keypad/front-panel branch and drive control board.",
+                "Control supply and command are valid but drive will not run: inspect drive protection, enable state, motor and load."
+            ],
+            "anti_patterns": [
+                "Disabling or bypassing emergency-stop/safety-stop functions to make the VFD start.",
+                "Replacing the VFD power board before isolating a keypad/front-panel load that may be pulling down control voltage.",
+                "Assuming the external start button is faulty when the drive's own keypad STOP path may be active."
+            ],
+            "safety_boundary": "Use the manufacturer's control-mode and keypad-disconnection procedure. Preserve all emergency-stop and safety-stop functions; isolate mains before opening the drive."
+        },
         "protocol_applicability_review_contract": {
             "mandatory": True,
             "purpose": "Make the model explicitly decide which reusable engineering protocols apply before choosing an action, rather than listing methods as background text.",
@@ -830,7 +891,10 @@ def build_executor_contract(
                 "hydraulic_actuator_physical_obstruction",
                 "cip_dilution_and_utility_interface_valve",
                 "high_pressure_homogenizer_flow_and_plunger_integrity",
-                "preheat_heat_exchanger_process_performance"
+                "preheat_heat_exchanger_process_performance",
+                "textile_periodic_defect_transmission_mapping",
+                "twist_plate_travel_and_limit_switch",
+                "vfd_keypad_stop_leakage_and_local_remote_control"
             ],
             "status_values": ["relevant", "not_indicated", "unknown"],
             "required_fields_per_review": [
