@@ -20,6 +20,14 @@ FORBIDDEN_KEYS = {
 }
 MAX_PROMPT_BYTES = 900_000
 
+# Keep aligned with knife_runtime_entry.assemble_action_pool's Engine-owned
+# packet contract. Validate before spending a target-model call.
+REQUIRED_ENGINE_PACKET_FIELDS = (
+    "owner", "case_id", "run_id", "state_version", "state_sequence",
+    "engine_mechanism_ids", "candidate_views", "mechanism_identity_snapshots",
+    "mechanism_predictions", "experiences", "actions",
+)
+
 
 def _canonical(value: Any) -> str:
     return json.dumps(
@@ -184,6 +192,18 @@ def execute_knife_strategy(
     if prompt_case_id is not None and prompt_case_id != engine_packet.get("case_id"):
         return {"status": "rejected", "errors": ["rendered prompt case_id does not match Engine packet"]}
 
+    missing_packet_fields = [
+        field for field in REQUIRED_ENGINE_PACKET_FIELDS if field not in engine_packet
+    ]
+    if missing_packet_fields:
+        return {
+            "status": "engine_packet_incomplete",
+            "errors": [
+                "Engine packet is missing fields required by Knife runtime: "
+                + ", ".join(missing_packet_fields)
+            ],
+        }
+
     if not callable(model_adapter):
         return {"status": "rejected", "errors": ["a configured target-model adapter callable is required"]}
     try:
@@ -212,6 +232,20 @@ def execute_knife_strategy(
             "status": "knife_runtime_error",
             "request_id": request["request_id"],
             "errors": [f"Knife action-pool assembly failed: {type(exc).__name__}: {exc}"],
+        }
+    assembly_status = assembled.get("status") if isinstance(assembled, dict) else None
+    if assembly_status != "assembled":
+        return {
+            "status": "knife_assembly_rejected",
+            "request_id": request["request_id"],
+            "model_response_validation": validated["status"],
+            "knife_assembly": assembled,
+            "selection_authority": "not_selected_not_authorized",
+            "errors": (
+                assembled.get("errors", ["Knife assembler did not return assembled status"])
+                if isinstance(assembled, dict) else
+                ["Knife assembler returned a non-object result"]
+            ),
         }
     return {
         "status": "model_strategy_handed_to_knife",
