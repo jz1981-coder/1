@@ -487,6 +487,143 @@ def build_executor_contract(
             "action_rule": "For intermittent movement faults, choose a same-event test at the earliest accessible boundary after coil command: actual valve shift or pressure response at an approved test point. Coil energization alone may be a prerequisite check, but is not sufficient to close the valve branch.",
             "feasibility_and_safety": "Do not touch or manually override energized valves, loosen pressurized fittings, or infer spool movement from coil voltage alone. Only use confirmed test points and suitable rated instruments under qualified personnel and approved isolation procedures."
         },
+        "concurrent_motor_start_auxiliary_permissives_protocol": {
+            "trigger": "Motor or turning-gear drive fails to start, trips on high current, or a replacement motor still draws excessive current under coupled load.",
+            "required_checks": [
+                "Record the exact start stage, contactor/drive output, phase availability and motor current before and after the first transition.",
+                "List every required auxiliary that reduces or permits load (including jacking/lift oil, lubrication, cooling, brake release and coupling permissives) only where the equipment actually uses it.",
+                "Verify each auxiliary's command, physical operation and process confirmation independently; do not infer operation from a PLC bit or contactor sound.",
+                "If current is normal uncoupled but rises after engagement, inspect the driven load and required pre-lubrication/pre-lift auxiliaries before condemning the motor."
+            ],
+            "decision_branches": [
+                "A phase is absent at motor terminals: inspect upstream protection, contactor poles and connections.",
+                "Motor current is balanced but high only when coupled: verify the actual mechanical load and all required lubrication/lift/brake auxiliaries.",
+                "One auxiliary command is present but physical flow/pressure is absent: trace that auxiliary's own supply, actuator and confirmation chain.",
+                "More than one branch is abnormal: preserve and track concurrent faults; do not stop after finding the first."
+            ],
+            "anti_patterns": [
+                "Treating a replacement motor's high coupled current as proof the replacement motor is defective.",
+                "Assuming a required lubrication or jacking pump is operating because its command or indicator is present.",
+                "Closing the diagnosis after finding one fault when another independent permissive/load fault remains."
+            ],
+            "safety_boundary": "Use approved isolation and coupling procedures. Do not uncouple or run machinery without the required lubrication, lifting oil, guarding and manufacturer-approved conditions."
+        },
+        "reduced_voltage_starter_transition_protocol": {
+            "trigger": "Motor fails during reduced-voltage starting, trips at transition, or start current/torque changes abnormally between reduced and full voltage.",
+            "required_checks": [
+                "Capture the actual start sequence: start request, reduced-voltage contactor state, timer/transition setting, transition command, full-voltage contactor state and motor current through the transition.",
+                "Compare the configured transition delay and sequence against the machine's approved setting/diagram; do not invent a universal timer value.",
+                "Distinguish transition timing error from missing phase, contactor pole failure, motor load and mechanical stall using same-event state/current evidence."
+            ],
+            "decision_branches": [
+                "Transition command is late/early or sequence overlap is wrong while supply and motor load are otherwise consistent: verify the approved timer/logic setting and interlock sequence.",
+                "Transition command is correct but a pole fails to make: inspect contactor coil, auxiliary feedback and main contacts.",
+                "Current remains high before and after transition: investigate motor, supply and mechanical load rather than adjusting the timer."
+            ],
+            "anti_patterns": [
+                "Changing the timer by trial and error without preserving the original setting and confirming the starter topology.",
+                "Assuming every reduced-voltage starter uses the same transition time or contactor arrangement."
+            ],
+            "safety_boundary": "Starter inspection and voltage/current measurements require qualified personnel, suitable rated equipment and approved electrical safety procedures."
+        },
+        "phase_sequence_rotation_and_coupling_protocol": {
+            "trigger": "Motor replacement/rewiring, coupling oil/lubrication failure, unexpected reverse rotation, bearing heating or coupling vibration.",
+            "required_checks": [
+                "Before evaluating coupling lubrication or bearing damage, verify the motor's actual rotation direction against the equipment's required direction using an approved safe commissioning method.",
+                "Verify phase sequence at the correct isolated/approved point and confirm the driven shaft's actual direction; do not infer direction from cable colors or assumed phase order.",
+                "Compare motor input speed/direction with driven output speed/direction and coupling condition under the same operating state.",
+                "If direction is correct but vibration remains, assess coupling alignment, concentricity and installation before attributing the symptom to the bearing alone."
+            ],
+            "decision_branches": [
+                "Actual motor rotation is reversed: correct the phase sequence under isolation and verify the required direction before loaded operation.",
+                "Motor direction is correct but coupling output/lubrication is abnormal: inspect coupling pump, oil path and internal coupling condition.",
+                "Direction and lubrication are correct but vibration persists: inspect alignment, concentricity, balance and bearing condition."
+            ],
+            "anti_patterns": [
+                "Running a fluid coupling or lubrication-dependent assembly in the wrong direction to see whether it improves.",
+                "Replacing bearings before verifying motor rotation and coupling lubrication."
+            ],
+            "safety_boundary": "Rotation checks must use guarded, approved commissioning conditions. Isolate before changing phase wiring; never approach exposed rotating shafts."
+        },
+        "brake_and_contactor_release_physics_protocol": {
+            "trigger": "Contactor or electromagnetic brake remains engaged after command release, motor remains powered after stop, or actuator/hoist motor overheats under a no-motion condition.",
+            "required_checks": [
+                "Compare operator command, PLC output, coil voltage/current, contactor armature or brake mechanical release, main-contact state and motor terminal supply through the release event.",
+                "If the command and coil supply are removed but the armature releases slowly, inspect residual magnetism, core/armature condition, air gap, shading/shorted-turn components and suppression circuit as applicable.",
+                "If motor current is high with no movement, verify actual brake release and mechanical freedom before attributing the fault to motor windings.",
+                "For a failed actuator/hoist motor, inspect brake coil continuity and mechanical brake release before treating motor winding damage as the initiating cause."
+            ],
+            "decision_branches": [
+                "Command remains active: trace switch, self-hold, relay and PLC logic.",
+                "Command is off but coil remains energized: trace suppression, wiring, relay and output leakage.",
+                "Coil is de-energized but contactor armature releases slowly: inspect residual magnetism and mechanical release.",
+                "Brake command is present but brake coil is open or brake remains applied: inspect rectifier/supply, coil and brake mechanism.",
+                "Brake is released but motor remains energized: inspect welded main contacts and downstream supply."
+            ],
+            "anti_patterns": [
+                "Assuming delayed release is a welded main contact without checking coil de-energization and armature motion.",
+                "Assuming a burned motor is the initiating fault without checking whether its brake was mechanically locked.",
+                "Bypassing a holding brake or contactor interlock to force movement."
+            ],
+            "safety_boundary": "Secure suspended loads and isolate stored electrical/mechanical energy. Never bypass a holding brake, safety circuit or contactor interlock."
+        },
+        "ac_actuator_phase_shift_circuit_protocol": {
+            "trigger": "Single-phase AC electric actuator moves asymmetrically by direction, fails one direction, overshoots or behaves abnormally despite a stable command.",
+            "required_checks": [
+                "Compare command, direction relay/output, motor winding continuity and phase-shifting capacitor condition against the actuator's own circuit diagram/specification.",
+                "Under isolation and capacitor discharge procedure, inspect the phase-shifting capacitor and its terminals for an open leg, loss of capacitance or loose connection.",
+                "Distinguish a control command change from an electrical phase-shift/motor branch fault and from a mechanical valve/stem jam."
+            ],
+            "decision_branches": [
+                "Command/output is missing in one direction: trace controller, relay and interlock.",
+                "Command is present but the phase-shifting capacitor branch is open/out of specification: repair the specified capacitor/connection.",
+                "Motor circuit is correct but physical travel is blocked: inspect stem, valve and actuator mechanics."
+            ],
+            "anti_patterns": [
+                "Applying external power to an actuator without confirming its circuit, rating, interlocks and safe mechanical state.",
+                "Replacing the controller or motor before checking the phase-shifting capacitor branch on an applicable single-phase actuator."
+            ],
+            "safety_boundary": "Isolate supply and safely discharge capacitors before resistance/capacitance checks. Use only the actuator-specific circuit and component rating."
+        },
+        "vibration_induced_instrument_signal_protocol": {
+            "trigger": "Process temperature/pressure/level signal intermittently alarms or trips on a vibrating machine, especially when tightening temporarily restores operation.",
+            "required_checks": [
+                "Compare the process variable with an independent suitable measurement while recording the sensor signal and vibration in the same event window.",
+                "Inspect the sensor terminal/junction box, cable entry, mounting bracket and terminal retention for resonance, looseness, strain and vibration transmission.",
+                "Where safe and feasible, correlate signal continuity with natural vibration/load changes; do not tap or disturb energized equipment to force the fault.",
+                "Separate a genuine process-variable excursion from an intermittent sensor wiring/reference fault caused by mechanical vibration."
+            ],
+            "decision_branches": [
+                "Independent process measurement is stable while sensor signal drops/jumps with vibration: inspect sensor terminals, junction-box mounting, cable strain relief and signal reference.",
+                "Independent and instrument measurements change together: investigate the actual process, cooling/load and sensor location.",
+                "Signal is stable but controller input changes: inspect transmitter supply, input module, grounding/reference and sampling chain."
+            ],
+            "anti_patterns": [
+                "Replacing a sensor before checking its junction-box mounting and vibration-induced terminal loosening.",
+                "Treating a temporary recovery after tightening as proof the process variable was abnormal."
+            ],
+            "safety_boundary": "Do not open hazardous process enclosures or disturb energized terminals. Use approved isolation and suitable process-safe measurement points."
+        },
+        "position_indexed_mechanical_load_protocol": {
+            "trigger": "Servo overload, torque rise, vibration or following error varies with axis position, travel direction or proximity to a tool-change/limit position.",
+            "required_checks": [
+                "Use existing drive diagnostics or an approved safe controlled move to compare motor current/torque against actual axis position across the complete accessible travel.",
+                "Record direction, speed, load and position together; a single stationary or one-point current reading cannot rule out position-dependent binding.",
+                "Compare the loaded axis behavior with the motor/drive's approved isolated test only when the machine procedure permits it and the original mechanical state is preserved.",
+                "Inspect screw support, nut, guide/gib clearance, alignment, lubrication, cable-chain interference and position-specific external loads where the torque profile first rises."
+            ],
+            "decision_branches": [
+                "Current/torque rises progressively at a repeatable position while command remains consistent: inspect mechanical transmission and guide clearance at that position.",
+                "Current is high across all positions and an approved motor-only test remains abnormal: investigate motor, brake and drive.",
+                "Feedback error changes without corresponding torque/load rise: inspect encoder, cable, reference and receiver."
+            ],
+            "anti_patterns": [
+                "Using one-point current or motor temperature as a substitute for a position-indexed load profile.",
+                "Changing servo gain/torque limits before identifying the position-dependent mechanical resistance.",
+                "Forcing motion through a tight or obstructed axis."
+            ],
+            "safety_boundary": "Use only approved travel limits and guarded motion. Keep personnel clear of pinch/crush zones and never defeat overtravel or safety interlocks."
+        },
         "protocol_applicability_review_contract": {
             "mandatory": True,
             "purpose": "Make the model explicitly decide which reusable engineering protocols apply before choosing an action, rather than listing methods as background text.",
@@ -507,7 +644,14 @@ def build_executor_contract(
                 "tool_changer_sequence_and_position",
                 "fluid_power_actuator",
                 "pneumatic_clutch_brake_energy_to_motion",
-                "servo_readiness_chain"
+                "servo_readiness_chain",
+                "concurrent_motor_start_auxiliary_permissives",
+                "reduced_voltage_starter_transition",
+                "phase_sequence_rotation_and_coupling",
+                "brake_and_contactor_release_physics",
+                "ac_actuator_phase_shift_circuit",
+                "vibration_induced_instrument_signal",
+                "position_indexed_mechanical_load"
             ],
             "status_values": ["relevant", "not_indicated", "unknown"],
             "required_fields_per_review": [
