@@ -1194,12 +1194,22 @@ def build_executor_contract(
             ],
             "status_values": ["relevant", "not_indicated", "unknown"],
             "required_fields_per_review": [
-                "protocol_id", "status", "reason", "basis_fact_ids", "candidate_request_ids"
+                "protocol_id", "status", "reason", "basis_fact_ids", "candidate_request_ids",
+                "required_check_coverage"
+            ],
+            "required_check_coverage_status_values": [
+                "covered_by_request", "deferred_to_later_round", "not_applicable", "unavailable"
+            ],
+            "required_check_coverage_fields": [
+                "check_id", "status", "request_ids", "reason", "basis_fact_ids"
             ],
             "review_rule": (
                 "Every protocol ID must appear exactly once. Use not_indicated only with a case-grounded reason "
                 "and Engine fact IDs. If relevant or unknown, identify the physical boundary and candidate action "
-                "request. If one or more specialized protocols are relevant/unknown, the selected first action must map to at least one of them. "
+                "request. For every relevant/unknown protocol, classify every host-supplied required check exactly once as covered_by_request, "
+                "deferred_to_later_round, not_applicable or unavailable. Covered/deferred checks must cite existing request IDs; "
+                "not_applicable/unavailable checks require case-grounded reason and basis facts. Do not omit a check because it is not the first action. "
+                "If one or more specialized protocols are relevant/unknown, the selected first action must map to at least one of them. "
                 "If all specialized protocols are not_indicated, do not force-fit: require no_specialized_protocol_reason and allow the first action "
                 "to map to the general physical-backtrace/interface-localization path. Do not mark a protocol not_indicated merely because the alarm text does not name it."
             ),
