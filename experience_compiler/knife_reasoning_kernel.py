@@ -776,6 +776,90 @@ def _validate_physical_backtrace_scan(
                                 errors.append(f"protocol {protocol_id} request must target its declared unknown and physical boundary")
                 elif candidate_ids not in ([], None):
                     errors.append(f"not_indicated protocol {protocol_id} cannot claim candidate requests")
+
+            if protocol_required_checks is not None:
+                if (not isinstance(protocol_required_checks, dict)
+                        or set(protocol_required_checks) != required_protocol_ids):
+                    errors.append("host protocol_required_checks must cover all required reusable protocol IDs exactly")
+                else:
+                    coverage_statuses = {
+                        "covered_by_request", "deferred_to_later_round",
+                        "not_applicable", "unavailable",
+                    }
+                    for protocol_id, row in review_by_id.items():
+                        status = row.get("status")
+                        coverage = row.get("required_check_coverage", [])
+                        expected_rows = protocol_required_checks.get(protocol_id, [])
+                        expected_check_ids = [
+                            item.get("check_id") for item in expected_rows if _is_obj(item)
+                        ]
+                        if status == "not_indicated":
+                            if coverage not in ([], None):
+                                errors.append(
+                                    f"not_indicated protocol {protocol_id} cannot claim required_check_coverage"
+                                )
+                            continue
+                        if not isinstance(coverage, list):
+                            errors.append(
+                                f"relevant/unknown protocol {protocol_id} requires required_check_coverage list"
+                            )
+                            continue
+                        actual_ids = [
+                            item.get("check_id") for item in coverage if _is_obj(item)
+                        ]
+                        if (len(actual_ids) != len(expected_check_ids)
+                                or set(actual_ids) != set(expected_check_ids)
+                                or len(actual_ids) != len(set(actual_ids))):
+                            errors.append(
+                                f"protocol {protocol_id} required_check_coverage must classify every host check exactly once"
+                            )
+                        candidate_ids = row.get("candidate_request_ids", [])
+                        actionable_count = 0
+                        for item in coverage:
+                            if not _is_obj(item):
+                                errors.append(f"protocol {protocol_id} required_check_coverage rows must be objects")
+                                continue
+                            check_status = item.get("status")
+                            if check_status not in coverage_statuses:
+                                errors.append(
+                                    f"protocol {protocol_id} check {item.get('check_id')} has invalid coverage status"
+                                )
+                                continue
+                            reason = item.get("reason")
+                            if not _is_text(reason):
+                                errors.append(
+                                    f"protocol {protocol_id} check {item.get('check_id')} requires a reason"
+                                )
+                            request_ids = item.get("request_ids", [])
+                            if check_status in ("covered_by_request", "deferred_to_later_round"):
+                                if not isinstance(request_ids, list) or not request_ids:
+                                    errors.append(
+                                        f"protocol {protocol_id} check {item.get('check_id')} must cite request_ids"
+                                    )
+                                else:
+                                    actionable_count += 1
+                                    for request_id in request_ids:
+                                        if request_id not in request_by_id or request_id not in candidate_ids:
+                                            errors.append(
+                                                f"protocol {protocol_id} check {item.get('check_id')} cites a request outside its candidate_request_ids"
+                                            )
+                            else:
+                                if request_ids not in ([], None):
+                                    errors.append(
+                                        f"protocol {protocol_id} check {item.get('check_id')} cannot cite requests when {check_status}"
+                                    )
+                                basis = item.get("basis_fact_ids")
+                                if (not isinstance(basis, list) or not basis
+                                        or any(not _is_text(fid) or fact_status.get(fid) not in ("observed", "inferred", "unknown")
+                                               for fid in basis)):
+                                    errors.append(
+                                        f"protocol {protocol_id} check {item.get('check_id')} {check_status} requires Engine basis_fact_ids"
+                                    )
+                        if status in ("relevant", "unknown") and expected_check_ids and actionable_count == 0:
+                            errors.append(
+                                f"relevant/unknown protocol {protocol_id} must cover or defer at least one required check"
+                            )
+
             if mapped_request_ids:
                 mapping = scan.get("selected_action_mapping", {})
                 selected_id = mapping.get("request_id") if _is_obj(mapping) else None
