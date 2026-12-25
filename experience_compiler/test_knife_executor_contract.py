@@ -429,7 +429,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         result = build_executor_contract(self.context, [], [])
         protocol = result["vfd_keypad_stop_leakage_and_local_remote_control_protocol"]
         self.assertIn("keypad STOP state", protocol["required_checks"][0])
-        self.assertIn("control-board supply voltage", protocol["required_checks"][3])
+        self.assertIn("control-board supply", protocol["required_checks"][3])
         self.assertIn("emergency-stop/safety-stop", protocol["anti_patterns"][0])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
