@@ -1,0 +1,106 @@
+name: Refresh Knife runtime and Yuanbao upload packages
+
+on:
+  push:
+    branches:
+      - redesign/knife-diagnostic-strategy-v2
+    paths:
+      - "experience_compiler/KNIFE_METHOD_EXECUTOR_PROTOCOL_v2.md"
+      - "experience_compiler/knife_executor_contract.py"
+      - "experience_compiler/knife_reasoning_kernel.py"
+      - "experience_compiler/knife_runtime_entry.py"
+      - "experience_compiler/method_execution_audit.py"
+      - "experience_compiler/experience_atom_catalog_v1.json"
+      - "experience_compiler/experience_atom_library.py"
+      - "experience_compiler/experience_atom_retrieval.py"
+      - "experience_compiler/experience_atom_runtime.py"
+      - "experience_compiler/compile_experience_action.py"
+      - "experience_compiler/synthesize_engine_actions.py"
+      - "experience_compiler/synthesize_observable_actions.py"
+      - "experience_compiler/action_policy_checker.py"
+      - "experience_compiler/prediction_identity.py"
+      - "engine_runtime/prediction_identity.py"
+      - ".github/workflows/refresh-upload-packages.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: redesign/knife-diagnostic-strategy-v2
+          fetch-depth: 0
+
+      - name: Assemble minimal Knife runtime interface ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_SHA="$(git rev-parse HEAD)"
+          PKG="/tmp/Knife预测推导运行时接口包"
+          rm -rf "$PKG"
+          mkdir -p "$PKG/experience_compiler" "$PKG/engine_runtime"
+          for f in \
+            KNIFE_METHOD_EXECUTOR_PROTOCOL_v2.md \
+            knife_executor_contract.py \
+            knife_reasoning_kernel.py \
+            knife_runtime_entry.py \
+            method_execution_audit.py \
+            experience_atom_catalog_v1.json \
+            experience_atom_library.py \
+            experience_atom_retrieval.py \
+            experience_atom_runtime.py \
+            compile_experience_action.py \
+            synthesize_engine_actions.py \
+            synthesize_observable_actions.py \
+            action_policy_checker.py \
+            prediction_identity.py; do
+            cp "experience_compiler/$f" "$PKG/experience_compiler/$f"
+          done
+          cp engine_runtime/prediction_identity.py "$PKG/engine_runtime/prediction_identity.py"
+          cat > "$PKG/README.md" <<EOF
+          # Knife 预测推导运行时接口包
+          
+          Source development commit: $SOURCE_SHA
+          
+          This package contains the current Knife reasoning protocol, executor contract, runtime entry, validation modules and experience-atom catalog.
+          
+          The Python runtime/interface files are repository-side implementation and audit assets. They are not required dependencies for Yuanbao ordinary-chat reasoning.
+          
+          Yuanbao ordinary-chat loading remains document-based: use the five startup documents listed in 元宝装载件/README_上传说明.md, and load 05_刀法_七阶段方法论.md v1.2 only after Engine freezes action_context.
+          
+          Status: construction candidate; not a production release. No Yuanbao target-model acceptance is claimed.
+          EOF
+          cd /tmp
+          rm -f "/tmp/Knife预测推导运行时接口包.zip"
+          zip -qr "/tmp/Knife预测推导运行时接口包.zip" "Knife预测推导运行时接口包"
+
+      - name: Refresh ZIPs on 装载件 branch
+        shell: bash
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin "refs/heads/装载件:refs/remotes/origin/装载件"
+          rm -rf /tmp/upload-branch
+          git worktree add --detach /tmp/upload-branch origin/装载件
+
+          mkdir -p "/tmp/upload-branch/Knife预测推导运行时接口包"
+          cp "/tmp/Knife预测推导运行时接口包.zip" "/tmp/upload-branch/Knife预测推导运行时接口包/Knife预测推导运行时接口包.zip"
+
+          cd /tmp/upload-branch
+          rm -f "元宝装载件_完整上传包.zip"
+          zip -qr "元宝装载件_完整上传包.zip" "元宝装载件"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Knife预测推导运行时接口包/Knife预测推导运行时接口包.zip" "元宝装载件_完整上传包.zip"
+          if git diff --cached --quiet; then
+            echo "No package changes."
+            exit 0
+          fi
+          git commit -m "Refresh Knife v1.2 runtime and Yuanbao upload ZIPs"
+          git push origin HEAD:refs/heads/装载件
