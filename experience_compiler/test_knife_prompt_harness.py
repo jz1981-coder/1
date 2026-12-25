@@ -66,7 +66,7 @@ class KnifePromptHarnessTests(unittest.TestCase):
         self.assertIn("functional_element_inventory", payload["response_requirements"])
         self.assertIn("candidate_mechanism_role_mapping", payload["response_requirements"])
         self.assertIn("mechanical_force_torque_transmission", [row["role_id"] for row in payload["functional_element_roles"]])
-        runtime_handoff = payload["response_requirements"]["runtime_handoff"
+        runtime_handoff = payload["response_requirements"]["runtime_handoff"]
         self.assertIn("strategy_reasoning", runtime_handoff["required_response_shape"])
         self.assertIn("method_execution_trace", runtime_handoff["required_strategy_reasoning_fields"])
         self.assertIn("physical_backtrace_scan", runtime_handoff["required_strategy_reasoning_fields"])
