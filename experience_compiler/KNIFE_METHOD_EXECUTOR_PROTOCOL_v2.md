@@ -81,6 +81,7 @@ For fluid, lubricant, coolant, compressed-air and refrigeration paths, the mediu
 - For refrigerated dryers, keep compressed process air and the refrigerant circuit as separate media with separate source nodes, pressure/temperature observations, leak checks and condition requests.
 - For desiccant dryers, trace process air separately from pneumatic control/actuation air. Verify the actual control-air takeoff point; a wet upstream takeoff can corrode/stick tower-switching valves even when the delivered process air is dry.
 - If more than one medium/path exists, emit separate medium_components with role, source, transfer path, target and condition assessment; never collapse them into one generic "air" or "fluid" chain.
+- If all 48 specialized protocols are genuinely not_indicated, do not force-fit a specialist protocol. State no_specialized_protocol_reason and continue with the general physical-backtrace/interface-localization path; the absence of a specialist protocol does not cancel the physical diagnosis.
 - Do not invent fluid thresholds or mix/change media without OEM/site approval.
 
 Keep separate causal chains when multiple mechanisms can produce the same symptom. Do not turn a broad family such as “servo fault”, “electrical fault” or “feedback problem” into an exact mechanism without identifying the failed interface or component-level prediction.
