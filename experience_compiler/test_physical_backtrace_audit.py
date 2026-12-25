@@ -674,10 +674,17 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
                 reviews.append(review)
             scan["protocol_applicability_assessment"]["required_protocol_ids"] = list(required)
             scan["protocol_applicability_assessment"]["reviews"] = reviews
+            target_unknown = case["selected_action_mapping"]["target_unknown"]
+            target_boundary = case["selected_action_mapping"]["target_boundary"]
+            for dimension in scan.get("dimension_assessments", []):
+                dimension["physical_boundary"] = target_boundary
+            scan["load_path_assessment"]["transfer_interface"] = target_boundary
+            scan["partition_test_assessment"]["partition_boundary"] = target_boundary
+            scan["first_divergent_boundary_assessment"]["physical_boundary"] = target_boundary
             scan["selected_action_mapping"].update({
                 "request_id": case["selected_action_mapping"]["request_id"],
-                "target_unknown": case["selected_action_mapping"]["target_unknown"],
-                "target_boundary": case["selected_action_mapping"]["target_boundary"],
+                "target_unknown": target_unknown,
+                "target_boundary": target_boundary,
                 "why_first": case["first_action_priority"]["priority_reason"],
             })
             scan["first_action_priority"] = copy.deepcopy(case["first_action_priority"])
