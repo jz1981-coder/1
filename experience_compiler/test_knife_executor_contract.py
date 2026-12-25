@@ -409,7 +409,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         protocol = result["preheat_heat_exchanger_process_performance_protocol"]
         self.assertIn("inlet/outlet temperature", protocol["required_checks"][0])
         self.assertIn("first boundary", protocol["required_checks"][1])
-        self.assertIn("validated sterilization", protocol["anti_patterns"][0])
+        self.assertIn("sterilization/steam recipe", protocol["anti_patterns"][0])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
