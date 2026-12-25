@@ -18,6 +18,7 @@ def validate_method_execution_trace(
     fact_registry: list[dict[str, Any]],
     functional_path: dict[str, Any],
     retrieved_operators: list[dict[str, Any]] | None = None,
+    operator_retrieval_audit: list[dict[str, Any]] | None = None,
 ) -> list[str]:
     """Validate that each applied library operator is linked to real request objects."""
     errors: list[str] = []
@@ -43,8 +44,35 @@ def validate_method_execution_trace(
         operator_by_id[oid] = operator
     if set(evaluated) != set(operator_by_id) or len(evaluated) != len(set(evaluated)):
         errors.append("every retrieved operator must be explicitly evaluated exactly once")
-    if not operator_by_id:
-        errors.append("at least one retrieved strategy operator must be evaluated before Knife selection")
+    no_eligible_operator = not operator_by_id
+    if operator_retrieval_audit is not None:
+        expected_operator_ids = {f"K{index:02d}" for index in range(1, 20)}
+        audit_ids = [
+            row.get("operator_id") for row in operator_retrieval_audit
+            if isinstance(row, dict) and _text(row.get("operator_id"))
+        ]
+        if (len(operator_retrieval_audit) != len(expected_operator_ids)
+                or set(audit_ids) != expected_operator_ids
+                or len(audit_ids) != len(set(audit_ids))):
+            errors.append("operator_retrieval_audit must cover K01-K19 exactly once")
+        elif any(not isinstance(row.get("eligible"), bool) for row in operator_retrieval_audit):
+            errors.append("operator_retrieval_audit eligibility must be explicit for every K operator")
+        else:
+            eligible_ids = {
+                row["operator_id"] for row in operator_retrieval_audit if row["eligible"] is True
+            }
+            if eligible_ids != set(operator_by_id):
+                errors.append("retrieved operators must exactly match the eligible IDs in the complete retrieval audit")
+
+    if no_eligible_operator:
+        if operator_retrieval_audit is None:
+            errors.append("empty operator retrieval requires a complete K01-K19 negative retrieval audit")
+        if applications:
+            errors.append("no-applicable-operator trace cannot contain applications")
+        if evaluated:
+            errors.append("no-applicable-operator trace must have an empty evaluated_operator_ids list")
+        if not _text(trace.get("no_applicable_operator_reason")):
+            errors.append("no-applicable-operator trace requires a case-grounded no_applicable_operator_reason")
 
     facts: dict[str, str] = {}
     if not isinstance(fact_registry, list):
@@ -178,8 +206,17 @@ def validate_method_execution_trace(
 
     if set(application_operator_ids) != set(operator_by_id) or len(application_operator_ids) != len(set(application_operator_ids)):
         errors.append("each retrieved operator must have exactly one explicit case application or rejection")
-    if not any(app.get("status") == "applied" for app in app_by_id.values()):
-        errors.append("at least one retrieved method operator must be applied to generate or reshape a concrete request before Knife selection")
+    if operator_by_id and not any(app.get("status") == "applied" for app in app_by_id.values()):
+        errors.append("at least one eligible retrieved method operator must be applied to generate or reshape a concrete request before Knife selection")
+    if no_eligible_operator:
+        method_attributed_requests = [
+            req.get("request_id") for req in requests if isinstance(req, dict)
+            and (req.get("experience_atom_id") is not None
+                 or req.get("strategy_operator_id") is not None
+                 or bool(req.get("method_provenance")))
+        ]
+        if method_attributed_requests:
+            errors.append("requests cannot claim method/atom provenance when no K operator is eligible")
 
     for req in requests:
         if not isinstance(req, dict):
