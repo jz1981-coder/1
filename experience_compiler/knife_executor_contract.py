@@ -1867,7 +1867,7 @@ def build_executor_contract(
             "retrieved_operators": "必须与当前Engine snapshot的experience_atom_operator_retrieval完全一致。",
             "applications": "每个retrieved operator恰好一条：applied或not_applicable；applied必须绑定source atom、触发事实、禁用条件检查、目标角色映射和实际生成的request_id；not_applicable必须说明不适用理由且不得生成请求。",
             "evaluated_operator_ids": "必须恰好覆盖全部retrieved operator_id，每个一次；不得遗漏、重复或凭空添加。",
-            "no_applicable_operator_reason": "当完整K01-K19检索审计显示没有任何算子eligible时必填：说明哪些触发条件不成立/哪些关键事实缺失；此时retrieved_operators、applications和evaluated_operator_ids必须全部为空，物理因果链仍须独立生成动作。若存在eligible算子，此字段不得用来绕过算子应用。"
+            "no_applicable_operator_reason": "当没有任何retrieved operator被applied时必填：若K01-K19完整检索审计无eligible算子，说明触发条件不成立/关键事实缺失，且retrieved_operators、applications和evaluated_operator_ids必须为空；若存在eligible算子但全部not_applicable/rejected，逐项说明禁用条件、现场不可达或映射失败原因。两种情况都不得伪造方法归因，物理因果链仍可独立生成普通动作。只要至少一个算子applied，本字段可省略。"
         },
         "physical_backtrace_scan": {
             "instruction": "逐项判定下列因果条件与本案的关系；每项标为 relevant / not_relevant / unknown，并给出依据。不是要求全部检查，更不是要求全部出刀；不得无依据将not_relevant当成已排除。完成物理回溯后，必须把最早未闭合的物理边界映射到一条具体信息请求；如果该请求不是内核按区分能力/负担排序后的首刀，必须解释并修正。",
