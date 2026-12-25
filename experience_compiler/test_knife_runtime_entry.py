@@ -1793,6 +1793,37 @@ class KnifeRuntimeEntryTests(unittest.TestCase):
         self.assertTrue(strategy["selection_gate"]["method_execution_audited"])
         self.assertTrue(strategy["selection_gate"]["physical_backtrace_audited"])
 
+    def test_no_eligible_operator_preserves_negative_audit_and_allows_physical_reasoning(self):
+        p = packet()
+        catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
+        p["experience_atom_catalog"] = json.loads(catalog_path.read_text(encoding="utf-8"))
+        application = static_atom_app("SNAP-1")
+        atom_context = static_atom_context()
+        atom_context["snapshot_id"] = "SNAP-1"
+
+        # Build a valid physical-backtrace packet first, then remove the K04 trigger.
+        add_method_v2_artifacts(p, application, atom_context, "R1")
+        for request in p["strategy_reasoning"]["information_requests"]:
+            request.pop("method_provenance", None)
+        atom_context["engine_signal_registry"] = []
+        p["experience_case_context"] = atom_context
+        p["experience_atom_applications"] = []
+        p["strategy_reasoning"]["method_execution_trace"] = {
+            "schema_version": "method_execution_v2",
+            "retrieved_operators": [],
+            "applications": [],
+            "evaluated_operator_ids": [],
+            "no_applicable_operator_reason": (
+                "No K01-K19 trigger is established by the Engine-observed signals in this snapshot."
+            ),
+        }
+
+        result = assemble_action_pool(p)
+        self.assertEqual(result["status"], "assembled", result)
+        strategy = result["plan"]["strategy_evaluation"]
+        self.assertNotEqual(strategy["status"], "rejected", strategy)
+        self.assertTrue(strategy.get("selection_gate", {}).get("method_execution_audited", False), strategy)
+
     def test_similar_but_untriggered_experience_cannot_change_strategy(self):
         p = packet()
         catalog_path = Path(__file__).with_name("experience_atom_catalog_v1.json")
