@@ -73,9 +73,11 @@ For every leading Engine mechanism, reconstruct a falsifiable chain in this orde
 5. **Predicted observable:** what should be seen if this chain is correct, in the actual trigger window.
 6. **Contrary observable:** what would be seen if this chain is wrong or if a competing chain is correct.
 
-For fluid, lubricant, coolant, compressed-air and refrigeration paths, the medium itself is a candidate physical failure point, not merely a carrier. A machine may contain several different media or separate takeoff paths at once:
+For process water, hardening/process liquids, hydraulic fluid, lubricants, coolant, compressed air and refrigeration paths, the medium itself is a candidate physical failure point, not merely a carrier. A machine may contain several different media or separate takeoff paths at once:
 - Verify actual medium identity/compatibility against the machine specification where evidence permits.
-- If delivery is absent, weak or filter-loading, consider viscosity/consistency, sludge/paste, particles, water/air ingress, foaming, temperature, moisture/condensate and filterability as relevant unknowns.
+- For process water, consider source quality, mineral content, scale/deposit, flow rate, contamination and temperature.
+- For hardening/process liquids, consider actual level, specific gravity/conductivity, viscosity, contamination, temperature and whether the level/quality sensor is correctly wetted and reporting the physical state.
+- For hydraulic/lubricating/coolant fluids, consider viscosity/consistency, sludge/paste, particles, water/air ingress, foaming, temperature and filterability as relevant unknowns.
 - Compare source/reservoir condition, inlet/suction, pump outlet and downstream target; do not condemn a pump because it runs without delivery.
 - Keep medium condition as a candidate action in the ranked pool whenever it is unverified. It need not be the first action if another boundary has higher discrimination, but it may not be omitted.
 - For refrigerated dryers, keep compressed process air and the refrigerant circuit as separate media with separate source nodes, pressure/temperature observations, leak checks and condition requests.
