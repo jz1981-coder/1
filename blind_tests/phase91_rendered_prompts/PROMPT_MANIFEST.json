@@ -6,7 +6,7 @@
       "case_id": "C1320",
       "snapshot_id": "P91-C1320-R0",
       "prompt_file": "C1320.txt",
-      "prompt_sha256": "8de79acf055716c7795c798fa5ac492f3f5ee4355fd78d8972863b4dd19104c3",
+      "prompt_sha256": "00063efdfd82314b11dd8f41c7f2778f0dfdb0596a943aa9a7646ccee97dfcbc",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K04"
@@ -20,7 +20,7 @@
       "case_id": "C1321",
       "snapshot_id": "P91-C1321-R0",
       "prompt_file": "C1321.txt",
-      "prompt_sha256": "45420ebecb66e98fd6167e8c78f93e2bdad832f41d6f1e68aef4ff51b55d5379",
+      "prompt_sha256": "2034b912f77fde203e3efc57ffda9a29643a34cfb709a83abfb33ff12fddbc63",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K01",
@@ -42,7 +42,7 @@
       "case_id": "C1329",
       "snapshot_id": "P91-C1329-R0",
       "prompt_file": "C1329.txt",
-      "prompt_sha256": "5e8b78ed7313599e6ff9473644e5c06868f68fcddad5722bf32e7d35816b688f",
+      "prompt_sha256": "14733b5a6bfce9f2c250e3f5e6ab4eda751a2efccb6bc7eeae2fa4ffb13f84c9",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [],
       "supporting_atom_ids": [],
@@ -52,7 +52,7 @@
       "case_id": "C1336",
       "snapshot_id": "P91-C1336-R0",
       "prompt_file": "C1336.txt",
-      "prompt_sha256": "5bef5c45af9b36a5265c0accbc6339e063c17e4651c8a87c7fe480a94972f542",
+      "prompt_sha256": "f26dbde26c07a8f09d32f5f43eb248d12b342310f263f277aa597ee4c214dbee",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [],
       "supporting_atom_ids": [],
@@ -62,7 +62,7 @@
       "case_id": "C1339",
       "snapshot_id": "P91-C1339-R0",
       "prompt_file": "C1339.txt",
-      "prompt_sha256": "a3a2e5b9d82e7f625ada95e557eee3055961f0d625803dd7517af11ce6b766a7",
+      "prompt_sha256": "c36ac6ed15cca600f649d37343547fa08b6f74ac927fa2ef13f0999669bb0936",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K04",
