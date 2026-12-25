@@ -141,3 +141,107 @@ def invoke_configured_knife_strategy_model(
         provider=provider, environ=environ, audit_path=audit_path
     )
     return invoke_knife_strategy_model(prompt, adapter)
+
+
+
+def execute_knife_strategy(
+    prompt: str,
+    engine_packet: dict[str, Any],
+    model_adapter: Callable[[dict[str, Any]], str | dict[str, Any]],
+) -> dict[str, Any]:
+    """Run model reasoning and hand its validated strategy into the Knife assembler.
+
+    This is the first complete invocation-to-runtime bridge. It still does not
+    select or authorize a field action: assemble_action_pool returns an
+    unselected pool and retains the method/physical selection gates.
+    """
+    if not isinstance(engine_packet, dict):
+        return {"status": "rejected", "errors": ["engine_packet must be an object"]}
+    if "strategy_reasoning" in engine_packet:
+        return {
+            "status": "rejected",
+            "errors": ["engine_packet must not contain caller-supplied strategy_reasoning"],
+        }
+    try:
+        request = build_knife_strategy_model_request(prompt)
+        json_start = prompt.find("{")
+        prompt_payload, _ = json.JSONDecoder().raw_decode(prompt[json_start:])
+    except (ValueError, json.JSONDecodeError) as exc:
+        return {"status": "rejected", "errors": [str(exc)]}
+
+    prompt_snapshot = prompt_payload.get("engine_snapshot")
+    if not isinstance(prompt_snapshot, dict):
+        return {"status": "rejected", "errors": ["rendered prompt must contain engine_snapshot"]}
+    prompt_snapshot_id = prompt_snapshot.get("snapshot_id")
+    packet_views = engine_packet.get("candidate_views")
+    packet_snapshot_id = packet_views.get("snapshot_id") if isinstance(packet_views, dict) else None
+    if not isinstance(prompt_snapshot_id, str) or prompt_snapshot_id != packet_snapshot_id:
+        return {
+            "status": "rejected",
+            "errors": ["rendered prompt snapshot_id does not match the current Engine candidate snapshot"],
+        }
+    prompt_case_id = prompt_snapshot.get("case_id")
+    if prompt_case_id is not None and prompt_case_id != engine_packet.get("case_id"):
+        return {"status": "rejected", "errors": ["rendered prompt case_id does not match Engine packet"]}
+
+    if not callable(model_adapter):
+        return {"status": "rejected", "errors": ["a configured target-model adapter callable is required"]}
+    try:
+        raw_response = model_adapter(request)
+    except Exception as exc:
+        return {
+            "status": "provider_error",
+            "request_id": request["request_id"],
+            "errors": [f"target-model invocation failed: {type(exc).__name__}: {exc}"],
+        }
+    validated = validate_knife_strategy_model_response(raw_response, request["request_id"])
+    if validated.get("status") != "validated":
+        return {
+            "status": "model_response_rejected",
+            "request_id": request["request_id"],
+            "errors": validated.get("errors", ["model response rejected"]),
+        }
+
+    runtime_packet = dict(engine_packet)
+    runtime_packet["strategy_reasoning"] = validated["strategy_reasoning"]
+    try:
+        from knife_runtime_entry import assemble_action_pool
+        assembled = assemble_action_pool(runtime_packet)
+    except Exception as exc:
+        return {
+            "status": "knife_runtime_error",
+            "request_id": request["request_id"],
+            "errors": [f"Knife action-pool assembly failed: {type(exc).__name__}: {exc}"],
+        }
+    return {
+        "status": "model_strategy_handed_to_knife",
+        "request_id": request["request_id"],
+        "model_response_validation": validated["status"],
+        "knife_assembly": assembled,
+        "selection_authority": "not_selected_not_authorized",
+        "notice": (
+            "A successful handoff proves only that the model response reached the Knife "
+            "assembler. It does not prove action quality, field execution, physical "
+            "correctness, or root-cause accuracy."
+        ),
+    }
+
+
+def execute_configured_knife_strategy(
+    prompt: str,
+    engine_packet: dict[str, Any],
+    *,
+    provider: str | None = None,
+    environ: dict[str, str] | None = None,
+    audit_path: str | None = None,
+) -> dict[str, Any]:
+    """Use the explicitly configured Engine provider and execute the Knife handoff."""
+    from engine_runtime.model_provider_factory import build_configured_model_adapter
+
+    try:
+        adapter = build_configured_model_adapter(
+            provider=provider, environ=environ, audit_path=audit_path
+        )
+    except Exception as exc:
+        return {"status": "provider_configuration_error", "errors": [str(exc)]}
+    return execute_knife_strategy(prompt, engine_packet, adapter)
