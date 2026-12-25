@@ -488,25 +488,30 @@ def build_executor_contract(
             "feasibility_and_safety": "Do not touch or manually override energized valves, loosen pressurized fittings, or infer spool movement from coil voltage alone. Only use confirmed test points and suitable rated instruments under qualified personnel and approved isolation procedures."
         },
         "concurrent_motor_start_auxiliary_permissives_protocol": {
-            "trigger": "Motor or turning-gear drive fails to start, trips on high current, or a replacement motor still draws excessive current under coupled load.",
+            "trigger": "A pump, motor, actuator or valve start/enable coincides with an alarm, trip, pressure/flow change, control fault or intermittent signal; includes cases where the motor itself continues to run normally.",
             "required_checks": [
-                "Record the exact start stage, contactor/drive output, phase availability and motor current before and after the first transition.",
-                "List every required auxiliary that reduces or permits load (including jacking/lift oil, lubrication, cooling, brake release and coupling permissives) only where the equipment actually uses it.",
-                "Verify each auxiliary's command, physical operation and process confirmation independently; do not infer operation from a PLC bit or contactor sound.",
-                "If current is normal uncoupled but rises after engagement, inspect the driven load and required pre-lubrication/pre-lift auxiliaries before condemning the motor."
+                "Record the exact transition and the first variable/alarm that changes: command, contactor/drive output, motor current, pressure/flow, protection state and control input.",
+                "Inventory every branch that becomes energized, pressurized, mechanically loaded or vibrated at the same transition: main motor/actuator branch, pressure/flow/level/temperature switches, feedback sensors, permissives, relay outputs, common returns and auxiliary devices where present.",
+                "Do not stop at the main load branch. A motor start may be the trigger that exposes a shorted pressure switch, damaged feedback lead, common-return fault or vibration-sensitive sensor branch.",
+                "Compare the main load branch and co-activated signal/auxiliary branches in the same event window; use schematic-defined points and approved diagnostics.",
+                "Verify physical operation and process confirmation independently; do not infer flow, pressure, switch state or valve movement from a PLC bit, indicator or contactor sound.",
+                "If removing or isolating a branch changes the alarm, distinguish whether that branch is the initiating fault or only the event that exposes a separate sensor/control fault."
             ],
             "decision_branches": [
-                "A phase is absent at motor terminals: inspect upstream protection, contactor poles and connections.",
-                "Motor current is balanced but high only when coupled: verify the actual mechanical load and all required lubrication/lift/brake auxiliaries.",
-                "One auxiliary command is present but physical flow/pressure is absent: trace that auxiliary's own supply, actuator and confirmation chain.",
+                "Motor current/phase or drive output is abnormal before auxiliary signals change: inspect the motor supply, output device, cable and mechanical load.",
+                "Motor runs normally but a pressure/flow/level/temperature switch or feedback input changes abnormally at the start event: inspect that sensor branch, its wiring, common reference/return and pressure/vibration exposure.",
+                "A sensor command/input is stable but physical flow/pressure is absent: trace the medium supply, actuator, valve and downstream path.",
+                "One auxiliary command is present but physical operation is absent: trace that auxiliary's own supply, actuator and confirmation chain.",
                 "More than one branch is abnormal: preserve and track concurrent faults; do not stop after finding the first."
             ],
             "anti_patterns": [
-                "Treating a replacement motor's high coupled current as proof the replacement motor is defective.",
-                "Assuming a required lubrication or jacking pump is operating because its command or indicator is present.",
-                "Closing the diagnosis after finding one fault when another independent permissive/load fault remains."
+                "Assuming the motor or pump is defective merely because its start coincides with the alarm.",
+                "Inspecting only the motor power branch while ignoring pressure switches, flow switches, feedback, permissives or common returns.",
+                "Assuming a pressure/flow switch is healthy because its static continuity test passes when the pump is stopped.",
+                "Treating a PLC bit or contactor sound as proof of physical flow, pressure or actuator motion.",
+                "Closing the diagnosis after finding one fault when another independent branch remains abnormal."
             ],
-            "safety_boundary": "Use approved isolation and coupling procedures. Do not uncouple or run machinery without the required lubrication, lifting oil, guarding and manufacturer-approved conditions."
+            "safety_boundary": "Use approved isolation, stored-energy and pressure-release procedures. Electrical live measurements and energized event capture require qualified personnel and rated instruments. Do not bypass safety, protection or process interlocks."
         },
         "reduced_voltage_starter_transition_protocol": {
             "trigger": "Motor fails during reduced-voltage starting, trips at transition, or start current/torque changes abnormally between reduced and full voltage.",
@@ -1001,25 +1006,30 @@ def build_executor_contract(
             "safety_boundary": "Preserve all safety fields and emergency-stop functions. Conduct controlled tests at approved speed with exclusion zones and no personnel in vehicle paths."
         },
         "hydraulic_fluid_identity_viscosity_and_contamination_protocol": {
-            "trigger": "Hydraulic actuator speed suddenly changes, leakage/internal bypass increases, or valve/cylinder behavior becomes abnormal after oil refill, maintenance or fluid top-up.",
+            "trigger": "Lubrication, coolant, hydraulic or pneumatic delivery is absent, weak, intermittent, filter-loading or abnormal after refill/top-up/maintenance, or the pump runs but the process medium does not reach the target. Apply when the actual medium's identity or condition has not been verified; do not require a hydraulic actuator symptom.",
             "required_checks": [
-                "Verify the actual fluid identity against the equipment specification and maintenance record; do not assume the fluid in the tank matches the label.",
-                "Check oil level, temperature and a representative sample for viscosity, water, fuel/solvent contamination, foaming and mixed-fluid evidence.",
-                "Compare actuator speed, pressure, return flow and internal leakage under the same load; distinguish low-viscosity fluid from a worn cylinder/valve.",
-                "If the wrong fluid is confirmed, stop the machine and follow the approved drain, flush, filter and refill procedure before further tuning."
+                "Identify the actual medium and compare it with the machine/OEM specification and maintenance record; do not infer fluid identity from a tank label or from the word pressure.",
+                "For oil and liquid media, inspect a representative sample for identity/compatibility, viscosity or consistency, sludge/paste, particles, water, air/foam, temperature and filterability; record which properties are observed versus unknown.",
+                "For compressed air, assess moisture/condensate, oil carryover, filter/dryer/drain condition and pressure behavior at source and point of use.",
+                "Trace reservoir/source → inlet/suction → pump or supply unit → filter/regulator → downstream branch → target point. Compare the same physical quantity at adjacent boundaries during the fault window.",
+                "When filter loading recurs, compare upstream and downstream contamination and differential pressure; determine whether upstream separation is inadequate or the final filter is mismatched to the actual particle load.",
+                "Do not assume the pump is faulty because it runs without delivery; verify medium condition and inlet restriction before condemning the pump."
             ],
             "decision_branches": [
-                "Fluid identity or viscosity is wrong after refill/top-up: correct the fluid and flush the affected circuit before adjusting flow controls.",
-                "Fluid is correct but pressure/flow is abnormal: inspect pump, relief, valve and cylinder leakage.",
-                "Fluid is aerated or water-contaminated: inspect suction leaks, reservoir sealing, cooler and water ingress.",
-                "Oil condition is normal but one actuator is fast/slow: inspect local flow-control, load-holding valve, cylinder and mechanical linkage."
+                "Fluid identity/viscosity/consistency is wrong or the sample contains sludge/paste/contamination: stop and follow the approved drain, clean, flush, filter and refill procedure before tuning or replacing the pump.",
+                "Medium condition is acceptable but inlet delivery is low or unstable: inspect level, return, suction leaks, inlet strainer, air ingress and source capacity.",
+                "Pump outlet is normal but target delivery is weak: inspect downstream filter, valve, regulator, line, metering unit and branch leakage.",
+                "Upstream coolant/air quality is poor and downstream filters load rapidly: correct the upstream separation/drying/condensate-removal stage; do not simply remove the final filter.",
+                "Source and medium are verified normal but only one branch fails: inspect that branch's metering device, seal, check valve and local interface."
             ],
             "anti_patterns": [
-                "Adjusting flow-control valves to compensate for an incorrect or contaminated hydraulic fluid.",
-                "Replacing cylinder seals before verifying fluid identity and viscosity after maintenance.",
-                "Mixing unknown oils to restore operation without compatibility approval."
+                "Replacing a pump before checking the medium and inlet path when delivery is absent.",
+                "Treating oil level as proof that the oil is usable or correctly specified.",
+                "Adjusting flow controls to compensate for degraded, contaminated or incompatible medium.",
+                "Removing filters or bypassing filtration to restore temporary flow.",
+                "Mixing unknown oils or fluids without compatibility approval."
             ],
-            "safety_boundary": "Depressurize and isolate before sampling/opening hydraulic lines. Handle hot oil and contaminated fluid using approved PPE and disposal procedures."
+            "safety_boundary": "Isolate and depressurize before sampling/opening lines. Handle hot oil, coolant, chemicals and contaminated fluid using approved PPE, containment and disposal procedures. Use OEM/site limits; do not invent viscosity or pressure thresholds."
         },
         "electrohydraulic_valve_coil_voltage_drop_and_thermal_protocol": {
             "trigger": "Electrohydraulic or pneumatic solenoid valve fails after warming, injection/actuator output fluctuates, spool will not shift, or a recent contactor/wiring modification is followed by intermittent valve action.",
@@ -1197,25 +1207,36 @@ def build_executor_contract(
         },
         "energy_medium_assessment_output_contract": {
             "mandatory": True,
-            "purpose": "Identify the actual energy medium and physical source/path before selecting a pump, valve, actuator or sensor check.",
+            "purpose": "Identify the actual energy/material medium and source path, and prevent a pump/valve diagnosis from ignoring the condition of the medium itself.",
             "allowed_media": [
-                "electrical", "electrical_signal", "hydraulic_oil", "pneumatic_air",
-                "vacuum", "mechanical", "gravity", "thermal", "refrigerant", "mixed", "unknown"
+                "electrical", "electrical_signal", "hydraulic_oil", "lubricant_oil",
+                "coolant", "cutting_fluid", "pneumatic_air", "vacuum", "mechanical",
+                "gravity", "thermal", "refrigerant", "mixed", "unknown"
             ],
             "required_fields": [
                 "status", "medium", "reason", "basis_fact_ids",
                 "source_node", "transfer_path", "target_node"
             ],
+            "conditional_medium_condition_assessment": {
+                "required_for_media": ["hydraulic_oil", "lubricant_oil", "coolant", "cutting_fluid", "pneumatic_air", "refrigerant", "mixed"],
+                "fields": ["status", "reason", "basis_fact_ids", "variables_considered", "target_unknown", "target_boundary", "candidate_request_ids"],
+                "status_values": ["verified_normal", "suspect", "unknown"],
+                "rule": "If fluid/air condition has not been verified, keep it unknown or suspect and place a concrete medium-condition request in the action pool. A verified_normal status requires observed Engine evidence. Do not automatically make this the first action if another boundary has greater discrimination, but do not omit it from the candidate action pool.",
+                "variables": ["identity", "viscosity_or_consistency", "contamination_or_sludge", "water_or_air_ingress", "foaming_or_oil_carryover", "temperature", "filterability", "moisture_or_condensate"]
+            },
             "unknown_rule": (
                 "If the energy medium or source architecture is not established by Engine facts, mark it unknown "
                 "and make the first mapped action identify the actual source and path. Do not infer hydraulic oil "
-                "from the word 'pressure'; air-hydrostatic bearings, pneumatic control air, vacuum and hydraulic "
-                "oil are different systems."
+                "from the word pressure; air-hydrostatic bearings, pneumatic control air, vacuum, coolant, lubricant "
+                "and hydraulic oil are different systems."
             ),
             "anti_patterns": [
                 "Calling an air-hydrostatic pressure source a hydraulic pump without evidence",
                 "Treating a normal source gauge as proof that the actuator chamber or downstream branch receives flow",
-                "Assuming the energy medium from an alarm label rather than the equipment function and actual plumbing"
+                "Assuming the medium from an alarm label rather than equipment function and actual plumbing",
+                "Treating oil level as proof that lubricant identity, viscosity or consistency is usable",
+                "Replacing a pump before checking fluid condition and the inlet path when delivery is absent",
+                "Removing or bypassing a filter to temporarily restore flow"
             ]
         },
         "airflow_and_exhaust_path_protocol": {
@@ -1875,7 +1896,8 @@ def build_executor_contract(
             "required_schema": {
                 "dimension_assessments": "每个dimensions项目恰好一行：dimension、status(relevant/not_relevant/unknown)、reason；relevant还必须提供basis_fact_ids、physical_relation、observable、field_check、physical_boundary、candidate_request_ids、candidate_mechanism_ids；每个candidate_request_id必须对应真实请求且target_boundary与physical_boundary一致。",
                 "failure_boundary": "from_role、to_role、unresolved_boundary、physical_transition、epistemic_status、candidate_mechanism_ids；必须连接当前functional_path中的两个角色并引用Engine未闭合边界。",
-                "selected_action_mapping": "request_id、dimension、path_boundary、physical_boundary、physical_variable、operating_window、field_feasibility_basis、why_first；path_boundary必须等于failure_boundary.unresolved_boundary，physical_boundary必须与实际information_request.target_boundary一致。"
+                "selected_action_mapping": "request_id、dimension、path_boundary、physical_boundary、physical_variable、operating_window、field_feasibility_basis、why_first；path_boundary必须等于failure_boundary.unresolved_boundary，physical_boundary必须与实际information_request.target_boundary一致。",
+                "co_activated_branch_assessment": "每案必填status(relevant/not_indicated/unknown)、reason、basis_fact_ids、trigger_event、branch_inventory、candidate_request_ids。若泵/电机/执行器启动与报警、压力/流量变化或控制信号异常同时发生，必须标relevant或unknown；relevant至少列主负载支路及一个同时激活的传感器/压力流量开关/许可/反馈/公共回流支路，并给出同一事件窗的可观测量和候选请求。not_indicated必须有事实依据，不得仅因报警名称未提及传感器就忽略并发支路。"
             },
             "enforcement": "method_execution_v2下缺少扫描、漏项、相关维度无Engine事实依据、边界不在functional_path、动作未映射到相关物理维度，或映射动作不是内核排序首刀，均拒绝策略包。"
         },
