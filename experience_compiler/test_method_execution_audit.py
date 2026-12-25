@@ -368,6 +368,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
                 "application_id": "APP-K04",
                 "operator_id": "K04",
                 "source_atom_id": "D4",
+                "matched_signal_tags": ["path_boundary_unknown"],
                 "status": "not_applicable",
                 "reason": "The only mapped target boundary is not safely accessible in the current work state.",
                 "generated_request_ids": [],
