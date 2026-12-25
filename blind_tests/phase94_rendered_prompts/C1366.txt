@@ -4335,6 +4335,53 @@ K01-K19 是可执行策略算子；D/B/Q 是支持方法来源原子，二者不
   ],
   "response_requirements": {
     "format": "JSON object only; no free-form preamble",
+    "runtime_handoff": {
+      "required_response_shape": "Return a top-level strategy_reasoning object that can be passed unchanged as packet['strategy_reasoning'] to assemble_action_pool. A summary-only object containing case_id, first_action, protocol_reviews or scorecard fields is NOT a runtime response and must never be frozen as a completed executor output.",
+      "required_strategy_reasoning_fields": [
+        "strategy_protocol_version=method_execution_v2",
+        "functional_path",
+        "information_requests",
+        "method_execution_trace",
+        "physical_backtrace_scan"
+      ],
+      "required_method_execution_trace_fields": [
+        "schema_version=method_execution_v2",
+        "retrieved_operators",
+        "applications",
+        "evaluated_operator_ids"
+      ],
+      "required_physical_backtrace_scan_fields": [
+        "dimension_assessments",
+        "failure_boundary",
+        "first_divergent_boundary_assessment",
+        "selected_action_mapping",
+        "state_transition_assessment",
+        "dynamic_dependency_assessment",
+        "load_path_assessment",
+        "energy_medium_assessment",
+        "co_activated_branch_assessment",
+        "protocol_applicability_assessment",
+        "concurrent_fault_assessment",
+        "coupled_motion_assessment",
+        "feedback_signal_integrity_assessment",
+        "shared_resource_assessment",
+        "partition_test_assessment",
+        "first_action_priority"
+      ],
+      "conditional_physical_scan_fields": {
+        "branch_chain_assessment": "Required when co_activated_branch_assessment.status is relevant or unknown.",
+        "medium_components": "Required when the Engine path contains multiple physical media or separate source/takeoff paths.",
+        "no_specialized_protocol_reason": "Required when all 48 specialized protocols are not_indicated."
+      },
+      "host_owned_fields_not_to_invent": [
+        "Engine fact registry and epistemic statuses",
+        "Engine mechanism IDs, candidate identities, candidate views and predictions",
+        "host atom/operator retrieval candidates and K01-K19 retrieval audit",
+        "host protocol_required_checks catalog",
+        "base actions, Engine state version and state sequence"
+      ],
+      "acceptance_rule": "If any required strategy_reasoning field or required nested physical-backtrace field is absent, the response is incomplete and must be rejected before selection. Do not replace the full runtime object with a prose summary or a reduced scorecard."
+    },
     "separate_fields": [
       "retrieved_operators and primary_operator_id contain K01-K19 IDs only",
       "supporting_source_atom_ids contain D/B/Q IDs only",

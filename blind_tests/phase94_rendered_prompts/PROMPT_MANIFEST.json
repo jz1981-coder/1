@@ -6,7 +6,7 @@
       "case_id": "C1346",
       "snapshot_id": "P94-C1346-R0",
       "prompt_file": "C1346.txt",
-      "prompt_sha256": "86a76ca386f99ee6301e243202d3bef4823fbc108a71ab18186f66c9bd2209be",
+      "prompt_sha256": "5360016d558bcf2bf554b83febc2c0e377368253f27d9db57a77de7e0263013f",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K01",
@@ -26,7 +26,7 @@
       "case_id": "C1353",
       "snapshot_id": "P94-C1353-R0",
       "prompt_file": "C1353.txt",
-      "prompt_sha256": "20a003ade83d7ccd38db8e5d86ccec8b3b3e2e11f2e94a41fccd89a24b022c05",
+      "prompt_sha256": "8370af837e68a196ad28f09d7910f78a00289be56060aa6c5714bf17b24274f6",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K02",
@@ -43,7 +43,7 @@
       "case_id": "C1364",
       "snapshot_id": "P94-C1364-R0",
       "prompt_file": "C1364.txt",
-      "prompt_sha256": "ca1482cdc8670bdfa394fa63d46e7391087678c25e6d892d6bc6f98e8ff600a0",
+      "prompt_sha256": "5c3e505a8ef1f139aeef2c251c25c1a1cee75a1f92d27bea755bd09df23e102c",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K04"
@@ -57,7 +57,7 @@
       "case_id": "C1366",
       "snapshot_id": "P94-C1366-R0",
       "prompt_file": "C1366.txt",
-      "prompt_sha256": "cd111e2f4c86b060598d684cf516ea36fa16a00741972b93fd5b3dacc6a76c4c",
+      "prompt_sha256": "4baf9e74f64bc852d51733718df132e242a9dfaf938dd414f1f4e30a1c29ec0e",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K04"
@@ -71,7 +71,7 @@
       "case_id": "C1378",
       "snapshot_id": "P94-C1378-R0",
       "prompt_file": "C1378.txt",
-      "prompt_sha256": "b4e0de12ea3a15ecc4664a699e5e9d5df443b4e3136e0f99aaafd3cedbb8ec53",
+      "prompt_sha256": "4183d035f91e5827d7836ac9c9695b56be14cb635bcc0c3f06e8e4f88880e574",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K04"
@@ -85,7 +85,7 @@
       "case_id": "C1386",
       "snapshot_id": "P94-C1386-R0",
       "prompt_file": "C1386.txt",
-      "prompt_sha256": "f7df72d54fc34e244aa20f611015b72951764088585aef486d22960de182895d",
+      "prompt_sha256": "0757c3812b2b4c6daeab1c415ea0683f4966067fce7c1ee3c1559c0c3945010c",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K02",
@@ -101,7 +101,7 @@
       "case_id": "C1391",
       "snapshot_id": "P94-C1391-R0",
       "prompt_file": "C1391.txt",
-      "prompt_sha256": "82a6d65818b128919c0553c726c03632ce7a2d8cbe4d2da27e96c5235cf0c8f6",
+      "prompt_sha256": "a8eabcb6bc8aeff29630fd3a1497722ee7f780a8179eb9b2c00c28d6b379e2aa",
       "required_protocol_review_count": 48,
       "eligible_operator_ids": [
         "K04"
