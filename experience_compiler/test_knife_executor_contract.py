@@ -521,7 +521,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
         protocol = result["cnc_axis_motor_screw_mechanical_isolation_protocol"]
         self.assertIn("motor-only behavior", protocol["required_checks"][2])
         self.assertIn("ball-screw end bearing", protocol["required_checks"][1])
-        self.assertIn("approved procedure", protocol["safety_boundary"])
+        self.assertIn("approved axis support", protocol["safety_boundary"])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
