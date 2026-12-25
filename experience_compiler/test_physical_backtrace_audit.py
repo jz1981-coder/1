@@ -190,6 +190,14 @@ def base_packet():
             )
             ],
         },
+        "co_activated_branch_assessment": {
+            "status": "not_indicated",
+            "reason": "The synthetic transfer fixture has no pump/motor start or event-linked auxiliary signal branch.",
+            "basis_fact_ids": ["F1"],
+            "trigger_event": "No co-activation event is established in the supplied facts.",
+            "branch_inventory": [],
+            "candidate_request_ids": [],
+        },
         "concurrent_fault_assessment": {
             "multiple_faults_possible": False,
             "independent_fault_policy": "Keep multiple faults open if later evidence shows more than one abnormal boundary.",
@@ -276,6 +284,70 @@ def base_packet():
 
 
 class PhysicalBacktraceAuditTests(unittest.TestCase):
+    def test_fluid_medium_requires_condition_assessment_and_candidate_request(self):
+        packet = base_packet()
+        scan = packet["physical_backtrace_scan"]
+        energy = scan["energy_medium_assessment"]
+        energy["medium"] = "lubricant_oil"
+        scan["load_path_assessment"]["energy_medium"] = "lubricant_oil"
+        request = packet["information_requests"][1]
+        request["target_unknown"] = "lubricant condition"
+        request["target_boundary"] = "reservoir sample and pump inlet filter"
+        energy["medium_condition_assessment"] = {
+            "status": "unknown",
+            "reason": "Oil is present but its usable condition has not been verified.",
+            "basis_fact_ids": ["F1"],
+            "variables_considered": ["identity", "viscosity_or_consistency", "contamination_or_sludge", "temperature", "filterability"],
+            "target_unknown": "lubricant condition",
+            "target_boundary": "reservoir sample and pump inlet filter",
+            "candidate_request_ids": ["R2"],
+        }
+        result = evaluate_strategy(packet)
+        self.assertNotEqual(result["status"], "rejected", result)
+        errors = result.get("errors", [])
+        self.assertFalse(any("medium_condition_assessment" in error for error in errors), errors)
+
+    def test_fluid_medium_without_condition_assessment_is_rejected(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["energy_medium_assessment"]["medium"] = "lubricant_oil"
+        packet["physical_backtrace_scan"]["load_path_assessment"]["energy_medium"] = "lubricant_oil"
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("requires medium_condition_assessment" in error for error in result["errors"]))
+
+    def test_relevant_coactivated_branch_requires_load_and_signal_branch(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["co_activated_branch_assessment"] = {
+            "status": "relevant",
+            "reason": "Pump start coincides with the alarm; both power and signal branches may be affected.",
+            "basis_fact_ids": ["F1", "F2"],
+            "trigger_event": "lubrication pump start",
+            "branch_inventory": [
+                {"branch_id": "PUMP", "branch_role": "load_or_actuator", "activation_relation": "pump motor energizes", "same_event_observable": "motor current and pump pressure"},
+                {"branch_id": "PRSW", "branch_role": "pressure_flow_switch", "activation_relation": "pressure switch is pressurized/vibrated during pump operation", "same_event_observable": "switch output and reference-to-ground state"},
+            ],
+            "candidate_request_ids": ["R1"],
+        }
+        result = evaluate_strategy(packet)
+        self.assertNotEqual(result["status"], "rejected", result)
+        self.assertFalse(any("co-activated branch" in error for error in result.get("errors", [])))
+
+    def test_relevant_coactivated_branch_rejects_missing_signal_branch(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["co_activated_branch_assessment"] = {
+            "status": "relevant",
+            "reason": "Pump start coincides with the alarm.",
+            "basis_fact_ids": ["F1"],
+            "trigger_event": "pump start",
+            "branch_inventory": [
+                {"branch_id": "PUMP", "branch_role": "load_or_actuator", "activation_relation": "motor energizes", "same_event_observable": "motor current"},
+            ],
+            "candidate_request_ids": ["R1"],
+        }
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("must include a load and a distinct signal/auxiliary branch" in error for error in result["errors"]))
+
     def test_valid_scan_is_required_and_maps_to_ranked_action(self):
         result = evaluate_strategy(base_packet())
         self.assertEqual(result["status"], "selected", result)
