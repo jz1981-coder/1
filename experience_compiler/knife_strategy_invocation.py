@@ -46,8 +46,6 @@ def build_knife_strategy_model_request(prompt: str) -> dict[str, Any]:
     encoded = prompt.encode("utf-8")
     if len(encoded) > MAX_PROMPT_BYTES:
         raise ValueError("rendered Knife prompt exceeds the 900 KB safety limit")
-    if not prompt.lstrip().startswith("{"):
-        raise ValueError("rendered Knife prompt must be the canonical JSON prompt payload")
     digest = hashlib.sha256(encoded).hexdigest()
     return {
         "status": "ready_for_model",
