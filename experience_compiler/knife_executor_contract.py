@@ -732,6 +732,69 @@ def build_executor_contract(
             ],
             "safety_boundary": "Hydraulic turbine guide-vane inspection requires unit shutdown, isolation and site-approved water/pressure/entry controls. Never force the actuator or bypass overspeed/position protections."
         },
+        "cip_dilution_and_utility_interface_valve_protocol": {
+            "trigger": "CIP acid/alkali concentration is low or falls during circulation, balance tank overflows, or concentration passes at tank but fails at return.",
+            "required_checks": [
+                "Independently verify solution concentration at tank and return using the approved sampling/titration method; compare conductivity only after confirming temperature compensation and sample location.",
+                "Trace every clean-water, hot-water, chilled-water and other utility interface that can communicate with the CIP circuit; compare command state with actual valve/actuator position and leakage across the seat.",
+                "Compare tank level, return concentration, circulation flow and balance-tank overflow in the same cleaning cycle to distinguish initial dosing failure from continuous dilution.",
+                "If a utility valve is commanded closed but water continues entering, verify physical closure, actuator failure, valve seat leakage and pneumatic/electrical control before changing chemical recipe or dosing settings."
+            ],
+            "decision_branches": [
+                "Tank and return concentration are both low from the beginning: inspect chemical strength, dosing volume and dosing-pump delivery.",
+                "Tank concentration is correct but return concentration falls while level/overflow rises: inspect fail-open or leaking utility-interface valves and unintended dilution paths.",
+                "Independent concentration is correct but online conductivity reports low: inspect conductivity sensor, temperature compensation, wiring and sample location.",
+                "Concentration is correct at tank and return but cleaning fails: inspect circulation flow, return mixing, spray coverage and validated CIP recipe conditions."
+            ],
+            "anti_patterns": [
+                "Increasing acid/alkali dosing before checking whether a clean-water interface valve is leaking into the loop.",
+                "Treating a valve command or PLC output as proof that the physical valve is closed.",
+                "Changing concentration, temperature and circulation time together before locating the dilution boundary."
+            ],
+            "safety_boundary": "Use approved chemical sampling, PPE and hygienic procedures. Isolate and depressurize before inspecting valve actuators or opening CIP lines; do not bypass validated cleaning interlocks."
+        },
+        "high_pressure_homogenizer_flow_and_plunger_integrity_protocol": {
+            "trigger": "High-pressure homogenizer cycle frequency or output pressure gradually declines during extended operation, especially as pressure/load increases.",
+            "required_checks": [
+                "Compare commanded and actual pump cycle rate, motor/drive frequency, current, inlet pressure/flow, discharge pressure and oil temperature from cold start through the slowdown.",
+                "Exclude compressed-air supply and hydraulic supply/pressure instability before concluding that the plunger pump or drive is defective.",
+                "Inspect the high-pressure cylinder plunger seals and check for seal fragments/debris; inspect the interaction chamber/orifice for blockage and abnormal pressure drop.",
+                "Compare pressure and flow at more than one approved operating pressure to distinguish pump delivery loss from a downstream restriction; do not exceed equipment ratings."
+            ],
+            "decision_branches": [
+                "Motor/drive frequency falls before pump cycle rate: inspect supply, drive, command and control.",
+                "Motor frequency is stable but pump cycle rate falls with rising oil temperature or internal leakage: inspect hydraulic circuit, plunger seals and mechanical friction.",
+                "Pump delivery is stable but downstream pressure/flow response is abnormal: inspect interaction chamber, homogenizing valve and downstream blockage.",
+                "Seal fragments or debris are found with restricted interaction chamber: repair the seal source and clean the flow path together; do not clean the chamber alone."
+            ],
+            "anti_patterns": [
+                "Replacing the drive or pump before separating motor frequency from actual pump cycle rate.",
+                "Increasing pressure to force flow through a suspected blocked interaction chamber.",
+                "Replacing seals without inspecting the downstream chamber for retained fragments."
+            ],
+            "safety_boundary": "Depressurize and verify zero pressure before opening high-pressure components. Use only rated fittings, guarding and manufacturer-approved pressure limits."
+        },
+        "preheat_heat_exchanger_process_performance_protocol": {
+            "trigger": "Pure-steam quality, sterilization validation or downstream process temperature becomes unstable after preheating, while generation or utility readings appear normal.",
+            "required_checks": [
+                "Compare preheat-exchanger inlet/outlet temperature on both process and utility sides, flow rate, pressure drop and downstream feed temperature under the same load.",
+                "Compare water/steam quality indicators at generator outlet, after preheat, storage/return and point of use to identify the first boundary where quality or temperature deviates.",
+                "Inspect exchanger fouling, bypass leakage, valve position, flow maldistribution and condensate/utility-side restriction when thermal duty is lower than expected.",
+                "Preserve the validated process baseline and sampling chain; distinguish true quality failure from analyzer/sample contamination before changing the validated recipe."
+            ],
+            "decision_branches": [
+                "Feed temperature/quality is already abnormal before the exchanger: inspect upstream feed and generation.",
+                "Inlet is normal but exchanger outlet temperature/heat duty is low: inspect plate/tube fouling, bypass, flow and utility-side supply.",
+                "Exchanger outlet passes but downstream storage/return/point-of-use fails: inspect distribution loop, insulation, dead legs and local heat loss/contamination.",
+                "Independent sample passes while online analyzer fails: inspect sampling point, analyzer calibration and sample conditioning."
+            ],
+            "anti_patterns": [
+                "Adjusting sterilization/steam recipe to compensate for an unverified preheat-exchanger performance loss.",
+                "Treating a normal generator outlet reading as proof that downstream pure-steam quality is acceptable.",
+                "Changing exchanger, circulation and sampling conditions simultaneously without locating the first deviation."
+            ],
+            "safety_boundary": "Do not alter validated sterilization or pharmaceutical utility parameters without change control. Isolate, depressurize and follow hygienic procedures before opening exchanger or steam lines."
+        },
         "protocol_applicability_review_contract": {
             "mandatory": True,
             "purpose": "Make the model explicitly decide which reusable engineering protocols apply before choosing an action, rather than listing methods as background text.",
@@ -764,7 +827,10 @@ def build_executor_contract(
                 "pneumatic_electric_oscillation_actuator",
                 "rotational_torque_transfer_and_feedback_direction",
                 "dual_drive_independent_branch_and_torque_shaft_retention",
-                "hydraulic_actuator_physical_obstruction"
+                "hydraulic_actuator_physical_obstruction",
+                "cip_dilution_and_utility_interface_valve",
+                "high_pressure_homogenizer_flow_and_plunger_integrity",
+                "preheat_heat_exchanger_process_performance"
             ],
             "status_values": ["relevant", "not_indicated", "unknown"],
             "required_fields_per_review": [
