@@ -46,6 +46,15 @@ def build_knife_strategy_model_request(prompt: str) -> dict[str, Any]:
     encoded = prompt.encode("utf-8")
     if len(encoded) > MAX_PROMPT_BYTES:
         raise ValueError("rendered Knife prompt exceeds the 900 KB safety limit")
+    json_start = prompt.find("{")
+    if json_start < 0:
+        raise ValueError("rendered Knife prompt must contain its JSON contract payload")
+    try:
+        parsed_payload, _ = json.JSONDecoder().raw_decode(prompt[json_start:])
+    except json.JSONDecodeError as exc:
+        raise ValueError("rendered Knife prompt contains an invalid JSON contract payload") from exc
+    if not isinstance(parsed_payload, dict):
+        raise ValueError("rendered Knife prompt JSON contract payload must be an object")
     digest = hashlib.sha256(encoded).hexdigest()
     return {
         "status": "ready_for_model",
