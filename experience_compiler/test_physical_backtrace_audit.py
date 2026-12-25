@@ -290,9 +290,12 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         energy = scan["energy_medium_assessment"]
         energy["medium"] = "lubricant_oil"
         scan["load_path_assessment"]["energy_medium"] = "lubricant_oil"
-        request = packet["information_requests"][1]
+        request = copy.deepcopy(packet["information_requests"][1])
+        request["request_id"] = "R3"
+        request["action_id"] = "A3"
         request["target_unknown"] = "lubricant condition"
         request["target_boundary"] = "reservoir sample and pump inlet filter"
+        packet["information_requests"].append(request)
         energy["medium_condition_assessment"] = {
             "status": "unknown",
             "reason": "Oil is present but its usable condition has not been verified.",
@@ -300,7 +303,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
             "variables_considered": ["identity", "viscosity_or_consistency", "contamination_or_sludge", "temperature", "filterability"],
             "target_unknown": "lubricant condition",
             "target_boundary": "reservoir sample and pump inlet filter",
-            "candidate_request_ids": ["R2"],
+            "candidate_request_ids": ["R3"],
         }
         result = evaluate_strategy(packet)
         self.assertNotEqual(result["status"], "rejected", result)
