@@ -1,0 +1,156 @@
+{
+  "schema_version": "phase91_blind_prompt_inputs_v1",
+  "source": "工业设备维修案例集_全量1393例.md symptom table only",
+  "answer_rows_opened": false,
+  "cases": [
+    {
+      "case_id": "C1320",
+      "engine_snapshot": {
+        "snapshot_id": "P91-C1320-R0",
+        "case_id": "C1320",
+        "engine_fact_registry": [
+          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1320", "fact": "Hot-water high-pressure washer fails to heat the water."},
+          {"fact_id": "F02", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1320", "fact": "Heater enable, actual heater current, water flow and temperature rise have not been measured."}
+        ],
+        "engine_signal_registry": [
+          {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F01"]},
+          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F01"]},
+          {"signal_tag": "input_output_comparison_available", "epistemic_status": "observed", "fact_ids": ["F02"]}
+        ],
+        "candidate_views": {
+          "snapshot_id": "P91-C1320-R0",
+          "rows": [
+            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "Heater command is present but heater branch current is absent or abnormal.", "contrary_observable": "Heater branch current and element response are normal."},
+            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "Water flow/pressure permissive is absent or unstable before heater enable.", "contrary_observable": "Water flow and permissive remain normal through the heating request."},
+            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "Heater current is present but outlet temperature does not rise as expected, or sensor/control state disagrees with physical temperature.", "contrary_observable": "Physical temperature and controller temperature agree and rise normally."}
+          ]
+        },
+        "engine_mechanism_ids": ["M01", "M02", "M03"],
+        "functional_path": ["water source", "pump/flow path", "heater enable and power path", "heater/heat-transfer section", "outlet water temperature"],
+        "unresolved_boundaries": ["water-flow permissive to heater enable", "heater command to actual heater power/heat transfer"],
+        "operating_state": "normal heating request; no unsafe fault reproduction permitted",
+        "safety_constraints": ["Do not bypass water-flow or over-temperature protection.", "Isolate electrical power and depressurize before opening heater or water circuits."]
+      }
+    },
+    {
+      "case_id": "C1321",
+      "engine_snapshot": {
+        "snapshot_id": "P91-C1321-R0",
+        "case_id": "C1321",
+        "engine_fact_registry": [
+          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1321", "fact": "SINUMERIK 828D with S120 sometimes remains at the startup screen."},
+          {"fact_id": "F02", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1321", "fact": "Alarm 120202 reports waiting for NC/PLC communication."},
+          {"fact_id": "F03", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1321", "fact": "The system occasionally enters the operating interface."},
+          {"fact_id": "F04", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1321", "fact": "Tool-change action is abnormal on occasions when the system enters."},
+          {"fact_id": "F05", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1321", "fact": "NC/PLC readiness, communication endpoint states, control supply and tool-change feedback timing are not yet captured in the same startup window."}
+        ],
+        "engine_signal_registry": [
+          {"signal_tag": "multiple_symptoms_or_branches", "epistemic_status": "observed", "fact_ids": ["F01", "F02", "F04"]},
+          {"signal_tag": "shared_dependency_candidate", "epistemic_status": "observed", "fact_ids": ["F01", "F02", "F04"]},
+          {"signal_tag": "common_node_possible", "epistemic_status": "observed", "fact_ids": ["F02", "F04"]},
+          {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F02", "F05"]},
+          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F02", "F05"]},
+          {"signal_tag": "input_output_comparison_available", "epistemic_status": "observed", "fact_ids": ["F05"]},
+          {"signal_tag": "intermittent_or_unclear", "epistemic_status": "observed", "fact_ids": ["F01", "F03"]}
+        ],
+        "candidate_views": {
+          "snapshot_id": "P91-C1321-R0",
+          "rows": [
+            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "NC/PLC communication readiness fails during startup; endpoint status or handshake is absent before tool-change logic can run.", "contrary_observable": "NC and PLC endpoints reach ready/communication state normally while the startup screen remains."},
+            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "A shared control supply or common communication resource becomes unstable during startup and affects more than one function.", "contrary_observable": "Shared supplies and common link remain stable while one local endpoint fails."},
+            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "Tool-change sequence/position feedback is independently abnormal after the NC/PLC system becomes ready.", "contrary_observable": "Tool-change abnormality disappears whenever NC/PLC readiness and communication are normal."}
+          ]
+        },
+        "engine_mechanism_ids": ["M01", "M02", "M03"],
+        "functional_path": ["control power and boot", "NC readiness", "PLC readiness", "NC/PLC communication handshake", "tool-change command/sequence", "tool-change position and feedback"],
+        "unresolved_boundaries": ["control supply to NC/PLC readiness", "NC/PLC communication endpoint to handshake completion", "tool-change command to physical position/feedback"],
+        "operating_state": "startup and naturally occurring successful/failed boot windows; do not force repeated power cycles",
+        "safety_constraints": ["Preserve first-out startup diagnostics before reset.", "Do not force tool-change outputs or bypass door/tool-change interlocks."]
+      }
+    },
+    {
+      "case_id": "C1329",
+      "engine_snapshot": {
+        "snapshot_id": "P91-C1329-R0",
+        "case_id": "C1329",
+        "engine_fact_registry": [
+          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1329", "fact": "Parameters were restored from a backup copied from another machine."},
+          {"fact_id": "F02", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1329", "fact": "After the restore, reference-point return produces soft-limit overtravel alarms around the middle of axis travel."},
+          {"fact_id": "F03", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1329", "fact": "Backup provenance, machine identity match, axis scale/reference parameters and active soft-limit values have not been verified."}
+        ],
+        "engine_signal_registry": [],
+        "candidate_views": {
+          "snapshot_id": "P91-C1329-R0",
+          "rows": [
+            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "Restored parameter set is incompatible with the target machine identity or axis travel envelope.", "contrary_observable": "Restored values match the target machine's verified backup and travel configuration."},
+            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "Reference-point, encoder scale or coordinate mapping is inconsistent after parameter restoration.", "contrary_observable": "Reference point and scale are verified correct while soft-limit logic remains abnormal."},
+            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "Physical limit switch/flag or axis mechanics are causing a real limit condition independent of the backup mismatch.", "contrary_observable": "Physical travel and limit hardware remain normal while controller soft-limit state is inconsistent."}
+          ]
+        },
+        "engine_mechanism_ids": ["M01", "M02", "M03"],
+        "functional_path": ["machine identity", "restored parameter set", "axis scale/reference mapping", "soft-limit calculation", "axis motion command", "physical travel"],
+        "unresolved_boundaries": ["backup identity to active parameter set", "reference/scale configuration to soft-limit calculation"],
+        "operating_state": "axis disabled pending parameter and travel-envelope verification",
+        "safety_constraints": ["Do not jog toward a hard limit to reproduce the alarm.", "Do not overwrite the current parameter set before preserving it and verifying backup provenance."]
+      }
+    },
+    {
+      "case_id": "C1336",
+      "engine_snapshot": {
+        "snapshot_id": "P91-C1336-R0",
+        "case_id": "C1336",
+        "engine_fact_registry": [
+          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1336", "fact": "The control software version changed from 1232 to 1233."},
+          {"fact_id": "F02", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1336", "fact": "With the same PLC program, the machine selects the wrong tool after the version change."},
+          {"fact_id": "F03", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1336", "fact": "Version compatibility, tool table semantics, PLC/NC interface mapping and parameter migration have not been compared."}
+        ],
+        "engine_signal_registry": [],
+        "candidate_views": {
+          "snapshot_id": "P91-C1336-R0",
+          "rows": [
+            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "The new software version changes command or parameter semantics used by the existing PLC program.", "contrary_observable": "The version migration preserves the relevant tool-selection interface and semantics."},
+            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "Tool table/offset or parameter mapping changed or was migrated incorrectly.", "contrary_observable": "Tool data and mappings are identical and correctly bound to the requested tool."},
+            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "PLC tool-selection sequence or NC/PLC handshake changed independently of software semantics.", "contrary_observable": "PLC sequence and handshake are correct while the NC interprets the request differently."}
+          ]
+        },
+        "engine_mechanism_ids": ["M01", "M02", "M03"],
+        "functional_path": ["operator/program tool request", "NC tool data and semantics", "NC/PLC interface", "PLC tool-selection sequence", "tool changer command", "physical tool position/confirmation"],
+        "unresolved_boundaries": ["software version to tool-selection semantics", "tool request to PLC sequence/physical tool confirmation"],
+        "operating_state": "machine disabled from automatic tool change until command mapping is verified",
+        "safety_constraints": ["Do not test by allowing an unverified tool change.", "Preserve old/new software versions and parameter backups before rollback or migration."]
+      }
+    },
+    {
+      "case_id": "C1339",
+      "engine_snapshot": {
+        "snapshot_id": "P91-C1339-R0",
+        "case_id": "C1339",
+        "engine_fact_registry": [
+          {"fact_id": "F01", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1339", "fact": "Machine completed the previous workday normally."},
+          {"fact_id": "F02", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1339", "fact": "At the next startup, alarm 43 reports PLC-CPU NOT READY and the operating panel is unresponsive."},
+          {"fact_id": "F03", "epistemic_status": "observed", "source_ref": "case-library-symptom:C1339", "fact": "Power cycling does not clear the condition."},
+          {"fact_id": "F04", "epistemic_status": "unknown", "source_ref": "case-library-symptom:C1339", "fact": "PLC supply, CPU RUN/STOP/fault state, boot diagnostics and NC/PLC communication state are not yet captured."}
+        ],
+        "engine_signal_registry": [
+          {"signal_tag": "repeated_power_cycle", "epistemic_status": "observed", "fact_ids": ["F02", "F03"]},
+          {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F02", "F04"]},
+          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F02", "F04"]},
+          {"signal_tag": "input_output_comparison_available", "epistemic_status": "observed", "fact_ids": ["F04"]}
+        ],
+        "candidate_views": {
+          "snapshot_id": "P91-C1339-R0",
+          "rows": [
+            {"view_row_id": "CV01", "mechanism_id": "M01", "prediction_id": "P01", "prediction": "PLC control supply or rack/backplane supply is absent/unstable during boot.", "contrary_observable": "PLC supply remains within the equipment specification while CPU readiness fails."},
+            {"view_row_id": "CV02", "mechanism_id": "M02", "prediction_id": "P02", "prediction": "PLC CPU hardware/firmware or startup state fails before application execution.", "contrary_observable": "CPU reaches normal RUN state and reports a different downstream handshake failure."},
+            {"view_row_id": "CV03", "mechanism_id": "M03", "prediction_id": "P03", "prediction": "PLC CPU is ready but NC/PLC communication or application handshake does not complete.", "contrary_observable": "PLC itself never reaches ready/RUN state."}
+          ]
+        },
+        "engine_mechanism_ids": ["M01", "M02", "M03"],
+        "functional_path": ["control power", "PLC CPU boot/readiness", "PLC program/scan state", "NC/PLC communication", "operator panel and machine sequence"],
+        "unresolved_boundaries": ["control supply to PLC CPU readiness", "PLC CPU readiness to NC/PLC communication"],
+        "operating_state": "preserve first startup diagnostics; no repeated resets",
+        "safety_constraints": ["Do not download or clear PLC memory before preserving diagnostics and parameter state.", "Qualified personnel only for cabinet measurements."]
+      }
+    }
+  ]
+}
