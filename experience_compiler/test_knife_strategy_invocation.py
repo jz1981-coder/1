@@ -155,7 +155,13 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
             "snapshot_id": "P95-C1348-R0",
             "engine_snapshot": {"snapshot_id": "P95-C1348-R0", "case_id": "C1348"},
         })
-        packet = {"case_id": "C1348", "candidate_views": {"snapshot_id": "P95-C1348-R0"}}
+        packet = {
+            "owner": "Engine", "case_id": "C1348", "run_id": "RUN-C1348",
+            "state_version": 1, "state_sequence": 1, "engine_mechanism_ids": [],
+            "candidate_views": {"snapshot_id": "P95-C1348-R0"},
+            "mechanism_identity_snapshots": [], "mechanism_predictions": [],
+            "experiences": [], "actions": [],
+        }
         with patch("knife_runtime_entry.assemble_action_pool") as assemble:
             result = execute_knife_strategy(prompt, packet, lambda _request: {"unexpected": {}})
         self.assertEqual(result["status"], "model_response_rejected")
