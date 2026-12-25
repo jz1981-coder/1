@@ -494,7 +494,7 @@ def build_executor_contract(
                 "Inventory every branch that becomes energized, pressurized, mechanically loaded or vibrated at the same transition: main motor/actuator branch, pressure/flow/level/temperature switches, feedback sensors, permissives, relay outputs, common returns and auxiliary devices where present.",
                 "Do not stop at the main load branch. A motor start may be the trigger that exposes a shorted pressure switch, damaged feedback lead, common-return fault or vibration-sensitive sensor branch.",
                 "Compare the main load branch and co-activated signal/auxiliary branches in the same event window; use schematic-defined points and approved diagnostics.",
-                "Verify physical operation and process confirmation independently; do not infer flow, pressure, switch state or valve movement from a PLC bit, indicator or contactor sound.",
+                "Verify physical operation and process confirmation independently; include jacking/lift oil, lubrication, cooling, brake release and coupling permissives only where the actual equipment uses them; do not infer flow, pressure, switch state or valve movement from a PLC bit, indicator or contactor sound.",
                 "If removing or isolating a branch changes the alarm, distinguish whether that branch is the initiating fault or only the event that exposes a separate sensor/control fault."
             ],
             "decision_branches": [
@@ -1008,7 +1008,7 @@ def build_executor_contract(
         "hydraulic_fluid_identity_viscosity_and_contamination_protocol": {
             "trigger": "Lubrication, coolant, hydraulic or pneumatic delivery is absent, weak, intermittent, filter-loading or abnormal after refill/top-up/maintenance, or the pump runs but the process medium does not reach the target. Apply when the actual medium's identity or condition has not been verified; do not require a hydraulic actuator symptom.",
             "required_checks": [
-                "Identify the actual medium and compare it with the machine/OEM specification and maintenance record; do not infer fluid identity from a tank label or from the word pressure.",
+                "Verify the actual fluid identity against the machine/OEM specification and maintenance record; identify the actual medium rather than trusting a tank label or the word pressure.",
                 "For oil and liquid media, inspect a representative sample for identity/compatibility, viscosity or consistency, sludge/paste, particles, water, air/foam, temperature and filterability; record which properties are observed versus unknown.",
                 "For compressed air, assess moisture/condensate, oil carryover, filter/dryer/drain condition and pressure behavior at source and point of use.",
                 "Trace reservoir/source → inlet/suction → pump or supply unit → filter/regulator → downstream branch → target point. Compare the same physical quantity at adjacent boundaries during the fault window.",
