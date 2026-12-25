@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from knife_reasoning_kernel import evaluate_strategy, _physical_alignment_score
+from knife_reasoning_kernel import evaluate_strategy, _physical_alignment_score, _validate_physical_backtrace_scan
 from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 
@@ -136,6 +136,7 @@ def base_packet():
             "target_node": "expected output",
             "candidate_request_ids": [],
         },
+        "no_specialized_protocol_reason": "No specialized protocol trigger is established by this synthetic transfer case; the earliest unresolved physical boundary remains the transfer-to-output interface and can be tested by general physical backtrace.",
         "protocol_applicability_assessment": {
             "reviews": [
                 {
@@ -443,6 +444,18 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         result = evaluate_strategy(packet)
         self.assertEqual(result["status"], "rejected")
         self.assertTrue(any("must include a load and a distinct signal/auxiliary branch" in error for error in result["errors"]))
+
+    def test_all_specialized_protocols_not_indicated_requires_general_reason(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"].pop("no_specialized_protocol_reason", None)
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"],
+            packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"],
+            packet["strategy_reasoning"]["functional_path"],
+            packet["strategy_reasoning"]["information_requests"],
+        )
+        self.assertTrue(any("no_specialized_protocol_reason is required" in error for error in errors))
 
     def test_valid_scan_is_required_and_maps_to_ranked_action(self):
         result = evaluate_strategy(base_packet())
