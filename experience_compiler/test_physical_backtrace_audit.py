@@ -290,13 +290,17 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         energy = scan["energy_medium_assessment"]
         energy["medium"] = "mixed"
         scan["load_path_assessment"]["energy_medium"] = "mixed"
-        request = copy.deepcopy(packet["information_requests"][1])
-        request["request_id"] = "R3"
-        request["action_id"] = "A3"
-        request["target_unknown"] = "refrigerant and process-air condition"
-        request["target_boundary"] = "dryer refrigerant loop and compressed-air inlet/outlet"
-        request.pop("method_provenance", None)
-        packet["information_requests"].append(request)
+        def add_request(request_id, action_id, target_unknown, target_boundary):
+            request = copy.deepcopy(packet["information_requests"][1])
+            request["request_id"] = request_id
+            request["action_id"] = action_id
+            request["target_unknown"] = target_unknown
+            request["target_boundary"] = target_boundary
+            request.pop("method_provenance", None)
+            packet["information_requests"].append(request)
+        add_request("R3", "A3", "refrigerant and process-air condition", "dryer refrigerant loop and compressed-air inlet/outlet")
+        add_request("R4", "A4", "process-air moisture", "dryer air inlet/outlet")
+        add_request("R5", "A5", "refrigerant circuit condition", "refrigerant loop")
         energy["medium_condition_assessment"] = {
             "status": "unknown",
             "reason": "The dryer contains separate process-air and refrigeration media whose condition is not verified.",
@@ -315,7 +319,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
                     "status": "unknown", "reason": "Air dew point is not verified.",
                     "basis_fact_ids": ["F1"], "variables_considered": ["moisture_or_condensate", "temperature"],
                     "target_unknown": "process-air moisture", "target_boundary": "dryer air inlet/outlet",
-                    "candidate_request_ids": ["R3"],
+                    "candidate_request_ids": ["R4"],
                 },
             },
             {
@@ -326,7 +330,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
                     "status": "unknown", "reason": "Refrigerant charge/leak condition is not verified.",
                     "basis_fact_ids": ["F1"], "variables_considered": ["refrigerant_charge_and_leakage", "refrigerant_pressure_temperature", "hot_gas_bypass_state"],
                     "target_unknown": "refrigerant circuit condition", "target_boundary": "refrigerant loop",
-                    "candidate_request_ids": ["R3"],
+                    "candidate_request_ids": ["R5"],
                 },
             },
         ]
@@ -406,6 +410,23 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         result = evaluate_strategy(packet)
         self.assertNotEqual(result["status"], "rejected", result)
         self.assertFalse(any("co-activated branch" in error for error in result.get("errors", [])))
+
+    def test_relevant_coactivated_branch_requires_complete_role_chain(self):
+        packet = base_packet()
+        packet["physical_backtrace_scan"]["co_activated_branch_assessment"] = {
+            "status": "relevant",
+            "reason": "Pump start and alarm coincide.",
+            "basis_fact_ids": ["F1"],
+            "trigger_event": "pump start",
+            "branch_inventory": [
+                {"branch_id": "PUMP", "branch_role": "driven_load", "activation_relation": "motor starts", "same_event_observable": "motor current"},
+                {"branch_id": "SW", "branch_role": "pressure_flow_switch", "activation_relation": "switch is pressurized", "same_event_observable": "switch output"},
+            ],
+            "candidate_request_ids": ["R1"],
+        }
+        result = evaluate_strategy(packet)
+        self.assertEqual(result["status"], "rejected")
+        self.assertTrue(any("requires branch_chain_assessment" in error for error in result["errors"]))
 
     def test_relevant_coactivated_branch_rejects_missing_signal_branch(self):
         packet = base_packet()
