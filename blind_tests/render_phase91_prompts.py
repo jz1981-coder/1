@@ -95,12 +95,16 @@ def main() -> None:
         )
         output_path = OUTPUT_DIR / f"{case_id}.txt"
         output_path.write_text(prompt, encoding="utf-8")
+        rendered_payload = json.loads(prompt.split("\\n\\n", 1)[1])
+        protocol_count = rendered_payload["required_protocol_review_count"]
+        if protocol_count != 48:
+            raise SystemExit(f"{case_id}: expected 48 required protocol reviews, got {protocol_count}")
         manifest["cases"].append({
             "case_id": case_id,
             "snapshot_id": engine_snapshot["snapshot_id"],
             "prompt_file": output_path.name,
             "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
-            "required_protocol_review_count": prompt.count('"protocol_id"'),
+            "required_protocol_review_count": protocol_count,
             "eligible_operator_ids": [row["operator_id"] for row in operator_candidates],
             "supporting_atom_ids": sorted(all_atom_ids),
             "host_atom_candidate_count": len(atom_result.get("candidates", [])),
