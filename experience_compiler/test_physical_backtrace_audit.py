@@ -295,6 +295,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         request["action_id"] = "A3"
         request["target_unknown"] = "lubricant condition"
         request["target_boundary"] = "reservoir sample and pump inlet filter"
+        request.pop("method_provenance", None)
         packet["information_requests"].append(request)
         energy["medium_condition_assessment"] = {
             "status": "unknown",
