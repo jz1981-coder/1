@@ -1047,6 +1047,7 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
             packet.get("engine_fact_registry", []),
             path if _is_obj(path) else {},
             packet.get("experience_atom_operator_retrieval", []),
+            packet.get("experience_atom_operator_retrieval_audit"),
         ))
 
     operator_rows = packet.get("experience_atom_operator_retrieval", [])
