@@ -47,7 +47,7 @@
           {"signal_tag": "shared_dependency_candidate", "epistemic_status": "observed", "fact_ids": ["F01", "F02", "F04"]},
           {"signal_tag": "common_node_possible", "epistemic_status": "observed", "fact_ids": ["F02", "F04"]},
           {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F01", "F02"]},
-          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F02", "F05"]},
+          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F02"]},
           {"signal_tag": "intermittent_or_unclear", "epistemic_status": "observed", "fact_ids": ["F01", "F03"]}
         ],
         "candidate_views": {
@@ -131,7 +131,7 @@
         "engine_signal_registry": [
           {"signal_tag": "repeated_power_cycle", "epistemic_status": "observed", "fact_ids": ["F02", "F03"]},
           {"signal_tag": "path_boundary_unknown", "epistemic_status": "observed", "fact_ids": ["F02"]},
-          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F02", "F04"]}],
+          {"signal_tag": "signal_or_energy_chain", "epistemic_status": "observed", "fact_ids": ["F02"]}],
         "candidate_views": {
           "snapshot_id": "P91-C1339-R0",
           "rows": [
