@@ -166,16 +166,16 @@
             "signal_tag": "feedback_path_suspected",
             "epistemic_status": "observed",
             "fact_ids": [
-              "F02",
-              "F03"
+              "F01",
+              "F02"
             ]
           },
           {
             "signal_tag": "path_boundary_unknown",
             "epistemic_status": "observed",
             "fact_ids": [
-              "F02",
-              "F03"
+              "F01",
+              "F02"
             ]
           },
           {
