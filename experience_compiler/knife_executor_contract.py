@@ -1931,7 +1931,9 @@ def build_executor_contract(
                 "branch_chain_assessment": "co_activated_branch_assessment为relevant/unknown时必填：逐项标记command_source、output_device、physical_actuator、feedback_sensor、driven_load的present/absent/unknown；present必须链接branch_inventory中的branch_id，absent/unknown必须说明依据；unknown须由候选请求覆盖。不得把中间继电器/接触器、阀线圈、压力开关、制动机构或被驱动负载合并成一个笼统支路。not_indicated时可省略。",
                 "medium_components": "当Engine功能路径包含多个物理介质或将工艺空气与控制/执行空气分开时必填数组；每个component必须有component_id、role、medium、source_node、transfer_path、target_node和独立condition_assessment。refrigerated dryer应分别表示process_supply pneumatic_air与refrigeration_loop refrigerant；desiccant dryer tower switching应在事实支持时分别表示process_supply与control_actuation两条空气路径。not applicable时可省略。",
                 "no_specialized_protocol_reason": "当全部required_protocol_ids均为not_indicated时必填：说明当前物理因果链为何仍可由通用物理回溯/接口定位生成动作，以及为何没有任何专用协议适用；禁止为了满足覆盖率强行套用专用协议。若存在relevant/unknown专用协议，此字段可省略。",
-                "first_action_priority": "必须显式给出selected_request_id、covered_check_ids、separated_mechanism_ids和priority_reason；selected_request_id必须等于selected_action_mapping.request_id。若存在relevant/unknown专用协议，covered_check_ids必须至少包含一个由selected_request_id覆盖的required_check_id；若全部专用协议not_indicated，则covered_check_ids可为空，但必须说明通用物理边界如何区分候选机制。separated_mechanism_ids必须来自Engine机制集合。"
+                "first_action_priority": "必须显式给出selected_request_id、covered_check_ids、separated_mechanism_ids和priority_reason；selected_request_id必须等于selected_action_mapping.request_id。若存在relevant/unknown专用协议，covered_check_ids必须至少包含一个由selected_request_id覆盖的required_check_id；若全部专用协议not_indicated，则covered_check_ids可为空，但必须说明通用物理边界如何区分候选机制。separated_mechanism_ids必须来自Engine机制集合。",
+                "functional_element_inventory": "必须恰好覆盖host functional_element_roles中的每个role_id一次；每项status为observed/unknown/not_applicable。observed需basis_fact_ids；unknown需target_unknown、target_boundary和candidate_request_ids；not_applicable需reason和basis_fact_ids。",
+                "candidate_mechanism_role_mapping": "必须恰好覆盖全部Engine mechanism_id一次；每个机理映射至少一个host role_id，并提供prediction、contrary_observable和basis_fact_ids。"
             },
             "enforcement": "method_execution_v2下缺少扫描、漏项、相关维度无Engine事实依据、边界不在functional_path、动作未映射到相关物理维度，或映射动作不是内核排序首刀，均拒绝策略包。"
         },
@@ -2177,6 +2179,7 @@ def build_knife_executor_prompt_payload(
         "required_protocol_ids": list(required_protocol_ids),
         "required_protocol_review_count": len(required_protocol_ids),
         "protocol_required_checks": build_protocol_required_check_catalog(),
+        "functional_element_roles": build_functional_element_role_catalog(),
         "response_requirements": {
             "format": "JSON object only; no free-form preamble",
             "separate_fields": [
@@ -2193,6 +2196,8 @@ def build_knife_executor_prompt_payload(
             "protocol_to_action_coverage": "For every relevant/unknown protocol, classify every supplied protocol_required_checks.check_id exactly once as covered_by_request, deferred_to_later_round, not_applicable or unavailable. Each covered/deferred check must name an existing request_id; not_applicable/unavailable must give a case-grounded reason and basis_fact_ids. Do not omit a required check merely because it is not the first action.",
             "verbatim_coverage_evidence": "For covered_by_request/deferred_to_later_round, coverage_evidence must equal the exact host required_check string, and that exact string must be included in the cited request's question/action text. For not_applicable/unavailable, coverage_evidence must be empty.",
             "first_action_priority": "Emit first_action_priority with selected_request_id, covered_check_ids, separated_mechanism_ids and priority_reason. It must match selected_action_mapping, identify which required checks the first action actually performs, and name the Engine candidate mechanisms it separates.",
+            "functional_element_inventory": "Classify every host functional_element_roles.role_id exactly once as observed, unknown or not_applicable. Include source/prime mover, medium, control element, distribution path, actuator/load, mechanical force/torque transmission, feedback sensor, signal/wiring/receiver, permissive/interlock, support/bearing/friction, environment/ingress and reference/configuration. Observed rows need Engine fact IDs; unknown rows need target_unknown, target_boundary and existing candidate request IDs; not_applicable rows need a case-grounded reason and basis facts. Do not omit mechanical couplings, rods/nuts/linkages, bearings, compressor/pump control valves or sensor-to-shaft couplings.",
+            "candidate_mechanism_role_mapping": "Map every Engine mechanism ID exactly once to one or more host functional element role IDs. Each mapping needs a falsifiable prediction, a contrary observable and Engine basis fact IDs. Do not leave a candidate mechanism unanchored to a physical element.",
             "no_answer_claim": "Do not declare a root cause or treat any candidate as settled; return falsifiable predictions and next actions only.",
         },
     }
@@ -2259,3 +2264,21 @@ def build_protocol_required_check_catalog() -> dict[str, list[dict[str, str]]]:
     if set(result) != set(protocol_ids) or len(result) != len(protocol_ids):
         raise ValueError("protocol required-check catalog must cover all required protocol IDs exactly once")
     return result
+
+
+def build_functional_element_role_catalog() -> list[dict[str, str]]:
+    """Host-owned physical element roles used to prevent incomplete causal-chain decomposition."""
+    return [
+        {"role_id": "source_prime_mover", "name": "Source / prime mover", "purpose": "Creates the energy, pressure, flow, torque or motion entering the path.", "examples": "electrical supply, transformer, motor, pump, compressor, hydraulic power unit"},
+        {"role_id": "medium_energy_carrier", "name": "Medium / energy carrier", "purpose": "Carries energy or process material through the path.", "examples": "hydraulic oil, pneumatic air, coolant, process liquid, electrical power, refrigerant"},
+        {"role_id": "control_element", "name": "Control element", "purpose": "Starts, stops, meters, switches or regulates the source/medium.", "examples": "solenoid coil, directional valve, inlet/unloader valve, contactor, relay, drive, regulator"},
+        {"role_id": "distribution_transfer_path", "name": "Distribution / transfer path", "purpose": "Transfers energy, pressure, fluid or commands from source to target.", "examples": "hose, pipe, manifold, cable, bus, connector, terminal, filter, check valve"},
+        {"role_id": "actuator_load", "name": "Actuator / load", "purpose": "Converts supplied energy into the required physical work.", "examples": "cylinder, spindle, axis motor, chuck, turret, drawbar, hydrostatic bearing"},
+        {"role_id": "mechanical_force_torque_transmission", "name": "Mechanical force / torque transmission", "purpose": "Transfers actuator force or torque to the working element; includes interfaces between components.", "examples": "shaft, key, coupling, gear, rod, adjustment nut, drawbar, linkage, clamp interface"},
+        {"role_id": "feedback_sensor", "name": "Feedback sensor", "purpose": "Measures physical position, speed, pressure, level, temperature or state.", "examples": "encoder, tachogenerator, zero switch, limit switch, pressure switch, level probe"},
+        {"role_id": "signal_wiring_receiver", "name": "Signal wiring / receiver", "purpose": "Carries sensor/control signals to the interpreting device.", "examples": "shielded cable, connector, receiver chip, drive input, PLC input, I/O module, reference supply"},
+        {"role_id": "permissive_interlock", "name": "Permissive / interlock", "purpose": "Allows or inhibits operation based on safety or process state.", "examples": "E-stop, servo enable, pressure permissive, door interlock, overtravel chain"},
+        {"role_id": "support_bearing_friction", "name": "Support / bearing / friction", "purpose": "Supports rotation or motion and creates resistance, alignment or lubrication dependencies.", "examples": "motor bearing, guideway, lubrication point, bushing, slide, alignment, friction"},
+        {"role_id": "environment_ingress_contamination", "name": "Environment / ingress / contamination", "purpose": "Introduces external conditions that degrade components or signals.", "examples": "oil mist, dust, water, coolant, condensation, heat, vibration, poor sealing"},
+        {"role_id": "reference_configuration_parameters", "name": "Reference / configuration / parameters", "purpose": "Defines the expected coordinate, sequence, timing or configured identity of the physical path.", "examples": "home cam, zero offset, search direction, axis parameters, program/macro, retained settings"}
+    ]
