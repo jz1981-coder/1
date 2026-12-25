@@ -154,6 +154,12 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
             "field_feasibility_basis": mapping["instrument_or_source"],
             "why_first": mapping["goal"],
         },
+        "first_action_priority": {
+            "selected_request_id": request_id,
+            "covered_check_ids": [],
+            "separated_mechanism_ids": list(packet_value["engine_mechanism_ids"]),
+            "priority_reason": "The selected request tests the first unresolved physical transfer boundary and separates the Engine candidate mechanisms.",
+        },
         "state_transition_assessment": {
             "failure_phase": "during_motion",
             "failure_observation": "The Engine reports the output state absent after the transfer transition.",
