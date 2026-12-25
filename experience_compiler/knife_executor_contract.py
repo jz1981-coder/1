@@ -624,6 +624,71 @@ def build_executor_contract(
             ],
             "safety_boundary": "Use only approved travel limits and guarded motion. Keep personnel clear of pinch/crush zones and never defeat overtravel or safety interlocks."
         },
+        "process_solids_ingress_and_startup_fouling_protocol": {
+            "trigger": "Process system fouls rapidly after a shutdown, startup, feed-rate increase or change in raw-material condition; filters, tanks or separators may retain solids.",
+            "required_checks": [
+                "Reconstruct shutdown duration, storage/settling conditions, cleaning history and the first startup feed/load ramp before treating fouling as spontaneous equipment failure.",
+                "Inspect the actual raw-material/tank-bottom sediment and the integrity of filters/screens/separators upstream of the affected process.",
+                "Compare solids/fiber/scale evidence at the source, filter outlet and first fouled equipment boundary; retain samples for suitable analysis when the cause is uncertain.",
+                "Correlate feed rate, concentration/composition, temperature, pressure drop and heat-transfer/performance trend through startup; distinguish a rate-induced fouling event from an isolated equipment defect.",
+                "Preserve multiple contributing conditions (e.g. settled sediment plus damaged filter plus excessive startup feed) rather than forcing one cause."
+            ],
+            "decision_branches": [
+                "Solids are present in the source tank and downstream filter is damaged/bypassed: restore source cleaning and filtration before cleaning downstream equipment alone.",
+                "Source and filter are sound but fouling begins at one heat-transfer/process boundary: inspect local chemistry, temperature, flow distribution and surface condition.",
+                "Fouling begins only after a rapid feed/load ramp: verify approved startup ramp and process capacity; do not invent a universal rate limit.",
+                "No baseline, sample or time-ordered evidence exists: keep the initiating mechanism unresolved rather than infer it from the final deposit."
+            ],
+            "anti_patterns": [
+                "Cleaning the fouled downstream equipment while leaving a contaminated source tank or failed filter in service.",
+                "Treating a post-shutdown startup failure as a spontaneous component fault without checking storage/settling and startup conditions.",
+                "Changing feed rate, chemistry and temperature simultaneously so the causal effect cannot be distinguished."
+            ],
+            "safety_boundary": "Process isolation, tank entry, chemical sampling and deposit removal require site permit, hazard assessment and approved confined-space/chemical procedures."
+        },
+        "pneumatic_electric_oscillation_actuator_protocol": {
+            "trigger": "Spray bar, felt-cleaning shower, scraper or other mechanism must oscillate/traverse but cleaning or motion is uneven or absent.",
+            "required_checks": [
+                "Compare oscillation command, electrical output/relay, solenoid coil, compressed-air supply, valve shift, actuator/cylinder stroke and actual mechanism travel in the same cycle.",
+                "Distinguish a fixed spray/nozzle-flow problem from a failed traverse/oscillation mechanism by observing the actual motion and the resulting cross-machine coverage pattern.",
+                "If the system uses pneumatic-electrical linkage or an intermittent valve, verify each conversion boundary; a powered coil does not prove valve shift or cylinder movement.",
+                "Inspect linkage, pivot, guide, stop and end-position feedback when actuator motion exists but the spray bar/mechanism does not complete its traverse."
+            ],
+            "decision_branches": [
+                "No electrical output: trace sequence, permissive, relay and control wiring.",
+                "Output/coil present but no valve shift or air movement: inspect valve spool, air supply and exhaust path.",
+                "Cylinder moves but oscillating mechanism does not: inspect linkage, pivot, coupling and mechanical obstruction.",
+                "Mechanism traverses correctly but cleaning remains uneven: inspect nozzle blockage, pressure distribution, spray angle and flow."
+            ],
+            "anti_patterns": [
+                "Replacing or cleaning nozzles before confirming that the spray bar actually oscillates.",
+                "Treating solenoid energization as proof of valve shift or actuator movement.",
+                "Assuming the oscillation system is purely pneumatic or purely electrical without tracing the actual conversion chain."
+            ],
+            "safety_boundary": "Depressurize and isolate before opening air lines or linkage guards. Keep hands clear of reciprocating/pivoting mechanisms and do not force motion."
+        },
+        "rotational_torque_transfer_and_feedback_direction_protocol": {
+            "trigger": "Motor runs but driven equipment does not move, driven shaft moves in an unexpected direction, speed feedback becomes negative/reversed, or process load suddenly drops with a current change.",
+            "required_checks": [
+                "Compare motor-shaft rotation with the actual driven shaft/roll/agitator/impeller direction and speed; do not use motor rotation or drive feedback as a substitute for observing the driven member.",
+                "Under isolation and stored-energy control, inspect the complete torque-transfer path: coupling, key/keyway, pin, spline, shaft fit, locking element, weld, gear engagement and shaft-to-hub interface as applicable.",
+                "If drive feedback reports reverse motion or negative speed, verify the sign and physical direction at the driven member before changing encoder polarity or drive parameters.",
+                "For a rotating process agitator, verify that the impeller/agitator shaft actually follows the motor shaft; a motor turning with low current does not prove process mixing is occurring.",
+                "For direction-dependent coupling lubrication, confirm required rotation direction before attributing bearing or coupling damage to the lubricant system."
+            ],
+            "decision_branches": [
+                "Motor shaft rotates but driven shaft/roll/impeller is stationary or slips: inspect the first failed torque-transfer interface.",
+                "Motor and driven member rotate in opposite/unexpected direction: verify phase sequence, coupling arrangement and feedback sign before loaded operation.",
+                "Both shafts rotate together but process output is absent: inspect the driven member, process load and downstream functional path.",
+                "Physical direction is correct but feedback sign is reversed: inspect encoder polarity, wiring/reference and drive configuration using the equipment-specific documentation."
+            ],
+            "anti_patterns": [
+                "Replacing a motor or drive when the motor rotates but torque is not transmitted to the driven member.",
+                "Changing encoder polarity or phase order based only on a negative feedback value.",
+                "Running a disconnected or damaged coupling/shaft under load to reproduce the symptom."
+            ],
+            "safety_boundary": "Use guarded observation and approved commissioning tests. Isolate, verify zero energy and secure stored mechanical energy before inspecting couplings, keys, pins, shafts or gears."
+        },
         "protocol_applicability_review_contract": {
             "mandatory": True,
             "purpose": "Make the model explicitly decide which reusable engineering protocols apply before choosing an action, rather than listing methods as background text.",
@@ -651,7 +716,10 @@ def build_executor_contract(
                 "brake_and_contactor_release_physics",
                 "ac_actuator_phase_shift_circuit",
                 "vibration_induced_instrument_signal",
-                "position_indexed_mechanical_load"
+                "position_indexed_mechanical_load",
+                "process_solids_ingress_and_startup_fouling",
+                "pneumatic_electric_oscillation_actuator",
+                "rotational_torque_transfer_and_feedback_direction"
             ],
             "status_values": ["relevant", "not_indicated", "unknown"],
             "required_fields_per_review": [
