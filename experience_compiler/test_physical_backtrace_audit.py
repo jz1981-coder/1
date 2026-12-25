@@ -566,6 +566,36 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         )
         self.assertFalse(any("required_check_coverage" in error for error in errors), errors)
 
+    def test_required_check_coverage_rejects_evidence_absent_from_request_text(self):
+        packet, required, _ = self._protocol_coverage_packet()
+        packet["information_requests"][0]["question"] = "Compare the general system state only."
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], required,
+        )
+        self.assertTrue(any("required_check text is absent from cited request" in error for error in errors))
+
+    def test_required_check_coverage_rejects_nonverbatim_evidence(self):
+        packet, required, review = self._protocol_coverage_packet()
+        review["required_check_coverage"][0]["coverage_evidence"] = "a paraphrase of the check"
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], required,
+        )
+        self.assertTrue(any("coverage_evidence must exactly equal" in error for error in errors))
+
+    def test_first_action_priority_must_match_selected_action_mapping(self):
+        packet, required, _ = self._protocol_coverage_packet()
+        packet["physical_backtrace_scan"]["first_action_priority"]["selected_request_id"] = "R2"
+        errors = _validate_physical_backtrace_scan(
+            packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
+            packet["engine_fact_registry"], packet["functional_path"],
+            packet["information_requests"], required,
+        )
+        self.assertTrue(any("must match selected_action_mapping.request_id" in error for error in errors))
+
     def test_relevant_protocol_rejects_omitted_required_check(self):
         packet, required, review = self._protocol_coverage_packet()
         review["required_check_coverage"].pop()
