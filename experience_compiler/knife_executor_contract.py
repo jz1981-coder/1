@@ -2164,6 +2164,7 @@ def build_knife_executor_prompt_payload(
         "method_executor_protocol_text": method_protocol,
         "required_protocol_ids": list(required_protocol_ids),
         "required_protocol_review_count": len(required_protocol_ids),
+        "protocol_required_checks": build_protocol_required_check_catalog(),
         "response_requirements": {
             "format": "JSON object only; no free-form preamble",
             "separate_fields": [
@@ -2177,6 +2178,7 @@ def build_knife_executor_prompt_payload(
             ],
             "no_force_fit": "If no K operator is eligible, return an empty operator list with the required reason and continue physical causal reasoning.",
             "no_specialized_protocol_fallback": "If all 48 specialized protocols are not_indicated, include no_specialized_protocol_reason and continue general physical-backtrace/interface-localization reasoning; never force-fit a specialist protocol.",
+            "protocol_to_action_coverage": "For every relevant/unknown protocol, classify every supplied protocol_required_checks.check_id exactly once as covered_by_request, deferred_to_later_round, not_applicable or unavailable. Each covered/deferred check must name an existing request_id; not_applicable/unavailable must give a case-grounded reason and basis_fact_ids. Do not omit a required check merely because it is not the first action.",
             "no_answer_claim": "Do not declare a root cause or treat any candidate as settled; return falsifiable predictions and next actions only.",
         },
     }
@@ -2202,3 +2204,44 @@ def render_knife_executor_prompt(
         "只输出符合 response_requirements 的 JSON；不宣布根因，不改写 Engine 候选身份，不编造测点、数值、图纸、权限或现场结果。\n\n"
     )
     return instructions + json.dumps(payload, ensure_ascii=False, indent=2)
+
+
+def build_protocol_required_check_catalog() -> dict[str, list[dict[str, str]]]:
+    """Return stable IDs for every check in the 48 reusable protocol definitions."""
+    contract = build_executor_contract(
+        {"snapshot_id": "PROTOCOL-CHECK-CATALOG", "engine_fact_registry": []},
+        [],
+        [],
+        source_evidence_map=None,
+        source_case_ledger=None,
+    )
+    review_contract = contract.get("protocol_applicability_review_contract", {})
+    protocol_ids = review_contract.get("required_protocol_ids", [])
+    result: dict[str, list[dict[str, str]]] = {}
+    for protocol_id in protocol_ids:
+        definition = contract.get(f"{protocol_id}_protocol", {})
+        checks = (
+            definition.get("required_checks")
+            or definition.get("functional_chain")
+            or definition.get("decision_rules")
+            or definition.get("decision_branches")
+            or definition.get("action_rule")
+            or definition.get("action_selection_rule")
+            or definition.get("first_divergence_rule")
+            or definition.get("first-divergence_rule")
+            or definition.get("same_event_rule")
+        )
+        if isinstance(checks, str):
+            checks = [checks]
+        if not isinstance(checks, list) or not checks:
+            raise ValueError(f"reusable protocol {protocol_id} has no required checks or functional chain")
+        result[protocol_id] = [
+            {
+                "check_id": f"{protocol_id}::C{index:02d}",
+                "required_check": str(check),
+            }
+            for index, check in enumerate(checks, start=1)
+        ]
+    if set(result) != set(protocol_ids) or len(result) != len(protocol_ids):
+        raise ValueError("protocol required-check catalog must cover all required protocol IDs exactly once")
+    return result
