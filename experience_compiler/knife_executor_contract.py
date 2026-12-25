@@ -1199,9 +1199,9 @@ def build_executor_contract(
             "review_rule": (
                 "Every protocol ID must appear exactly once. Use not_indicated only with a case-grounded reason "
                 "and Engine fact IDs. If relevant or unknown, identify the physical boundary and candidate action "
-                "request. The selected first action must map to at least one relevant/unknown protocol; other "
-                "relevant protocols remain in the ranked action pool for later rounds. Do not mark a protocol "
-                "not_indicated merely because the alarm text does not name it."
+                "request. If one or more specialized protocols are relevant/unknown, the selected first action must map to at least one of them. "
+                "If all specialized protocols are not_indicated, do not force-fit: require no_specialized_protocol_reason and allow the first action "
+                "to map to the general physical-backtrace/interface-localization path. Do not mark a protocol not_indicated merely because the alarm text does not name it."
             ),
             "nontransferable_rule": (
                 "Protocols are reusable reasoning patterns, not case-specific component pointers. Do not copy "
@@ -1918,7 +1918,8 @@ def build_executor_contract(
                 "selected_action_mapping": "request_id、dimension、path_boundary、physical_boundary、physical_variable、operating_window、field_feasibility_basis、why_first；path_boundary必须等于failure_boundary.unresolved_boundary，physical_boundary必须与实际information_request.target_boundary一致。",
                 "co_activated_branch_assessment": "每案必填status(relevant/not_indicated/unknown)、reason、basis_fact_ids、trigger_event、branch_inventory、candidate_request_ids。若泵/电机/执行器启动与报警、压力/流量变化或控制信号异常同时发生，必须标relevant或unknown；relevant至少列主负载支路及一个同时激活的传感器/压力流量开关/许可/反馈/公共回流支路，并给出同一事件窗的可观测量和候选请求。",
                 "branch_chain_assessment": "co_activated_branch_assessment为relevant/unknown时必填：逐项标记command_source、output_device、physical_actuator、feedback_sensor、driven_load的present/absent/unknown；present必须链接branch_inventory中的branch_id，absent/unknown必须说明依据；unknown须由候选请求覆盖。不得把中间继电器/接触器、阀线圈、压力开关、制动机构或被驱动负载合并成一个笼统支路。not_indicated时可省略。",
-                "medium_components": "当Engine功能路径包含多个物理介质或将工艺空气与控制/执行空气分开时必填数组；每个component必须有component_id、role、medium、source_node、transfer_path、target_node和独立condition_assessment。refrigerated dryer应分别表示process_supply pneumatic_air与refrigeration_loop refrigerant；desiccant dryer tower switching应在事实支持时分别表示process_supply与control_actuation两条空气路径。not applicable时可省略。"
+                "medium_components": "当Engine功能路径包含多个物理介质或将工艺空气与控制/执行空气分开时必填数组；每个component必须有component_id、role、medium、source_node、transfer_path、target_node和独立condition_assessment。refrigerated dryer应分别表示process_supply pneumatic_air与refrigeration_loop refrigerant；desiccant dryer tower switching应在事实支持时分别表示process_supply与control_actuation两条空气路径。not applicable时可省略。",
+                "no_specialized_protocol_reason": "当全部required_protocol_ids均为not_indicated时必填：说明当前物理因果链为何仍可由通用物理回溯/接口定位生成动作，以及为何没有任何专用协议适用；禁止为了满足覆盖率强行套用专用协议。若存在relevant/unknown专用协议，此字段可省略。"
             },
             "enforcement": "method_execution_v2下缺少扫描、漏项、相关维度无Engine事实依据、边界不在functional_path、动作未映射到相关物理维度，或映射动作不是内核排序首刀，均拒绝策略包。"
         },
