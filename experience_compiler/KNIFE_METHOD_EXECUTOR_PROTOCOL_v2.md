@@ -456,3 +456,23 @@ K01-K19全部具有可执行的动作策略合同。K06-K19必须绑定Engine已
 - 对间歇故障，验证必须覆盖原触发窗口（负载、位置、温度、动作阶段、振动或时间条件）；若未覆盖，标记为未充分验证，而不是通过。
 
 此规则把“先易后难、逐项闭环”落实为运行约束：**每次结果回传后重新规划；一个故障关闭，不代表整案关闭。**
+
+
+## Functional-element completeness audit
+
+Before selecting the next action, inventory the physical elements along the actual Engine functional path. The host supplies the required role catalog; every role must be classified exactly once as observed, unknown or not_applicable:
+
+- source / prime mover;
+- medium / energy carrier;
+- control element;
+- distribution / transfer path;
+- actuator / load;
+- mechanical force / torque transmission;
+- feedback sensor;
+- signal wiring / receiver;
+- permissive / interlock;
+- support / bearing / friction;
+- environment / ingress / contamination;
+- reference / configuration / parameters.
+
+Do not collapse these roles. A sensor may be mechanically coupled to a shaft; a motor has bearings and lubrication; a hydraulic cylinder may move while its rod/nut/linkage fails to transmit force; a compressor source includes inlet/discharge valves and their solenoid/control path. For each candidate mechanism, identify the functional-element role(s) it affects, give a falsifiable prediction and a contrary observable. Unknown roles must map to realistic field requests; not_applicable roles need a case-grounded reason. This inventory is a completeness check, not permission to force irrelevant components into the case.
