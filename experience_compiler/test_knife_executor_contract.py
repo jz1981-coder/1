@@ -491,8 +491,8 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_electrohydraulic_coil_protocol_measures_voltage_at_hot_coil(self):
         result = build_executor_contract(self.context, [], [])
         protocol = result["electrohydraulic_valve_coil_voltage_drop_and_thermal_protocol"]
-        self.assertIn("each valve coil", protocol["required_checks"][0])
-        self.assertIn("parallel coil", protocol["required_checks"][1])
+        self.assertIn("each valve/solenoid coil", protocol["required_checks"][0])
+        self.assertIn("contactor or relay contact", protocol["required_checks"][1])
         self.assertIn("hot/load conditions", protocol["anti_patterns"][1])
 
     def test_chain_conveyor_protocol_checks_key_and_station_cylinder(self):
