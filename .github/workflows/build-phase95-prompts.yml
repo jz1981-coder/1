@@ -1,0 +1,48 @@
+name: Build Phase95 prompts with functional-element inventory
+
+on:
+  push:
+    branches:
+      - redesign/knife-diagnostic-strategy-v2
+    paths:
+      - "blind_tests/phase95_inputs/phase95_engine_snapshots_v1.json"
+      - "blind_tests/render_phase95_prompts.py"
+      - ".github/workflows/build-phase95-prompts.yml"
+      - "experience_compiler/knife_executor_contract.py"
+      - "experience_compiler/KNIFE_METHOD_EXECUTOR_PROTOCOL_v2.md"
+      - "experience_compiler/experience_atom_catalog_v1.json"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: redesign/knife-diagnostic-strategy-v2
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Render Phase95 prompts with 12 host functional-element roles
+        run: python blind_tests/render_phase95_prompts.py
+
+      - name: Commit rendered prompts and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add blind_tests/phase95_rendered_prompts
+          if git diff --cached --quiet; then
+            echo "No Phase95 prompt changes."
+            exit 0
+          fi
+          git commit -m "Render Phase95 blind prompts with functional-element inventory"
+          git push origin HEAD:refs/heads/redesign/knife-diagnostic-strategy-v2
