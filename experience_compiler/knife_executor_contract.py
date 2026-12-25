@@ -2176,6 +2176,7 @@ def build_knife_executor_prompt_payload(
                 "information_requests contain one narrow first action and distinct result branches",
             ],
             "no_force_fit": "If no K operator is eligible, return an empty operator list with the required reason and continue physical causal reasoning.",
+            "no_specialized_protocol_fallback": "If all 48 specialized protocols are not_indicated, include no_specialized_protocol_reason and continue general physical-backtrace/interface-localization reasoning; never force-fit a specialist protocol.",
             "no_answer_claim": "Do not declare a root cause or treat any candidate as settled; return falsifiable predictions and next actions only.",
         },
     }
