@@ -1022,15 +1022,15 @@ def build_executor_contract(
             "safety_boundary": "Depressurize and isolate before sampling/opening hydraulic lines. Handle hot oil and contaminated fluid using approved PPE and disposal procedures."
         },
         "electrohydraulic_valve_coil_voltage_drop_and_thermal_protocol": {
-            "trigger": "Electrohydraulic valve works cold but fails after warming, valve spool will not shift, or a recent wiring/relay modification is followed by intermittent hydraulic action.",
+            "trigger": "Electrohydraulic or pneumatic solenoid valve fails after warming, injection/actuator output fluctuates, spool will not shift, or a recent contactor/wiring modification is followed by intermittent valve action.",
             "required_checks": [
-                "Measure voltage and current at each valve coil during the actual command, both cold and at the fault temperature; compare with the coil's specified rating.",
-                "Trace the complete output path: controller/relay contact, wiring length and gauge, connector, common return and each parallel coil; measure voltage drop at the coil rather than only at the supply.",
+                "Measure voltage and current at each valve/solenoid coil during the actual command or injection event, both cold and at the fault temperature; compare with the coil's specified rating.",
+                "Trace the complete output path: controller/contactor or relay contact, wiring length and gauge, connector, common return and each parallel coil; measure voltage drop at the coil rather than only at the supply.",
                 "Compare coil resistance/temperature and physical spool response; distinguish insufficient magnetic force from a mechanically stuck spool.",
                 "Review recent wiring changes, parallel connections and added loads before replacing the valve or hydraulic pump."
             ],
             "decision_branches": [
-                "Supply voltage is normal but coil-terminal voltage falls under load: inspect wiring resistance, relay contacts, connectors and parallel load.",
+                "Supply voltage is normal but coil-terminal voltage falls during injection/actuation: inspect contactor/relay contacts, wiring resistance, connectors, common return and parallel load.",
                 "Coil voltage is correct but spool does not move: inspect coil heating, armature, contamination and spool friction.",
                 "Voltage falls only after warming: inspect thermal contact resistance, coil temperature and undersized supply path.",
                 "Spool shifts but actuator does not move: replan to hydraulic pressure/flow, cylinder and mechanical load."
