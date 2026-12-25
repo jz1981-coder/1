@@ -1,10 +1,12 @@
 import json
 import unittest
+from unittest.mock import patch
 
 from knife_strategy_invocation import (
     build_knife_strategy_model_request,
     invoke_knife_strategy_model,
     invoke_configured_knife_strategy_model,
+    execute_knife_strategy,
     validate_knife_strategy_model_response,
 )
 
@@ -70,6 +72,52 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
             raise RuntimeError("provider unavailable")
         with self.assertRaisesRegex(RuntimeError, "provider unavailable"):
             invoke_knife_strategy_model(self.prompt, adapter)
+
+
+    def test_model_response_is_handed_to_knife_assembler_with_matching_snapshot(self):
+        prompt_payload = {
+            "snapshot_id": "P95-C1348-R0",
+            "engine_snapshot": {"snapshot_id": "P95-C1348-R0", "case_id": "C1348"},
+            "response_requirements": {},
+        }
+        prompt = "Knife instructions\\n" + json.dumps(prompt_payload)
+        engine_packet = {
+            "case_id": "C1348",
+            "candidate_views": {"snapshot_id": "P95-C1348-R0"},
+        }
+        response = {"strategy_reasoning": {"information_requests": []}}
+        with patch("knife_runtime_entry.assemble_action_pool") as assemble:
+            assemble.return_value = {"status": "assembled", "selection_state": "NOT_SELECTED"}
+            result = execute_knife_strategy(prompt, engine_packet, lambda _request: response)
+        self.assertEqual(result["status"], "model_strategy_handed_to_knife")
+        self.assertEqual(result["knife_assembly"]["status"], "assembled")
+        self.assertEqual(assemble.call_args.args[0]["strategy_reasoning"], response["strategy_reasoning"])
+        self.assertNotIn("strategy_reasoning", engine_packet)
+
+    def test_handoff_rejects_stale_snapshot_or_preinjected_strategy(self):
+        prompt = "Knife instructions\\n" + json.dumps({
+            "snapshot_id": "P95-C1348-R0",
+            "engine_snapshot": {"snapshot_id": "P95-C1348-R0", "case_id": "C1348"},
+        })
+        packet = {"case_id": "C1348", "candidate_views": {"snapshot_id": "P95-C1348-R1"}}
+        result = execute_knife_strategy(prompt, packet, lambda _request: {})
+        self.assertEqual(result["status"], "rejected")
+        self.assertIn("snapshot_id", result["errors"][0])
+        packet["strategy_reasoning"] = {"information_requests": []}
+        result = execute_knife_strategy(prompt, packet, lambda _request: {})
+        self.assertEqual(result["status"], "rejected")
+        self.assertIn("caller-supplied", result["errors"][0])
+
+    def test_handoff_rejects_model_envelope_before_runtime(self):
+        prompt = "Knife instructions\\n" + json.dumps({
+            "snapshot_id": "P95-C1348-R0",
+            "engine_snapshot": {"snapshot_id": "P95-C1348-R0", "case_id": "C1348"},
+        })
+        packet = {"case_id": "C1348", "candidate_views": {"snapshot_id": "P95-C1348-R0"}}
+        with patch("knife_runtime_entry.assemble_action_pool") as assemble:
+            result = execute_knife_strategy(prompt, packet, lambda _request: {"unexpected": {}})
+        self.assertEqual(result["status"], "model_response_rejected")
+        assemble.assert_not_called()
 
 
 if __name__ == "__main__":
