@@ -149,6 +149,14 @@ def physical_scan(request_id, boundary):
             )
             ],
         },
+        "co_activated_branch_assessment": {
+            "status": "not_indicated",
+            "reason": "The synthetic signal-transfer fixture contains no pump/motor start or event-linked auxiliary branch.",
+            "basis_fact_ids": ["F1"],
+            "trigger_event": "No co-activation transition is established.",
+            "branch_inventory": [],
+            "candidate_request_ids": [],
+        },
         "concurrent_fault_assessment": {
             "multiple_faults_possible": False,
             "independent_fault_policy": "Retain independent faults if later evidence supports them.",
