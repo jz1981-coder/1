@@ -171,6 +171,9 @@ def base_packet():
                 "cip_dilution_and_utility_interface_valve",
                 "high_pressure_homogenizer_flow_and_plunger_integrity",
                 "preheat_heat_exchanger_process_performance",
+                "textile_periodic_defect_transmission_mapping",
+                "twist_plate_travel_and_limit_switch",
+                "vfd_keypad_stop_leakage_and_local_remote_control",
             )
             ],
         },
