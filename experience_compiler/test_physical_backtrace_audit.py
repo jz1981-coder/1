@@ -452,8 +452,8 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
             packet["physical_backtrace_scan"],
             packet["engine_mechanism_ids"],
             packet["engine_fact_registry"],
-            packet["strategy_reasoning"]["functional_path"],
-            packet["strategy_reasoning"]["information_requests"],
+            packet["functional_path"],
+            packet["information_requests"],
         )
         self.assertTrue(any("no_specialized_protocol_reason is required" in error for error in errors))
 
