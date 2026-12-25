@@ -287,7 +287,7 @@ class KnifeExecutorContractTests(unittest.TestCase):
     def test_protocol_applicability_contract_requires_complete_review(self):
         result = build_executor_contract(self.context, [], [])
         review = result["protocol_applicability_review_contract"]
-        self.assertEqual(len(review["required_protocol_ids"]), 32)
+        self.assertEqual(len(review["required_protocol_ids"]), 35)
         self.assertIn("not_indicated", review["status_values"])
         self.assertIn("selected first action must map", review["review_rule"])
 
@@ -410,6 +410,27 @@ class KnifeExecutorContractTests(unittest.TestCase):
         self.assertIn("inlet/outlet temperature", protocol["required_checks"][0])
         self.assertIn("first boundary", protocol["required_checks"][1])
         self.assertIn("sterilization/steam recipe", protocol["anti_patterns"][0])
+
+    def test_textile_periodic_defect_protocol_maps_wavelength_to_transmission(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["textile_periodic_defect_transmission_mapping_protocol"]
+        self.assertIn("defect wavelength/frequency", protocol["required_checks"][0])
+        self.assertIn("toothed belts", protocol["required_checks"][1])
+        self.assertIn("toothed-belt tooth engagement", protocol["required_checks"][3])
+
+    def test_twist_plate_protocol_checks_bearing_travel_and_switch_contact(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["twist_plate_travel_and_limit_switch_protocol"]
+        self.assertIn("actual plate travel", protocol["required_checks"][0])
+        self.assertIn("plate-bearing freedom", protocol["required_checks"][1])
+        self.assertIn("seized or worn plate bearing", protocol["anti_patterns"][0])
+
+    def test_vfd_keypad_protocol_preserves_stop_safety_and_control_voltage(self):
+        result = build_executor_contract(self.context, [], [])
+        protocol = result["vfd_keypad_stop_leakage_and_local_remote_control_protocol"]
+        self.assertIn("keypad STOP state", protocol["required_checks"][0])
+        self.assertIn("control-board supply voltage", protocol["required_checks"][3])
+        self.assertIn("emergency-stop/safety-stop", protocol["anti_patterns"][0])
 
     def test_engine_authority_and_single_action_boundary_are_explicit(self):
         result = build_executor_contract(self.context, [], [])
