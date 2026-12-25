@@ -463,6 +463,13 @@ def _validate_physical_backtrace_scan(
         "door_safety_interlock_and_actuator", "tool_changer_sequence_and_position",
         "fluid_power_actuator", "pneumatic_clutch_brake_energy_to_motion",
         "servo_readiness_chain",
+        "concurrent_motor_start_auxiliary_permissives",
+        "reduced_voltage_starter_transition",
+        "phase_sequence_rotation_and_coupling",
+        "brake_and_contactor_release_physics",
+        "ac_actuator_phase_shift_circuit",
+        "vibration_induced_instrument_signal",
+        "position_indexed_mechanical_load",
     }
     if not _is_obj(protocol_review):
         errors.append("physical_backtrace_scan.protocol_applicability_assessment is required")
