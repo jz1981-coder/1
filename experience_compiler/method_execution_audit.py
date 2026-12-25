@@ -71,9 +71,6 @@ def validate_method_execution_trace(
             errors.append("no-applicable-operator trace cannot contain applications")
         if evaluated:
             errors.append("no-applicable-operator trace must have an empty evaluated_operator_ids list")
-        if not _text(trace.get("no_applicable_operator_reason")):
-            errors.append("no-applicable-operator trace requires a case-grounded no_applicable_operator_reason")
-
     facts: dict[str, str] = {}
     if not isinstance(fact_registry, list):
         errors.append("Engine fact registry must be a list")
@@ -206,9 +203,9 @@ def validate_method_execution_trace(
 
     if set(application_operator_ids) != set(operator_by_id) or len(application_operator_ids) != len(set(application_operator_ids)):
         errors.append("each retrieved operator must have exactly one explicit case application or rejection")
-    if operator_by_id and not any(app.get("status") == "applied" for app in app_by_id.values()):
-        errors.append("at least one eligible retrieved method operator must be applied to generate or reshape a concrete request before Knife selection")
-    if no_eligible_operator:
+    if not any(app.get("status") == "applied" for app in app_by_id.values()):
+        if not _text(trace.get("no_applicable_operator_reason")):
+            errors.append("when no retrieved operator is applied, a case-grounded no_applicable_operator_reason is required")
         method_attributed_requests = [
             req.get("request_id") for req in requests if isinstance(req, dict)
             and (req.get("experience_atom_id") is not None
@@ -216,7 +213,7 @@ def validate_method_execution_trace(
                  or bool(req.get("method_provenance")))
         ]
         if method_attributed_requests:
-            errors.append("requests cannot claim method/atom provenance when no K operator is eligible")
+            errors.append("requests cannot claim method/atom provenance when no K operator was applied")
 
     for req in requests:
         if not isinstance(req, dict):
