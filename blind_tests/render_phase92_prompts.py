@@ -16,7 +16,7 @@ from experience_atom_retrieval import retrieve_static_atoms, retrieve_strategy_o
 from knife_executor_contract import build_knife_executor_prompt_payload, render_knife_executor_prompt
 
 
-INPUT_PATH = REPO_ROOT / "blind_tests" / "phase91_inputs" / "phase92_engine_snapshots_v1.json"
+INPUT_PATH = REPO_ROOT / "blind_tests" / "phase92_inputs" / "phase92_engine_snapshots_v1.json"
 OUTPUT_DIR = REPO_ROOT / "blind_tests" / "phase92_rendered_prompts"
 CATALOG_PATH = REPO_ROOT / "experience_compiler" / "experience_atom_catalog_v1.json"
 
@@ -29,9 +29,9 @@ def main() -> None:
     source = _load_json(INPUT_PATH)
     catalog = _load_json(CATALOG_PATH)
     if source.get("schema_version") != "phase92_blind_prompt_inputs_v1":
-        raise SystemExit("unsupported Phase91 input schema")
+        raise SystemExit("unsupported Phase92 input schema")
     if source.get("answer_rows_opened") is not False:
-        raise SystemExit("Phase91 inputs must remain answer-hidden")
+        raise SystemExit("Phase92 inputs must remain answer-hidden")
 
     atoms_by_id = {row["atom_id"]: row for row in catalog.get("atoms", [])}
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
