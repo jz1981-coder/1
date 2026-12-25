@@ -534,6 +534,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
         review = next(row for row in scan["protocol_applicability_assessment"]["reviews"]
                       if row["protocol_id"] == protocol_id)
         request = packet["information_requests"][0]
+        request["question"] += " " + " ".join(item["required_check"] for item in required[protocol_id])
         review.update({
             "status": "relevant",
             "reason": "Startup communication is the first unresolved boundary.",
@@ -547,6 +548,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
                     "status": "covered_by_request" if index == 0 else "deferred_to_later_round",
                     "request_ids": [request["request_id"]],
                     "reason": "This required boot/communication check is explicitly mapped to the ranked diagnostic plan.",
+                    "coverage_evidence": item["required_check"],
                     "basis_fact_ids": ["F1"],
                 }
                 for index, item in enumerate(required[protocol_id])
