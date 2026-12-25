@@ -106,6 +106,12 @@ def base_packet():
             "field_feasibility_basis": "same-boundary comparison during the active fault",
             "why_first": "directly checks the transition and loaded transfer interface already linked to the Engine facts",
         },
+        "first_action_priority": {
+            "selected_request_id": "R1",
+            "covered_check_ids": [],
+            "separated_mechanism_ids": ["M1", "M2"],
+            "priority_reason": "R1 directly tests the first unresolved transfer boundary and separates the two Engine candidate mechanisms.",
+        },
         "state_transition_assessment": {
             "failure_phase": "fails_to_reach_end_position",
             "failure_observation": "Expected output does not occur after input and transfer are observed.",
@@ -546,6 +552,7 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
                 for index, item in enumerate(required[protocol_id])
             ],
         })
+        scan["first_action_priority"]["covered_check_ids"] = [required[protocol_id][0]["check_id"]]
         return packet, required, review
 
     def test_relevant_protocol_requires_complete_required_check_coverage(self):
@@ -570,7 +577,8 @@ class PhysicalBacktraceAuditTests(unittest.TestCase):
     def test_not_applicable_protocol_check_requires_reason_and_basis(self):
         packet, required, review = self._protocol_coverage_packet()
         check = review["required_check_coverage"][0]
-        check.update({"status": "not_applicable", "request_ids": [], "reason": "", "basis_fact_ids": []})
+        check.update({"status": "not_applicable", "request_ids": [], "reason": "", "basis_fact_ids": [], "coverage_evidence": ""})
+        packet["physical_backtrace_scan"]["first_action_priority"]["covered_check_ids"] = []
         errors = _validate_physical_backtrace_scan(
             packet["physical_backtrace_scan"], packet["engine_mechanism_ids"],
             packet["engine_fact_registry"], packet["functional_path"],
