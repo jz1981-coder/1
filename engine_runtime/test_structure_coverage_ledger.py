@@ -129,6 +129,7 @@ class StructureCoverageLedgerTests(unittest.TestCase):
         ledger = valid_ledger()
         ledger["chains"]["power_chain"] = {
             "trigger_status": "triggered",
+            "basis_fact_ids": ["fixture://chain-screen/power_chain"],
             "segments": {
                 "source_end": {"status": "pending", "reason": "Supply source is not localized.",
                                "hold_row_ids": ["HC-1"]},
