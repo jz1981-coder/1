@@ -204,6 +204,10 @@ class CandidateViewCompilerTests(unittest.TestCase):
                 candidate(self.mechanisms[0], "Candidate A", "SCORE-1"),
                 candidate(self.mechanisms[1], "Candidate B", "SCORE-2"),
             ],
+            capacity_declaration={
+                "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 10,
+                "decision_id": "CAPACITY-UNKNOWN-FACT", "review_ref": "capacity://unknown-fact",
+            },
         )
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("Engine-observed" in error for error in result["errors"]))
