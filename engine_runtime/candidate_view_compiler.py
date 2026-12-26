@@ -13,6 +13,7 @@ import uuid
 from typing import Any
 
 from engine_runtime.candidate_generation_audit import validate_candidate_generation_audit
+from engine_runtime.structure_asset_taxonomy import validate_structure_source_credential
 
 
 FORBIDDEN_KEYS = {
@@ -51,15 +52,9 @@ def _validate_source_credential(credential: Any) -> dict[str, Any]:
         raise ValueError("each new candidate requires an L0 G8 source_credential")
     kind = credential.get("kind")
     if kind == "structure":
-        coordinates = (
-            _text(credential.get("direction_card_id")),
-            _text(credential.get("position_class")) and _text(credential.get("position_subclass")),
-            _text(credential.get("five_chain_segment")),
-        )
-        if sum(bool(value) for value in coordinates) != 1:
-            raise ValueError("structure credential must identify exactly one direction card, position class+subclass, or five-chain segment")
-        if not _text(credential.get("source_ref")):
-            raise ValueError("structure credential requires a replayable library source_ref")
+        taxonomy_error = validate_structure_source_credential(credential)
+        if taxonomy_error:
+            raise ValueError(taxonomy_error)
     elif kind == "retrieval":
         required = ("retrieval_zone", "query_text", "retrieved_at", "source_grade", "source_ref")
         if any(not _text(credential.get(field)) for field in required):
