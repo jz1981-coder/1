@@ -1486,41 +1486,38 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
             errors.append("functional_path.unresolved_boundaries must be a list")
 
     method_v2 = packet.get("strategy_protocol_version") == "method_execution_v2"
-    if method_v2:
-        # The full method library is represented by retrieved atoms/operators,
-        # not by one forced generic operation per mentor lineage.
+    # The three mentor lineages are mandatory decision operators in both legacy
+    # and v2 strategy paths. K01-K19 retrieval supplements them; it does not
+    # replace or silently bypass them.
+    applications = packet.get("mentor_operations")
+    if not isinstance(applications, list):
+        errors.append("mentor_operations must list all three method operators")
         applications = []
-        by_mentor = {}
-    else:
-        applications = packet.get("mentor_operations")
-        if not isinstance(applications, list):
-            errors.append("mentor_operations must list all three method operators")
-            applications = []
-        by_mentor = {x.get("mentor"): x for x in applications if _is_obj(x)}
-        if set(by_mentor) != set(MENTOR_OPERATORS):
-            errors.append("all three mentor operations must be explicitly accounted for exactly once")
-        for mentor, operation in MENTOR_OPERATORS.items():
-            item = by_mentor.get(mentor)
-            if not _is_obj(item):
-                continue
-            if item.get("operation") != operation:
-                errors.append(f"{mentor}: wrong strategy operator; expected {operation}")
-            if item.get("status") not in ("applied", "not_applicable"):
-                errors.append(f"{mentor}: status must be applied or not_applicable")
-            if not _is_text(item.get("grounding")):
-                errors.append(f"{mentor}: grounding in current case facts is required")
-            if item.get("status") == "applied":
-                for field in ("target_boundary", "changed_unknown", "strategy_effect",
-                              "causal_invariant", "target_analogue", "nontransferable_boundary",
-                              "counterfactual_without_method", "decision_delta"):
-                    if not _is_text(item.get(field)):
-                        errors.append(f"{mentor}: applied operation requires {field}")
-                if item.get("would_change_request_set") is not True:
-                    errors.append(f"{mentor}: applied method must demonstrate a decision/request-set delta")
-                if item.get("generated_request_ids") is None or not isinstance(item.get("generated_request_ids"), list):
-                    errors.append(f"{mentor}: generated_request_ids must be a list")
-            elif not _is_text(item.get("not_applicable_reason")):
-                errors.append(f"{mentor}: not_applicable requires a case-grounded reason")
+    by_mentor = {x.get("mentor"): x for x in applications if _is_obj(x)}
+    if len(by_mentor) != len(applications) or set(by_mentor) != set(MENTOR_OPERATORS):
+        errors.append("all three mentor operations must be explicitly accounted for exactly once")
+    for mentor, operation in MENTOR_OPERATORS.items():
+        item = by_mentor.get(mentor)
+        if not _is_obj(item):
+            continue
+        if item.get("operation") != operation:
+            errors.append(f"{mentor}: wrong strategy operator; expected {operation}")
+        if item.get("status") not in ("applied", "not_applicable"):
+            errors.append(f"{mentor}: status must be applied or not_applicable")
+        if not _is_text(item.get("grounding")):
+            errors.append(f"{mentor}: grounding in current case facts is required")
+        if item.get("status") == "applied":
+            for field in ("target_boundary", "changed_unknown", "strategy_effect",
+                          "causal_invariant", "target_analogue", "nontransferable_boundary",
+                          "counterfactual_without_method", "decision_delta"):
+                if not _is_text(item.get(field)):
+                    errors.append(f"{mentor}: applied operation requires {field}")
+            if item.get("would_change_request_set") is not True:
+                errors.append(f"{mentor}: applied method must demonstrate a decision/request-set delta")
+            if not isinstance(item.get("generated_request_ids"), list):
+                errors.append(f"{mentor}: generated_request_ids must be a list")
+        elif not _is_text(item.get("not_applicable_reason")):
+            errors.append(f"{mentor}: not_applicable requires a case-grounded reason")
 
     requests = packet.get("information_requests")
     if not isinstance(requests, list) or not requests:
@@ -1685,8 +1682,7 @@ def _evaluate_strategy_core(packet: dict[str, Any]) -> dict[str, Any]:
     path_nodes = path.get("nodes", []) if _is_obj(path) else []
     path_unresolved = set(path.get("unresolved_boundaries", [])) if _is_obj(path) else set()
     path_roles = {node.get("role") for node in path_nodes if _is_obj(node)}
-    if not method_v2:
-        for mentor, item in by_mentor.items():
+    for mentor, item in by_mentor.items():
             if item.get("status") != "applied":
                 continue
             linked_ids = item.get("generated_request_ids", [])
