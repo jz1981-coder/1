@@ -106,13 +106,20 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
         "applications": trace_applications,
         "evaluated_operator_ids": [row["operator_id"] for row in operators],
     }
+    functional_path = packet_value["strategy_reasoning"].get("functional_path", {})
+    path_roles = {
+        node.get("role") for node in functional_path.get("nodes", [])
+        if isinstance(node, dict)
+    } if isinstance(functional_path, dict) else set()
+    path_boundaries = set(functional_path.get("unresolved_boundaries", [])) if isinstance(functional_path, dict) else set()
+    boundary_grounded = request.get("target_boundary") in path_roles | path_boundaries
     mentor_specs = (
-        ("道电份子", "trace_path", True),
-        ("布衣说电气", "outside_in",
-         request.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo")
+        ("道电份子", "trace_path", boundary_grounded),
+        ("布衣说电气", "outside_in", boundary_grounded
+         and request.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo")
          and request.get("burden_level", 99) <= 2),
-        ("钱佬说实操", "reconstruct_from_field",
-         request.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo", "approved_measurement")),
+        ("钱佬说实操", "reconstruct_from_field", boundary_grounded
+         and request.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo", "approved_measurement")),
     )
     mentor_operations = []
     for mentor, operation, applicable in mentor_specs:
