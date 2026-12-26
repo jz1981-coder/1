@@ -229,6 +229,12 @@ class EngineStatePublicationTests(unittest.TestCase):
                 _knife_contract("M2", "P2", "load_reference_voltage", "test_point_M2", "F2"),
             ]
             response = model_response()
+            response["hypotheses"][0]["prediction_target"]["outcomes"] = [
+                {"outcome_id": "low", "predicate": {"operator": "lte", "value": 10},
+                 "interpretation": "contradicts"},
+                {"outcome_id": "normal", "predicate": {"operator": "gt", "value": 10},
+                 "interpretation": "supports"},
+            ]
             response["hypotheses"][1]["prediction_target"]["variable"] = "coil_voltage"
             response["hypotheses"][1]["prediction_target"]["observation_selector"]["source"] = "test_point_M1"
             response["hypotheses"][1]["prediction_target"]["outcomes"] = [
