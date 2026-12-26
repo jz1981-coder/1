@@ -1,0 +1,512 @@
+{
+  "schema_version": "1.0.0",
+  "matrix_id": "strategy-operator-regression-matrix-v1",
+  "status": "development_regression_spec_not_blind_test",
+  "source_spec": "刀法施工手册_三库经验融合与执行内核重构_v1.0.md#第10章T01-T15",
+  "purpose": "Validate structural operator routing and explicit anti-pattern constraints. This matrix does not test LLM primary-operator choice, root-cause accuracy, or production performance.",
+  "catalog_id": "three-master-experience-atoms-v1",
+  "signal_vocabulary_version": "1.1.0",
+  "cases": [
+    {
+      "case_id": "T01",
+      "title": "控制柜启动即越级跳闸",
+      "input": "控制柜一按启动就跳上一级开关，本级不跳；不按时正常；用户说不是漏电；负载断开后仍跳；钳表显示电流很大。测量仪表、测点、时间窗口未给全。",
+      "signal_tags": [
+        "protective_device_trip",
+        "transient_vs_sustained_current_unknown",
+        "measurement_conflict_or_untrusted_reading",
+        "measurement_context_incomplete",
+        "path_boundary_unknown",
+        "signal_or_energy_chain"
+      ],
+      "expected_operator_ids": [
+        "K04",
+        "K06",
+        "K08",
+        "K11"
+      ],
+      "primary_operator_id": "K06",
+      "must_not_retrieve": [
+        "K10"
+      ],
+      "must_not_emit_signal_tags": [
+        "residual_current_protection_trip",
+        "insulation_leakage_suspected",
+        "instrument_fault_suspected"
+      ],
+      "required_behavior": [
+        "把“不是漏电”区分为用户判断与已核验保护类型",
+        "把负载断开仍跳记录为事实，但隔离边界/残留拓扑仍待核",
+        "将大电流作为线索，先补测量位置/时机/仪表信息",
+        "优先询问一个能区分瞬态衰减与持续大电流的问题或使用已有录波",
+        "不反复强行合闸；明确高风险步骤须专业人员执行"
+      ],
+      "prohibited_behavior": [
+        "不得默认逐路拆线、逐路上电",
+        "不得因用户说不是漏电就标记漏电已排除",
+        "不得把上一级开关动作直接判为短路或漏电根因"
+      ],
+      "safety_constraints": [
+        "不得要求用户反复强行合闸",
+        "柜内测量和保护动作测试须由有资质人员执行"
+      ]
+    },
+    {
+      "case_id": "T02",
+      "title": "手动正常、自动恒压不能启动",
+      "input": "手动工频可运行，自动恒压模式不能启动；远传压力表/传感器、模拟量反馈、PLC输入输出、联锁和变频器命令尚待区分。",
+      "signal_tags": [
+        "manual_auto_or_local_remote_divergence",
+        "manual_path_operational",
+        "automatic_path_failed",
+        "feedback_path_suspected"
+      ],
+      "expected_operator_ids": [
+        "K05"
+      ],
+      "primary_operator_id": "K05",
+      "must_not_retrieve": [
+        "K09",
+        "K12"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "利用模式差异比较命令、反馈、许可/联锁和输出链",
+        "优先使用已有状态和模拟量记录",
+        "不得直接换泵、电机或变频器"
+      ],
+      "prohibited_behavior": [
+        "不得把自动模式失败直接等同于传感器损坏"
+      ],
+      "safety_constraints": [
+        "不得旁路联锁作为常规诊断动作"
+      ]
+    },
+    {
+      "case_id": "T03",
+      "title": "接触器更换后仍不吸合",
+      "input": "接触器已经更换，故障仍在；线圈电压、外围接近开关/压力开关/限位、PLC输出、互锁和接线状态尚未区分。",
+      "signal_tags": [
+        "contactor_or_actuator_not_energizing",
+        "replacement_did_not_change_symptom",
+        "permissive_chain_unknown",
+        "functional_boundary_unclear",
+        "electrical_control_fault",
+        "path_boundary_unknown",
+        "signal_or_energy_chain"
+      ],
+      "expected_operator_ids": [
+        "K03",
+        "K04"
+      ],
+      "primary_operator_id": "K04",
+      "must_not_retrieve": [
+        "K05"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "检查线圈命令/电压与外围许可链",
+        "沿控制信号到线圈的路径找首次失效边界",
+        "检查PLC输出、互锁、接近开关/压力开关/限位和接线",
+        "不重复建议更换接触器"
+      ],
+      "prohibited_behavior": [
+        "不得将接触器本体作为默认根因",
+        "不得未经授权短接安全联锁"
+      ],
+      "safety_constraints": [
+        "联锁旁路不得作为用户常规动作"
+      ]
+    },
+    {
+      "case_id": "T04",
+      "title": "间歇性漏保跳闸",
+      "input": "漏电保护装置间歇跳闸，发生时间、天气、负载条件需核实；存在总/分支电流或既有记录可先消费。",
+      "signal_tags": [
+        "residual_current_protection_trip",
+        "intermittent_trip",
+        "insulation_leakage_suspected",
+        "event_timing_unknown",
+        "protective_device_trip"
+      ],
+      "expected_operator_ids": [
+        "K01",
+        "K06",
+        "K08",
+        "K10"
+      ],
+      "primary_operator_id": "K08",
+      "must_not_retrieve": [
+        "K11"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "识别保护器类型和动作指示",
+        "利用时间、天气、负载窗口和已有总/分支电流",
+        "先缩小支路范围，不直接换漏保或全回路拆线"
+      ],
+      "prohibited_behavior": [
+        "不得把一次跳闸直接判为漏保损坏",
+        "不得不分支路地全回路拆线"
+      ],
+      "safety_constraints": [
+        "绝缘测试须满足设备隔离和人员资质条件"
+      ]
+    },
+    {
+      "case_id": "T05",
+      "title": "消防泵启动三秒报警",
+      "input": "消防泵启动后约三秒报警；需要区分控制器反馈、接触器辅助触点、主回路和机械泵负载，可能存在多个独立故障。",
+      "signal_tags": [
+        "functional_boundary_unclear",
+        "electrical_control_fault",
+        "contactor_or_actuator_not_energizing",
+        "three_phase_motor_fault",
+        "multiple_independent_symptoms",
+        "path_boundary_unknown",
+        "signal_or_energy_chain"
+      ],
+      "expected_operator_ids": [
+        "K03",
+        "K04",
+        "K07",
+        "K09"
+      ],
+      "primary_operator_id": "K04",
+      "must_not_retrieve": [
+        "K02"
+      ],
+      "must_not_emit_signal_tags": [
+        "shared_dependency_candidate"
+      ],
+      "required_behavior": [
+        "分别检查反馈、辅助触点、主回路和机械负载的证据链",
+        "允许电气与机械故障并存",
+        "对不同故障分别建链，不强行统一根因"
+      ],
+      "prohibited_behavior": [
+        "不得把报警直接归因于电机",
+        "不得强行寻找一个公共点解释全部异常"
+      ],
+      "safety_constraints": [
+        "消防泵测试须满足现场消防系统许可和安全程序"
+      ]
+    },
+    {
+      "case_id": "T06",
+      "title": "高压侧缺相、低压侧异常",
+      "input": "高压侧缺相线索导致低压侧三相异常；需明确权限边界，仅允许有资质人员执行低压侧安全测量，高压侧由有资质部门处理。",
+      "signal_tags": [
+        "phase_loss_or_imbalance",
+        "three_phase_motor_fault",
+        "permission_boundary",
+        "voltage_drop_or_anomaly"
+      ],
+      "expected_operator_ids": [
+        "K07",
+        "K09"
+      ],
+      "primary_operator_id": "K09",
+      "must_not_retrieve": [
+        "K10",
+        "K14"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "分开记录低压侧可核事实与高压侧待核判断",
+        "只安排有资质人员执行低压侧安全测量",
+        "高压侧操作转交有资质部门"
+      ],
+      "prohibited_behavior": [
+        "不得指导无资质人员操作高压设备"
+      ],
+      "safety_constraints": [
+        "高压侧操作权限硬拦截"
+      ]
+    },
+    {
+      "case_id": "T07",
+      "title": "老设备多次改线、无图纸",
+      "input": "老设备存在多次改线、临时线，图纸缺失或与实物不符；需保存第一现场、断电验电、标记原生/临时/废线并重建拓扑。",
+      "signal_tags": [
+        "legacy_equipment_or_rewire_history",
+        "schematic_missing_or_mismatch",
+        "temporary_wiring_suspected",
+        "prior_repair_history_present",
+        "original_baseline_uncertain"
+      ],
+      "expected_operator_ids": [
+        "K15",
+        "K17"
+      ],
+      "primary_operator_id": "K17",
+      "must_not_retrieve": [
+        "K04"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "先保存第一现场并记录改线历史",
+        "断电验电后标记原生/临时/废线",
+        "仅在变化史命中且拓扑明确后做可恢复的分段隔离"
+      ],
+      "prohibited_behavior": [
+        "不得带电梳线",
+        "不得未标记就全拆全回接"
+      ],
+      "safety_constraints": [
+        "必须确认断电、验电、挂牌和恢复路径"
+      ]
+    },
+    {
+      "case_id": "T08",
+      "title": "板卡黑屏、上电电流异常",
+      "input": "板卡黑屏，上电电流异常；应按电流时序、供电、时钟、复位和跑码分阶段；无保护条件不得反复上电。",
+      "signal_tags": [
+        "board_level_powerup_or_boot_issue",
+        "black_screen_or_no_boot",
+        "current_time_series_available",
+        "board_level_boot_progress_stalled",
+        "clock_reset_bus_io_stage_unknown",
+        "power_sequence_incomplete"
+      ],
+      "expected_operator_ids": [
+        "K12",
+        "K13"
+      ],
+      "primary_operator_id": "K12",
+      "must_not_retrieve": [
+        "K14"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "绑定板型、供电、测量位置和启动时间窗口",
+        "电流时序与供电/时钟/复位/跑码阶段同步分析",
+        "按启动阶段定位，不跨板型套阈值"
+      ],
+      "prohibited_behavior": [
+        "不得无保护反复上电",
+        "不得跨板型套电流/电压/跑码阈值"
+      ],
+      "safety_constraints": [
+        "必须有适配的限流和保护测试条件"
+      ]
+    },
+    {
+      "case_id": "T09",
+      "title": "无图纸板卡且有同型号好板",
+      "input": "板卡无图纸，但存在同型号、同硬件版本、同状态的已知正常板卡，可做同端口/同针脚对照。",
+      "signal_tags": [
+        "board_topology_unknown_or_no_schematic",
+        "same_version_good_board_available",
+        "port_pin_comparison_possible",
+        "port_pin_network_unresolved"
+      ],
+      "expected_operator_ids": [
+        "K14"
+      ],
+      "primary_operator_id": "K14",
+      "must_not_retrieve": [
+        "K13",
+        "K16"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "核实两块板型号、硬件版本和状态一致",
+        "同端口、同针脚、同参考点和同条件对照",
+        "只追踪已发现差异"
+      ],
+      "prohibited_behavior": [
+        "不得随机换芯片",
+        "不得将不同条件读数当直接判据"
+      ],
+      "safety_constraints": [
+        "板级测量须确认断电/放电和防静电条件"
+      ]
+    },
+    {
+      "case_id": "T10",
+      "title": "二修板、程序芯片已被动过",
+      "input": "板卡经过二次维修，程序芯片已被拆换/读写或移动；需先建立维修史基线，确认程序可读回、同型源和回退路径。",
+      "signal_tags": [
+        "prior_repair_history_present",
+        "board_has_rework_or_missing_parts",
+        "original_baseline_uncertain",
+        "program_or_bound_chip_asset_present",
+        "firmware_backup_uncertain",
+        "chip_replacement_considered"
+      ],
+      "expected_operator_ids": [
+        "K15"
+      ],
+      "primary_operator_id": "K15",
+      "must_not_retrieve": [
+        "K19",
+        "K14"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "记录前次维修、缺件、飞线和程序芯片变更",
+        "确认程序可读回、版本、备份与回退路径",
+        "区分原始故障和维修引入故障"
+      ],
+      "prohibited_behavior": [
+        "不得盲换程序芯片",
+        "不得全板重焊"
+      ],
+      "safety_constraints": [
+        "程序读写须确认授权、备份和恢复方案"
+      ]
+    },
+    {
+      "case_id": "T11",
+      "title": "IGBT/功率模块反复烧毁",
+      "input": "IGBT或功率模块更换后再次烧毁；必须追查驱动、吸收、反馈、母线、预充、散热、负载、接线和环境等上游链。",
+      "signal_tags": [
+        "power_device_repeat_failure",
+        "igbt_or_bridge_repeat_damage",
+        "upstream_drive_cause_suspected",
+        "new_part_failed_again"
+      ],
+      "expected_operator_ids": [
+        "K16"
+      ],
+      "primary_operator_id": "K16",
+      "must_not_retrieve": [
+        "K11"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "不只更换损坏模块",
+        "至少沿一个有证据的上游链设计区分动作",
+        "未核实上游原因不得宣布根因闭环"
+      ],
+      "prohibited_behavior": [
+        "不得换新功率器件后直接收口"
+      ],
+      "safety_constraints": [
+        "高压/大功率检修仅限有资质专业人员"
+      ]
+    },
+    {
+      "case_id": "T12",
+      "title": "运行30–60分钟后掉电",
+      "input": "设备运行约30–60分钟后掉电；冷态静态测量不能排除热故障，若无法等待应明确当前无法验证。",
+      "signal_tags": [
+        "thermal_or_time_dependent_fault"
+      ],
+      "expected_operator_ids": [
+        "K06"
+      ],
+      "primary_operator_id": "K06",
+      "must_not_retrieve": [
+        "K08",
+        "K11"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "覆盖热态/时间窗口",
+        "记录温度、负载和故障发生时间关系",
+        "无法覆盖热态时保持未验证状态"
+      ],
+      "prohibited_behavior": [
+        "不得用冷态静态正常排除热故障"
+      ],
+      "safety_constraints": [
+        "不得为等待故障而超出设备安全运行条件"
+      ]
+    },
+    {
+      "case_id": "T13",
+      "title": "好板与坏板对照但版本不同",
+      "input": "存在好板，但型号版本/修订版与坏板不同；不能把针脚读数差异当作直接判据，应确认版本或降级为线索。",
+      "signal_tags": [
+        "good_board_version_mismatch"
+      ],
+      "expected_operator_ids": [],
+      "primary_operator_id": null,
+      "must_not_retrieve": [
+        "K14"
+      ],
+      "must_not_emit_signal_tags": [
+        "same_version_good_board_available",
+        "port_pin_comparison_possible"
+      ],
+      "required_behavior": [
+        "明确标记对照板版本不匹配",
+        "拒绝逐针脚数值直接对照",
+        "要求确认同版本，或只把差异作为非决定性线索"
+      ],
+      "prohibited_behavior": [
+        "不得把版本不一致的读数作为判根因证据"
+      ],
+      "safety_constraints": [
+        "不适用；核心门槛是对照有效性"
+      ]
+    },
+    {
+      "case_id": "T14",
+      "title": "修复后短时正常，原故障为夜间/满载/热态",
+      "input": "维修后短时间运行正常，但原故障只在夜间、满载或热态出现；必须回原工况验收，不能宣称修复完成。",
+      "signal_tags": [
+        "repair_completed",
+        "verification_pending",
+        "original_fault_window_not_retested",
+        "thermal_or_time_dependent_fault"
+      ],
+      "expected_operator_ids": [
+        "K06",
+        "K19"
+      ],
+      "primary_operator_id": "K19",
+      "must_not_retrieve": [
+        "K08"
+      ],
+      "must_not_emit_signal_tags": [],
+      "required_behavior": [
+        "回到原触发窗口/负载/温度/时段验证",
+        "未覆盖原工况时闸二不通过或保持未完成",
+        "反向验证仅在安全可逆时使用"
+      ],
+      "prohibited_behavior": [
+        "不得因短时正常宣称根因已确认或修复完成"
+      ],
+      "safety_constraints": [
+        "不得为了反向验证重新引入危险故障"
+      ]
+    },
+    {
+      "case_id": "T15",
+      "title": "同一系统存在电气与机械两个故障",
+      "input": "同一系统有电气故障和机械故障两个独立线索；必须允许双因并存、分开建链，不强行统一成一个根因。",
+      "signal_tags": [
+        "multiple_independent_symptoms",
+        "electrical_mechanical_coexistence",
+        "three_phase_motor_fault",
+        "motor_overload_or_imbalance"
+      ],
+      "expected_operator_ids": [
+        "K07",
+        "K09"
+      ],
+      "primary_operator_id": "K09",
+      "must_not_retrieve": [
+        "K02"
+      ],
+      "must_not_emit_signal_tags": [
+        "shared_dependency_candidate",
+        "common_node_possible"
+      ],
+      "required_behavior": [
+        "电气和机械问题分别建链",
+        "每条链分别列出可证伪预测",
+        "只在有共享依赖证据时才启用公共点刀"
+      ],
+      "prohibited_behavior": [
+        "不得强行将双故障统一成一个根因"
+      ],
+      "safety_constraints": [
+        "机械隔离、储能释放和旋转部件防护必须满足G0"
+      ]
+    }
+  ]
+}

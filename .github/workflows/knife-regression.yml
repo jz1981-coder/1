@@ -1,0 +1,49 @@
+name: Knife and Engine deterministic regression
+
+on:
+  push:
+    branches:
+      - redesign/knife-diagnostic-strategy-v2
+    paths:
+      - "experience_compiler/**"
+      - "engine_runtime/**"
+      - "tests/**"
+      - ".github/workflows/knife-regression.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "experience_compiler/**"
+      - "engine_runtime/**"
+      - "tests/**"
+      - ".github/workflows/knife-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  experience-compiler-tests:
+    name: Experience compiler and Knife tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run experience compiler regression suite
+        run: python -m unittest discover -s experience_compiler -p "test_*.py" -v
+
+  engine-runtime-tests:
+    name: Engine runtime tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Engine runtime regression suite
+        run: python -m unittest discover -s engine_runtime -p "test_*.py" -v

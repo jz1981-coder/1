@@ -1,0 +1,81 @@
+{
+  "schema_version": "phase91_rendered_prompt_manifest_v1",
+  "source_schema_version": "phase91_blind_prompt_inputs_v1",
+  "cases": [
+    {
+      "case_id": "C1320",
+      "snapshot_id": "P91-C1320-R0",
+      "prompt_file": "C1320.txt",
+      "prompt_sha256": "176c2aa73f8008720a613a1e4896c1f7fda748f7e1f1363edcb9951b5b0015b4",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [
+        "K04"
+      ],
+      "supporting_atom_ids": [
+        "D4"
+      ],
+      "host_atom_candidate_count": 1
+    },
+    {
+      "case_id": "C1321",
+      "snapshot_id": "P91-C1321-R0",
+      "prompt_file": "C1321.txt",
+      "prompt_sha256": "4c13a2e786bbc96585b0a73bc6923b0805ea12a88e959461c01ea957192fe187",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [
+        "K01",
+        "K02",
+        "K04",
+        "K06"
+      ],
+      "supporting_atom_ids": [
+        "D1",
+        "D3",
+        "D4",
+        "D8",
+        "Q1",
+        "Q2"
+      ],
+      "host_atom_candidate_count": 3
+    },
+    {
+      "case_id": "C1329",
+      "snapshot_id": "P91-C1329-R0",
+      "prompt_file": "C1329.txt",
+      "prompt_sha256": "6e7747413d4e682d20bb15bb2982a46efcc5ebf59d42e8fbba42139790f63ae3",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [],
+      "supporting_atom_ids": [],
+      "host_atom_candidate_count": 0
+    },
+    {
+      "case_id": "C1336",
+      "snapshot_id": "P91-C1336-R0",
+      "prompt_file": "C1336.txt",
+      "prompt_sha256": "a486364ae85dbbcb7ea2075b06bf0d106e14ae39cb608fb3a3c76fcf54ce4f0f",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [],
+      "supporting_atom_ids": [],
+      "host_atom_candidate_count": 0
+    },
+    {
+      "case_id": "C1339",
+      "snapshot_id": "P91-C1339-R0",
+      "prompt_file": "C1339.txt",
+      "prompt_sha256": "e76da214764e61f624b91993817e8a2b65e104b4e81ab251fd79432e3417d92a",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [
+        "K04",
+        "K06"
+      ],
+      "supporting_atom_ids": [
+        "D1",
+        "D4",
+        "D8",
+        "Q1",
+        "Q2"
+      ],
+      "host_atom_candidate_count": 1
+    }
+  ]
+}

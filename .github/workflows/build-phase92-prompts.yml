@@ -1,0 +1,48 @@
+name: Build Phase92 prompts with protocol-to-action coverage
+
+on:
+  push:
+    branches:
+      - redesign/knife-diagnostic-strategy-v2
+    paths:
+      - "blind_tests/phase92_inputs/phase92_engine_snapshots_v1.json"
+      - "blind_tests/render_phase92_prompts.py"
+      - ".github/workflows/build-phase92-prompts.yml"
+      - "experience_compiler/knife_executor_contract.py"
+      - "experience_compiler/KNIFE_METHOD_EXECUTOR_PROTOCOL_v2.md"
+      - "experience_compiler/experience_atom_catalog_v1.json"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: redesign/knife-diagnostic-strategy-v2
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Render Phase92 prompts with host retrieval and full check catalog
+        run: python blind_tests/render_phase92_prompts.py
+
+      - name: Commit rendered prompts and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add blind_tests/phase92_rendered_prompts
+          if git diff --cached --quiet; then
+            echo "No Phase92 prompt changes."
+            exit 0
+          fi
+          git commit -m "Render Phase92 blind prompts with protocol check coverage"
+          git push origin HEAD:refs/heads/redesign/knife-diagnostic-strategy-v2

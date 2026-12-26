@@ -1,0 +1,843 @@
+{
+  "schema_version": "phase94_blind_prompt_inputs_v1",
+  "source": "工业设备维修案例集_全量1393例.md symptom table only",
+  "answer_rows_opened": false,
+  "cases": [
+    {
+      "case_id": "C1346",
+      "engine_snapshot": {
+        "snapshot_id": "P94-C1346-R0",
+        "case_id": "C1346",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1346",
+            "fact": "FANUC 6ME machining center X-axis speed becomes unstable while moving."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1346",
+            "fact": "During deceleration to a stop, the axis oscillates strongly at the stop position and sometimes cannot complete positioning."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1346",
+            "fact": "A power-off restart is sometimes required before the machine can work again."
+          },
+          {
+            "fact_id": "F04",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1346",
+            "fact": "Commanded speed, actual speed, following error, motor current, encoder feedback, tuning values and mechanical load have not been captured during the oscillation."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "intermittent_or_unclear",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F02",
+              "F03"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P94-C1346-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Encoder/position feedback becomes noisy or discontinuous under X-axis movement, corrupting the servo loop.",
+              "contrary_observable": "Encoder feedback and following error remain stable during the oscillation."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Servo loop tuning, gain, damping or compensation is unsuitable and produces stop-position oscillation.",
+              "contrary_observable": "The same tuning produces stable motion on a known-good axis or after the fault state clears."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Mechanical friction, backlash, coupling or load changes create a speed/position response mismatch.",
+              "contrary_observable": "Mechanical load and motion are smooth while the electrical feedback/command diverges."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Drive supply, grounding or control reference becomes unstable during deceleration.",
+              "contrary_observable": "Drive input/DC bus/reference remain stable through the event."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "NC speed/position command",
+          "servo drive control loop",
+          "encoder feedback",
+          "motor/coupling",
+          "X-axis mechanical load",
+          "actual position and stop state"
+        ],
+        "unresolved_boundaries": [
+          "command to drive response",
+          "encoder feedback to drive control",
+          "motor torque to mechanical axis response"
+        ],
+        "operating_state": "capture the naturally occurring unstable movement and stop transition; avoid repeated power cycling before evidence capture",
+        "safety_constraints": [
+          "Keep personnel clear of axis travel.",
+          "Do not increase gains or defeat following-error/overtravel protection as a diagnostic shortcut."
+        ]
+      }
+    },
+    {
+      "case_id": "C1353",
+      "engine_snapshot": {
+        "snapshot_id": "P94-C1353-R0",
+        "case_id": "C1353",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1353",
+            "fact": "SINUMERIK 802D wheel lathe reports drive overload alarm 380500 during feed."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1353",
+            "fact": "Additional alarms include 025201 X1 servo fault, 021612 channel 1 axis XVDI servo-enable signal, and emergency stop."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1353",
+            "fact": "First-out alarm order, drive-ready state, servo-enable chain, input voltage/DC bus, motor current and encoder feedback are not captured."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "shared_dependency_candidate",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "common_node_possible",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "electrical_control_fault",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P94-C1353-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "A drive/motor local overload or supply/DC-bus problem causes the 380500 fault and subsequent servo fault.",
+              "contrary_observable": "Drive input and DC bus remain normal and current/torque does not rise before the first alarm."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Servo-enable/VDI permissive or emergency-stop chain drops first and creates downstream drive alarms.",
+              "contrary_observable": "Servo enable and E-stop chain remain valid until after the drive overload event."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Encoder/position feedback or motor cable fault causes drive current/position control instability.",
+              "contrary_observable": "Feedback and motor wiring remain stable and the fault is preceded by supply/permission loss."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "A shared control supply, reference or communication dependency affects multiple drive/PLC signals.",
+              "contrary_observable": "Only one local drive branch fails while shared rails and other modules remain normal."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "three-phase input and DC bus",
+          "servo drive power/control",
+          "servo-enable/VDI and E-stop permissive",
+          "motor/encoder feedback",
+          "axis motion"
+        ],
+        "unresolved_boundaries": [
+          "first alarm and first failed transition",
+          "power/drive state versus enable/permissive state",
+          "drive output to motor/feedback"
+        ],
+        "operating_state": "preserve the next fault's first-out sequence; do not repeatedly reset or bypass E-stop/servo-enable",
+        "safety_constraints": [
+          "Do not bypass emergency-stop or servo-enable chain.",
+          "Use approved drive test points and qualified electrical personnel."
+        ]
+      }
+    },
+    {
+      "case_id": "C1364",
+      "engine_snapshot": {
+        "snapshot_id": "P94-C1364-R0",
+        "case_id": "C1364",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1364",
+            "fact": "CKD6140S lathe hydraulic chuck has insufficient clamping force."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1364",
+            "fact": "Chuck pressure is lost/decays, but the machine does not issue an alarm."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1364",
+            "fact": "Pump outlet pressure, chuck branch pressure/decay, oil condition, relief setting, valve leakage and pressure-switch input have not been measured."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "feedback_path_suspected",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P94-C1364-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Pump supply or relief setting cannot provide the required chuck pressure under load.",
+              "contrary_observable": "Pump outlet pressure reaches and holds the specified value during clamp."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Chuck valve, cylinder, seals or branch check valve leaks and pressure decays after clamping.",
+              "contrary_observable": "Chuck branch pressure holds with no abnormal decay."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Pressure switch, sensor, wiring or PLC input fails to report the pressure loss, so no alarm is generated.",
+              "contrary_observable": "Independent gauge and PLC pressure input agree throughout the decay."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Oil level, identity, viscosity, contamination or suction restriction degrades hydraulic delivery.",
+              "contrary_observable": "Oil condition, level and pump inlet path meet the machine specification."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "reservoir/oil",
+          "pump suction and filter",
+          "pump and relief valve",
+          "directional valve/check valve",
+          "chuck cylinder",
+          "pressure holding and feedback"
+        ],
+        "unresolved_boundaries": [
+          "pump outlet pressure",
+          "valve/check-valve to chuck branch",
+          "physical pressure to pressure-switch/PLC alarm"
+        ],
+        "operating_state": "secure the workpiece and use a normal clamp/hold event at approved pressure test points",
+        "safety_constraints": [
+          "Do not machine with unverified chuck clamping force.",
+          "Depressurize before opening hydraulic lines."
+        ]
+      }
+    },
+    {
+      "case_id": "C1366",
+      "engine_snapshot": {
+        "snapshot_id": "P94-C1366-R0",
+        "case_id": "C1366",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1366",
+            "fact": "During spindle tool clamping, the hydraulic cylinder pulls the drawbar/tool upward."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1366",
+            "fact": "The cylinder then suddenly returns downward, leaving the tool insufficiently clamped and not fully seated."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1366",
+            "fact": "Cylinder chamber pressure, valve command/coil, spool state, internal leakage, return path and drawbar position feedback have not been captured."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "feedback_path_suspected",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P94-C1366-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Hydraulic cylinder seal/internal leakage or pressure-holding failure lets the piston return after initial clamp motion.",
+              "contrary_observable": "Cylinder chamber pressure and piston position hold after the clamp stroke."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Directional valve spool or solenoid/coil output shifts or drops unexpectedly and reverses the cylinder.",
+              "contrary_observable": "Valve output and spool state remain stable while chamber pressure decays internally."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Hydraulic supply/accumulator/return path cannot maintain pressure through the clamp stroke.",
+              "contrary_observable": "Supply and return pressure remain within specification throughout the event."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Drawbar/tool seating or position feedback is mechanically obstructed or misreported.",
+              "contrary_observable": "Drawbar and tool seating move freely and feedback matches physical position."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "clamp command",
+          "valve coil/spool",
+          "hydraulic cylinder chamber",
+          "piston/drawbar",
+          "tool seating and clamp force",
+          "position/pressure confirmation"
+        ],
+        "unresolved_boundaries": [
+          "valve output to chamber pressure",
+          "chamber pressure to piston movement/holding",
+          "drawbar position to clamp confirmation"
+        ],
+        "operating_state": "spindle/tool clamping inhibited until secure retention is verified; use approved static test fixture",
+        "safety_constraints": [
+          "Do not run spindle with an unverified tool clamp.",
+          "Depressurize before cylinder disassembly."
+        ]
+      }
+    },
+    {
+      "case_id": "C1378",
+      "engine_snapshot": {
+        "snapshot_id": "P94-C1378-R0",
+        "case_id": "C1378",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1378",
+            "fact": "At machine startup, the hydrostatic air-bearing pressure-low alarm stops the machine."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1378",
+            "fact": "The pressure gauge at the hydrostatic unit shows no pressure."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1378",
+            "fact": "Air source pressure, dryer/filter/regulator outlet, line leakage, bearing inlet pressure and pressure-switch/gauge accuracy have not been checked."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "feedback_path_suspected",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P94-C1378-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Compressed-air source or upstream isolation supply is absent/insufficient.",
+              "contrary_observable": "Source pressure remains normal during the alarm."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Dryer, filter, regulator or distribution line is blocked/leaking and pressure does not reach the hydrostatic unit.",
+              "contrary_observable": "Regulator outlet and bearing inlet pressure match the required value."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Hydrostatic bearing circuit leaks or cannot build/hold pressure.",
+              "contrary_observable": "Bearing circuit holds pressure when supplied from a verified source."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Gauge, pressure switch or signal wiring falsely reports zero/low pressure.",
+              "contrary_observable": "Independent calibrated measurement confirms actual pressure is zero."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "compressed-air source",
+          "dryer/filter/regulator",
+          "distribution line",
+          "hydrostatic unit",
+          "bearing supply orifice",
+          "pressure gauge/switch",
+          "machine enable"
+        ],
+        "unresolved_boundaries": [
+          "source to regulator inlet",
+          "regulator outlet to hydrostatic unit inlet",
+          "bearing pressure to gauge/switch feedback"
+        ],
+        "operating_state": "machine stopped by low-pressure interlock; do not bypass hydrostatic protection",
+        "safety_constraints": [
+          "Do not run the hydrostatic bearing without verified pressure.",
+          "Use rated pressure points and approved pneumatic isolation."
+        ]
+      }
+    },
+    {
+      "case_id": "C1386",
+      "engine_snapshot": {
+        "snapshot_id": "P94-C1386-R0",
+        "case_id": "C1386",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1386",
+            "fact": "Alarms appear together: hydraulic pressure low (1001), tool pot not horizontal (1032), X/Y/Z positive and negative hard overtravel (506/507), and emergency stop (1010)."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1386",
+            "fact": "The alarms span hydraulic, tool-pot position, axis limit and emergency-stop functions."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1386",
+            "fact": "First-out order, shared 24V/control supply, PLC/I/O station states, hydraulic pressure, axis feedback and tool-pot position feedback have not been captured."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "shared_dependency_candidate",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "common_node_possible",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P94-C1386-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "A common control supply, return/reference or I/O dependency fails and creates multiple unrelated-looking permissive alarms.",
+              "contrary_observable": "First-out records show separate branch-local failures with stable common rails and I/O."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Hydraulic supply pressure genuinely collapses and affects the hydraulic alarm and tool-pot actuator branch.",
+              "contrary_observable": "Independent hydraulic pressure remains normal when the alarms occur."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "A shared position/limit feedback or I/O mapping fault creates false tool-pot and axis hard-limit states.",
+              "contrary_observable": "Independent physical position and feedback inputs agree."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "The alarms are several independent faults that happened concurrently rather than one common cause.",
+              "contrary_observable": "A single shared node or supply fails before all alarm branches appear."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "control supply and PLC/I/O",
+          "hydraulic pressure and actuator branch",
+          "tool-pot position feedback",
+          "axis limit/position feedback",
+          "emergency-stop/permissive chain"
+        ],
+        "unresolved_boundaries": [
+          "first common node or first branch-local failure",
+          "hydraulic pressure to actuator response",
+          "physical axis/tool-pot position to I/O state"
+        ],
+        "operating_state": "machine stopped; preserve all alarms and first-out records before reset",
+        "safety_constraints": [
+          "Do not bypass E-stop, hard-overtravel or hydraulic-pressure interlocks.",
+          "No motion test until physical state and all affected axes are verified safe."
+        ]
+      }
+    },
+    {
+      "case_id": "C1391",
+      "engine_snapshot": {
+        "snapshot_id": "P94-C1391-R0",
+        "case_id": "C1391",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1391",
+            "fact": "E-axis rotates during reference return but does not find the reference point."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1391",
+            "fact": "The axis continues moving until it presses the travel-limit switch and triggers E AXIS AT MAX.TRAVEL."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1391",
+            "fact": "Reference-switch state, encoder zero/index pulse, feedback direction, NC reference-search sequence and physical-to-displayed position have not been captured."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "feedback_path_suspected",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P94-C1391-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Reference switch or its wiring/input never changes state during the search.",
+              "contrary_observable": "Reference switch changes state correctly at the physical reference location."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Encoder index/zero pulse or feedback cable is absent, noisy or incorrectly received.",
+              "contrary_observable": "Encoder index pulse and feedback are clean at the drive/NC input."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Reference-search direction, speed, offset or sequence parameters are wrong for the actual axis configuration.",
+              "contrary_observable": "Search direction, speed and parameter values match the verified axis configuration."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Mechanical coupling or reference cam/flag position prevents the axis from reaching the expected reference event.",
+              "contrary_observable": "Physical reference flag/cam and mechanical coupling are intact and correctly positioned."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "NC reference-search command",
+          "servo motion",
+          "mechanical reference cam/switch",
+          "encoder index/zero pulse",
+          "feedback input",
+          "NC reference capture and stop"
+        ],
+        "unresolved_boundaries": [
+          "physical reference position to switch/index event",
+          "sensor/encoder output to NC feedback input",
+          "feedback event to NC stop/capture"
+        ],
+        "operating_state": "reference return disabled until cause is localized; no further travel into the hard limit",
+        "safety_constraints": [
+          "Do not repeat the reference search into the travel limit.",
+          "Use approved slow-speed manual positioning and preserve hard-limit protection."
+        ]
+      }
+    }
+  ]
+}

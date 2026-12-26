@@ -1,0 +1,879 @@
+{
+  "schema_version": "phase95_blind_prompt_inputs_v1",
+  "source": "工业设备维修案例集_全量1393例.md symptom table only",
+  "answer_rows_opened": false,
+  "cases": [
+    {
+      "case_id": "C1348",
+      "engine_snapshot": {
+        "snapshot_id": "P95-C1348-R0",
+        "case_id": "C1348",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1348",
+            "fact": "X axis is stable when stationary but develops strong vibration during movement."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1348",
+            "fact": "The vibration is accompanied by abnormal vibration noise."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1348",
+            "fact": "Vibration frequency is directly related to axis movement speed."
+          },
+          {
+            "fact_id": "F04",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1348",
+            "fact": "Actual feedback sensor type, sensor output, motor speed, following error, shaft coupling, bearing condition and mechanical load have not been measured during the vibration."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F05"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F03"
+            ]
+          },
+          {
+            "signal_tag": "functional_boundary_unclear",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F03"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P95-C1348-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Speed/position feedback signal from encoder or tachogenerator becomes periodic or distorted as the axis moves.",
+              "contrary_observable": "Feedback signal remains clean and proportional to actual motion through the vibration."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Feedback sensor shaft coupling, motor coupling or rotating element has eccentricity/slip that produces speed-proportional vibration.",
+              "contrary_observable": "Sensor/motor shaft coupling and rotating interfaces are secure and concentric."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Motor bearing, guideway, screw support or mechanical load produces speed-related vibration independent of the feedback signal.",
+              "contrary_observable": "Mechanical rotation/support is smooth while feedback or drive command oscillates."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Servo loop tuning or drive current control amplifies a speed-dependent disturbance.",
+              "contrary_observable": "Drive command/current remains stable and the disturbance is already present in the mechanical/feedback source."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "NC speed/position command",
+          "servo drive/current control",
+          "feedback sensor (encoder or tachogenerator)",
+          "sensor-to-shaft coupling and signal cable",
+          "motor shaft/coupling",
+          "X-axis screw/support/guideway",
+          "actual motion"
+        ],
+        "unresolved_boundaries": [
+          "physical motion to feedback sensor output",
+          "sensor shaft coupling to measured feedback",
+          "motor torque to mechanical axis motion"
+        ],
+        "operating_state": "capture a naturally occurring moving-state vibration at more than one speed; do not induce unsafe resonance",
+        "safety_constraints": [
+          "Keep personnel clear of axis travel.",
+          "Do not alter servo gains or remove feedback protection before measurements."
+        ]
+      }
+    },
+    {
+      "case_id": "C1350",
+      "engine_snapshot": {
+        "snapshot_id": "P95-C1350-R0",
+        "case_id": "C1350",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1350",
+            "fact": "SINUMERIK 6SC610 with 1FT5 AC servo motor and ROD320 encoder experiences X-axis speed runaway during machine operation."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1350",
+            "fact": "The axis accelerates rapidly from low speed to high speed and triggers a speed-control alarm."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1350",
+            "fact": "NC speed command, actual speed feedback, encoder signal/polarity, drive output frequency/current, motor wiring and feedback coupling have not been captured during the event."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "electrical_control_fault",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "feedback_path_suspected",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F05"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P95-C1350-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Encoder feedback is missing, reversed, scaled incorrectly or intermittently disconnected, so the drive misjudges actual speed.",
+              "contrary_observable": "Encoder feedback is correctly phased, scaled and stable at both encoder and drive input."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Drive control/output stage or speed command processing produces unintended motor voltage/frequency despite a normal command.",
+              "contrary_observable": "Drive output follows the NC command and does not rise before actual speed runaway."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Motor/feedback mechanical coupling or motor wiring/phase issue corrupts the relationship between commanded and actual speed.",
+              "contrary_observable": "Motor wiring, phase sequence, shaft coupling and sensor coupling are intact and feedback agrees with physical speed."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Parameter/configuration or reference scaling mismatch causes a wrong speed-control relationship.",
+              "contrary_observable": "Verified parameter baseline and command/feedback scaling match the installed motor and encoder."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "NC speed command",
+          "6SC610 speed controller/output",
+          "1FT5 motor",
+          "motor shaft and encoder coupling",
+          "ROD320 encoder signal",
+          "drive feedback receiver",
+          "actual axis speed"
+        ],
+        "unresolved_boundaries": [
+          "command to drive output",
+          "physical speed to encoder pulse",
+          "encoder pulse to drive feedback receiver"
+        ],
+        "operating_state": "machine stopped after speed runaway; preserve alarm and trace before reset",
+        "safety_constraints": [
+          "Do not repeat a speed-runaway test under production load.",
+          "Do not disconnect feedback or bypass overspeed protection while energized."
+        ]
+      }
+    },
+    {
+      "case_id": "C1354",
+      "engine_snapshot": {
+        "snapshot_id": "P95-C1354-R0",
+        "case_id": "C1354",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1354",
+            "fact": "CNC 862 lathe produces a substantial X-direction dimensional error while cutting."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1354",
+            "fact": "The reported error is approximately 0.32 mm over 250 mm."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1354",
+            "fact": "The CRT displays no alarm during the dimensional error."
+          },
+          {
+            "fact_id": "F04",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1354",
+            "fact": "Commanded versus measured travel, backlash, screw pitch error, coupling/keys, encoder/scale feedback, tool offset and thermal state have not been compared."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F05"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "measurement_conflict_or_untrusted_reading",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P95-C1354-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Mechanical transmission error in screw/nut, coupling/key, thrust bearing or slide produces actual travel different from commanded travel.",
+              "contrary_observable": "Independent displacement measurement matches the commanded travel under load."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Encoder/scale feedback or receiver path reports incorrect position despite correct physical movement.",
+              "contrary_observable": "Independent physical measurement confirms the same travel error and feedback tracks it correctly."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Compensation, pitch-error, backlash or tool/coordinate parameter configuration is incorrect.",
+              "contrary_observable": "Verified parameter baseline and compensation match the actual machine configuration."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Thermal growth or cutting-load deflection creates a load/temperature-dependent dimensional shift.",
+              "contrary_observable": "Error remains the same in cold/no-load and warm/cutting measurements."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "NC coordinate command",
+          "servo drive and motor",
+          "motor coupling/thrust bearing",
+          "ball screw/nut and slide",
+          "encoder/scale feedback and receiver",
+          "tool/workpiece cutting interface",
+          "measured dimension"
+        ],
+        "unresolved_boundaries": [
+          "command to actual slide displacement",
+          "motor torque to screw/slide movement",
+          "physical displacement to feedback/coordinate report"
+        ],
+        "operating_state": "use approved metrology checks and a controlled low-risk travel test before further production cutting",
+        "safety_constraints": [
+          "Secure the workpiece and keep personnel clear of the axis.",
+          "Do not change compensation parameters before preserving the baseline and measuring physical travel."
+        ]
+      }
+    },
+    {
+      "case_id": "C1362",
+      "engine_snapshot": {
+        "snapshot_id": "P95-C1362-R0",
+        "case_id": "C1362",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1362",
+            "fact": "A pneumatic valve does not close tightly."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1362",
+            "fact": "Valve command, solenoid coil voltage/current, air supply, spool position, seal condition, downstream pressure and exhaust path have not been checked."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F05"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          },
+          {
+            "signal_tag": "functional_boundary_unclear",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P95-C1362-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Solenoid coil or electrical command fails to shift the valve fully into the closed state.",
+              "contrary_observable": "Rated coil voltage/current and valve command are present and spool reaches its specified closed position."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Valve spool, seat or internal seal is contaminated, worn or mechanically stuck, allowing leakage when commanded closed.",
+              "contrary_observable": "Valve internals are clean, undamaged and seal correctly under the specified differential pressure."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Air supply pressure, moisture/contamination or upstream regulator condition prevents stable valve closure.",
+              "contrary_observable": "Air supply at the valve inlet remains within specification during the closure event."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Downstream actuator or return/exhaust backpressure holds the valve/actuator path in an unintended state.",
+              "contrary_observable": "Downstream pressure and exhaust return are normal when the valve is commanded closed."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "PLC/relay command",
+          "solenoid coil and armature",
+          "pneumatic valve spool/seat",
+          "compressed-air inlet and exhaust",
+          "downstream actuator/line",
+          "closed-state sealing"
+        ],
+        "unresolved_boundaries": [
+          "electrical command to coil movement",
+          "coil/spool to valve port sealing",
+          "upstream air to downstream pressure/exhaust"
+        ],
+        "operating_state": "isolate downstream load and use approved pressure/leak test; do not defeat safety valve functions",
+        "safety_constraints": [
+          "Depressurize before opening the valve body.",
+          "Keep hands clear of moving pneumatic actuators."
+        ]
+      }
+    },
+    {
+      "case_id": "C1368",
+      "engine_snapshot": {
+        "snapshot_id": "P95-C1368-R0",
+        "case_id": "C1368",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1368",
+            "fact": "During automatic worktable exchange, the hydraulic pull hook extends toward the worktable."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1368",
+            "fact": "After the pull hook reaches the worktable, the exchange stops and the next sequence action does not execute."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1368",
+            "fact": "Hook end-position sensor, PLC input, hydraulic pressure/flow, valve command, physical engagement and sequence permissive have not been captured."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F05"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "permissive_chain_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "feedback_path_suspected",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P95-C1368-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Hook reaches the table physically but the end-position sensor/target or PLC input does not confirm engagement.",
+              "contrary_observable": "Physical engagement and sensor/PLC input transition agree at the expected sequence step."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Hydraulic pressure/flow or valve spool response is insufficient to complete the pull-hook stroke under load.",
+              "contrary_observable": "Pressure, flow and cylinder stroke remain within specification through engagement."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Hook alignment, table locating surface or mechanical interference prevents the final engagement state.",
+              "contrary_observable": "Hook and table engagement geometry are correct and move freely."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "PLC sequence/permissive logic waits for a different confirmation or an upstream interlock remains false.",
+              "contrary_observable": "All required inputs and permissives are true but the next output is not issued."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "table exchange command",
+          "PLC sequence/permissive",
+          "hydraulic valve",
+          "cylinder/pull hook",
+          "physical table engagement",
+          "end-position sensor/PLC input",
+          "next sequence output"
+        ],
+        "unresolved_boundaries": [
+          "valve command to cylinder motion",
+          "physical engagement to sensor input",
+          "sensor/permissive state to next sequence output"
+        ],
+        "operating_state": "exchange stopped mid-sequence; preserve exact step and do not force the hook/table manually",
+        "safety_constraints": [
+          "Secure and support the table before any manual intervention.",
+          "Do not bypass table-exchange interlocks."
+        ]
+      }
+    },
+    {
+      "case_id": "C1372",
+      "engine_snapshot": {
+        "snapshot_id": "P95-C1372-R0",
+        "case_id": "C1372",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1372",
+            "fact": "During tailstock clamping of a workpiece, the tailstock moves backward."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1372",
+            "fact": "The workpiece is then supported only by the chuck, preventing safe machining of long workpieces."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1372",
+            "fact": "Tailstock clamp pressure, cylinder hold/decay, mechanical lock/rod/nut connection, valve state and position feedback have not been measured."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F05"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          },
+          {
+            "signal_tag": "feedback_path_suspected",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F02"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P95-C1372-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "Tailstock cylinder pressure or internal seal leakage cannot maintain clamping force, allowing backward motion.",
+              "contrary_observable": "Cylinder chamber pressure and tailstock position hold under the specified clamp load."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Mechanical lock, rod/nut, wedge or force-transmission linkage is loose, slipping or not engaging.",
+              "contrary_observable": "Mechanical lock and force-transmission interfaces remain secure under load."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "Directional valve/check valve or return path allows pressure to decay after clamping.",
+              "contrary_observable": "Valve state and pressure hold remain stable during the backward movement."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Position/pressure feedback falsely indicates clamp completion or misses the backward movement.",
+              "contrary_observable": "Independent physical displacement and pressure agree with the feedback state."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "tailstock clamp command",
+          "hydraulic/pneumatic source and valve",
+          "cylinder/ram",
+          "rod/nut/wedge/lock force transmission",
+          "tailstock sleeve and workpiece support",
+          "pressure/position feedback"
+        ],
+        "unresolved_boundaries": [
+          "source/valve to cylinder pressure",
+          "cylinder force to mechanical lock and tailstock body",
+          "physical tailstock position to feedback"
+        ],
+        "operating_state": "tailstock and workpiece secured; no cutting until clamp force and holding stability are verified",
+        "safety_constraints": [
+          "Do not machine with an unsupported long workpiece.",
+          "Depressurize before opening hydraulic or pneumatic connections."
+        ]
+      }
+    },
+    {
+      "case_id": "C1383",
+      "engine_snapshot": {
+        "snapshot_id": "P95-C1383-R0",
+        "case_id": "C1383",
+        "engine_fact_registry": [
+          {
+            "fact_id": "F01",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1383",
+            "fact": "Machine lighting and operation-panel indicator lamps suddenly go dark."
+          },
+          {
+            "fact_id": "F02",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1383",
+            "fact": "The CNC system power remains normal."
+          },
+          {
+            "fact_id": "F03",
+            "epistemic_status": "observed",
+            "source_ref": "case-library-symptom:C1383",
+            "fact": "Emergency-stop alarm and spindle-no-signal alarm appear at the same time."
+          },
+          {
+            "fact_id": "F04",
+            "epistemic_status": "unknown",
+            "source_ref": "case-library-symptom:C1383",
+            "fact": "Control transformer secondary rails, 24V supply, lighting branch, panel lamp supply, E-stop loop and spindle enable output have not been measured."
+          },
+          {
+            "fact_id": "F05",
+            "epistemic_status": "observed",
+            "source_ref": "phase95-input-scope:case-library-symptom-only",
+            "fact": "The supplied symptom-only case record contains no measurement that localizes the first failed input/output boundary in the relevant functional path; this describes the record's contents, not whether additional measurements exist at the site."
+          }
+        ],
+        "engine_signal_registry": [
+          {
+            "signal_tag": "multiple_symptoms_or_branches",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F03"
+            ]
+          },
+          {
+            "signal_tag": "shared_dependency_candidate",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F03"
+            ]
+          },
+          {
+            "signal_tag": "common_node_possible",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F03"
+            ]
+          },
+          {
+            "signal_tag": "electrical_control_fault",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F03"
+            ]
+          },
+          {
+            "signal_tag": "path_boundary_unknown",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F05"
+            ]
+          },
+          {
+            "signal_tag": "signal_or_energy_chain",
+            "epistemic_status": "observed",
+            "fact_ids": [
+              "F01",
+              "F03"
+            ]
+          }
+        ],
+        "candidate_views": {
+          "snapshot_id": "P95-C1383-R0",
+          "rows": [
+            {
+              "view_row_id": "CV01",
+              "mechanism_id": "M01",
+              "prediction_id": "P01",
+              "prediction": "A common control transformer/24V rail or return/reference fails while the CNC main supply remains alive.",
+              "contrary_observable": "Control rails remain normal and only the lighting branch is lost."
+            },
+            {
+              "view_row_id": "CV02",
+              "mechanism_id": "M02",
+              "prediction_id": "P02",
+              "prediction": "Lighting and panel lamps share a branch fault, while the E-stop/spindle alarms are separate consequences or independent faults.",
+              "contrary_observable": "A common control supply drop precedes both the lamps going dark and permissive alarms."
+            },
+            {
+              "view_row_id": "CV03",
+              "mechanism_id": "M03",
+              "prediction_id": "P03",
+              "prediction": "E-stop loop or safety relay opens first, removing panel/lighting or spindle-enable branches through a shared control dependency.",
+              "contrary_observable": "E-stop loop remains closed until after the control/lighting supply fails."
+            },
+            {
+              "view_row_id": "CV04",
+              "mechanism_id": "M04",
+              "prediction_id": "P04",
+              "prediction": "Spindle-enable/PLC I/O or common reference fails independently of the lighting circuit.",
+              "contrary_observable": "Spindle no-signal alarm follows a common 24V/control rail loss."
+            }
+          ]
+        },
+        "engine_mechanism_ids": [
+          "M01",
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "functional_path": [
+          "control transformer secondary",
+          "24V/control supply and return",
+          "panel lamps/lighting branch",
+          "E-stop/safety relay loop",
+          "PLC/I/O and spindle-enable output",
+          "spindle signal/ready state"
+        ],
+        "unresolved_boundaries": [
+          "transformer secondary to control rails",
+          "common rail to lighting and panel branches",
+          "E-stop/PLC output to spindle enable"
+        ],
+        "operating_state": "machine stopped; preserve alarm sequence and verify supply branches before reset",
+        "safety_constraints": [
+          "Do not bypass E-stop or safety relay.",
+          "Use rated measurement points and qualified electrical personnel."
+        ]
+      }
+    }
+  ]
+}
