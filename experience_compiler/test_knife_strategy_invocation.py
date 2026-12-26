@@ -7,6 +7,12 @@ from unittest.mock import patch
 from engine_runtime.engine_authority_store import EngineAuthorityStore
 from test_knife_runtime_entry import packet as runtime_packet
 
+def engine_packet_without_model_output():
+    packet = engine_packet_without_model_output()
+    packet.pop("strategy_reasoning", None)
+    return packet
+
+
 from knife_strategy_invocation import (
     build_knife_strategy_model_request,
     invoke_knife_strategy_model,
@@ -152,7 +158,7 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
     def test_authority_store_snapshot_mismatch_fails_before_model_call(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
-            store.install_initial_state(runtime_packet())
+            store.install_initial_state(engine_packet_without_model_output())
             prompt = "Knife instructions\\n" + json.dumps({
                 "engine_snapshot": {"snapshot_id": "STALE-SNAPSHOT", "case_id": "RT-01"},
             })
