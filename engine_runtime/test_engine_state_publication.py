@@ -3,7 +3,10 @@ import unittest
 from pathlib import Path
 
 from engine_runtime.engine_authority_store import EngineAuthorityStore
-from engine_runtime.engine_state_publication import publish_generated_engine_state
+from engine_runtime.engine_state_publication import (
+    publish_generated_engine_state, publish_registered_engine_state,
+)
+from engine_runtime.mechanism_registry import EngineMechanismRegistry
 from knife_runtime_entry import assemble_action_pool
 
 
@@ -140,6 +143,108 @@ def model_response():
 
 
 class EngineStatePublicationTests(unittest.TestCase):
+    def test_registry_issued_identities_flow_through_publication_to_real_knife_assembler(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "engine.sqlite3"
+            store = EngineAuthorityStore(db_path)
+            registry = EngineMechanismRegistry(db_path)
+            source_packet = full_engine_packet()
+            source_packet["engine_fact_registry"][1]["epistemic_status"] = "observed"
+            registrations = []
+            for index, (claim, mode, fact_id) in enumerate((
+                ("Control feed loses voltage before the coil terminal.", "control feed interruption", "F1"),
+                ("Return path develops high resistance under load.", "high-resistance return connection", "F2"),
+            ), start=1):
+                created = registry.register_new(
+                    case_id="PUB-1", run_id="RUN-PUB-1",
+                    decision={
+                        "owner": "Engine", "review_status": "approved",
+                        "review_scope": "mechanism_identity_and_physical_claim",
+                        "decision_id": f"REG-DEC-{index}", "review_ref": f"review://registry/{index}",
+                    },
+                    payload={
+                        "semantic_claim": claim, "failure_mode": mode,
+                        "physical_process": "The voltage drop propagates across the identified control path.",
+                        "necessary_conditions": ["The path is loaded during failed start."],
+                        "falsification_axes": ["Measure the same path boundary during the failed-start window."],
+                        "source_fact_ids": [fact_id],
+                    },
+                    fact_registry=source_packet["engine_fact_registry"],
+                )
+                registry.transition_status(
+                    registration_id=created["registration_id"], new_status="active",
+                    decision={
+                        "owner": "Engine", "review_status": "approved",
+                        "review_scope": "mechanism_identity_and_physical_claim",
+                        "decision_id": f"ACT-DEC-{index}", "review_ref": f"review://activate/{index}",
+                    },
+                )
+                registrations.append(created)
+
+            packet = full_engine_packet()
+            packet["engine_fact_registry"][1]["epistemic_status"] = "observed"
+            mechanism_ids = [row["mechanism_id"] for row in registrations]
+            packet["engine_mechanism_ids"] = mechanism_ids
+            packet.pop("mechanism_identity_snapshots")
+            for row, mechanism_id in zip(packet["candidate_views"]["rows"], mechanism_ids):
+                row["mechanism_ids"] = [mechanism_id]
+                row.pop("member_registrations")
+            packet["knife_prediction_contracts"] = [
+                _knife_contract(mechanism_ids[0], "P1", "coil_voltage", "test_point_M1", "F1"),
+                _knife_contract(mechanism_ids[1], "P2", "coil_voltage", "test_point_M1", "F2"),
+            ]
+
+            def adapter(request):
+                response = model_response()
+                allowed = {
+                    row["mechanism_id"]: row
+                    for row in request["input_payload"]["allowed_mechanism_identities"]
+                }
+                for proposal in response["hypotheses"]:
+                    identity = allowed[mechanism_ids[0] if proposal["prediction_id"] == "P1" else mechanism_ids[1]]
+                    proposal["mechanism_id"] = identity["mechanism_id"]
+                    proposal["registration_id"] = identity["registration_id"]
+                    proposal["revision_id"] = identity["revision_id"]
+                # The two hypotheses must share the same observable for Knife's action pool.
+                response["hypotheses"][1]["prediction_target"]["variable"] = "coil_voltage"
+                response["hypotheses"][1]["causal_nodes"][1]["variable"] = "coil_voltage"
+                response["hypotheses"][1]["prediction_target"]["observation_selector"]["source"] = "test_point_M1"
+                response["hypotheses"][1]["prediction_target"]["outcomes"] = [
+                    {"outcome_id": "low", "predicate": {"operator": "lte", "value": 10},
+                     "interpretation": "supports"},
+                    {"outcome_id": "normal", "predicate": {"operator": "gt", "value": 10},
+                     "interpretation": "contradicts"},
+                ]
+                return response
+
+            result = publish_registered_engine_state(packet, registry, store, adapter)
+            self.assertEqual(result["status"], "engine_state_persisted", result)
+            persisted = store.get_state_packet("PUB-1", "RUN-PUB-1")
+            self.assertEqual(
+                persisted["mechanism_identity_snapshots"],
+                registry.identity_snapshot(
+                    case_id="PUB-1", run_id="RUN-PUB-1", mechanism_ids=mechanism_ids
+                ),
+            )
+            self.assertEqual(result["knife_runtime_status"],
+                             "prediction_contract_projected_pending_action_pool_audit")
+            persisted["strategy_reasoning"] = {"information_requests": []}
+            assembled = assemble_action_pool(persisted)
+            self.assertEqual(assembled["status"], "assembled", assembled)
+            self.assertEqual(assembled["selection_state"],
+                             "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT")
+            self.assertGreater(assembled["action_count"], 0)
+
+    def test_registry_publication_rejects_missing_or_caller_forged_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "engine.sqlite3"
+            store = EngineAuthorityStore(db_path)
+            registry = EngineMechanismRegistry(db_path)
+            packet = full_engine_packet()
+            result = publish_registered_engine_state(packet, registry, store, lambda _request: self.fail("called"))
+            self.assertEqual(result["status"], "mechanism_set_mismatch")
+            self.assertIsNone(store.get_state_packet("PUB-1", "RUN-PUB-1"))
+
     def test_generated_hypotheses_are_identity_bound_and_persisted(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
