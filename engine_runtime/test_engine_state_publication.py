@@ -101,7 +101,8 @@ def _knife_contract(mid, pid, variable, source, fact_id):
         "work_state": "automatic operation during failed start",
         "survival_prediction": "voltage remains within the Engine-recorded normal range",
         "death_prediction": "voltage crosses the Engine-recorded failure boundary",
-        "survival_outcome_id": "low", "death_outcome_id": "normal",
+        "survival_outcome_id": "normal" if mid == "M1" else "low",
+        "death_outcome_id": "low" if mid == "M1" else "normal",
     }
     contract["source_fact_ids"] = {field: [fact_id] for field in fields}
     text_fields = (
@@ -112,15 +113,16 @@ def _knife_contract(mid, pid, variable, source, fact_id):
     list_fields = ("measurement_sources",)
     numeric_fields = ("expected_range.lower", "expected_range.upper", "uncertainty")
     observable = {
-        "observable_id": "OBS-" + mid, "prediction_axis_id": axis,
+        "observable_id": "OBS-SHARED-VOLTAGE", "prediction_axis_id": axis,
         "measurand": variable, "unit": "V",
         "target_boundary": "Engine-recorded load terminal",
         "operating_window": "fault_active",
         "collection_mode": "instrumented_measurement",
         "safe_constraints": "site-approved rated meter only; no bypass or disconnection",
-        "measurement_sources": [source],
+        "measurement_sources": ["test_point_M1"],
         "blind_spots": "single-point sampling may miss a transient",
-        "expected_range": {"lower": 22, "upper": 24}, "uncertainty": 1,
+        "expected_range": ({"lower": 22, "upper": 24} if mid == "M1" else {"lower": 8, "upper": 10}),
+        "uncertainty": 1,
     }
     observable["source_fact_ids"] = {
         field: [fact_id] for field in text_fields + list_fields + numeric_fields
