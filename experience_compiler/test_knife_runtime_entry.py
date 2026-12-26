@@ -106,6 +106,38 @@ def add_method_v2_artifacts(packet_value, application, atom_context, request_id)
         "applications": trace_applications,
         "evaluated_operator_ids": [row["operator_id"] for row in operators],
     }
+    mentor_specs = (
+        ("道电份子", "trace_path", True),
+        ("布衣说电气", "outside_in",
+         request.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo")
+         and request.get("burden_level", 99) <= 2),
+        ("钱佬说实操", "reconstruct_from_field",
+         request.get("source_type") in ("operator_question", "external_visual", "existing_record", "photo", "approved_measurement")),
+    )
+    mentor_operations = []
+    for mentor, operation, applicable in mentor_specs:
+        if applicable:
+            mentor_operations.append({
+                "mentor": mentor, "operation": operation, "status": "applied",
+                "grounding": "Engine fact registry and the current unresolved input-to-transfer boundary.",
+                "target_boundary": request["target_boundary"],
+                "changed_unknown": request["target_unknown"],
+                "strategy_effect": "Convert a generic symptom check into a same-state, same-boundary branch-separating field observation.",
+                "causal_invariant": "A required input must cross the named functional boundary before the downstream output can occur.",
+                "target_analogue": "The current Engine input-to-transfer path, without assuming identical source-case components.",
+                "nontransferable_boundary": "Do not copy source-case pinouts, thresholds, component names or topology.",
+                "counterfactual_without_method": "Without this operation the request would remain a broad symptom check and would not isolate the first divergent boundary.",
+                "decision_delta": "The request now tests the specific Engine unresolved boundary and routes each result to a different next path.",
+                "would_change_request_set": True,
+                "generated_request_ids": [request_id],
+            })
+        else:
+            mentor_operations.append({
+                "mentor": mentor, "operation": operation, "status": "not_applicable",
+                "grounding": "The current case request does not meet this operator's field-access conditions.",
+                "not_applicable_reason": "No eligible low-burden external/peripheral or field-accessible source is available in this fixture.",
+            })
+    packet_value["strategy_reasoning"]["mentor_operations"] = mentor_operations
 
     dimension_assessments = []
     for index, dimension in enumerate(PHYSICAL_BACKTRACE_DIMENSIONS):
