@@ -51,9 +51,8 @@ def _publication_generation_audit(case_id, rows, capacity, decision_id):
     return {
         "owner": "Engine", "case_id": case_id,
         "g1_three_layer_coverage": {
-            "unit_self_driven": claims,
-            "external_sustained_source": claims,
-            "display_measurement_distortion": claims,
+            layer: [row["explanation_claim"] for row in rows if row.get("l0_g1_layer") == layer]
+            for layer in ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")
         },
         "g2_dynamics_separation": {
             "self_decay_layer_separate": True,
@@ -96,7 +95,7 @@ def full_engine_packet():
         "state_version": 1, "state_sequence": 1,
         "engine_mechanism_ids": ["M1", "M2"],
         "candidate_views": {
-            "snapshot_id": "PUB-CV-1", "candidate_count": 2, "sigma": 0.8,
+            "snapshot_id": "PUB-CV-1", "candidate_count": 3, "sigma": 0.8,
             "declared_main_area_capacity": 5, "capacity_decision_id": "CAP-PUB-1",
             "s6_capacity_state": "not_yet_at_s6_capacity_gate",
             "rows": [
@@ -106,17 +105,27 @@ def full_engine_packet():
                  "member_registrations": [{"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"}],
                  "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
                  "score_basis_refs": ["F1"], "score_inherited": False,
-                 "source_credential": {"kind": "structure", "source_ref": "fixture://structure/M1"}},
+                 "source_credential": {"kind": "structure", "source_ref": "fixture://structure/M1"},
+                 "l0_g1_layer": "unit_self_driven"},
                 {"view_row_id": "C2", "row_no": 2, "row_status": "active",
                  "explanation_claim": "M2 explains the observed symptom",
                  "composition_type": "single_mechanism",
                  "member_registrations": [{"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"}],
                  "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
                  "score_basis_refs": ["F2"], "score_inherited": False,
-                 "source_credential": {"kind": "structure", "source_ref": "fixture://structure/M2"}},
+                 "source_credential": {"kind": "structure", "source_ref": "fixture://structure/M2"},
+                 "l0_g1_layer": "external_sustained_source"},
+                {"view_row_id": "C3", "row_no": 3, "row_status": "active",
+                 "explanation_claim": "M1 display measurement is sustained by an external source",
+                 "composition_type": "single_mechanism",
+                 "member_registrations": [{"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"}],
+                 "confidence_value": 0.0, "score_owner": "candidate_hypothesis",
+                 "score_basis_refs": ["F1"], "score_inherited": False,
+                 "source_credential": {"kind": "structure", "source_ref": "fixture://structure/M3"},
+                 "l0_g1_layer": "display_measurement_distortion"},
             ],
         },
-        "candidate_ids": ["C1", "C2"],
+        "candidate_ids": ["C1", "C2", "C3"],
         "mechanism_identity_snapshots": [
             {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
@@ -383,6 +392,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                 row["view_row_id"] = f"C{index + 1}"
                 row["row_no"] = index + 1
                 row["explanation_claim"] = f"Candidate {index + 1}: independently registered mechanism explanation"
+                row["l0_g1_layer"] = ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")[index % 3]
                 row["source_credential"] = {
                     "kind": "structure", "source_ref": f"fixture://structure/C{index + 1}"
                 }
@@ -414,6 +424,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                 row["view_row_id"] = f"U{index + 1}"
                 row["row_no"] = index + 1
                 row["explanation_claim"] = f"Candidate {index + 1}: independent mechanism explanation for undefined S6 fixture"
+                row["l0_g1_layer"] = ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")[index % 3]
                 row["source_credential"] = {
                     "kind": "structure", "source_ref": f"fixture://structure/U{index + 1}"
                 }
