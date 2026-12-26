@@ -61,11 +61,12 @@ def _publication_generation_audit(case_id, rows, capacity, decision_id):
             "display_measurement_distortion_not_displacing_g1": True,
         },
         "g3_structural_slots": {
-            "b": {"status": "filled", "candidate_claim": claims[0], "structure_source_ref": "fixture://slot-b"},
+            "b": {"status": "filled", "candidate_claim": claims[0], "structure_source_ref": rows[0]["source_credential"]["source_ref"]},
             "f": {"status": "zero_hit", "zero_hit_reason": "No matching structure asset in this synthetic publication fixture."},
         },
         "g4_seat_accounting": {
             "all_legal_rows_entered_main_area_accounting": True,
+            "accounted_candidate_claims": claims,
             "terminal_not_counted_rows": [],
         },
         "g5_downgrade_proofs": {"status": "no_downgrades", "reason": "Synthetic publication fixture has no downgraded rows."},
@@ -75,13 +76,16 @@ def _publication_generation_audit(case_id, rows, capacity, decision_id):
         },
         "g7_self_check": {
             "performed_before_candidate_release": True,
+            "self_check_event_ref": "fixture://self-check/" + decision_id,
+            "candidate_release_event_ref": "fixture://release/" + decision_id,
+            "self_check_sequence": 1, "candidate_release_sequence": 2,
             "g1": True, "g2": True, "g3_b_f_and_zero_hit": True,
             "g4": True, "g5": True, "g6": True, "g8": True,
         },
         "g8_row_credentials": {"rows": [
-            {"candidate_claim": claim, "credential_kind": "alpha_structure",
-             "credential_ref": "fixture://credential/" + str(index)}
-            for index, claim in enumerate(claims)
+            {"candidate_claim": row["explanation_claim"], "credential_kind": "alpha_structure",
+             "credential_ref": row["source_credential"]["source_ref"]}
+            for row in rows
         ]},
     }
 
@@ -101,13 +105,15 @@ def full_engine_packet():
                  "composition_type": "single_mechanism",
                  "member_registrations": [{"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"}],
                  "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
-                 "score_basis_refs": ["F1"], "score_inherited": False},
+                 "score_basis_refs": ["F1"], "score_inherited": False,
+                 "source_credential": {"kind": "structure", "source_ref": "fixture://structure/M1"}},
                 {"view_row_id": "C2", "row_no": 2, "row_status": "active",
                  "explanation_claim": "M2 explains the observed symptom",
                  "composition_type": "single_mechanism",
                  "member_registrations": [{"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"}],
                  "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
-                 "score_basis_refs": ["F2"], "score_inherited": False},
+                 "score_basis_refs": ["F2"], "score_inherited": False,
+                 "source_credential": {"kind": "structure", "source_ref": "fixture://structure/M2"}},
             ],
         },
         "candidate_ids": ["C1", "C2"],
