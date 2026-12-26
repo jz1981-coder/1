@@ -205,6 +205,11 @@ def compile_engine_candidate_view(
         if not _text(claim) or claim.strip().casefold() in claims:
             return {"status": "blocked", "errors": [f"{prefix}.explanation_claim must be unique non-empty text"]}
         claims.add(claim.strip().casefold())
+        g1_layer = candidate.get("l0_g1_layer")
+        if g1_layer not in ("unit_self_driven", "external_sustained_source", "display_measurement_distortion"):
+            return {"status": "blocked", "errors": [
+                f"{prefix}.l0_g1_layer must identify exactly one of the three L0 G1 main-area layers"
+            ]}
         composition = candidate.get("composition_type")
         if composition not in ("single_mechanism", "jointly_required"):
             return {"status": "blocked", "errors": [f"{prefix}.composition_type is invalid"]}
