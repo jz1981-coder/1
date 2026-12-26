@@ -71,10 +71,16 @@ def generation_audit(case_id, candidates, capacity, decision_id):
     claims = [row["explanation_claim"] for row in candidates]
     credential_rows = []
     for row in candidates:
-        source = row["source_credential"].get("source_ref", "fixture://invalid-credential")
+        source_credential = row["source_credential"]
+        source = source_credential.get("source_ref") or source_credential.get("fact_id") or "fixture://invalid-credential"
+        credential_kind = {
+            "structure": "alpha_structure",
+            "retrieval": "beta_retrieval",
+            "field_fact": "gamma_field_fact",
+        }.get(source_credential.get("kind"), "alpha_structure")
         credential_rows.append({
             "candidate_claim": row["explanation_claim"],
-            "credential_kind": "alpha_structure",
+            "credential_kind": credential_kind,
             "credential_ref": source,
         })
     return {
@@ -90,11 +96,12 @@ def generation_audit(case_id, candidates, capacity, decision_id):
             "display_measurement_distortion_not_displacing_g1": True,
         },
         "g3_structural_slots": {
-            "b": {"status": "filled", "candidate_claim": claims[0], "structure_source_ref": "L0://b"},
+            "b": {"status": "filled", "candidate_claim": claims[0], "structure_source_ref": candidates[0]["source_credential"]["source_ref"]},
             "f": {"status": "zero_hit", "zero_hit_reason": "No matching structure asset in this synthetic fixture."},
         },
         "g4_seat_accounting": {
             "all_legal_rows_entered_main_area_accounting": True,
+            "accounted_candidate_claims": claims,
             "terminal_not_counted_rows": [],
         },
         "g5_downgrade_proofs": {"status": "no_downgrades", "reason": "Synthetic fixture has no downgraded rows."},
@@ -104,6 +111,9 @@ def generation_audit(case_id, candidates, capacity, decision_id):
         },
         "g7_self_check": {
             "performed_before_candidate_release": True,
+            "self_check_event_ref": "ledger://self-check/" + decision_id,
+            "candidate_release_event_ref": "ledger://candidate-release/" + decision_id,
+            "self_check_sequence": 1, "candidate_release_sequence": 2,
             "g1": True, "g2": True, "g3_b_f_and_zero_hit": True,
             "g4": True, "g5": True, "g6": True, "g8": True,
         },
