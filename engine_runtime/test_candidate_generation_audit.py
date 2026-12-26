@@ -24,11 +24,12 @@ def valid_audit():
             "display_measurement_distortion_not_displacing_g1": True,
         },
         "g3_structural_slots": {
-            "b": {"status": "filled", "candidate_claim": CLAIMS[0], "structure_source_ref": "L0://slot-b"},
+            "b": {"status": "filled", "candidate_claim": CLAIMS[0], "structure_source_ref": "L0://structure/0"},
             "f": {"status": "zero_hit", "zero_hit_reason": "No matching library structure source exists for this case."},
         },
         "g4_seat_accounting": {
             "all_legal_rows_entered_main_area_accounting": True,
+            "accounted_candidate_claims": CLAIMS,
             "terminal_not_counted_rows": [],
         },
         "g5_downgrade_proofs": {
@@ -47,6 +48,9 @@ def valid_audit():
         },
         "g7_self_check": {
             "performed_before_candidate_release": True,
+            "self_check_event_ref": "ledger://self-check/1",
+            "candidate_release_event_ref": "ledger://release/1",
+            "self_check_sequence": 1, "candidate_release_sequence": 2,
             "g1": True, "g2": True, "g3_b_f_and_zero_hit": True,
             "g4": True, "g5": True, "g6": True, "g8": True,
         },
@@ -61,7 +65,10 @@ def valid_audit():
 
 
 def candidate_rows():
-    return [{"explanation_claim": claim} for claim in CLAIMS]
+    return [{
+        "explanation_claim": claim,
+        "source_credential": {"kind": "structure", "source_ref": "L0://structure/" + str(index)},
+    } for index, claim in enumerate(CLAIMS)]
 
 
 class CandidateGenerationAuditTests(unittest.TestCase):
