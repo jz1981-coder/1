@@ -226,8 +226,17 @@ class EngineStatePublicationTests(unittest.TestCase):
                 _knife_contract("M1", "P1", "coil_voltage", "test_point_M1", "F1"),
                 _knife_contract("M2", "P2", "load_reference_voltage", "test_point_M2", "F2"),
             ]
+            response = model_response()
+            response["hypotheses"][1]["prediction_target"]["variable"] = "coil_voltage"
+            response["hypotheses"][1]["prediction_target"]["observation_selector"]["source"] = "test_point_M1"
+            response["hypotheses"][1]["prediction_target"]["outcomes"] = [
+                {"outcome_id": "low", "predicate": {"operator": "lte", "value": 10},
+                 "interpretation": "supports"},
+                {"outcome_id": "normal", "predicate": {"operator": "gt", "value": 10},
+                 "interpretation": "contradicts"},
+            ]
             result = publish_generated_engine_state(
-                packet, store, lambda _request: model_response()
+                packet, store, lambda _request: response
             )
             self.assertEqual(result["status"], "engine_state_persisted", result)
             self.assertEqual(
