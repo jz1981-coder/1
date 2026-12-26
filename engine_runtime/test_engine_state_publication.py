@@ -330,7 +330,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                      "source_credential": {"kind": "structure", "position_class": "连接界面", "source_ref": "L0-structure://control-return"},
                      "l0_g1_layer": "external_sustained_source"},
                     {"explanation_claim": "Candidate C: display voltage is sustained by an external source after the unit stops.",
-                     "source_credential": {"kind": "structure", "position_class": "连接界面", "source_ref": "L0-structure://display-source"},
+                     "source_credential": {"kind": "structure", "position_class": "传感节点", "source_ref": "L0-structure://display-source"},
                      "l0_g1_layer": "display_measurement_distortion"},
                 ], 4, "CAPACITY-PUB-1"),
                 candidate_hypotheses=[
