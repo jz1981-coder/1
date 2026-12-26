@@ -261,8 +261,10 @@ class EngineStatePublicationTests(unittest.TestCase):
                     "decision_id": "CAPACITY-PUB-1", "review_ref": "capacity://PUB-1",
                 },
                 generation_audit=_publication_generation_audit("PUB-1", [
-                    {"explanation_claim": "Candidate A: control-feed interruption explains the failed start."},
-                    {"explanation_claim": "Candidate B: high-resistance return connection explains the failed start."},
+                    {"explanation_claim": "Candidate A: control-feed interruption explains the failed start.",
+                     "source_credential": {"kind": "structure", "source_ref": "L0-structure://control-feed"}},
+                    {"explanation_claim": "Candidate B: high-resistance return connection explains the failed start.",
+                     "source_credential": {"kind": "structure", "source_ref": "L0-structure://control-return"}},
                 ], 4, "CAPACITY-PUB-1"),
                 candidate_hypotheses=[
                     {
