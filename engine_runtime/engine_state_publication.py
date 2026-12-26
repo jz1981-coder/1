@@ -12,6 +12,7 @@ from typing import Any, Callable
 
 from engine_runtime.hypothesis_generation import invoke_physical_hypothesis_model
 from engine_runtime.physical_model_validator import validate_engine_physical_models
+from engine_runtime.knife_prediction_projection import project_engine_predictions_to_knife
 
 
 REQUIRED_PUBLICATION_FIELDS = (
@@ -150,8 +151,18 @@ def publish_generated_engine_state(
             "generated predictions must cover the exact Engine mechanism set"
         ], "request_id": generated["request_id"]}
 
+    knife_projection = project_engine_predictions_to_knife(
+        packet, generated["mechanism_predictions"]
+    )
     candidate_packet = copy.deepcopy(packet)
-    candidate_packet["mechanism_predictions"] = copy.deepcopy(generated["mechanism_predictions"])
+    if knife_projection.get("status") == "projected":
+        candidate_packet["mechanism_predictions"] = copy.deepcopy(
+            knife_projection["mechanism_predictions"]
+        )
+        knife_runtime_status = "prediction_contract_projected_pending_action_pool_audit"
+    else:
+        candidate_packet["mechanism_predictions"] = copy.deepcopy(generated["mechanism_predictions"])
+        knife_runtime_status = "blocked_missing_or_invalid_diagnostic_contract"
     candidate_packet["mechanism_physical_models"] = copy.deepcopy(generated["mechanism_physical_models"])
     candidate_packet["mechanism_falsification_policies"] = copy.deepcopy(
         generated["mechanism_falsification_policies"]
@@ -184,7 +195,8 @@ def publish_generated_engine_state(
 
     return {
         "status": "engine_state_persisted",
-        "knife_runtime_status": "not_verified_prediction_schema_and_action_rebuild_required",
+        "knife_runtime_status": knife_runtime_status,
+        "knife_projection_errors": knife_projection.get("errors", []),
         "case_id": packet["case_id"],
         "run_id": packet["run_id"],
         "candidate_snapshot_id": views["snapshot_id"],
