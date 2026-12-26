@@ -184,10 +184,20 @@ class EngineStatePublicationTests(unittest.TestCase):
 
             packet = full_engine_packet()
             packet["engine_fact_registry"][1]["epistemic_status"] = "observed"
-            packet["engine_fact_registry"].append({
-                "fact_id": "SYM-1", "epistemic_status": "observed",
-                "fact_type": "symptom", "statement": "The equipment fails to start intermittently.",
-            })
+            packet["engine_fact_registry"].extend([
+                {
+                    "fact_id": "SYM-1", "epistemic_status": "observed",
+                    "fact_type": "symptom", "statement": "The equipment fails to start intermittently.",
+                },
+                {
+                    "fact_id": "PRIOR-1", "epistemic_status": "inferred",
+                    "fact_type": "frequency_prior", "statement": "Reviewed case-family prior for control-feed interruption.",
+                },
+                {
+                    "fact_id": "PRIOR-2", "epistemic_status": "inferred",
+                    "fact_type": "frequency_prior", "statement": "Reviewed case-family prior for return-path resistance.",
+                },
+            ])
             mechanism_ids = [row["mechanism_id"] for row in registrations]
             compiled_view = compile_engine_candidate_view(
                 case_id="PUB-1", run_id="RUN-PUB-1",
@@ -211,7 +221,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                             "basis": {
                                 "morphology_hook": {"rationale": "The symptom shape matches this control path.", "source_refs": ["SYM-1"]},
                                 "mechanism_similarity": {"rationale": "The registered mechanism matches the observed voltage boundary.", "source_refs": ["F1"]},
-                                "prior_strength": {"rationale": "The case-scoped prior was independently reviewed.", "source_refs": ["KB-CASE-REF-1"]},
+                                "prior_strength": {"rationale": "The case-scoped prior was independently reviewed.", "source_refs": ["PRIOR-1"]},
                             },
                         },
                     },
@@ -231,7 +241,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                             "basis": {
                                 "morphology_hook": {"rationale": "The symptom shape matches this return path.", "source_refs": ["SYM-1"]},
                                 "mechanism_similarity": {"rationale": "The registered mechanism matches the inferred return boundary.", "source_refs": ["F2"]},
-                                "prior_strength": {"rationale": "The case-scoped prior was independently reviewed.", "source_refs": ["KB-CASE-REF-2"]},
+                                "prior_strength": {"rationale": "The case-scoped prior was independently reviewed.", "source_refs": ["PRIOR-2"]},
                             },
                         },
                     },
