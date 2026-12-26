@@ -78,11 +78,27 @@ def publish_generated_engine_state(
     views = packet.get("candidate_views")
     if not isinstance(views, dict) or not isinstance(views.get("snapshot_id"), str) or not views["snapshot_id"].strip():
         return {"status": "rejected", "errors": ["Engine candidate snapshot identity is required"]}
-    if not isinstance(views.get("rows"), list) or not views["rows"] or len(views["rows"]) > 5:
-        return {"status": "rejected", "errors": ["complete Engine candidate view rows (1..5) are required"]}
+    if not isinstance(views.get("rows"), list) or not views["rows"]:
+        return {"status": "rejected", "errors": ["complete non-empty Engine candidate view rows are required"]}
+    declared_capacity = views.get("declared_main_area_capacity")
+    if (not isinstance(declared_capacity, int) or isinstance(declared_capacity, bool)
+            or declared_capacity < 1
+            or not isinstance(views.get("capacity_decision_id"), str)
+            or not views.get("capacity_decision_id", "").strip()):
+        return {"status": "rejected", "errors": [
+            "candidate view requires a positive Engine-declared main-area capacity and decision identity"
+        ]}
+    if len(views["rows"]) > declared_capacity:
+        return {"status": "rejected", "errors": [
+            "candidate view exceeds its declared main-area capacity; no truncation or demotion is permitted"
+        ]}
     rows = views["rows"]
     if views.get("candidate_count") != len(rows):
         return {"status": "rejected", "errors": ["candidate_views.candidate_count must equal row count"]}
+    if views.get("s6_capacity_state") == "original_rule_undefined_for_this_combination":
+        return {"status": "blocked_s6_original_rule_undefined", "errors": [
+            "L0 S6 does not define this candidate-count/sigma combination; preserve the complete candidate view and record the undefined cell without publishing a Knife-authorizing state"
+        ]}
     try:
         scores = [row.get("confidence_value") for row in rows]
         if any(not isinstance(score, (int, float)) or isinstance(score, bool)
