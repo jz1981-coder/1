@@ -180,6 +180,22 @@ def validate_structure_coverage_ledger(
             if trigger == "unknown" and not _text(item.get("reason")):
                 errors.append(f"chain {chain} unknown trigger requires a reason and remains unresolved")
 
+    if isinstance(chains, dict):
+        for claim, row in claims.items():
+            credential = row.get("source_credential")
+            if not isinstance(credential, dict) or credential.get("kind") != "structure":
+                continue
+            coordinate = credential.get("five_chain_segment")
+            if not _text(coordinate):
+                continue
+            chain, separator, segment = coordinate.partition(":")
+            chain_item = chains.get(chain) if separator else None
+            segment_item = chain_item.get("segments", {}).get(segment) if isinstance(chain_item, dict) else None
+            if (not isinstance(chain_item, dict) or chain_item.get("trigger_status") not in ("triggered", "unknown")
+                    or not isinstance(segment_item, dict) or segment_item.get("status") != "candidate"
+                    or claim not in segment_item.get("candidate_claims", [])):
+                errors.append(f"candidate {claim} has an alpha chain coordinate absent from the triggered four-segment coverage ledger")
+
     # L0 §0.9.9 branch STOP gate: if triggered, enumerate every downstream load
     # and reconcile every branch to candidate or evidence-backed exclusion.
     branch_gate = ledger.get("parallel_branch_gate")
