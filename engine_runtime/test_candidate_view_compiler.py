@@ -71,7 +71,7 @@ def generation_audit(case_id, candidates, capacity, decision_id):
     claims = [row["explanation_claim"] for row in candidates]
     credential_rows = []
     for row in candidates:
-        source = row["source_credential"]["source_ref"]
+        source = row["source_credential"].get("source_ref", "fixture://invalid-credential")
         credential_rows.append({
             "candidate_claim": row["explanation_claim"],
             "credential_kind": "alpha_structure",
