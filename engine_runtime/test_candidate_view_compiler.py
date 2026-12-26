@@ -233,14 +233,16 @@ class CandidateViewCompilerTests(unittest.TestCase):
             case_id="CASE-1", run_id="RUN-1",
             required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
             mechanism_registry=self.registry, candidate_hypotheses=[
-                candidate(self.mechanisms[0], "Candidate A: control-feed interruption", "SCORE-3", 0.42, "F1"),
-                candidate(self.mechanisms[1], "Candidate B: high-resistance return", "SCORE-4", 0.31, "F2"),
+                candidate(self.mechanisms[0], "Candidate A: control-feed interruption", "SCORE-3", 0.42, "F1", "unit_self_driven"),
+                candidate(self.mechanisms[1], "Candidate B: high-resistance return", "SCORE-4", 0.31, "F2", "external_sustained_source"),
+                candidate(self.mechanisms[2], "Candidate C: external display sustainment", "SCORE-5", 0.10, "F1", "display_measurement_distortion"),
             ], capacity_declaration={
                 "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 10,
                 "decision_id": "CAPACITY-CASE-1-R2", "review_ref": "capacity://CASE-1/R2",
             }, generation_audit=generation_audit("CASE-1", [
-                candidate(self.mechanisms[0], "Candidate A: control-feed interruption", "SCORE-3", 0.42, "F1"),
-                candidate(self.mechanisms[1], "Candidate B: high-resistance return", "SCORE-4", 0.31, "F2"),
+                candidate(self.mechanisms[0], "Candidate A: control-feed interruption", "SCORE-3", 0.42, "F1", "unit_self_driven"),
+                candidate(self.mechanisms[1], "Candidate B: high-resistance return", "SCORE-4", 0.31, "F2", "external_sustained_source"),
+                candidate(self.mechanisms[2], "Candidate C: external display sustainment", "SCORE-5", 0.10, "F1", "display_measurement_distortion"),
             ], 10, "CAPACITY-CASE-1-R2"), previous_snapshot_id=first["candidate_views"]["snapshot_id"],
         )
         self.assertEqual(second["status"], "compiled", second)
