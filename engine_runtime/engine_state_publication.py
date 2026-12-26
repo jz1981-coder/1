@@ -141,6 +141,15 @@ def publish_generated_engine_state(
                 "generated prediction identity does not match the Engine registration snapshot: " + str(mid)
             ], "request_id": generated["request_id"]}
 
+    generated_mechanisms = {
+        row.get("mechanism_id") for row in generated["mechanism_predictions"]
+        if isinstance(row, dict)
+    }
+    if generated_mechanisms != set(packet["engine_mechanism_ids"]):
+        return {"status": "mechanism_coverage_error", "errors": [
+            "generated predictions must cover the exact Engine mechanism set"
+        ], "request_id": generated["request_id"]}
+
     candidate_packet = copy.deepcopy(packet)
     candidate_packet["mechanism_predictions"] = copy.deepcopy(generated["mechanism_predictions"])
     candidate_packet["mechanism_physical_models"] = copy.deepcopy(generated["mechanism_physical_models"])
