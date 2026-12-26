@@ -236,6 +236,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                  "interpretation": "supports"},
             ]
             response["hypotheses"][1]["prediction_target"]["variable"] = "coil_voltage"
+            response["hypotheses"][1]["causal_nodes"][1]["variable"] = "coil_voltage"
             response["hypotheses"][1]["prediction_target"]["observation_selector"]["source"] = "test_point_M1"
             response["hypotheses"][1]["prediction_target"]["outcomes"] = [
                 {"outcome_id": "low", "predicate": {"operator": "lte", "value": 10},
