@@ -126,8 +126,8 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
                     "strategy_reasoning": {"information_requests": []}
                 },
             )
-            self.assertEqual(len(calls), 1)
-            self.assertEqual(result["status"], "model_strategy_handed_to_knife")
+            self.assertEqual(len(calls), 1, result)
+            self.assertEqual(result["status"], "model_strategy_handed_to_knife", result)
             self.assertEqual(result["knife_assembly"]["status"], "assembled")
             self.assertEqual(
                 result["knife_assembly"]["selection_state"],
