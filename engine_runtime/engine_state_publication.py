@@ -101,7 +101,7 @@ def publish_generated_engine_state(
             "candidate view has no structurally complete mandatory L0 G1-G8 generation audit"
         ]}
     generation_audit = validate_candidate_generation_audit(
-        case_id=packet["case_id"], candidate_rows=rows,
+        case_id=packet["case_id"], run_id=packet["run_id"], candidate_rows=rows,
         audit=views.get("generation_audit"),
     )
     if generation_audit.get("status") != "structurally_complete":
