@@ -1,0 +1,283 @@
+"""Tests for L0-aligned Engine candidate-view compilation."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from engine_runtime.candidate_view_compiler import compile_engine_candidate_view
+from engine_runtime.mechanism_registry import EngineMechanismRegistry
+
+
+def fact_registry():
+    return [
+        {"fact_id": "SYM-1", "epistemic_status": "observed",
+         "statement": "The equipment fails to start intermittently."},
+        {"fact_id": "F1", "epistemic_status": "observed",
+         "statement": "Control supply voltage falls during the failed-start window."},
+        {"fact_id": "F2", "epistemic_status": "inferred",
+         "statement": "The disturbance is upstream of the load terminal."},
+        {"fact_id": "UNK", "epistemic_status": "unknown",
+         "statement": "The condition of the intermediate connector is not known."},
+    ]
+
+
+def mechanism_payload(claim, mode, fact_id):
+    return {
+        "semantic_claim": claim, "failure_mode": mode,
+        "physical_process": "The voltage drop propagates across the identified control path.",
+        "necessary_conditions": ["The path is loaded during the failed-start window."],
+        "falsification_axes": ["Voltage drop across the identified boundary under the same load."],
+        "source_fact_ids": [fact_id],
+    }
+
+
+def decision(decision_id):
+    return {
+        "owner": "Engine", "review_status": "approved",
+        "review_scope": "mechanism_identity_and_physical_claim",
+        "decision_id": decision_id, "review_ref": "review://" + decision_id,
+    }
+
+
+def score(case_id, decision_id, value=0.4, tested="untested"):
+    return {
+        "owner": "Engine", "review_status": "approved", "case_id": case_id,
+        "decision_id": decision_id, "review_ref": "score-review://" + decision_id,
+        "confidence_value": value, "evidence_state": tested,
+        "basis": {
+            "morphology_hook": {"rationale": "The symptom shape matches this physical path.", "source_refs": ["SYM-1"]},
+            "mechanism_similarity": {"rationale": "The registered physical chain matches the observed boundary.", "source_refs": ["F1"]},
+            "prior_strength": {"rationale": "The prior is independently reviewed and case-scoped.", "source_refs": ["KB-CASE-REF-1"]},
+        },
+    }
+
+
+def candidate(mid, claim, decision_id, value=0.4, fact_id="F1"):
+    return {
+        "explanation_claim": claim,
+        "composition_type": "single_mechanism",
+        "mechanism_ids": [mid],
+        "covered_symptom_fact_ids": ["SYM-1"],
+        "source_credential": {
+            "kind": "structure", "position_class": "控制链",
+            "position_subclass": "供电连接", "source_ref": "L0-structure://control-feed",
+        },
+        "score_decision": score("CASE-1", decision_id, value),
+    }
+
+
+class CandidateViewCompilerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.registry = EngineMechanismRegistry(Path(self.tmp.name) / "engine.sqlite3")
+        self.facts = fact_registry()
+        self.mechanisms = []
+        for i, (claim, mode, fact_id) in enumerate((
+            ("The control feed loses voltage before the coil terminal.", "control feed interruption", "F1"),
+            ("The return path develops high resistance under load.", "high-resistance return connection", "F2"),
+        ), start=1):
+            created = self.registry.register_new(
+                case_id="CASE-1", run_id="RUN-1", decision=decision(f"REG-{i}"),
+                payload=mechanism_payload(claim, mode, fact_id), fact_registry=self.facts,
+            )
+            self.registry.transition_status(
+                registration_id=created["registration_id"], new_status="active",
+                decision={
+                    "owner": "Engine", "review_status": "approved",
+                    "review_scope": "mechanism_identity_and_physical_claim",
+                    "decision_id": f"ACT-{i}", "review_ref": f"review://ACT-{i}",
+                },
+            )
+            self.mechanisms.append(created["mechanism_id"])
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def compile(self, candidates=None):
+        if candidates is None:
+            candidates = [
+                candidate(self.mechanisms[0], "Candidate A: control-feed interruption", "SCORE-1", 0.42, "F1"),
+                candidate(self.mechanisms[1], "Candidate B: high-resistance return", "SCORE-2", 0.31, "F2"),
+            ]
+        return compile_engine_candidate_view(
+            case_id="CASE-1", run_id="RUN-1",
+            required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
+            mechanism_registry=self.registry, candidate_hypotheses=candidates,
+        )
+
+    def test_compiles_case_scoped_rows_with_registry_identity_and_sigma(self):
+        result = self.compile()
+        self.assertEqual(result["status"], "compiled", result)
+        views = result["candidate_views"]
+        self.assertEqual(views["candidate_count"], 2)
+        self.assertAlmostEqual(views["sigma"], 0.73)
+        self.assertEqual([row["row_no"] for row in views["rows"]], [1, 2])
+        self.assertEqual(
+            [row["confidence_value"] for row in views["rows"]], [0.42, 0.31]
+        )
+        self.assertTrue(all(row["score_owner"] == "candidate_hypothesis" for row in views["rows"]))
+        self.assertTrue(all(row["score_inherited"] is False for row in views["rows"]))
+        self.assertTrue(all(row["view_row_id"].startswith("VROW-") for row in views["rows"]))
+        self.assertEqual(
+            views["rows"][0]["member_registrations"][0]["registration_id"],
+            result["mechanism_identity_snapshots"][0]["registration_id"],
+        )
+
+    def test_each_new_snapshot_gets_fresh_row_ids(self):
+        first = self.compile()
+        second = compile_engine_candidate_view(
+            case_id="CASE-1", run_id="RUN-1",
+            required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
+            mechanism_registry=self.registry, candidate_hypotheses=[
+                candidate(self.mechanisms[0], "Candidate A: control-feed interruption", "SCORE-3", 0.42, "F1"),
+                candidate(self.mechanisms[1], "Candidate B: high-resistance return", "SCORE-4", 0.31, "F2"),
+            ], previous_snapshot_id=first["candidate_views"]["snapshot_id"],
+        )
+        self.assertEqual(second["status"], "compiled", second)
+        first_ids = {row["view_row_id"] for row in first["candidate_views"]["rows"]}
+        second_ids = {row["view_row_id"] for row in second["candidate_views"]["rows"]}
+        self.assertFalse(first_ids.intersection(second_ids))
+        self.assertEqual(second["candidate_views"]["previous_snapshot_id"], first["candidate_views"]["snapshot_id"])
+
+    def test_unreviewed_or_cross_case_score_blocks(self):
+        rows = [
+            candidate(self.mechanisms[0], "Candidate A", "SCORE-1"),
+            candidate(self.mechanisms[1], "Candidate B", "SCORE-2"),
+        ]
+        rows[0]["score_decision"]["review_status"] = "pending"
+        self.assertEqual(self.compile(rows)["status"], "blocked")
+        rows[0]["score_decision"] = score("OTHER-CASE", "SCORE-X")
+        self.assertEqual(self.compile(rows)["status"], "blocked")
+
+    def test_untested_score_over_half_is_blocked(self):
+        rows = [
+            candidate(self.mechanisms[0], "Candidate A", "SCORE-1", 0.7),
+            candidate(self.mechanisms[1], "Candidate B", "SCORE-2", 0.3),
+        ]
+        result = self.compile(rows)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("cannot exceed 0.5" in error for error in result["errors"]))
+
+    def test_missing_score_dimension_blocks_without_estimation(self):
+        rows = [
+            candidate(self.mechanisms[0], "Candidate A", "SCORE-1"),
+            candidate(self.mechanisms[1], "Candidate B", "SCORE-2"),
+        ]
+        rows[0]["score_decision"]["basis"].pop("prior_strength")
+        result = self.compile(rows)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("prior_strength" in error for error in result["errors"]))
+
+    def test_missing_observed_symptom_fact_blocks(self):
+        result = compile_engine_candidate_view(
+            case_id="CASE-1", run_id="RUN-1",
+            required_symptom_fact_ids=["UNK"], fact_registry=self.facts,
+            mechanism_registry=self.registry,
+            candidate_hypotheses=[
+                candidate(self.mechanisms[0], "Candidate A", "SCORE-1"),
+                candidate(self.mechanisms[1], "Candidate B", "SCORE-2"),
+            ],
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("Engine-observed" in error for error in result["errors"]))
+
+    def test_g8_retrieval_credential_requires_complete_provenance(self):
+        rows = [
+            candidate(self.mechanisms[0], "Candidate A", "SCORE-1"),
+            candidate(self.mechanisms[1], "Candidate B", "SCORE-2"),
+        ]
+        rows[0]["source_credential"] = {
+            "kind": "retrieval", "retrieval_zone": "zone-1",
+            "query_text": "control feed connection failure",
+            "source_grade": "S2", "source_ref": "source://case-library/entry-1",
+        }
+        result = self.compile(rows)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("retrieval time" in error for error in result["errors"]))
+
+    def test_field_fact_cannot_create_a_new_candidate(self):
+        rows = [
+            candidate(self.mechanisms[0], "Candidate A", "SCORE-1"),
+            candidate(self.mechanisms[1], "Candidate B", "SCORE-2"),
+        ]
+        rows[0]["source_credential"] = {
+            "kind": "field_fact", "fact_id": "F1", "round_id": "R1",
+        }
+        result = self.compile(rows)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("cannot create a new candidate row" in error for error in result["errors"]))
+
+    def test_capacity_conflict_never_drops_candidate_rows(self):
+        rows = [
+            candidate(self.mechanisms[0], f"Candidate {i}", f"SCORE-{i}", 0.2)
+            for i in range(6)
+        ]
+        result = self.compile(rows)
+        self.assertEqual(result["status"], "candidate_capacity_conflict")
+        self.assertTrue(any("no row was dropped" in error for error in result["errors"]))
+
+    def test_jointly_required_needs_connected_and_independently_falsifiable_members(self):
+        rows = [{
+            "explanation_claim": "The combined feed and return path faults are jointly required.",
+            "composition_type": "jointly_required",
+            "mechanism_ids": self.mechanisms,
+            "covered_symptom_fact_ids": ["SYM-1"],
+            "source_credential": {
+                "kind": "structure", "five_chain_segment": "control_signal_transfer",
+                "source_ref": "L0-structure://control-path",
+            },
+            "score_decision": score("CASE-1", "SCORE-JOINT", 0.45),
+            "member_claims": {
+                self.mechanisms[0]: {
+                    "causal_role": "feed-side voltage loss",
+                    "necessity_basis_ref": "F1",
+                    "falsification_axis_ref": "Voltage drop across the identified boundary under the same load.",
+                },
+                self.mechanisms[1]: {
+                    "causal_role": "return-side voltage loss",
+                    "necessity_basis_ref": "F2",
+                    "falsification_axis_ref": "Voltage drop across the identified boundary under the same load.",
+                },
+            },
+            "joint_explanation": {
+                "joint_relation": "AND", "explanation": "Both independent path failures are necessary for this complete symptom explanation.",
+                "full_symptom_coverage": True, "every_member_necessary": True,
+                "independently_falsifiable": True, "alternatives_separated": True,
+                "not_multisite_same_mechanism": True, "covered_symptom_fact_ids": ["SYM-1"],
+                "causal_links": [{
+                    "from_mechanism_id": self.mechanisms[0],
+                    "to_mechanism_id": self.mechanisms[1],
+                    "causal_basis_ref": "F1",
+                }],
+            },
+        }]
+        result = self.compile(rows)
+        self.assertEqual(result["status"], "compiled", result)
+        members = result["candidate_views"]["rows"][0]["member_registrations"]
+        self.assertTrue(all("causal_role" in member for member in members))
+
+    def test_jointly_required_rejects_same_mechanism_multisite_shortcut(self):
+        rows = [{
+            "explanation_claim": "Two measurement sites on one mechanism explain the symptom.",
+            "composition_type": "jointly_required",
+            "mechanism_ids": [self.mechanisms[0]],
+            "covered_symptom_fact_ids": ["SYM-1"],
+            "source_credential": {
+                "kind": "structure", "direction_card_id": "DIRECTION-01",
+                "source_ref": "L0-structure://direction-01",
+            },
+            "score_decision": score("CASE-1", "SCORE-MULTI"),
+        }]
+        result = self.compile(rows)
+        self.assertEqual(result["status"], "blocked")
+
+    def test_answer_bearing_candidate_payload_is_rejected(self):
+        rows = [
+            candidate(self.mechanisms[0], "Candidate A", "SCORE-1"),
+            candidate(self.mechanisms[1], "Candidate B", "SCORE-2"),
+        ]
+        rows[0]["answer_key"] = "hidden"
+        self.assertEqual(self.compile(rows)["status"], "blocked")
+
+
+if __name__ == "__main__":
+    unittest.main()
