@@ -102,7 +102,7 @@ def publish_generated_engine_state(
         ]}
     generation_audit = validate_candidate_generation_audit(
         case_id=packet["case_id"], run_id=packet["run_id"], candidate_rows=rows,
-        audit=views.get("generation_audit"),
+        audit=views.get("generation_audit"), fact_registry=packet.get("engine_fact_registry"),
     )
     if generation_audit.get("status") != "structurally_complete":
         return {"status": "blocked_candidate_generation_audit",
