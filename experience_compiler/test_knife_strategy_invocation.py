@@ -1,12 +1,18 @@
 import json
+import tempfile
+from pathlib import Path
 import unittest
 from unittest.mock import patch
+
+from engine_runtime.engine_authority_store import EngineAuthorityStore
+from test_knife_runtime_entry import packet as runtime_packet
 
 from knife_strategy_invocation import (
     build_knife_strategy_model_request,
     invoke_knife_strategy_model,
     invoke_configured_knife_strategy_model,
     execute_knife_strategy,
+    execute_knife_strategy_from_engine_authority,
     validate_knife_strategy_model_response,
 )
 
@@ -116,6 +122,53 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
         self.assertEqual(result["status"], "engine_packet_incomplete")
         self.assertIn("owner", result["errors"][0])
         self.assertEqual(called, [])
+
+
+    def test_authority_store_state_reaches_real_knife_assembler_without_mock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
+            packet = runtime_packet()
+            installed = store.install_initial_state(packet)
+            self.assertEqual(installed["status"], "installed")
+            prompt = "Knife instructions\\n" + json.dumps({
+                "engine_snapshot": {"snapshot_id": "SNAP-1", "case_id": "RT-01"},
+            })
+            calls = []
+            result = execute_knife_strategy_from_engine_authority(
+                prompt, store, "RT-01", "RUN-01",
+                lambda request: calls.append(request) or {
+                    "strategy_reasoning": {"information_requests": []}
+                },
+            )
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(result["status"], "knife_assembly_rejected")
+            self.assertNotEqual(result["knife_assembly"].get("status"), "assembled")
+
+    def test_authority_store_missing_state_fails_before_model_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
+            calls = []
+            result = execute_knife_strategy_from_engine_authority(
+                "not used", store, "MISSING", "RUN-MISSING",
+                lambda request: calls.append(request),
+            )
+            self.assertEqual(result["status"], "engine_state_not_found")
+            self.assertEqual(calls, [])
+
+    def test_authority_store_snapshot_mismatch_fails_before_model_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
+            store.install_initial_state(runtime_packet())
+            prompt = "Knife instructions\\n" + json.dumps({
+                "engine_snapshot": {"snapshot_id": "STALE-SNAPSHOT", "case_id": "RT-01"},
+            })
+            calls = []
+            result = execute_knife_strategy_from_engine_authority(
+                prompt, store, "RT-01", "RUN-01",
+                lambda request: calls.append(request),
+            )
+            self.assertEqual(result["status"], "rejected")
+            self.assertEqual(calls, [])
 
     def test_handoff_rejects_stale_snapshot_or_preinjected_strategy(self):
         prompt = "Knife instructions\\n" + json.dumps({
