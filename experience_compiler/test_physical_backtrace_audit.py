@@ -242,6 +242,17 @@ def base_packet():
     }
     return {
         "strategy_protocol_version": "method_execution_v2",
+        "mentor_operations": [
+            {"mentor": "道电份子", "operation": "trace_path", "status": "not_applicable",
+             "grounding": "This fixture tests the physical backtrace gate independently of mentor transformation.",
+             "not_applicable_reason": "No mentor-derived request transformation is part of this isolated audit fixture."},
+            {"mentor": "布衣说电气", "operation": "outside_in", "status": "not_applicable",
+             "grounding": "This fixture tests the physical backtrace gate independently of mentor transformation.",
+             "not_applicable_reason": "No mentor-derived request transformation is part of this isolated audit fixture."},
+            {"mentor": "钱佬说实操", "operation": "reconstruct_from_field", "status": "not_applicable",
+             "grounding": "This fixture tests the physical backtrace gate independently of mentor transformation.",
+             "not_applicable_reason": "No mentor-derived request transformation is part of this isolated audit fixture."},
+        ],
         "engine_mechanism_ids": ["M1", "M2"],
         "engine_fact_registry": [
             {"fact_id": "F1", "epistemic_status": "observed"},
