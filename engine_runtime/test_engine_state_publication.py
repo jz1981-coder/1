@@ -7,6 +7,7 @@ from engine_runtime.engine_state_publication import (
     publish_generated_engine_state, publish_registered_engine_state,
 )
 from engine_runtime.mechanism_registry import EngineMechanismRegistry
+from engine_runtime.candidate_view_compiler import compile_engine_candidate_view
 from knife_runtime_entry import assemble_action_pool
 
 
@@ -183,12 +184,64 @@ class EngineStatePublicationTests(unittest.TestCase):
 
             packet = full_engine_packet()
             packet["engine_fact_registry"][1]["epistemic_status"] = "observed"
+            packet["engine_fact_registry"].append({
+                "fact_id": "SYM-1", "epistemic_status": "observed",
+                "fact_type": "symptom", "statement": "The equipment fails to start intermittently.",
+            })
             mechanism_ids = [row["mechanism_id"] for row in registrations]
-            packet["engine_mechanism_ids"] = mechanism_ids
-            packet.pop("mechanism_identity_snapshots")
-            for row, mechanism_id in zip(packet["candidate_views"]["rows"], mechanism_ids):
-                row["mechanism_ids"] = [mechanism_id]
-                row.pop("member_registrations")
+            compiled_view = compile_engine_candidate_view(
+                case_id="PUB-1", run_id="RUN-PUB-1",
+                required_symptom_fact_ids=["SYM-1"],
+                fact_registry=packet["engine_fact_registry"],
+                mechanism_registry=registry,
+                candidate_hypotheses=[
+                    {
+                        "explanation_claim": "Candidate A: control-feed interruption explains the failed start.",
+                        "composition_type": "single_mechanism",
+                        "mechanism_ids": [mechanism_ids[0]],
+                        "covered_symptom_fact_ids": ["SYM-1"],
+                        "source_credential": {
+                            "kind": "structure", "position_class": "控制链",
+                            "position_subclass": "供电连接", "source_ref": "L0-structure://control-feed",
+                        },
+                        "score_decision": {
+                            "owner": "Engine", "review_status": "approved", "case_id": "PUB-1",
+                            "decision_id": "SCORE-PUB-1", "review_ref": "review://score/PUB-1",
+                            "confidence_value": 0.42, "evidence_state": "untested",
+                            "basis": {
+                                "morphology_hook": {"rationale": "The symptom shape matches this control path.", "source_refs": ["SYM-1"]},
+                                "mechanism_similarity": {"rationale": "The registered mechanism matches the observed voltage boundary.", "source_refs": ["F1"]},
+                                "prior_strength": {"rationale": "The case-scoped prior was independently reviewed.", "source_refs": ["KB-CASE-REF-1"]},
+                            },
+                        },
+                    },
+                    {
+                        "explanation_claim": "Candidate B: high-resistance return connection explains the failed start.",
+                        "composition_type": "single_mechanism",
+                        "mechanism_ids": [mechanism_ids[1]],
+                        "covered_symptom_fact_ids": ["SYM-1"],
+                        "source_credential": {
+                            "kind": "structure", "position_class": "控制链",
+                            "position_subclass": "回流连接", "source_ref": "L0-structure://control-return",
+                        },
+                        "score_decision": {
+                            "owner": "Engine", "review_status": "approved", "case_id": "PUB-1",
+                            "decision_id": "SCORE-PUB-2", "review_ref": "review://score/PUB-2",
+                            "confidence_value": 0.38, "evidence_state": "untested",
+                            "basis": {
+                                "morphology_hook": {"rationale": "The symptom shape matches this return path.", "source_refs": ["SYM-1"]},
+                                "mechanism_similarity": {"rationale": "The registered mechanism matches the inferred return boundary.", "source_refs": ["F2"]},
+                                "prior_strength": {"rationale": "The case-scoped prior was independently reviewed.", "source_refs": ["KB-CASE-REF-2"]},
+                            },
+                        },
+                    },
+                ],
+            )
+            self.assertEqual(compiled_view["status"], "compiled", compiled_view)
+            packet["engine_mechanism_ids"] = compiled_view["engine_mechanism_ids"]
+            packet["mechanism_identity_snapshots"] = compiled_view["mechanism_identity_snapshots"]
+            packet["candidate_views"] = compiled_view["candidate_views"]
+            packet["candidate_ids"] = compiled_view["candidate_ids"]
             packet["knife_prediction_contracts"] = [
                 _knife_contract(mechanism_ids[0], "P1", "coil_voltage", "test_point_M1", "F1"),
                 _knife_contract(mechanism_ids[1], "P2", "coil_voltage", "test_point_M1", "F2"),
