@@ -380,6 +380,10 @@ class EngineStatePublicationTests(unittest.TestCase):
                 row = dict(source)
                 row["view_row_id"] = f"C{index + 1}"
                 row["row_no"] = index + 1
+                row["explanation_claim"] = f"Candidate {index + 1}: independently registered mechanism explanation"
+                row["source_credential"] = {
+                    "kind": "structure", "source_ref": f"fixture://structure/C{index + 1}"
+                }
                 row["confidence_value"] = 0.1
                 rows.append(row)
             packet["candidate_views"].update({
@@ -407,6 +411,10 @@ class EngineStatePublicationTests(unittest.TestCase):
                 row = dict(source)
                 row["view_row_id"] = f"U{index + 1}"
                 row["row_no"] = index + 1
+                row["explanation_claim"] = f"Candidate {index + 1}: independent mechanism explanation for undefined S6 fixture"
+                row["source_credential"] = {
+                    "kind": "structure", "source_ref": f"fixture://structure/U{index + 1}"
+                }
                 row["confidence_value"] = 0.2
                 rows.append(row)
             packet["candidate_views"].update({
