@@ -324,13 +324,13 @@ class EngineStatePublicationTests(unittest.TestCase):
                 },
                 generation_audit=_publication_generation_audit("PUB-1", [
                     {"explanation_claim": "Candidate A: control-feed interruption explains the failed start.",
-                     "source_credential": {"kind": "structure", "source_ref": "L0-structure://control-feed"},
+                     "source_credential": {"kind": "structure", "position_class": "连接界面", "source_ref": "L0-structure://control-feed"},
                      "l0_g1_layer": "unit_self_driven"},
                     {"explanation_claim": "Candidate B: high-resistance return connection explains the failed start.",
-                     "source_credential": {"kind": "structure", "source_ref": "L0-structure://control-return"},
+                     "source_credential": {"kind": "structure", "position_class": "连接界面", "source_ref": "L0-structure://control-return"},
                      "l0_g1_layer": "external_sustained_source"},
                     {"explanation_claim": "Candidate C: display voltage is sustained by an external source after the unit stops.",
-                     "source_credential": {"kind": "structure", "source_ref": "L0-structure://display-source"},
+                     "source_credential": {"kind": "structure", "position_class": "连接界面", "source_ref": "L0-structure://display-source"},
                      "l0_g1_layer": "display_measurement_distortion"},
                 ], 4, "CAPACITY-PUB-1"),
                 candidate_hypotheses=[
