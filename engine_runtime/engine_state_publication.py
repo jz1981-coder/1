@@ -101,7 +101,7 @@ def publish_generated_engine_state(
     if any(field in packet for field in (
         "mechanism_predictions", "mechanism_physical_models",
         "mechanism_falsification_policies", "physical_causal_hypotheses",
-        "causal_model_compilation", "action_plan_receipts",
+        "causal_model_compilation", "action_plan_receipts", "strategy_reasoning",
     )):
         return {"status": "rejected", "errors": [
             "generation input must not contain pre-existing predictions, physical models, hypotheses, compilation provenance or receipts"
@@ -174,7 +174,8 @@ def publish_generated_engine_state(
         return {"status": "persistence_rejected", "errors": persisted_validation.get("errors", [])}
 
     return {
-        "status": "published",
+        "status": "engine_state_persisted",
+        "knife_runtime_status": "not_verified_prediction_schema_and_action_rebuild_required",
         "case_id": packet["case_id"],
         "run_id": packet["run_id"],
         "candidate_snapshot_id": views["snapshot_id"],
