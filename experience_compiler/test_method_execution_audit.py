@@ -356,6 +356,17 @@ class MethodExecutionAuditTests(unittest.TestCase):
             }]
         }
 
+    def test_method_v2_cannot_bypass_three_mentor_lineages(self):
+        result = _evaluate_strategy_core({
+            "strategy_protocol_version": "method_execution_v2",
+            "engine_mechanism_ids": ["M1"],
+        })
+        self.assertTrue(
+            any("all three mentor operations must be explicitly accounted for exactly once" in error
+                for error in result.get("errors", [])),
+            result,
+        )
+
     def test_valid_application_is_bound_to_real_request_and_engine_facts(self):
         self.assertEqual(validate_method_execution_trace(
             self.trace, self.requests, self.facts, self.path), [])
