@@ -152,11 +152,8 @@ def project_engine_predictions_to_knife(
 
         seen_mechanisms.add(mid)
         seen_predictions.add(pid)
-        projected.append({
-            "prediction_id": pid,
-            "mechanism_id": mid,
-            "registration_id": prediction.get("registration_id"),
-            "revision_id": prediction.get("revision_id"),
+        projected_row = copy.deepcopy(prediction)
+        projected_row.update({
             **{field: contract.get(field) for field in PREDICTION_TEXT_FIELDS},
             "observables": safe_observables,
             "projection_provenance": {
@@ -173,6 +170,7 @@ def project_engine_predictions_to_knife(
                 "death_outcome_id": contract.get("death_outcome_id"),
             },
         })
+        projected.append(projected_row)
 
     if seen_mechanisms != set(mechanism_ids):
         errors.append("Knife diagnostic contracts must cover every Engine mechanism exactly once")
