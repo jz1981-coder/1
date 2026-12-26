@@ -53,6 +53,8 @@ def full_engine_packet():
         "engine_mechanism_ids": ["M1", "M2"],
         "candidate_views": {
             "snapshot_id": "PUB-CV-1", "candidate_count": 2, "sigma": 0.8,
+            "declared_main_area_capacity": 5, "capacity_decision_id": "CAP-PUB-1",
+            "s6_capacity_state": "not_yet_at_s6_capacity_gate",
             "rows": [
                 {"view_row_id": "C1", "row_no": 1, "row_status": "active",
                  "explanation_claim": "M1 explains the observed symptom",
@@ -302,6 +304,57 @@ class EngineStatePublicationTests(unittest.TestCase):
             self.assertEqual(assembled["selection_state"],
                              "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT")
             self.assertGreater(assembled["action_count"], 0)
+
+    def test_publication_accepts_six_rows_when_declared_capacity_and_s6_allow(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packet = full_engine_packet()
+            rows = []
+            for index in range(6):
+                source = packet["candidate_views"]["rows"][index % 2]
+                row = dict(source)
+                row["view_row_id"] = f"C{index + 1}"
+                row["row_no"] = index + 1
+                row["confidence_value"] = 0.1
+                rows.append(row)
+            packet["candidate_views"].update({
+                "candidate_count": 6, "sigma": 0.6,
+                "declared_main_area_capacity": 6,
+                "capacity_decision_id": "CAP-SIX",
+                "s6_capacity_state": "not_yet_at_s6_capacity_gate",
+                "rows": rows,
+            })
+            packet["candidate_ids"] = [row["view_row_id"] for row in rows]
+            store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
+            result = publish_generated_engine_state(packet, store, lambda _request: model_response())
+            self.assertEqual(result["status"], "engine_state_persisted", result)
+            self.assertEqual(store.get_state_packet("PUB-1", "RUN-PUB-1")["candidate_views"]["candidate_count"], 6)
+
+    def test_publication_blocks_s6_undefined_combination_without_truncating_or_invoking_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packet = full_engine_packet()
+            rows = []
+            for index in range(6):
+                source = packet["candidate_views"]["rows"][index % 2]
+                row = dict(source)
+                row["view_row_id"] = f"U{index + 1}"
+                row["row_no"] = index + 1
+                row["confidence_value"] = 0.2
+                rows.append(row)
+            packet["candidate_views"].update({
+                "candidate_count": 6, "sigma": 1.2,
+                "declared_main_area_capacity": 6,
+                "capacity_decision_id": "CAP-SIX-UNDEFINED",
+                "s6_capacity_state": "original_rule_undefined_for_this_combination",
+                "rows": rows,
+            })
+            packet["candidate_ids"] = [row["view_row_id"] for row in rows]
+            store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
+            result = publish_generated_engine_state(
+                packet, store, lambda _request: self.fail("undefined S6 cell must block before model invocation")
+            )
+            self.assertEqual(result["status"], "blocked_s6_original_rule_undefined")
+            self.assertEqual(len(rows), 6)
+            self.assertIsNone(store.get_state_packet("PUB-1", "RUN-PUB-1"))
 
     def test_registry_and_authority_must_share_one_database(self):
         with tempfile.TemporaryDirectory() as tmp:
