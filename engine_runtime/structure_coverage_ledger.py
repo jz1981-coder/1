@@ -55,7 +55,9 @@ def validate_structure_coverage_ledger(
     errors: list[str] = []
     if (not isinstance(ledger, dict) or ledger.get("owner") != "Engine"
             or ledger.get("schema") != LEDGER_VERSION
-            or ledger.get("case_id") != case_id or ledger.get("run_id") != run_id):
+            or ledger.get("case_id") != case_id
+            or (run_id is not None and ledger.get("run_id") != run_id)
+            or not _text(ledger.get("run_id"))):
         return {"status": "blocked", "errors": [
             "Engine-owned, versioned, case/run-bound L0 structure_coverage_ledger is required"
         ]}
