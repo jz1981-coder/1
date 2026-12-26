@@ -157,7 +157,7 @@ def validate_candidate_generation_audit(
                 if not isinstance(item, dict) or item.get("credential_kind") != expected_kind:
                     errors.append(f"G8 candidate row credential type must exactly match its source credential: {claim}")
                 elif (not _text(item.get("credential_ref"))
-                        or item.get("credential_ref") != source.get("source_ref")):
+                        or item.get("credential_ref") != (source.get("source_ref") or source.get("fact_id"))):
                     errors.append(f"G8 candidate row credential must use the exact replayable source reference: {claim}")
 
     # G7 is the integrated audit receipt. Missing any upstream proof is recorded as not auditable.
