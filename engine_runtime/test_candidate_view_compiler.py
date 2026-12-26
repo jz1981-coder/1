@@ -68,7 +68,7 @@ def candidate(mid, claim, decision_id, value=0.4, fact_id="F1", g1_layer=None):
     }
 
 
-def _test_structure_coverage_ledger(case_id, run_id):
+def _test_structure_coverage_ledger(case_id, run_id, candidate_claims=None):
     from engine_runtime.structure_asset_taxonomy import POSITION_CLASSES, FIVE_CHAINS
     hold_rows = []
     positions = {}
@@ -83,10 +83,16 @@ def _test_structure_coverage_ledger(case_id, run_id):
             "chain_effect": "Reconcile dependent downstream branches if confirmed.",
             "abandon_predicate": "Abandon if the physical position is absent in the verified structure.",
         })
-        positions[position] = {
-            "status": "pending", "reason": "Synthetic fixture: unresolved position is explicitly retained.",
-            "hold_row_ids": [hold_id],
-        }
+        if position == "连接界面" and candidate_claims:
+            positions[position] = {
+                "status": "candidate", "candidate_claims": list(candidate_claims),
+                "source_refs": ["fixture://position/连接界面"],
+            }
+        else:
+            positions[position] = {
+                "status": "pending", "reason": "Synthetic fixture: unresolved position is explicitly retained.",
+                "hold_row_ids": [hold_id],
+            }
     chains = {
         chain: {"trigger_status": "not_indicated",
                 "reason": "Synthetic fixture contains no chain-carrier indication.",
@@ -133,7 +139,7 @@ def generation_audit(case_id, candidates, capacity, decision_id):
     )
     return {
         "owner": "Engine", "case_id": case_id,
-        "structure_coverage_ledger": _test_structure_coverage_ledger(CASE-1, "RUN-1"),
+        "structure_coverage_ledger": _test_structure_coverage_ledger(case_id, "RUN-1", claims),
         "g1_three_layer_coverage": {
             layer: [row["explanation_claim"] for row in candidates if row.get("l0_g1_layer") == layer]
             for layer in ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")
