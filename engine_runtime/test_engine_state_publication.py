@@ -196,6 +196,13 @@ def full_engine_packet():
              "value": 8, "unit": "V", "source": "meter", "window_id": "fault_active"},
             {"fact_id": "F2", "epistemic_status": "inferred",
              "fact_type": "causal_context", "statement": "the reduced supply is upstream of the load terminal"},
+            *[
+                {"fact_id": "fixture://chain-screen/" + chain, "epistemic_status": "observed",
+                 "fact_type": "test_fixture", "statement": "Synthetic test-only chain trigger screen."}
+                for chain in ("signal_chain", "power_chain", "fluid_chain", "enable_chain", "mechanical_chain")
+            ],
+            {"fact_id": "fixture://branch-screen", "epistemic_status": "observed",
+             "fact_type": "test_fixture", "statement": "Synthetic test-only parallel branch screen."},
         ],
     }
     packet["candidate_views"]["generation_audit"] = _publication_generation_audit(
