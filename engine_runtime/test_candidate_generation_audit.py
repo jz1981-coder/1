@@ -68,6 +68,7 @@ def candidate_rows():
     return [{
         "explanation_claim": claim,
         "source_credential": {"kind": "structure", "source_ref": "L0://structure/" + str(index)},
+        "l0_g1_layer": ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")[index],
     } for index, claim in enumerate(CLAIMS)]
 
 
