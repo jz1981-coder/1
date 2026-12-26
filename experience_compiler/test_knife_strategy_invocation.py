@@ -178,6 +178,21 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
             self.assertEqual(result["status"], "rejected")
             self.assertEqual(calls, [])
 
+
+    def test_incomplete_candidate_snapshot_is_rejected_before_model_call(self):
+        packet = runtime_packet()
+        packet["candidate_views"] = {"snapshot_id": "SNAP-1", "rows": []}
+        prompt = "Knife instructions\\n" + json.dumps({
+            "engine_snapshot": {"snapshot_id": "SNAP-1", "case_id": "RT-01"},
+        })
+        calls = []
+        result = execute_knife_strategy(
+            prompt, packet, lambda request: calls.append(request)
+        )
+        self.assertEqual(result["status"], "engine_packet_invalid")
+        self.assertTrue(any("candidate_views.candidate_count" in error for error in result["errors"]))
+        self.assertEqual(calls, [])
+
     def test_handoff_rejects_stale_snapshot_or_preinjected_strategy(self):
         prompt = "Knife instructions\\n" + json.dumps({
             "snapshot_id": "P95-C1348-R0",
