@@ -51,7 +51,7 @@ def _test_structure_coverage_ledger(case_id, run_id):
 def valid_audit():
     return {
         "owner": "Engine", "case_id": "CASE-AUDIT",
-        "structure_coverage_ledger": _test_structure_coverage_ledger(CASE-AUDIT, "RUN-AUDIT"),
+        "structure_coverage_ledger": _test_structure_coverage_ledger("CASE-AUDIT", "RUN-AUDIT"),
         "g1_three_layer_coverage": {
             "unit_self_driven": [CLAIMS[0]],
             "external_sustained_source": [CLAIMS[1]],
