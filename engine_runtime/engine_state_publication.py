@@ -77,8 +77,25 @@ def publish_generated_engine_state(
     views = packet.get("candidate_views")
     if not isinstance(views, dict) or not isinstance(views.get("snapshot_id"), str) or not views["snapshot_id"].strip():
         return {"status": "rejected", "errors": ["Engine candidate snapshot identity is required"]}
-    if not isinstance(views.get("rows"), list) or not views["rows"]:
-        return {"status": "rejected", "errors": ["complete Engine candidate view rows are required"]}
+    if not isinstance(views.get("rows"), list) or not views["rows"] or len(views["rows"]) > 5:
+        return {"status": "rejected", "errors": ["complete Engine candidate view rows (1..5) are required"]}
+    rows = views["rows"]
+    if views.get("candidate_count") != len(rows):
+        return {"status": "rejected", "errors": ["candidate_views.candidate_count must equal row count"]}
+    try:
+        scores = [row.get("confidence_value") for row in rows]
+        if any(not isinstance(score, (int, float)) or isinstance(score, bool)
+               or not 0 <= score <= 1 for score in scores):
+            raise ValueError
+        if abs(float(views.get("sigma")) - sum(float(score) for score in scores)) > 1e-9:
+            raise ValueError
+    except (TypeError, ValueError):
+        return {"status": "rejected", "errors": ["candidate view confidence scores and sigma are inconsistent"]}
+    candidate_row_ids = [row.get("view_row_id") if isinstance(row, dict) else None for row in rows]
+    if any(not isinstance(value, str) or not value.strip() for value in candidate_row_ids):
+        return {"status": "rejected", "errors": ["every candidate view row requires view_row_id"]}
+    if "candidate_ids" in packet and packet.get("candidate_ids") != candidate_row_ids:
+        return {"status": "rejected", "errors": ["candidate_ids must match candidate view row IDs in order"]}
     if not isinstance(packet.get("experiences"), list) or not isinstance(packet.get("actions"), list):
         return {"status": "rejected", "errors": ["Engine experiences and actions must be lists"]}
     if any(field in packet for field in (
