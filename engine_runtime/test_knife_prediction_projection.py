@@ -44,7 +44,7 @@ def _contract(mid, pid, variable, source, fact_id):
     observable = {
         "observable_id": "OBS-" + mid, "prediction_axis_id": axis,
         "measurand": variable, "unit": "V", "target_boundary": "Engine-identified terminal",
-        "operating_window": "fault_active", "collection_mode": "approved instrumented measurement",
+        "operating_window": "fault_active", "collection_mode": "instrumented_measurement",
         "safe_constraints": "site-approved measurement only; no bypass or disconnection",
         "measurement_sources": [source], "blind_spots": "single-point sampling may miss a transient",
         "expected_range": {"lower": 22, "upper": 24}, "uncertainty": 1,
