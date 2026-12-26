@@ -148,10 +148,10 @@ def validate_structure_coverage_ledger(
                 errors.append(f"chain {chain} requires a trigger disposition")
                 continue
             trigger = item.get("trigger_status")
+            _refs(item.get("basis_fact_ids"), f"chain {chain} trigger decision", errors)
             if trigger == "not_indicated":
                 if not _text(item.get("reason")):
                     errors.append(f"chain {chain} not_indicated requires a case-specific reason")
-                _refs(item.get("basis_fact_ids"), f"chain {chain} not_indicated", errors)
                 if item.get("segments") not in (None, {}):
                     errors.append(f"chain {chain} not_indicated must not fabricate segment enumeration")
                 continue
@@ -224,6 +224,7 @@ def validate_structure_coverage_ledger(
         if branch_gate.get("branches") not in (None, []):
             errors.append("parallel-branch list must be empty when the gate is not triggered")
     elif branch_gate.get("trigger_status") == "triggered":
+        _refs(branch_gate.get("basis_fact_ids"), "parallel-branch trigger decision", errors)
         branches = branch_gate.get("branches")
         if (not _text(branch_gate.get("protected_device"))
                 or not _text(branch_gate.get("triggering_action"))
