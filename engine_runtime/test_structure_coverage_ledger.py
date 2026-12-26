@@ -56,6 +56,61 @@ class StructureCoverageLedgerTests(unittest.TestCase):
         self.assertEqual(result["positions_covered"], 9)
         self.assertEqual(result["chain_types_accounted"], 5)
 
+
+    def fact_registry(self):
+        from engine_runtime.structure_asset_taxonomy import FIVE_CHAINS
+        rows = [
+            {"fact_id": "fixture://chain-screen/" + chain, "epistemic_status": "observed",
+             "case_id": "CASE-1", "run_id": "RUN-1"}
+            for chain in FIVE_CHAINS
+        ]
+        rows.append({"fact_id": "fixture://branch-screen", "epistemic_status": "observed",
+                     "case_id": "CASE-1", "run_id": "RUN-1"})
+        return rows
+
+    def test_phase113_rejects_fact_reference_absent_from_current_registry(self):
+        ledger = valid_ledger()
+        ledger["chains"]["power_chain"]["basis_fact_ids"] = ["F-DOES-NOT-EXIST"]
+        result = validate_structure_coverage_ledger(
+            case_id="CASE-1", run_id="RUN-1", candidate_rows=[], ledger=ledger,
+            fact_registry=self.fact_registry(),
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("absent from the current Engine fact registry" in error for error in result["errors"]))
+
+    def test_phase113_requires_observed_fact_for_chain_trigger_screen(self):
+        ledger = valid_ledger()
+        facts = self.fact_registry()
+        facts[0]["epistemic_status"] = "inferred"
+        result = validate_structure_coverage_ledger(
+            case_id="CASE-1", run_id="RUN-1", candidate_rows=[], ledger=ledger,
+            fact_registry=facts,
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("requires Engine-observed evidence" in error for error in result["errors"]))
+
+    def test_phase113_rejects_fact_from_another_case_or_run(self):
+        ledger = valid_ledger()
+        facts = self.fact_registry()
+        facts[0]["case_id"] = "OTHER-CASE"
+        result = validate_structure_coverage_ledger(
+            case_id="CASE-1", run_id="RUN-1", candidate_rows=[], ledger=ledger,
+            fact_registry=facts,
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("different case/run" in error for error in result["errors"]))
+
+    def test_phase113_rejects_pending_evidence_as_an_accepted_fact(self):
+        ledger = valid_ledger()
+        facts = self.fact_registry()
+        facts[0]["epistemic_status"] = "pending_review"
+        result = validate_structure_coverage_ledger(
+            case_id="CASE-1", run_id="RUN-1", candidate_rows=[], ledger=ledger,
+            fact_registry=facts,
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("not an accepted observed/inferred Engine fact" in error for error in result["errors"]))
+
     def test_missing_position_class_blocks(self):
         ledger = valid_ledger()
         ledger["positions"].pop("调整量")
