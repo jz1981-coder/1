@@ -254,6 +254,10 @@ class EngineStatePublicationTests(unittest.TestCase):
                     "owner": "Engine", "case_id": "PUB-1", "main_area_capacity": 4,
                     "decision_id": "CAPACITY-PUB-1", "review_ref": "capacity://PUB-1",
                 },
+                generation_audit=_publication_generation_audit("PUB-1", [
+                    {"explanation_claim": "Candidate A: control-feed interruption explains the failed start."},
+                    {"explanation_claim": "Candidate B: high-resistance return connection explains the failed start."},
+                ], 4, "CAPACITY-PUB-1"),
                 candidate_hypotheses=[
                     {
                         "explanation_claim": "Candidate A: control-feed interruption explains the failed start.",
@@ -348,6 +352,18 @@ class EngineStatePublicationTests(unittest.TestCase):
             self.assertEqual(assembled["selection_state"],
                              "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT")
             self.assertGreater(assembled["action_count"], 0)
+
+    def test_publication_blocks_when_mandatory_generation_audit_is_removed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packet = full_engine_packet()
+            packet["candidate_views"].pop("generation_audit")
+            packet["candidate_views"].pop("generation_audit_status")
+            store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
+            result = publish_generated_engine_state(
+                packet, store, lambda _request: self.fail("missing G1-G8 audit must block before model invocation")
+            )
+            self.assertEqual(result["status"], "blocked_candidate_generation_audit")
+            self.assertIsNone(store.get_state_packet("PUB-1", "RUN-PUB-1"))
 
     def test_publication_accepts_six_rows_when_declared_capacity_and_s6_allow(self):
         with tempfile.TemporaryDirectory() as tmp:
