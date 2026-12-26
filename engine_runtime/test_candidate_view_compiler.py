@@ -68,37 +68,73 @@ def candidate(mid, claim, decision_id, value=0.4, fact_id="F1", g1_layer=None):
     }
 
 
-def _test_structure_coverage_ledger(case_id, run_id, candidate_claims=None):
-    from engine_runtime.structure_asset_taxonomy import POSITION_CLASSES, FIVE_CHAINS
+def _test_structure_coverage_ledger(case_id, run_id, candidate_rows=None):
+    from engine_runtime.structure_asset_taxonomy import POSITION_CLASSES, FIVE_CHAINS, FOUR_SEGMENTS
+    rows = candidate_rows or []
     hold_rows = []
     positions = {}
-    for index, position in enumerate(POSITION_CLASSES):
-        hold_id = "HOLD-" + str(index)
+    chains = {}
+    def add_hold(hold_id, coordinate):
         hold_rows.append({
-            "hold_id": hold_id, "coordinate": position,
-            "reason": "Synthetic test fixture retains this unlocalized position.",
-            "source_ref": "fixture://position/" + position,
-            "survival_predicate": "A same-state observation remains compatible.",
+            "hold_id": hold_id, "coordinate": coordinate,
+            "reason": "Synthetic test fixture retains this unlocalized coordinate.",
+            "source_ref": "fixture://structure/" + coordinate,
+            "survival_predicate": "A same-state compatible observation keeps this branch alive.",
             "death_predicate": "A contradictory same-state observation falsifies this branch.",
-            "chain_effect": "Reconcile dependent downstream branches if confirmed.",
-            "abandon_predicate": "Abandon if the physical position is absent in the verified structure.",
+            "chain_effect": "Reconcile linked downstream segments if confirmed.",
+            "abandon_predicate": "Abandon if verified topology proves the coordinate absent.",
         })
-        if position == "连接界面" and candidate_claims:
+    position_claims = {position: [] for position in POSITION_CLASSES}
+    chain_claims = {chain: {segment: [] for segment in FOUR_SEGMENTS} for chain in FIVE_CHAINS}
+    for row in rows:
+        credential = row.get("source_credential", {}) if isinstance(row, dict) else {}
+        claim = row.get("explanation_claim") if isinstance(row, dict) else None
+        if not isinstance(credential, dict) or credential.get("kind") != "structure":
+            continue
+        position = credential.get("position_class")
+        if position in position_claims:
+            position_claims[position].append(claim)
+        coordinate = credential.get("five_chain_segment")
+        if isinstance(coordinate, str) and ":" in coordinate:
+            chain, segment = coordinate.split(":", 1)
+            if chain in chain_claims and segment in chain_claims[chain]:
+                chain_claims[chain][segment].append(claim)
+    for index, position in enumerate(POSITION_CLASSES):
+        hold_id = "HOLD-P-" + str(index)
+        add_hold(hold_id, position)
+        if position_claims[position]:
             positions[position] = {
-                "status": "candidate", "candidate_claims": list(candidate_claims),
-                "source_refs": ["fixture://position/连接界面"],
+                "status": "candidate", "candidate_claims": position_claims[position],
+                "source_refs": ["fixture://position/" + position],
             }
         else:
             positions[position] = {
                 "status": "pending", "reason": "Synthetic fixture: unresolved position is explicitly retained.",
                 "hold_row_ids": [hold_id],
             }
-    chains = {
-        chain: {"trigger_status": "not_indicated",
+    for chain in FIVE_CHAINS:
+        if any(chain_claims[chain].values()):
+            segments = {}
+            for index, segment in enumerate(FOUR_SEGMENTS):
+                hold_id = "HOLD-" + chain + "-" + segment
+                add_hold(hold_id, chain + ":" + segment)
+                if chain_claims[chain][segment]:
+                    segments[segment] = {
+                        "status": "candidate", "candidate_claims": chain_claims[chain][segment],
+                        "source_refs": ["fixture://" + chain + "/" + segment],
+                    }
+                else:
+                    segments[segment] = {
+                        "status": "pending", "reason": "Synthetic fixture: unresolved chain segment is retained.",
+                        "hold_row_ids": [hold_id],
+                    }
+            chains[chain] = {"trigger_status": "triggered", "segments": segments}
+        else:
+            chains[chain] = {
+                "trigger_status": "not_indicated",
                 "reason": "Synthetic fixture contains no chain-carrier indication.",
-                "basis_fact_ids": ["fixture://chain-screen/" + chain]}
-        for chain in FIVE_CHAINS
-    }
+                "basis_fact_ids": ["fixture://chain-screen/" + chain],
+            }
     return {
         "schema": "l0_structure_coverage_v1", "owner": "Engine",
         "case_id": case_id, "run_id": run_id,
@@ -109,69 +145,6 @@ def _test_structure_coverage_ledger(case_id, run_id, candidate_claims=None):
             "basis_fact_ids": ["fixture://branch-screen"],
             "branches": [],
         },
-    }
-
-
-def generation_audit(case_id, candidates, capacity, decision_id):
-    claims = [row["explanation_claim"] for row in candidates]
-    credential_rows = []
-    for row in candidates:
-        source_credential = row["source_credential"]
-        source = source_credential.get("source_ref") or source_credential.get("fact_id") or "fixture://invalid-credential"
-        credential_kind = {
-            "structure": "alpha_structure",
-            "retrieval": "beta_retrieval",
-            "field_fact": "gamma_field_fact",
-        }.get(source_credential.get("kind"), "alpha_structure")
-        credential_rows.append({
-            "candidate_claim": row["explanation_claim"],
-            "credential_kind": credential_kind,
-            "credential_ref": source,
-        })
-    structure_candidate = next(
-        (row for row in candidates if row["source_credential"].get("kind") == "structure"), None
-    )
-    g3_b = (
-        {"status": "filled", "candidate_claim": structure_candidate["explanation_claim"],
-         "structure_source_ref": structure_candidate["source_credential"]["source_ref"]}
-        if structure_candidate else
-        {"status": "zero_hit", "zero_hit_reason": "No structure credential in this synthetic fixture."}
-    )
-    return {
-        "owner": "Engine", "case_id": case_id,
-        "structure_coverage_ledger": _test_structure_coverage_ledger(case_id, "RUN-1", claims),
-        "g1_three_layer_coverage": {
-            layer: [row["explanation_claim"] for row in candidates if row.get("l0_g1_layer") == layer]
-            for layer in ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")
-        },
-        "g2_dynamics_separation": {
-            "self_decay_layer_separate": True,
-            "sustained_external_source_layer_separate": True,
-            "display_measurement_distortion_not_displacing_g1": True,
-        },
-        "g3_structural_slots": {
-            "b": g3_b,
-            "f": {"status": "zero_hit", "zero_hit_reason": "No matching structure asset in this synthetic fixture."},
-        },
-        "g4_seat_accounting": {
-            "all_legal_rows_entered_main_area_accounting": True,
-            "accounted_candidate_claims": claims,
-            "terminal_not_counted_rows": [],
-        },
-        "g5_downgrade_proofs": {"status": "no_downgrades", "reason": "Synthetic fixture has no downgraded rows."},
-        "g6_capacity_declaration": {
-            "owner": "Engine", "case_id": case_id, "declared_capacity": capacity,
-            "decision_id": decision_id, "declared_before_generation_ref": "ledger://pre-generation/" + decision_id,
-        },
-        "g7_self_check": {
-            "performed_before_candidate_release": True,
-            "self_check_event_ref": "ledger://self-check/" + decision_id,
-            "candidate_release_event_ref": "ledger://candidate-release/" + decision_id,
-            "self_check_sequence": 1, "candidate_release_sequence": 2,
-            "g1": True, "g2": True, "g3_b_f_and_zero_hit": True,
-            "g4": True, "g5": True, "g6": True, "g8": True,
-        },
-        "g8_row_credentials": {"rows": credential_rows},
     }
 
 
