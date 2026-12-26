@@ -613,6 +613,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
     def test_kernel_rejects_method_claim_not_linked_to_real_request(self):
         packet = {
             "strategy_protocol_version": "method_execution_v2",
+            "mentor_operations": mentor_method_accounting(),
             "engine_mechanism_ids": ["M1", "M2"],
             "functional_path": self.path,
             "engine_fact_registry": self.facts,
