@@ -6,6 +6,23 @@ from knife_executor_contract import PHYSICAL_BACKTRACE_DIMENSIONS
 
 
 
+
+def mentor_method_accounting(status="not_applicable"):
+    operations = {
+        "道电份子": "trace_path",
+        "布衣说电气": "outside_in",
+        "钱佬说实操": "reconstruct_from_field",
+    }
+    return [
+        {
+            "mentor": mentor, "operation": operation, "status": status,
+            "grounding": "The Engine case snapshot and its unresolved transfer boundary were reviewed.",
+            "not_applicable_reason": "This isolated kernel test does not provide a complete case-specific method transformation.",
+        }
+        for mentor, operation in operations.items()
+    ]
+
+
 def physical_scan(request_id, boundary):
     dimensions = []
     for index, dimension in enumerate(PHYSICAL_BACKTRACE_DIMENSIONS):
@@ -571,6 +588,7 @@ class MethodExecutionAuditTests(unittest.TestCase):
         }
         packet = {
             "strategy_protocol_version": "method_execution_v2",
+            "mentor_operations": mentor_method_accounting(),
             "engine_mechanism_ids": ["M1", "M2"],
             "functional_path": self.path,
             "engine_fact_registry": self.facts,
