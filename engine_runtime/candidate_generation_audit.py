@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from engine_runtime.structure_coverage_ledger import validate_structure_coverage_ledger
+
 
 G1_LAYERS = (
     "unit_self_driven",
@@ -24,6 +26,7 @@ def validate_candidate_generation_audit(
     case_id: str,
     candidate_rows: list[dict[str, Any]],
     audit: dict[str, Any],
+    run_id: str | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     claims = {
@@ -188,12 +191,21 @@ def validate_candidate_generation_audit(
             if g7.get(item) is not True:
                 errors.append(f"G7 self-check did not pass {item}")
 
+    # Phase112: L0 nine-position, five-chain and parallel-branch STOP coverage.
+    coverage = validate_structure_coverage_ledger(
+        case_id=case_id, run_id=run_id, candidate_rows=candidate_rows,
+        ledger=audit.get("structure_coverage_ledger") if isinstance(audit, dict) else None,
+    )
+    if coverage.get("status") != "structurally_complete":
+        errors.extend(coverage.get("errors", ["L0 structure coverage ledger failed"]))
+
     if errors:
         return {"status": "blocked", "errors": errors, "semantic_verification": "not_proven_by_structural_receipt"}
     return {
         "status": "structurally_complete",
         "gates": ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"],
         "candidate_count": len(candidate_rows),
+        "structure_coverage": coverage,
         "semantic_verification": "not_proven_by_structural_receipt",
         "notice": "Receipts prove declared execution and traceability only; Engine semantic review must still verify physical completeness and correctness.",
     }
