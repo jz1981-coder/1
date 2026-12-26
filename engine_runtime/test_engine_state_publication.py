@@ -4,6 +4,7 @@ from pathlib import Path
 
 from engine_runtime.engine_authority_store import EngineAuthorityStore
 from engine_runtime.engine_state_publication import publish_generated_engine_state
+from knife_runtime_entry import assemble_action_pool
 
 
 def _proposal(mid, pid, registration, revision, failure_mode, source_node, target_node,
@@ -84,6 +85,48 @@ def full_engine_packet():
         ],
     }
 
+
+
+def _knife_contract(mid, pid, variable, source, fact_id):
+    axis = "AXIS-" + mid
+    fields = (
+        "prediction_axis_id", "mechanism_preconditions", "physical_variable",
+        "trigger_window", "work_state", "survival_prediction", "death_prediction",
+    )
+    contract = {
+        "mechanism_id": mid, "prediction_id": pid,
+        "prediction_axis_id": axis,
+        "mechanism_preconditions": "Engine-recorded mechanism preconditions",
+        "physical_variable": variable, "trigger_window": "fault_active",
+        "work_state": "automatic operation during failed start",
+        "survival_prediction": "voltage remains within the Engine-recorded normal range",
+        "death_prediction": "voltage crosses the Engine-recorded failure boundary",
+        "survival_outcome_id": "low", "death_outcome_id": "normal",
+    }
+    contract["source_fact_ids"] = {field: [fact_id] for field in fields}
+    text_fields = (
+        "observable_id", "prediction_axis_id", "measurand", "unit",
+        "target_boundary", "operating_window", "collection_mode",
+        "safe_constraints", "blind_spots",
+    )
+    list_fields = ("measurement_sources",)
+    numeric_fields = ("expected_range.lower", "expected_range.upper", "uncertainty")
+    observable = {
+        "observable_id": "OBS-" + mid, "prediction_axis_id": axis,
+        "measurand": variable, "unit": "V",
+        "target_boundary": "Engine-recorded load terminal",
+        "operating_window": "fault_active",
+        "collection_mode": "approved instrumented measurement",
+        "safe_constraints": "site-approved rated meter only; no bypass or disconnection",
+        "measurement_sources": [source],
+        "blind_spots": "single-point sampling may miss a transient",
+        "expected_range": {"lower": 22, "upper": 24}, "uncertainty": 1,
+    }
+    observable["source_fact_ids"] = {
+        field: [fact_id] for field in text_fields + list_fields + numeric_fields
+    }
+    contract["observables"] = [observable]
+    return contract
 
 def model_response():
     return {"hypotheses": [
@@ -172,6 +215,36 @@ class EngineStatePublicationTests(unittest.TestCase):
             result = publish_generated_engine_state(packet, store, lambda _request: model_response())
             self.assertEqual(result["status"], "rejected")
             self.assertIsNone(store.get_state_packet("PUB-1", "RUN-PUB-1"))
+
+
+    def test_projected_engine_state_reaches_real_knife_assembler(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
+            packet = full_engine_packet()
+            packet["engine_fact_registry"][1]["epistemic_status"] = "observed"
+            packet["knife_prediction_contracts"] = [
+                _knife_contract("M1", "P1", "coil_voltage", "test_point_M1", "F1"),
+                _knife_contract("M2", "P2", "load_reference_voltage", "test_point_M2", "F2"),
+            ]
+            result = publish_generated_engine_state(
+                packet, store, lambda _request: model_response()
+            )
+            self.assertEqual(result["status"], "engine_state_persisted", result)
+            self.assertEqual(
+                result["knife_runtime_status"],
+                "prediction_contract_projected_pending_action_pool_audit",
+            )
+            persisted = store.get_state_packet("PUB-1", "RUN-PUB-1")
+            persisted["strategy_reasoning"] = {"information_requests": []}
+            assembled = assemble_action_pool(persisted)
+            self.assertEqual(assembled["status"], "assembled", assembled)
+            self.assertEqual(assembled["selection_state"], "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT")
+            self.assertGreater(assembled["action_count"], 0)
+            self.assertEqual(
+                {row["mechanism_id"] for row in persisted["mechanism_predictions"]},
+                {"M1", "M2"},
+            )
+
 
 
 if __name__ == "__main__":
