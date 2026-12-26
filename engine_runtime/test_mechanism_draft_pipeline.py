@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from engine_runtime.mechanism_draft_pipeline import (
+    bind_registered_mechanisms_for_physical_generation,
     build_mechanism_draft_request,
     invoke_mechanism_draft_model,
     register_reviewed_mechanism_drafts,
@@ -161,6 +162,43 @@ class MechanismDraftPipelineTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "insufficient_evidence")
         self.assertEqual(self.registry.active_mechanism_ids(case_id="CASE-DRAFT", run_id="RUN-DRAFT"), [])
+
+    def test_registered_identity_snapshot_binds_into_physical_generation_packet(self):
+        queue = validate_mechanism_draft_response(packet(), drafts())
+        registered = register_reviewed_mechanism_drafts(
+            case_id="CASE-DRAFT", run_id="RUN-DRAFT", review_queue=queue,
+            review_decisions=review_decisions(), fact_registry=packet()["engine_fact_registry"],
+            mechanism_registry=self.registry,
+        )
+        result = bind_registered_mechanisms_for_physical_generation(
+            packet=packet(), registration_result=registered,
+            mechanism_registry=self.registry,
+        )
+        self.assertEqual(result["status"], "ready_for_physical_hypothesis_generation", result)
+        prepared = result["packet"]
+        self.assertEqual(set(prepared["engine_mechanism_ids"]),
+                         {row["mechanism_id"] for row in prepared["mechanism_identity_snapshots"]})
+        self.assertEqual(len(prepared["mechanism_identity_snapshots"]), 2)
+
+    def test_registered_identity_binding_rejects_cross_case_or_forged_identity(self):
+        queue = validate_mechanism_draft_response(packet(), drafts())
+        registered = register_reviewed_mechanism_drafts(
+            case_id="CASE-DRAFT", run_id="RUN-DRAFT", review_queue=queue,
+            review_decisions=review_decisions(), fact_registry=packet()["engine_fact_registry"],
+            mechanism_registry=self.registry,
+        )
+        wrong_case = dict(packet(), case_id="OTHER-CASE")
+        self.assertEqual(bind_registered_mechanisms_for_physical_generation(
+            packet=wrong_case, registration_result=registered,
+            mechanism_registry=self.registry,
+        )["status"], "blocked")
+        forged = dict(registered)
+        forged["mechanism_identity_snapshots"] = [dict(row, revision_id="FORGED")
+            for row in registered["mechanism_identity_snapshots"]]
+        self.assertEqual(bind_registered_mechanisms_for_physical_generation(
+            packet=packet(), registration_result=forged,
+            mechanism_registry=self.registry,
+        )["status"], "blocked")
 
     def test_invoke_records_adapter_boundary_and_request_id(self):
         result = invoke_mechanism_draft_model(packet(), lambda _request: drafts())
