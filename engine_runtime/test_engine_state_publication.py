@@ -124,7 +124,7 @@ def _knife_contract(mid, pid, variable, source, fact_id):
         "safe_constraints": "site-approved rated meter only; no bypass or disconnection",
         "measurement_sources": ["test_point_M1"],
         "blind_spots": "single-point sampling may miss a transient",
-        "expected_range": ({"lower": 22, "upper": 24} if mid == "M1" else {"lower": 8, "upper": 10}),
+        "expected_range": ({"lower": 22, "upper": 24} if fact_id == "F1" else {"lower": 8, "upper": 10}),
         "uncertainty": 1,
     }
     observable["source_fact_ids"] = {
