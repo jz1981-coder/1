@@ -24,8 +24,10 @@ The publisher therefore returns `knife_runtime_status=not_verified_prediction_sc
 ## Test and CI status
 
 - Added publication tests for successful identity-bound persistence, invented registration identity rejection, incomplete Engine packet rejection, unknown-fact rejection, insufficient-evidence abstention and caller-preinjected output rejection.
-- Initial CI run detected five failures in the Phase101 Knife invocation tests. Root cause: the old fixture included `strategy_reasoning` inside the Engine-owned packet, but Phase101 correctly rejects pre-injected model output; several other tests also used empty mechanism/prediction lists or stale candidate snapshot IDs that no longer satisfy strict preflight.
-- Updated those tests to use Engine-only packets (removing model-generated `strategy_reasoning`) and valid candidate snapshots. A fresh full-suite result is still pending; do not treat the earlier failing run as a pass.
+- Initial CI runs exposed five Phase101 fixture/preflight failures and two Phase102 test/contract failures. The Phase101 fixtures were corrected to keep model-generated `strategy_reasoning` out of Engine-owned packets and to use current, complete candidate snapshots. The Phase102 hypothesis fixture's registration/revision argument order was corrected.
+- Knife candidate-view validation was tightened to reject an empty candidate set before invoking a model.
+- Fresh GitHub Actions verification passed on commit `3771cdeb4f25f9590fc90184f25e68e95235f9a5`: Knife/Experience Compiler **630/630** and Engine Runtime **129/129** (run `51961678207`); EC structural validator **630/630 + 129/129** (run `51961680496`).
+- These are deterministic unit/integration tests only. They do not establish live target-model execution, Knife action selection quality, or root-cause accuracy.
 - No live target-model call, no Yuanbao call, and no root-cause accuracy claim.
 
 ## Repository safety
