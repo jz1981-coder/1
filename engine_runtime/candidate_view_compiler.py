@@ -7,9 +7,12 @@ and creates fresh snapshot-local view row IDs. Missing evidence is a hard block.
 """
 from __future__ import annotations
 
+import copy
 import math
 import uuid
 from typing import Any
+
+from engine_runtime.candidate_generation_audit import validate_candidate_generation_audit
 
 
 FORBIDDEN_KEYS = {
@@ -120,6 +123,7 @@ def compile_engine_candidate_view(
     mechanism_registry: Any,
     candidate_hypotheses: list[dict[str, Any]],
     capacity_declaration: dict[str, Any],
+    generation_audit: dict[str, Any],
     previous_snapshot_id: str | None = None,
 ) -> dict[str, Any]:
     """Validate Engine-reviewed candidate rows and create a fresh candidate view."""
@@ -163,6 +167,14 @@ def compile_engine_candidate_view(
             "candidate_count": len(candidate_hypotheses),
             "declared_main_area_capacity": capacity_declaration["main_area_capacity"],
             "errors": ["actual legal candidate count exceeds the declared main-area capacity; no candidate was dropped, demoted or truncated"],
+        }
+    generation_audit_result = validate_candidate_generation_audit(
+        case_id=case_id, candidate_rows=candidate_hypotheses, audit=generation_audit
+    )
+    if generation_audit_result.get("status") != "structurally_complete":
+        return {
+            "status": "blocked_candidate_generation_audit",
+            "errors": generation_audit_result.get("errors", ["candidate generation audit failed"]),
         }
 
     try:
@@ -345,6 +357,8 @@ def compile_engine_candidate_view(
             "declared_main_area_capacity": capacity_declaration["main_area_capacity"],
             "capacity_decision_id": capacity_declaration["decision_id"],
             "s6_capacity_state": s6_capacity_state,
+            "generation_audit": copy.deepcopy(generation_audit),
+            "generation_audit_status": generation_audit_result["status"],
             "rows": rows,
         },
         "score_semantics": "case_specific_reviewed_c0_not_probability_not_normalized",
