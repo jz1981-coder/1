@@ -271,13 +271,19 @@ class EngineStatePublicationTests(unittest.TestCase):
                 },
                 generation_audit=_publication_generation_audit("PUB-1", [
                     {"explanation_claim": "Candidate A: control-feed interruption explains the failed start.",
-                     "source_credential": {"kind": "structure", "source_ref": "L0-structure://control-feed"}},
+                     "source_credential": {"kind": "structure", "source_ref": "L0-structure://control-feed"},
+                     "l0_g1_layer": "unit_self_driven"},
                     {"explanation_claim": "Candidate B: high-resistance return connection explains the failed start.",
-                     "source_credential": {"kind": "structure", "source_ref": "L0-structure://control-return"}},
+                     "source_credential": {"kind": "structure", "source_ref": "L0-structure://control-return"},
+                     "l0_g1_layer": "external_sustained_source"},
+                    {"explanation_claim": "Candidate C: display voltage is sustained by an external source after the unit stops.",
+                     "source_credential": {"kind": "structure", "source_ref": "L0-structure://display-source"},
+                     "l0_g1_layer": "display_measurement_distortion"},
                 ], 4, "CAPACITY-PUB-1"),
                 candidate_hypotheses=[
                     {
                         "explanation_claim": "Candidate A: control-feed interruption explains the failed start.",
+                        "l0_g1_layer": "unit_self_driven",
                         "composition_type": "single_mechanism",
                         "mechanism_ids": [mechanism_ids[0]],
                         "covered_symptom_fact_ids": ["SYM-1"],
@@ -298,6 +304,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                     },
                     {
                         "explanation_claim": "Candidate B: high-resistance return connection explains the failed start.",
+                        "l0_g1_layer": "external_sustained_source",
                         "composition_type": "single_mechanism",
                         "mechanism_ids": [mechanism_ids[1]],
                         "covered_symptom_fact_ids": ["SYM-1"],
@@ -313,6 +320,27 @@ class EngineStatePublicationTests(unittest.TestCase):
                                 "morphology_hook": {"rationale": "The symptom shape matches this return path.", "source_refs": ["SYM-1"]},
                                 "mechanism_similarity": {"rationale": "The registered mechanism matches the inferred return boundary.", "source_refs": ["F2"]},
                                 "prior_strength": {"rationale": "The case-scoped prior was independently reviewed.", "source_refs": ["PRIOR-2"]},
+                            },
+                        },
+                    },
+                    {
+                        "explanation_claim": "Candidate C: display voltage is sustained by an external source after the unit stops.",
+                        "l0_g1_layer": "display_measurement_distortion",
+                        "composition_type": "single_mechanism",
+                        "mechanism_ids": [mechanism_ids[0]],
+                        "covered_symptom_fact_ids": ["SYM-1"],
+                        "source_credential": {
+                            "kind": "structure", "position_class": "控制链",
+                            "position_subclass": "显示测量支路", "source_ref": "L0-structure://display-source",
+                        },
+                        "score_decision": {
+                            "owner": "Engine", "review_status": "approved", "case_id": "PUB-1",
+                            "decision_id": "SCORE-PUB-3", "review_ref": "review://score/PUB-3",
+                            "confidence_value": 0.10, "evidence_state": "untested",
+                            "basis": {
+                                "morphology_hook": {"rationale": "The display symptom is independently represented.", "source_refs": ["SYM-1"]},
+                                "mechanism_similarity": {"rationale": "The source hypothesis is registered for this fixture.", "source_refs": ["F1"]},
+                                "prior_strength": {"rationale": "The fixture prior is separately reviewed.", "source_refs": ["PRIOR-1"]},
                             },
                         },
                     },
