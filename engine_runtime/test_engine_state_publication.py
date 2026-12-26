@@ -88,7 +88,7 @@ def _publication_generation_audit(case_id, rows, capacity, decision_id):
     claims = [row["explanation_claim"] for row in rows]
     return {
         "owner": "Engine", "case_id": case_id,
-        "structure_coverage_ledger": _test_structure_coverage_ledger(PUB-1, "RUN-PUB-1"),
+        "structure_coverage_ledger": _test_structure_coverage_ledger("PUB-1", "RUN-PUB-1"),
         "g1_three_layer_coverage": {
             layer: [row["explanation_claim"] for row in rows if row.get("l0_g1_layer") == layer]
             for layer in ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")
