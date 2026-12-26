@@ -164,7 +164,8 @@ def compile_engine_candidate_view(
             "errors": ["actual legal candidate count exceeds the declared main-area capacity; no candidate was dropped, demoted or truncated"],
         }
     generation_audit_result = validate_candidate_generation_audit(
-        case_id=case_id, run_id=run_id, candidate_rows=candidate_hypotheses, audit=generation_audit
+        case_id=case_id, run_id=run_id, candidate_rows=candidate_hypotheses, audit=generation_audit,
+        fact_registry=fact_registry,
     )
     if generation_audit_result.get("status") != "structurally_complete":
         return {
