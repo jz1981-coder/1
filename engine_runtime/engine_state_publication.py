@@ -272,10 +272,36 @@ def publish_registered_engine_state(
                 f"candidate row {index} references a mechanism without an active Engine registration"
             ]}
         expected_members = [identity_by_id[mid] for mid in members]
-        if "member_registrations" in row and row["member_registrations"] != expected_members:
-            return {"status": "candidate_member_identity_mismatch", "errors": [
-                f"candidate row {index} member registrations do not match Engine registry"
-            ]}
+        supplied_members = row.get("member_registrations")
+        if supplied_members is not None:
+            if not isinstance(supplied_members, list) or len(supplied_members) != len(expected_members):
+                return {"status": "candidate_member_identity_mismatch", "errors": [
+                    f"candidate row {index} member registrations do not match Engine registry"
+                ]}
+            supplied_by_id = {
+                item.get("mechanism_id"): item for item in supplied_members
+                if isinstance(item, dict)
+            }
+            if len(supplied_by_id) != len(supplied_members):
+                return {"status": "candidate_member_identity_mismatch", "errors": [
+                    f"candidate row {index} member registrations contain duplicate or malformed members"
+                ]}
+            enriched_members = []
+            for expected in expected_members:
+                supplied = supplied_by_id.get(expected["mechanism_id"])
+                identity = {key: supplied.get(key) for key in (
+                    "mechanism_id", "registration_id", "revision_id"
+                )} if isinstance(supplied, dict) else None
+                if identity != expected:
+                    return {"status": "candidate_member_identity_mismatch", "errors": [
+                        f"candidate row {index} member identity does not match Engine registry"
+                    ]}
+                enriched_members.append({
+                    **expected,
+                    **{key: value for key, value in supplied.items()
+                       if key not in ("mechanism_id", "registration_id", "revision_id")},
+                })
+            expected_members = enriched_members
         projected = copy.deepcopy(row)
         projected["member_registrations"] = expected_members
         projected_rows.append(projected)
