@@ -1,0 +1,163 @@
+"""Engine-owned generation-to-authority publication boundary.
+
+This module does not invent candidate rows, mechanism identities, facts, or field
+thresholds. It accepts an already Engine-prepared packet and only publishes a
+model-generated physical hypothesis set when every generated mechanism identity
+matches the Engine's pre-existing registration snapshot.
+"""
+from __future__ import annotations
+
+import copy
+from typing import Any, Callable
+
+from engine_runtime.hypothesis_generation import invoke_physical_hypothesis_model
+from engine_runtime.physical_model_validator import validate_engine_physical_models
+
+
+REQUIRED_PUBLICATION_FIELDS = (
+    "owner", "case_id", "run_id", "state_version", "state_sequence",
+    "engine_mechanism_ids", "candidate_views", "mechanism_identity_snapshots",
+    "experiences", "actions", "equipment_context", "engine_fact_registry",
+)
+
+
+def _identity_map(packet: dict[str, Any]) -> dict[str, tuple[str, str]]:
+    mechanism_ids = packet.get("engine_mechanism_ids")
+    snapshots = packet.get("mechanism_identity_snapshots")
+    if not isinstance(mechanism_ids, list) or not mechanism_ids:
+        raise ValueError("Engine mechanism IDs must be a non-empty list")
+    if any(not isinstance(item, str) or not item.strip() for item in mechanism_ids):
+        raise ValueError("Engine mechanism IDs must be non-empty text")
+    if len(set(mechanism_ids)) != len(mechanism_ids):
+        raise ValueError("Engine mechanism IDs must be unique")
+    if not isinstance(snapshots, list) or not snapshots:
+        raise ValueError("Engine mechanism identity snapshots are required")
+    result: dict[str, tuple[str, str]] = {}
+    for row in snapshots:
+        if not isinstance(row, dict):
+            raise ValueError("mechanism identity snapshot rows must be objects")
+        mid, registration, revision = (
+            row.get("mechanism_id"), row.get("registration_id"), row.get("revision_id")
+        )
+        if any(not isinstance(value, str) or not value.strip()
+               for value in (mid, registration, revision)):
+            raise ValueError("mechanism identity snapshot requires mechanism, registration and revision IDs")
+        if mid in result:
+            raise ValueError("duplicate mechanism identity snapshot")
+        result[mid] = (registration, revision)
+    if set(result) != set(mechanism_ids):
+        raise ValueError("mechanism identity snapshots must exactly cover Engine mechanism IDs")
+    return result
+
+
+def publish_generated_engine_state(
+    packet: dict[str, Any],
+    authority_store: Any,
+    model_adapter: Callable[[dict[str, Any]], str | dict[str, Any]],
+) -> dict[str, Any]:
+    """Generate, validate, and persist physical models against Engine-owned identities.
+
+    The input packet must already contain complete candidate, experience and action
+    context. A missing identity, fact, candidate snapshot, or model threshold blocks
+    publication. This function never manufactures those fields.
+    """
+    if not isinstance(packet, dict) or packet.get("owner") != "Engine":
+        return {"status": "rejected", "errors": ["Engine-owned packet required"]}
+    missing = [field for field in REQUIRED_PUBLICATION_FIELDS if field not in packet]
+    if missing:
+        return {"status": "engine_packet_incomplete", "errors": missing}
+    if not isinstance(packet.get("case_id"), str) or not packet["case_id"].strip():
+        return {"status": "rejected", "errors": ["case_id is required"]}
+    if not isinstance(packet.get("run_id"), str) or not packet["run_id"].strip():
+        return {"status": "rejected", "errors": ["run_id is required"]}
+    for field in ("state_version", "state_sequence"):
+        value = packet.get(field)
+        if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+            return {"status": "rejected", "errors": [field + " must be a positive integer"]}
+    views = packet.get("candidate_views")
+    if not isinstance(views, dict) or not isinstance(views.get("snapshot_id"), str) or not views["snapshot_id"].strip():
+        return {"status": "rejected", "errors": ["Engine candidate snapshot identity is required"]}
+    if not isinstance(views.get("rows"), list) or not views["rows"]:
+        return {"status": "rejected", "errors": ["complete Engine candidate view rows are required"]}
+    if not isinstance(packet.get("experiences"), list) or not isinstance(packet.get("actions"), list):
+        return {"status": "rejected", "errors": ["Engine experiences and actions must be lists"]}
+    if any(field in packet for field in (
+        "mechanism_predictions", "mechanism_physical_models",
+        "mechanism_falsification_policies", "physical_causal_hypotheses",
+        "causal_model_compilation", "action_plan_receipts",
+    )):
+        return {"status": "rejected", "errors": [
+            "generation input must not contain pre-existing predictions, physical models, hypotheses, compilation provenance or receipts"
+        ]}
+
+    try:
+        identities = _identity_map(packet)
+    except ValueError as exc:
+        return {"status": "rejected", "errors": [str(exc)]}
+
+    generated = invoke_physical_hypothesis_model(packet, model_adapter)
+    if generated.get("status") != "validated":
+        return {
+            "status": generated.get("status", "rejected"),
+            "errors": generated.get("errors", []),
+            "reason": generated.get("reason"),
+            "request_id": generated.get("request_id"),
+            "provider_invocation": generated.get("provider_invocation"),
+        }
+
+    for prediction in generated["mechanism_predictions"]:
+        mid = prediction.get("mechanism_id")
+        expected = identities.get(mid)
+        actual = (prediction.get("registration_id"), prediction.get("revision_id"))
+        if expected is None or actual != expected:
+            return {"status": "identity_mismatch", "errors": [
+                "generated prediction identity does not match the Engine registration snapshot: " + str(mid)
+            ], "request_id": generated["request_id"]}
+
+    candidate_packet = copy.deepcopy(packet)
+    candidate_packet["mechanism_predictions"] = copy.deepcopy(generated["mechanism_predictions"])
+    candidate_packet["mechanism_physical_models"] = copy.deepcopy(generated["mechanism_physical_models"])
+    candidate_packet["mechanism_falsification_policies"] = copy.deepcopy(
+        generated["mechanism_falsification_policies"]
+    )
+    candidate_packet["causal_model_compilation"] = copy.deepcopy(generated["provenance"])
+    physical = validate_engine_physical_models(candidate_packet)
+    if physical.get("status") != "validated":
+        return {"status": "physical_model_blocked", "errors": physical.get("errors", []),
+                "request_id": generated["request_id"]}
+
+    if authority_store is None or not callable(getattr(authority_store, "install_initial_state", None)):
+        return {"status": "rejected", "errors": ["Engine authority store is required"]}
+
+    try:
+        installed = authority_store.install_initial_state(candidate_packet)
+        persisted = authority_store.get_state_packet(packet["case_id"], packet["run_id"])
+    except Exception as exc:
+        return {"status": "persistence_rejected", "errors": [str(exc)],
+                "request_id": generated["request_id"]}
+
+    if not isinstance(persisted, dict):
+        return {"status": "persistence_rejected", "errors": ["persisted Engine state could not be read back"]}
+    if (persisted.get("candidate_views", {}).get("snapshot_id") != views["snapshot_id"]
+            or persisted.get("case_id") != packet["case_id"]
+            or persisted.get("run_id") != packet["run_id"]):
+        return {"status": "persistence_rejected", "errors": ["persisted Engine state identity mismatch"]}
+    persisted_validation = validate_engine_physical_models(persisted)
+    if persisted_validation.get("status") != "validated":
+        return {"status": "persistence_rejected", "errors": persisted_validation.get("errors", [])}
+
+    return {
+        "status": "published",
+        "case_id": packet["case_id"],
+        "run_id": packet["run_id"],
+        "candidate_snapshot_id": views["snapshot_id"],
+        "request_id": generated["request_id"],
+        "hypothesis_count": generated["hypothesis_count"],
+        "mechanism_ids": sorted({row["mechanism_id"] for row in generated["mechanism_predictions"]}),
+        "persistence_status": installed.get("status"),
+        "physical_validation": persisted_validation,
+        "notice": (
+            "Publication proves identity-bound structural compilation and durable Engine persistence only; "
+            "it does not prove physical truth, action quality, target-model reliability or root-cause accuracy."
+        ),
+    }
