@@ -108,6 +108,19 @@ def validate_structure_coverage_ledger(
             else:
                 errors.append(f"position {position} status must be candidate, pending or not_applicable")
 
+    # Any candidate already carrying an alpha coordinate must be represented by
+    # that exact coordinate in the coverage ledger; credentials cannot bypass STOP.
+    if isinstance(positions, dict):
+        for claim, row in claims.items():
+            credential = row.get("source_credential")
+            if not isinstance(credential, dict) or credential.get("kind") != "structure":
+                continue
+            position = credential.get("position_class")
+            if position in POSITION_CLASSES:
+                entry = positions.get(position, {})
+                if (not isinstance(entry, dict) or entry.get("status") != "candidate"
+                        or claim not in entry.get("candidate_claims", [])):
+                    errors.append(f"candidate {claim} has an alpha position coordinate absent from the position coverage ledger")
     # A chain is scanned through all four L0 segments only when triggered or unresolved.
     chains = ledger.get("chains")
     if not isinstance(chains, dict) or set(chains) != set(FIVE_CHAINS):
