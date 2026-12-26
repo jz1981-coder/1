@@ -1,0 +1,152 @@
+import copy
+import unittest
+
+from engine_runtime.structure_asset_taxonomy import POSITION_CLASSES, FIVE_CHAINS, FOUR_SEGMENTS
+from engine_runtime.structure_coverage_ledger import validate_structure_coverage_ledger
+
+
+def valid_ledger():
+    hold_rows = []
+    positions = {}
+    for index, position in enumerate(POSITION_CLASSES):
+        hold_id = "HP-" + str(index)
+        hold_rows.append({
+            "hold_id": hold_id, "coordinate": position,
+            "reason": "Position is not localized in this fixture.",
+            "source_ref": "fixture://position/" + position,
+            "survival_predicate": "A compatible same-state observation keeps this branch alive.",
+            "death_predicate": "A contradictory observation falsifies this branch.",
+            "chain_effect": "If confirmed, trace its linked downstream segment.",
+            "abandon_predicate": "Abandon if the verified structure proves this position absent.",
+        })
+        positions[position] = {
+            "status": "pending", "reason": "The case input does not localize this position.",
+            "hold_row_ids": [hold_id],
+        }
+    chains = {
+        chain: {
+            "trigger_status": "not_indicated",
+            "reason": "No chain-carrier trigger is present in this fixture.",
+            "basis_fact_ids": ["fixture://chain-screen/" + chain],
+        }
+        for chain in FIVE_CHAINS
+    }
+    return {
+        "schema": "l0_structure_coverage_v1",
+        "owner": "Engine", "case_id": "CASE-1", "run_id": "RUN-1",
+        "positions": positions, "chains": chains, "hold_rows": hold_rows,
+        "parallel_branch_gate": {
+            "trigger_status": "not_triggered",
+            "reason": "No L0 parallel-branch trigger is present in this fixture.",
+            "basis_fact_ids": ["fixture://branch-screen"], "branches": [],
+        },
+    }
+
+
+class StructureCoverageLedgerTests(unittest.TestCase):
+    def validate(self, ledger, rows=None):
+        return validate_structure_coverage_ledger(
+            case_id="CASE-1", run_id="RUN-1",
+            candidate_rows=rows or [], ledger=ledger,
+        )
+
+    def test_complete_nine_position_and_explicit_chain_screen_is_accepted(self):
+        result = self.validate(valid_ledger())
+        self.assertEqual(result["status"], "structurally_complete", result)
+        self.assertEqual(result["positions_covered"], 9)
+        self.assertEqual(result["chain_types_accounted"], 5)
+
+    def test_missing_position_class_blocks(self):
+        ledger = valid_ledger()
+        ledger["positions"].pop("调整量")
+        result = self.validate(ledger)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("exactly all nine" in error for error in result["errors"]))
+
+    def test_pending_position_requires_a_falsifiable_hold_row(self):
+        ledger = valid_ledger()
+        ledger["positions"]["动力源"]["hold_row_ids"] = []
+        result = self.validate(ledger)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("pending disposition requires linked falsifiable hold rows" in error for error in result["errors"]))
+
+    def test_triggered_chain_requires_all_four_segments(self):
+        ledger = valid_ledger()
+        ledger["chains"]["power_chain"] = {
+            "trigger_status": "triggered",
+            "segments": {
+                "source_end": {"status": "pending", "reason": "Supply source is not localized.",
+                               "hold_row_ids": ["HC-1"]},
+                "middle_segment": {"status": "pending", "reason": "Intermediate path is not localized.",
+                                   "hold_row_ids": ["HC-2"]},
+                "receiving_end": {"status": "pending", "reason": "Receiving boundary is not localized.",
+                                  "hold_row_ids": ["HC-3"]},
+            },
+        }
+        for i, segment in enumerate(FOUR_SEGMENTS[:3], start=1):
+            ledger["hold_rows"].append({
+                "hold_id": "HC-" + str(i), "coordinate": "power_chain:" + segment,
+                "reason": "Unknown chain segment.", "source_ref": "fixture://power/" + segment,
+                "survival_predicate": "Compatible observation keeps it alive.",
+                "death_predicate": "Contradictory observation falsifies it.",
+                "chain_effect": "Trace downstream if confirmed.",
+                "abandon_predicate": "Abandon if verified topology excludes it.",
+            })
+        result = self.validate(ledger)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("all four L0 segments" in error for error in result["errors"]))
+
+    def test_candidate_alpha_position_must_match_ledger(self):
+        ledger = valid_ledger()
+        rows = [{
+            "explanation_claim": "Candidate at connection interface",
+            "source_credential": {"kind": "structure", "position_class": "连接界面",
+                                  "position_subclass": "3a 端子/压接",
+                                  "source_ref": "fixture://alpha/connection"},
+        }]
+        result = self.validate(ledger, rows)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("alpha position coordinate absent" in error for error in result["errors"]))
+
+    def test_triggered_parallel_branch_must_become_candidate_or_be_excluded(self):
+        ledger = valid_ledger()
+        ledger["parallel_branch_gate"] = {
+            "trigger_status": "triggered", "protected_device": "QF1",
+            "triggering_action": "pressing the start control",
+            "enumerated_count": 1, "reconciled_count": 1,
+            "qualifying_candidate_count": 1,
+            "branches": [{
+                "branch_id": "BR-1", "branch_name": "feed clutch rectifier branch",
+                "action_engagement": "yes", "explains_all_symptoms": "yes",
+                "basis_fact_ids": ["F-branch-1"], "reconciled": True,
+            }],
+        }
+        result = self.validate(ledger, [{"explanation_claim": "Candidate A"}])
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("must become a main-area candidate row" in error for error in result["errors"]))
+
+        ledger["parallel_branch_gate"]["branches"][0]["candidate_claim"] = "Candidate A"
+        result = self.validate(ledger, [{"explanation_claim": "Candidate A"}])
+        self.assertEqual(result["status"], "structurally_complete", result)
+
+    def test_parallel_branch_n_over_n_must_reconcile_every_branch(self):
+        ledger = valid_ledger()
+        ledger["parallel_branch_gate"] = {
+            "trigger_status": "triggered", "protected_device": "QF1",
+            "triggering_action": "pressing the start control",
+            "enumerated_count": 2, "reconciled_count": 1,
+            "qualifying_candidate_count": 0,
+            "branches": [{
+                "branch_id": "BR-1", "branch_name": "control branch",
+                "action_engagement": "no", "explains_all_symptoms": "no",
+                "basis_fact_ids": ["F-1"], "exclusion_reason": "Not energized by the action.",
+                "reconciled": True,
+            }],
+        }
+        result = self.validate(ledger)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("enumeration n/n" in error for error in result["errors"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
