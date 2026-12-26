@@ -155,6 +155,24 @@ class CandidateViewCompilerTests(unittest.TestCase):
             generation_audit=generation_audit("CASE-1", candidates, 10, "CAPACITY-CASE-1"),
         )
 
+    def test_missing_g1_to_g8_generation_audit_blocks_candidate_compilation(self):
+        rows = [
+            candidate(self.mechanisms[0], "Candidate A", "SCORE-A"),
+            candidate(self.mechanisms[1], "Candidate B", "SCORE-B"),
+        ]
+        result = compile_engine_candidate_view(
+            case_id="CASE-1", run_id="RUN-1",
+            required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
+            mechanism_registry=self.registry, candidate_hypotheses=rows,
+            capacity_declaration={
+                "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 10,
+                "decision_id": "CAPACITY-NO-AUDIT", "review_ref": "capacity://no-audit",
+            },
+            generation_audit={},
+        )
+        self.assertEqual(result["status"], "blocked_candidate_generation_audit")
+        self.assertTrue(any("Engine-owned case-bound" in error for error in result["errors"]))
+
     def test_compiles_case_scoped_rows_with_registry_identity_and_sigma(self):
         result = self.compile()
         self.assertEqual(result["status"], "compiled", result)
