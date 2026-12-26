@@ -204,6 +204,48 @@ def execute_knife_strategy(
             ],
         }
 
+    mechanisms = engine_packet.get("engine_mechanism_ids")
+    identities = engine_packet.get("mechanism_identity_snapshots")
+    if (not isinstance(mechanisms, list) or not mechanisms
+            or any(not isinstance(mid, str) or not mid.strip() for mid in mechanisms)
+            or len(set(mechanisms)) != len(mechanisms)):
+        return {"status": "engine_packet_invalid", "errors": ["engine_mechanism_ids must be unique non-empty Engine mechanism IDs"]}
+    if not isinstance(identities, list):
+        return {"status": "engine_packet_invalid", "errors": ["mechanism_identity_snapshots must be a list"]}
+    identity_by_mechanism = {}
+    for row in identities:
+        if not isinstance(row, dict):
+            return {"status": "engine_packet_invalid", "errors": ["mechanism identity snapshot rows must be objects"]}
+        mid = row.get("mechanism_id")
+        if mid in identity_by_mechanism:
+            return {"status": "engine_packet_invalid", "errors": ["duplicate mechanism identity snapshot"]}
+        if (not isinstance(mid, str) or not isinstance(row.get("registration_id"), str)
+                or not row["registration_id"].strip() or not isinstance(row.get("revision_id"), str)
+                or not row["revision_id"].strip()):
+            return {"status": "engine_packet_invalid", "errors": ["mechanism identity snapshots require mechanism_id, registration_id and revision_id"]}
+        identity_by_mechanism[mid] = {
+            "mechanism_id": mid,
+            "registration_id": row["registration_id"],
+            "revision_id": row["revision_id"],
+        }
+    if set(identity_by_mechanism) != set(mechanisms):
+        return {"status": "engine_packet_invalid", "errors": ["mechanism identity snapshots must cover the exact Engine mechanism set"]}
+    predictions = engine_packet.get("mechanism_predictions")
+    if not isinstance(predictions, list) or not predictions:
+        return {"status": "engine_packet_invalid", "errors": ["mechanism_predictions must be a non-empty Engine-owned list"]}
+    try:
+        from knife_runtime_entry import _validate_candidate_views
+        _views, view_errors = _validate_candidate_views(
+            engine_packet, mechanisms, identity_by_mechanism
+        )
+    except Exception as exc:
+        return {
+            "status": "engine_packet_invalid",
+            "errors": [f"Engine candidate-view preflight failed: {type(exc).__name__}: {exc}"],
+        }
+    if view_errors:
+        return {"status": "engine_packet_invalid", "errors": view_errors}
+
     if not callable(model_adapter):
         return {"status": "rejected", "errors": ["a configured target-model adapter callable is required"]}
     try:
