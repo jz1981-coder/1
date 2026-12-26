@@ -61,8 +61,8 @@ def candidate(mid, claim, decision_id, value=0.4, fact_id="F1", g1_layer=None):
         "mechanism_ids": [mid],
         "covered_symptom_fact_ids": ["SYM-1"],
         "source_credential": {
-            "kind": "structure", "position_class": "控制链",
-            "position_subclass": "供电连接", "source_ref": "L0-structure://control-feed",
+            "kind": "structure", "position_class": "连接界面",
+            "position_subclass": "3a 端子/压接", "source_ref": "L0-structure://control-feed",
         },
         "score_decision": score("CASE-1", decision_id, value),
     }
@@ -395,7 +395,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
             "mechanism_ids": self.mechanisms[:2],
             "covered_symptom_fact_ids": ["SYM-1"],
             "source_credential": {
-                "kind": "structure", "five_chain_segment": "control_signal_transfer",
+                "kind": "structure", "five_chain_segment": "signal_chain:source_end",
                 "source_ref": "L0-structure://control-path",
             },
             "score_decision": score("CASE-1", "SCORE-JOINT", 0.45),
