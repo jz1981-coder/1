@@ -18,7 +18,6 @@ FORBIDDEN_KEYS = {
     "actual_fault", "known_solution", "resolution", "solution",
 }
 SCORE_DIMENSIONS = ("morphology_hook", "mechanism_similarity", "prior_strength")
-MAX_MAIN_CANDIDATES = 5
 
 
 def _text(value: Any) -> bool:
@@ -120,6 +119,7 @@ def compile_engine_candidate_view(
     fact_registry: list[dict[str, Any]],
     mechanism_registry: Any,
     candidate_hypotheses: list[dict[str, Any]],
+    capacity_declaration: dict[str, Any],
     previous_snapshot_id: str | None = None,
 ) -> dict[str, Any]:
     """Validate Engine-reviewed candidate rows and create a fresh candidate view."""
@@ -146,10 +146,24 @@ def compile_engine_candidate_view(
             ]}
     if not isinstance(candidate_hypotheses, list) or not candidate_hypotheses:
         return {"status": "blocked", "errors": ["Engine candidate_hypotheses must be a non-empty list"]}
-    if len(candidate_hypotheses) > MAX_MAIN_CANDIDATES:
-        return {"status": "candidate_capacity_conflict", "errors": [
-            f"{len(candidate_hypotheses)} independently reviewed main candidates exceed L0 |C|<=5; no row was dropped or moved"
+    if (not isinstance(capacity_declaration, dict)
+            or capacity_declaration.get("owner") != "Engine"
+            or capacity_declaration.get("case_id") != case_id
+            or not isinstance(capacity_declaration.get("main_area_capacity"), int)
+            or isinstance(capacity_declaration.get("main_area_capacity"), bool)
+            or capacity_declaration.get("main_area_capacity") < 1
+            or not _text(capacity_declaration.get("decision_id"))
+            or not _text(capacity_declaration.get("review_ref"))):
+        return {"status": "blocked", "errors": [
+            "an Engine-owned, case-bound, positive per-run main-area capacity declaration with decision_id and review_ref is required"
         ]}
+    if len(candidate_hypotheses) > capacity_declaration["main_area_capacity"]:
+        return {
+            "status": "capacity_declaration_exceeded",
+            "candidate_count": len(candidate_hypotheses),
+            "declared_main_area_capacity": capacity_declaration["main_area_capacity"],
+            "errors": ["actual legal candidate count exceeds the declared main-area capacity; no candidate was dropped, demoted or truncated"],
+        }
 
     try:
         mechanism_ids = mechanism_registry.active_mechanism_ids(case_id=case_id, run_id=run_id)
@@ -310,6 +324,14 @@ def compile_engine_candidate_view(
         rows.append(rendered)
 
     sigma = sum(row["confidence_value"] for row in rows)
+    if len(rows) == 1:
+        s6_capacity_state = "single_candidate_requires_evidence_chain"
+    elif len(rows) > 5 and sigma >= 0.90:
+        s6_capacity_state = "original_rule_undefined_for_this_combination"
+    elif len(rows) > 1 and sigma >= 0.90 and len(rows) <= 5:
+        s6_capacity_state = "candidate_set_branch_capacity_eligible"
+    else:
+        s6_capacity_state = "not_yet_at_s6_capacity_gate"
     return {
         "status": "compiled",
         "engine_mechanism_ids": mechanism_ids,
@@ -320,6 +342,9 @@ def compile_engine_candidate_view(
             "previous_snapshot_id": previous_snapshot_id,
             "candidate_count": len(rows),
             "sigma": sigma,
+            "declared_main_area_capacity": capacity_declaration["main_area_capacity"],
+            "capacity_decision_id": capacity_declaration["decision_id"],
+            "s6_capacity_state": s6_capacity_state,
             "rows": rows,
         },
         "score_semantics": "case_specific_reviewed_c0_not_probability_not_normalized",
