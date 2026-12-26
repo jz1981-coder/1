@@ -76,6 +76,13 @@ class StructureAssetTaxonomyTests(unittest.TestCase):
             })
             self.assertIn("five L0 chains", result)
 
+    def test_position_subclass_cannot_float_without_parent_class(self):
+        result = validate_structure_source_credential({
+            "kind": "structure", "direction_card_id": "D-01",
+            "position_subclass": "3a 端子/压接", "source_ref": "L1://appendix7",
+        })
+        self.assertIn("parent position_class", result)
+
     def test_structure_credential_cannot_mix_coordinates_or_omit_source(self):
         mixed = validate_structure_source_credential({
             "kind": "structure", "direction_card_id": "D-01",
