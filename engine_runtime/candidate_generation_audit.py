@@ -44,10 +44,21 @@ def validate_candidate_generation_audit(
     if not isinstance(g1, dict):
         errors.append("G1 three-layer coverage receipt is missing")
     else:
+        assigned_claims: list[str] = []
         for layer in G1_LAYERS:
             refs = g1.get(layer)
             if not isinstance(refs, list) or not refs or any(ref not in claims for ref in refs):
                 errors.append(f"G1 {layer} must reference at least one actual main-area candidate row")
+                continue
+            for claim in refs:
+                candidate = candidate_by_claim.get(claim)
+                if not isinstance(candidate, dict) or candidate.get("l0_g1_layer") != layer:
+                    errors.append(f"G1 {layer} reference must match the candidate row's own l0_g1_layer")
+                assigned_claims.append(claim)
+        if len(assigned_claims) != len(set(assigned_claims)):
+            errors.append("G1 each main-area candidate row must occupy exactly one of the three mutually exclusive G1 layers")
+        if set(assigned_claims) != claims:
+            errors.append("G1 every main-area candidate row must be assigned to exactly one G1 layer; no unassigned row is permitted")
 
     # G2: self-decay and sustained external source are separate dynamics, never collapsed.
     g2 = audit.get("g2_dynamics_separation")
