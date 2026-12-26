@@ -261,6 +261,68 @@ def execute_knife_strategy(
     }
 
 
+
+def execute_knife_strategy_from_engine_authority(
+    prompt: str,
+    authority_store: Any,
+    case_id: str,
+    run_id: str,
+    model_adapter: Callable[[dict[str, Any]], str | dict[str, Any]],
+) -> dict[str, Any]:
+    """Load the immutable current Engine state before invoking the real Knife entry.
+
+    The caller cannot supply or mutate a substitute packet. The authority store
+    verifies the persisted packet hash and restores only Engine-issued receipts.
+    """
+    if not isinstance(case_id, str) or not case_id.strip():
+        return {"status": "rejected", "errors": ["case_id must be non-empty text"]}
+    if not isinstance(run_id, str) or not run_id.strip():
+        return {"status": "rejected", "errors": ["run_id must be non-empty text"]}
+    getter = getattr(authority_store, "get_state_packet", None)
+    if not callable(getter):
+        return {"status": "rejected", "errors": ["Engine authority store must expose get_state_packet"]}
+    try:
+        packet = getter(case_id, run_id)
+    except Exception as exc:
+        return {
+            "status": "engine_state_read_error",
+            "errors": [f"Engine authority read failed: {type(exc).__name__}: {exc}"],
+        }
+    if packet is None:
+        return {
+            "status": "engine_state_not_found",
+            "errors": ["no persisted Engine state exists for the requested case_id/run_id"],
+        }
+    if not isinstance(packet, dict) or packet.get("owner") != "Engine":
+        return {"status": "engine_state_rejected", "errors": ["authority store returned a non-Engine state packet"]}
+    if packet.get("case_id") != case_id or packet.get("run_id") != run_id:
+        return {"status": "engine_state_rejected", "errors": ["authority store returned a different case/run identity"]}
+    return execute_knife_strategy(prompt, packet, model_adapter)
+
+
+def execute_configured_knife_strategy_from_engine_authority(
+    prompt: str,
+    authority_store: Any,
+    case_id: str,
+    run_id: str,
+    *,
+    provider: str | None = None,
+    environ: dict[str, str] | None = None,
+    audit_path: str | None = None,
+) -> dict[str, Any]:
+    """Configured-provider variant using only the persisted Engine state packet."""
+    from engine_runtime.model_provider_factory import build_configured_model_adapter
+
+    try:
+        adapter = build_configured_model_adapter(
+            provider=provider, environ=environ, audit_path=audit_path
+        )
+    except Exception as exc:
+        return {"status": "provider_configuration_error", "errors": [str(exc)]}
+    return execute_knife_strategy_from_engine_authority(
+        prompt, authority_store, case_id, run_id, adapter
+    )
+
 def execute_configured_knife_strategy(
     prompt: str,
     engine_packet: dict[str, Any],
