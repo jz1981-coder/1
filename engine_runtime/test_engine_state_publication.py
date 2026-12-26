@@ -116,7 +116,7 @@ def _knife_contract(mid, pid, variable, source, fact_id):
         "measurand": variable, "unit": "V",
         "target_boundary": "Engine-recorded load terminal",
         "operating_window": "fault_active",
-        "collection_mode": "approved instrumented measurement",
+        "collection_mode": "instrumented_measurement",
         "safe_constraints": "site-approved rated meter only; no bypass or disconnection",
         "measurement_sources": [source],
         "blind_spots": "single-point sampling may miss a transient",
