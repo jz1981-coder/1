@@ -105,9 +105,33 @@ def build_physical_hypothesis_request(packet: dict[str, Any]) -> dict[str, Any]:
         safe_facts.append(row)
 
     context = _safe_context(packet.get("equipment_context"))
+    identity_rows = packet.get("mechanism_identity_snapshots", [])
+    if not isinstance(identity_rows, list):
+        raise ValueError("mechanism_identity_snapshots must be a list")
+    safe_identities = []
+    seen_mechanisms = set()
+    for index, identity in enumerate(identity_rows):
+        if not isinstance(identity, dict):
+            raise ValueError(f"mechanism_identity_snapshots[{index}] must be an object")
+        row = {
+            "mechanism_id": identity.get("mechanism_id"),
+            "registration_id": identity.get("registration_id"),
+            "revision_id": identity.get("revision_id"),
+        }
+        if any(not isinstance(value, str) or not value.strip() for value in row.values()):
+            raise ValueError("Engine mechanism identities require non-empty mechanism, registration and revision IDs")
+        if row["mechanism_id"] in seen_mechanisms:
+            raise ValueError("Engine mechanism identity snapshots contain duplicate mechanism IDs")
+        seen_mechanisms.add(row["mechanism_id"])
+        safe_identities.append(row)
+    declared_mechanisms = packet.get("engine_mechanism_ids")
+    if declared_mechanisms is not None and safe_identities and set(declared_mechanisms) != seen_mechanisms:
+        raise ValueError("Engine identity snapshots must exactly cover declared mechanism IDs")
+
     input_payload = {
         "equipment_context": context,
         "engine_facts": safe_facts,
+        "allowed_mechanism_identities": safe_identities,
         "generation_constraints": {
             "minimum_competing_hypotheses": 2,
             "maximum_hypotheses": MAX_HYPOTHESES,
@@ -131,7 +155,9 @@ def build_physical_hypothesis_request(packet: dict[str, Any]) -> dict[str, Any]:
         "Do not output a final root cause, ranking, repair instruction, or certainty claim. "
         "Return only JSON matching {\"hypotheses\":[...]} or "
         "{\"status\":\"insufficient_evidence\",\"reason\":\"...\"}. "
-        "Each hypothesis must match the physical_causal_hypotheses proposal shape expected by the Engine."
+        "Use only mechanism_id, registration_id and revision_id tuples from allowed_mechanism_identities; "
+        "never invent or revise Engine registration identities. Each hypothesis must match the "
+        "physical_causal_hypotheses proposal shape expected by the Engine."
     )
     canonical_input = _canonical(input_payload)
     request_id = _digest(canonical_input)
