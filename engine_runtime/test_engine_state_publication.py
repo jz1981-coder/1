@@ -226,7 +226,7 @@ class EngineStatePublicationTests(unittest.TestCase):
             packet["engine_fact_registry"][1]["epistemic_status"] = "observed"
             packet["knife_prediction_contracts"] = [
                 _knife_contract("M1", "P1", "coil_voltage", "test_point_M1", "F1"),
-                _knife_contract("M2", "P2", "load_reference_voltage", "test_point_M2", "F2"),
+                _knife_contract("M2", "P2", "coil_voltage", "test_point_M1", "F2"),
             ]
             response = model_response()
             response["hypotheses"][0]["prediction_target"]["outcomes"] = [
