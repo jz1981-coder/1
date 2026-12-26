@@ -392,7 +392,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
         rows = [{
             "explanation_claim": "The combined feed and return path faults are jointly required.",
             "composition_type": "jointly_required",
-            "mechanism_ids": self.mechanisms,
+            "mechanism_ids": self.mechanisms[:2],
             "covered_symptom_fact_ids": ["SYM-1"],
             "source_credential": {
                 "kind": "structure", "five_chain_segment": "control_signal_transfer",
