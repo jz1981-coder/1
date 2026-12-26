@@ -46,8 +46,48 @@ def _proposal(mid, pid, registration, revision, failure_mode, source_node, targe
     }
 
 
-def full_engine_packet():
+def _publication_generation_audit(case_id, rows, capacity, decision_id):
+    claims = [row["explanation_claim"] for row in rows]
     return {
+        "owner": "Engine", "case_id": case_id,
+        "g1_three_layer_coverage": {
+            "unit_self_driven": claims,
+            "external_sustained_source": claims,
+            "display_measurement_distortion": claims,
+        },
+        "g2_dynamics_separation": {
+            "self_decay_layer_separate": True,
+            "sustained_external_source_layer_separate": True,
+            "display_measurement_distortion_not_displacing_g1": True,
+        },
+        "g3_structural_slots": {
+            "b": {"status": "filled", "candidate_claim": claims[0], "structure_source_ref": "fixture://slot-b"},
+            "f": {"status": "zero_hit", "zero_hit_reason": "No matching structure asset in this synthetic publication fixture."},
+        },
+        "g4_seat_accounting": {
+            "all_legal_rows_entered_main_area_accounting": True,
+            "terminal_not_counted_rows": [],
+        },
+        "g5_downgrade_proofs": {"status": "no_downgrades", "reason": "Synthetic publication fixture has no downgraded rows."},
+        "g6_capacity_declaration": {
+            "owner": "Engine", "case_id": case_id, "declared_capacity": capacity,
+            "decision_id": decision_id, "declared_before_generation_ref": "fixture://pre-generation/" + decision_id,
+        },
+        "g7_self_check": {
+            "performed_before_candidate_release": True,
+            "g1": True, "g2": True, "g3_b_f_and_zero_hit": True,
+            "g4": True, "g5": True, "g6": True, "g8": True,
+        },
+        "g8_row_credentials": {"rows": [
+            {"candidate_claim": claim, "credential_kind": "alpha_structure",
+             "credential_ref": "fixture://credential/" + str(index)}
+            for index, claim in enumerate(claims)
+        ]},
+    }
+
+
+def full_engine_packet():
+    packet = {
         "owner": "Engine", "case_id": "PUB-1", "run_id": "RUN-PUB-1",
         "state_version": 1, "state_sequence": 1,
         "engine_mechanism_ids": ["M1", "M2"],
@@ -90,7 +130,11 @@ def full_engine_packet():
              "fact_type": "causal_context", "statement": "the reduced supply is upstream of the load terminal"},
         ],
     }
-
+    packet["candidate_views"]["generation_audit"] = _publication_generation_audit(
+        "PUB-1", packet["candidate_views"]["rows"], 5, "CAP-PUB-1"
+    )
+    packet["candidate_views"]["generation_audit_status"] = "structurally_complete"
+    return packet
 
 
 def _knife_contract(mid, pid, variable, source, fact_id):
@@ -323,6 +367,9 @@ class EngineStatePublicationTests(unittest.TestCase):
                 "s6_capacity_state": "not_yet_at_s6_capacity_gate",
                 "rows": rows,
             })
+            packet["candidate_views"]["generation_audit"] = _publication_generation_audit(
+                "PUB-1", rows, 6, "CAP-SIX"
+            )
             packet["candidate_ids"] = [row["view_row_id"] for row in rows]
             store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
             result = publish_generated_engine_state(packet, store, lambda _request: model_response())
@@ -347,6 +394,9 @@ class EngineStatePublicationTests(unittest.TestCase):
                 "s6_capacity_state": "original_rule_undefined_for_this_combination",
                 "rows": rows,
             })
+            packet["candidate_views"]["generation_audit"] = _publication_generation_audit(
+                "PUB-1", rows, 6, "CAP-SIX-UNDEFINED"
+            )
             packet["candidate_ids"] = [row["view_row_id"] for row in rows]
             store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
             result = publish_generated_engine_state(
