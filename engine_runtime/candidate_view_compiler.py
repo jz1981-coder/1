@@ -311,6 +311,7 @@ def compile_engine_candidate_view(
 
         normalized.append({
             "explanation_claim": claim,
+            "l0_g1_layer": g1_layer,
             "composition_type": composition,
             "mechanism_ids": member_ids,
             "member_registrations": member_rows,
