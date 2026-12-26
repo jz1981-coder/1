@@ -130,6 +130,43 @@ class CandidateGenerationAuditTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("exceeds declared capacity" in error for error in result["errors"]))
 
+    def test_g3_filled_slot_must_match_exact_candidate_structure_reference(self):
+        audit = valid_audit()
+        audit["g3_structural_slots"]["b"]["structure_source_ref"] = "L0://wrong-structure"
+        result = validate_candidate_generation_audit(
+            case_id="CASE-AUDIT", candidate_rows=candidate_rows(), audit=audit
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("exact replayable structure credential" in error for error in result["errors"]))
+
+    def test_g4_requires_exact_row_accounting_not_a_boolean_only(self):
+        audit = valid_audit()
+        audit["g4_seat_accounting"]["accounted_candidate_claims"].pop()
+        result = validate_candidate_generation_audit(
+            case_id="CASE-AUDIT", candidate_rows=candidate_rows(), audit=audit
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("enumerate every actual candidate claim exactly once" in error for error in result["errors"]))
+
+    def test_g7_self_check_event_must_precede_candidate_release(self):
+        audit = valid_audit()
+        audit["g7_self_check"]["self_check_sequence"] = 2
+        audit["g7_self_check"]["candidate_release_sequence"] = 2
+        result = validate_candidate_generation_audit(
+            case_id="CASE-AUDIT", candidate_rows=candidate_rows(), audit=audit
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("strictly earlier" in error for error in result["errors"]))
+
+    def test_g8_credential_must_match_exact_source_type_and_reference(self):
+        audit = valid_audit()
+        audit["g8_row_credentials"]["rows"][0]["credential_ref"] = "L0://wrong-source"
+        result = validate_candidate_generation_audit(
+            case_id="CASE-AUDIT", candidate_rows=candidate_rows(), audit=audit
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("exact replayable source reference" in error for error in result["errors"]))
+
     def test_g8_every_candidate_requires_replayable_credential(self):
         audit = valid_audit()
         audit["g8_row_credentials"]["rows"].pop()
