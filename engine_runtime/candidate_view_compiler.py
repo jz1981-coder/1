@@ -71,7 +71,10 @@ def _validate_source_credential(credential: Any) -> dict[str, Any]:
     return credential
 
 
-def _validate_score_decision(score: Any, case_id: str) -> tuple[float, list[str]]:
+def _validate_score_decision(
+    score: Any, case_id: str, facts: dict[str, dict[str, Any]],
+    credential: dict[str, Any],
+) -> tuple[float, list[str]]:
     if not isinstance(score, dict) or score.get("owner") != "Engine":
         raise ValueError("Engine-owned candidate score decision is required")
     if score.get("review_status") != "approved":
@@ -98,6 +101,13 @@ def _validate_score_decision(score: Any, case_id: str) -> tuple[float, list[str]
         if not isinstance(row, dict) or not _text(row.get("rationale")):
             raise ValueError(f"score basis {dimension} requires a case-specific rationale")
         source_refs = _unique_text_list(row.get("source_refs"), f"score basis {dimension}.source_refs")
+        for source_ref in source_refs:
+            fact = facts.get(source_ref)
+            if fact is not None:
+                if fact.get("epistemic_status") not in ("observed", "inferred"):
+                    raise ValueError(f"score basis {dimension} cannot cite unknown fact {source_ref}")
+            elif source_ref != credential.get("source_ref"):
+                raise ValueError(f"score basis {dimension} source_ref is not present in the Engine fact registry or G8 credential")
         refs.extend(source_refs)
     return float(value), list(dict.fromkeys(refs))
 
@@ -190,7 +200,9 @@ def compile_engine_candidate_view(
 
         try:
             credential = _validate_source_credential(candidate.get("source_credential"))
-            confidence, score_refs = _validate_score_decision(candidate.get("score_decision"), case_id)
+            confidence, score_refs = _validate_score_decision(
+                candidate.get("score_decision"), case_id, facts, credential
+            )
         except ValueError as exc:
             return {"status": "blocked", "errors": [f"{prefix}: {exc}"]}
         decision_id = candidate["score_decision"]["decision_id"]
