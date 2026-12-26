@@ -125,8 +125,13 @@ def build_physical_hypothesis_request(packet: dict[str, Any]) -> dict[str, Any]:
         seen_mechanisms.add(row["mechanism_id"])
         safe_identities.append(row)
     declared_mechanisms = packet.get("engine_mechanism_ids")
-    if declared_mechanisms is not None and safe_identities and set(declared_mechanisms) != seen_mechanisms:
-        raise ValueError("Engine identity snapshots must exactly cover declared mechanism IDs")
+    if declared_mechanisms is not None:
+        if (not isinstance(declared_mechanisms, list)
+                or any(not isinstance(mid, str) or not mid.strip() for mid in declared_mechanisms)
+                or len(set(declared_mechanisms)) != len(declared_mechanisms)):
+            raise ValueError("engine_mechanism_ids must be a unique list of non-empty text")
+        if safe_identities and set(declared_mechanisms) != seen_mechanisms:
+            raise ValueError("Engine identity snapshots must exactly cover declared mechanism IDs")
 
     input_payload = {
         "equipment_context": context,
