@@ -231,6 +231,13 @@ def publish_registered_engine_state(
     if (not callable(getattr(mechanism_registry, "active_mechanism_ids", None))
             or not callable(getattr(mechanism_registry, "identity_snapshot", None))):
         return {"status": "rejected", "errors": ["Engine mechanism registry interface is required"]}
+    registry_path = getattr(mechanism_registry, "database_path", None)
+    authority_path = getattr(authority_store, "database_path", None)
+    if (not isinstance(registry_path, str) or not isinstance(authority_path, str)
+            or registry_path != authority_path):
+        return {"status": "rejected", "errors": [
+            "mechanism registry and EngineAuthorityStore must share the same durable Engine database"
+        ]}
     try:
         active_ids = mechanism_registry.active_mechanism_ids(case_id=case_id, run_id=run_id)
         if sorted(mechanism_ids) != active_ids:
