@@ -181,7 +181,7 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
         calls = []
         result = execute_knife_strategy(prompt, packet, lambda request: calls.append(request))
         self.assertEqual(result["status"], "engine_packet_invalid", result)
-        self.assertTrue(any("candidate_views.candidate_count" in error for error in result["errors"]))
+        self.assertTrue(any("candidate_views.rows" in error for error in result["errors"]))
         self.assertEqual(calls, [])
 
     def test_handoff_rejects_stale_snapshot_or_preinjected_strategy(self):
