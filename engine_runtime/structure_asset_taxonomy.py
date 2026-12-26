@@ -63,6 +63,8 @@ def validate_structure_source_credential(credential: Any) -> str | None:
     )
     if sum(coordinates) != 1:
         return "structure credential must identify exactly one direction card, position class, or five-chain segment"
+    if credential.get("position_subclass") is not None and not coordinates[1]:
+        return "position_subclass is only valid when its parent position_class is explicitly present"
     if not isinstance(credential.get("source_ref"), str) or not credential["source_ref"].strip():
         return "structure credential requires a replayable library source_ref"
 
