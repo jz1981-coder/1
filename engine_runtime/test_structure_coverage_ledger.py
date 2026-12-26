@@ -169,6 +169,7 @@ class StructureCoverageLedgerTests(unittest.TestCase):
         ledger["parallel_branch_gate"] = {
             "trigger_status": "triggered", "protected_device": "QF1",
             "triggering_action": "pressing the start control",
+            "basis_fact_ids": ["fixture://branch-screen"],
             "enumerated_count": 1, "reconciled_count": 1,
             "qualifying_candidate_count": 1,
             "branches": [{
