@@ -135,7 +135,7 @@ def _test_structure_coverage_ledger(case_id, run_id, candidate_rows=None):
                         "status": "pending", "reason": "Synthetic fixture: unresolved chain segment is retained.",
                         "hold_row_ids": [hold_id],
                     }
-            chains[chain] = {"trigger_status": "triggered", "segments": segments}
+            chains[chain] = {"trigger_status": "triggered", "basis_fact_ids": ["fixture://chain-screen/" + chain], "segments": segments}
         else:
             chains[chain] = {
                 "trigger_status": "not_indicated",
