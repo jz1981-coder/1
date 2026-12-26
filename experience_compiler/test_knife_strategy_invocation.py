@@ -87,7 +87,7 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
 
 
     def test_model_response_is_handed_to_knife_assembler_with_matching_snapshot(self):
-        packet = runtime_packet()
+        packet = engine_packet_without_model_output()
         prompt = "Knife instructions\\n" + json.dumps({
             "engine_snapshot": {"snapshot_id": "SNAP-1", "case_id": "RT-01"},
             "response_requirements": {},
@@ -119,7 +119,7 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
     def test_authority_store_state_reaches_real_knife_assembler_without_mock(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
-            packet = runtime_packet()
+            packet = engine_packet_without_model_output()
             installed = store.install_initial_state(packet)
             self.assertEqual(installed["status"], "installed")
             prompt = "Knife instructions\\n" + json.dumps({
@@ -172,7 +172,7 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
 
 
     def test_incomplete_candidate_snapshot_is_rejected_before_model_call(self):
-        packet = runtime_packet()
+        packet = engine_packet_without_model_output()
         packet["candidate_views"] = {"snapshot_id": "SNAP-1", "candidate_count": 0, "sigma": 0.0, "rows": []}
         packet["candidate_ids"] = []
         prompt = "Knife instructions\\n" + json.dumps({
@@ -199,7 +199,7 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
         self.assertIn("caller-supplied", result["errors"][0])
 
     def test_assembler_rejection_is_not_reported_as_successful_handoff(self):
-        packet = runtime_packet()
+        packet = engine_packet_without_model_output()
         prompt = "Knife instructions\\n" + json.dumps({
             "engine_snapshot": {"snapshot_id": "SNAP-1", "case_id": "RT-01"},
         })
@@ -212,7 +212,7 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
         self.assertEqual(result["knife_assembly"]["status"], "error")
 
     def test_handoff_rejects_model_envelope_before_runtime(self):
-        packet = runtime_packet()
+        packet = engine_packet_without_model_output()
         prompt = "Knife instructions\\n" + json.dumps({
             "engine_snapshot": {"snapshot_id": "SNAP-1", "case_id": "RT-01"},
         })
