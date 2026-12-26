@@ -119,6 +119,10 @@ def project_engine_predictions_to_knife(
             for field in OBSERVABLE_TEXT_FIELDS:
                 if not isinstance(observable.get(field), str) or not observable[field].strip():
                     errors.append(f"{oprefix}.{field} must be explicit")
+            if observable.get("collection_mode") not in (
+                "retrospective_records", "passive_observation", "instrumented_measurement"
+            ):
+                errors.append(f"{oprefix}.collection_mode is not a Knife-supported collection mode")
             for field in OBSERVABLE_LIST_FIELDS:
                 value = observable.get(field)
                 if not isinstance(value, list) or not value or any(not isinstance(x, str) or not x.strip() for x in value):
