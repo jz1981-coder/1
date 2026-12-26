@@ -107,6 +107,12 @@ def publish_generated_engine_state(
     if generation_audit.get("status") != "structurally_complete":
         return {"status": "blocked_candidate_generation_audit",
                 "errors": generation_audit.get("errors", ["candidate generation audit revalidation failed"])}
+    audit_capacity = views.get("generation_audit", {}).get("g6_capacity_declaration", {})
+    if (audit_capacity.get("declared_capacity") != declared_capacity
+            or audit_capacity.get("decision_id") != views.get("capacity_decision_id")):
+        return {"status": "blocked_candidate_generation_audit", "errors": [
+            "published G6 audit capacity and decision identity do not match the compiled candidate view"
+        ]}
     if views.get("s6_capacity_state") == "original_rule_undefined_for_this_combination":
         return {"status": "blocked_s6_original_rule_undefined", "errors": [
             "L0 S6 does not define this candidate-count/sigma combination; preserve the complete candidate view and record the undefined cell without publishing a Knife-authorizing state"
