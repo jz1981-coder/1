@@ -286,7 +286,8 @@ class EngineStatePublicationTests(unittest.TestCase):
             self.assertEqual(
                 persisted["mechanism_identity_snapshots"],
                 registry.identity_snapshot(
-                    case_id="PUB-1", run_id="RUN-PUB-1", mechanism_ids=mechanism_ids
+                    case_id="PUB-1", run_id="RUN-PUB-1",
+                    mechanism_ids=packet["engine_mechanism_ids"],
                 ),
             )
             self.assertEqual(result["knife_runtime_status"],
