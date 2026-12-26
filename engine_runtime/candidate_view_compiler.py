@@ -332,6 +332,7 @@ def compile_engine_candidate_view(
             "row_no": index,
             "row_status": "active",
             "explanation_claim": row["explanation_claim"],
+            "l0_g1_layer": row["l0_g1_layer"],
             "composition_type": row["composition_type"],
             "mechanism_ids": row["mechanism_ids"],
             "member_registrations": row["member_registrations"],
