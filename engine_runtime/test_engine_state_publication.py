@@ -49,10 +49,21 @@ def full_engine_packet():
         "candidate_views": {
             "snapshot_id": "PUB-CV-1", "candidate_count": 2, "sigma": 0.8,
             "rows": [
-                {"view_row_id": "C1", "row_no": 1, "row_status": "active"},
-                {"view_row_id": "C2", "row_no": 2, "row_status": "active"},
+                {"view_row_id": "C1", "row_no": 1, "row_status": "active",
+                 "explanation_claim": "M1 explains the observed symptom",
+                 "composition_type": "single_mechanism",
+                 "member_registrations": [{"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"}],
+                 "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
+                 "score_basis_refs": ["F1"], "score_inherited": False},
+                {"view_row_id": "C2", "row_no": 2, "row_status": "active",
+                 "explanation_claim": "M2 explains the observed symptom",
+                 "composition_type": "single_mechanism",
+                 "member_registrations": [{"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"}],
+                 "confidence_value": 0.4, "score_owner": "candidate_hypothesis",
+                 "score_basis_refs": ["F2"], "score_inherited": False},
             ],
         },
+        "candidate_ids": ["C1", "C2"],
         "mechanism_identity_snapshots": [
             {"mechanism_id": "M1", "registration_id": "REG-1", "revision_id": "REV-1"},
             {"mechanism_id": "M2", "registration_id": "REG-2", "revision_id": "REV-2"},
