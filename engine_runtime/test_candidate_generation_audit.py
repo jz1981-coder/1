@@ -90,6 +90,15 @@ class CandidateGenerationAuditTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("G1 external_sustained_source" in error for error in result["errors"]))
 
+    def test_g1_forbids_one_candidate_claim_from_occupying_multiple_layers(self):
+        audit = valid_audit()
+        audit["g1_three_layer_coverage"]["external_sustained_source"] = [CLAIMS[0]]
+        result = validate_candidate_generation_audit(
+            case_id="CASE-AUDIT", candidate_rows=candidate_rows(), audit=audit
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("mutually exclusive G1 layers" in error for error in result["errors"]))
+
     def test_g2_cannot_collapse_self_decay_and_sustained_source(self):
         audit = valid_audit()
         audit["g2_dynamics_separation"]["sustained_external_source_layer_separate"] = False
