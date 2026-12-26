@@ -67,6 +67,50 @@ def candidate(mid, claim, decision_id, value=0.4, fact_id="F1"):
     }
 
 
+def generation_audit(case_id, candidates, capacity, decision_id):
+    claims = [row["explanation_claim"] for row in candidates]
+    credential_rows = []
+    for row in candidates:
+        source = row["source_credential"]["source_ref"]
+        credential_rows.append({
+            "candidate_claim": row["explanation_claim"],
+            "credential_kind": "alpha_structure",
+            "credential_ref": source,
+        })
+    return {
+        "owner": "Engine", "case_id": case_id,
+        "g1_three_layer_coverage": {
+            "unit_self_driven": claims,
+            "external_sustained_source": claims,
+            "display_measurement_distortion": claims,
+        },
+        "g2_dynamics_separation": {
+            "self_decay_layer_separate": True,
+            "sustained_external_source_layer_separate": True,
+            "display_measurement_distortion_not_displacing_g1": True,
+        },
+        "g3_structural_slots": {
+            "b": {"status": "filled", "candidate_claim": claims[0], "structure_source_ref": "L0://b"},
+            "f": {"status": "zero_hit", "zero_hit_reason": "No matching structure asset in this synthetic fixture."},
+        },
+        "g4_seat_accounting": {
+            "all_legal_rows_entered_main_area_accounting": True,
+            "terminal_not_counted_rows": [],
+        },
+        "g5_downgrade_proofs": {"status": "no_downgrades", "reason": "Synthetic fixture has no downgraded rows."},
+        "g6_capacity_declaration": {
+            "owner": "Engine", "case_id": case_id, "declared_capacity": capacity,
+            "decision_id": decision_id, "declared_before_generation_ref": "ledger://pre-generation/" + decision_id,
+        },
+        "g7_self_check": {
+            "performed_before_candidate_release": True,
+            "g1": True, "g2": True, "g3_b_f_and_zero_hit": True,
+            "g4": True, "g5": True, "g6": True, "g8": True,
+        },
+        "g8_row_credentials": {"rows": credential_rows},
+    }
+
+
 class CandidateViewCompilerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -108,6 +152,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
                 "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 10,
                 "decision_id": "CAPACITY-CASE-1", "review_ref": "capacity://CASE-1",
             },
+            generation_audit=generation_audit("CASE-1", candidates, 10, "CAPACITY-CASE-1"),
         )
 
     def test_compiles_case_scoped_rows_with_registry_identity_and_sigma(self):
@@ -143,7 +188,10 @@ class CandidateViewCompilerTests(unittest.TestCase):
             ], capacity_declaration={
                 "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 10,
                 "decision_id": "CAPACITY-CASE-1-R2", "review_ref": "capacity://CASE-1/R2",
-            }, previous_snapshot_id=first["candidate_views"]["snapshot_id"],
+            }, generation_audit=generation_audit("CASE-1", [
+                candidate(self.mechanisms[0], "Candidate A: control-feed interruption", "SCORE-3", 0.42, "F1"),
+                candidate(self.mechanisms[1], "Candidate B: high-resistance return", "SCORE-4", 0.31, "F2"),
+            ], 10, "CAPACITY-CASE-1-R2"), previous_snapshot_id=first["candidate_views"]["snapshot_id"],
         )
         self.assertEqual(second["status"], "compiled", second)
         first_ids = {row["view_row_id"] for row in first["candidate_views"]["rows"]}
