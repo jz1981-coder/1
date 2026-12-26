@@ -141,8 +141,16 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
                 },
             )
             self.assertEqual(len(calls), 1)
-            self.assertEqual(result["status"], "knife_assembly_rejected")
-            self.assertNotEqual(result["knife_assembly"].get("status"), "assembled")
+            self.assertEqual(result["status"], "model_strategy_handed_to_knife")
+            self.assertEqual(result["knife_assembly"]["status"], "assembled")
+            self.assertEqual(
+                result["knife_assembly"]["selection_state"],
+                "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT",
+            )
+            self.assertEqual(
+                result["knife_assembly"]["plan"]["strategy_evaluation"]["status"],
+                "blocked",
+            )
 
     def test_authority_store_missing_state_fails_before_model_call(self):
         with tempfile.TemporaryDirectory() as tmp:
