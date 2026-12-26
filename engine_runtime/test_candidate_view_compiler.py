@@ -19,6 +19,13 @@ def fact_registry():
          "statement": "The condition of the intermediate connector is not known."},
         {"fact_id": "PRIOR-1", "epistemic_status": "inferred",
          "fact_type": "frequency_prior", "statement": "Reviewed prior evidence for the control-feed failure family."},
+        *[
+            {"fact_id": "fixture://chain-screen/" + chain, "epistemic_status": "observed",
+             "fact_type": "test_fixture", "statement": "Synthetic test-only chain trigger screen."}
+            for chain in ("signal_chain", "power_chain", "fluid_chain", "enable_chain", "mechanical_chain")
+        ],
+        {"fact_id": "fixture://branch-screen", "epistemic_status": "observed",
+         "fact_type": "test_fixture", "statement": "Synthetic test-only parallel branch screen."},
     ]
 
 
