@@ -299,6 +299,17 @@ class EngineStatePublicationTests(unittest.TestCase):
                              "BLOCKED_PENDING_METHOD_AND_PHYSICAL_AUDIT")
             self.assertGreater(assembled["action_count"], 0)
 
+    def test_registry_and_authority_must_share_one_database(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = EngineAuthorityStore(Path(tmp) / "engine.sqlite3")
+            registry = EngineMechanismRegistry(Path(tmp) / "separate-registry.sqlite3")
+            result = publish_registered_engine_state(
+                full_engine_packet(), registry, store,
+                lambda _request: self.fail("model adapter must not be called"),
+            )
+            self.assertEqual(result["status"], "rejected")
+            self.assertTrue(any("same durable Engine database" in error for error in result["errors"]))
+
     def test_registry_publication_rejects_missing_or_caller_forged_identity(self):
         with tempfile.TemporaryDirectory() as tmp:
             db_path = Path(tmp) / "engine.sqlite3"
