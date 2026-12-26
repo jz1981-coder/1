@@ -117,9 +117,13 @@ class CandidateViewCompilerTests(unittest.TestCase):
         self.assertTrue(all(row["score_owner"] == "candidate_hypothesis" for row in views["rows"]))
         self.assertTrue(all(row["score_inherited"] is False for row in views["rows"]))
         self.assertTrue(all(row["view_row_id"].startswith("VROW-") for row in views["rows"]))
+        identity_by_id = {
+            row["mechanism_id"]: row for row in result["mechanism_identity_snapshots"]
+        }
+        first_member = views["rows"][0]["member_registrations"][0]
         self.assertEqual(
-            views["rows"][0]["member_registrations"][0]["registration_id"],
-            result["mechanism_identity_snapshots"][0]["registration_id"],
+            first_member["registration_id"],
+            identity_by_id[first_member["mechanism_id"]]["registration_id"],
         )
 
     def test_each_new_snapshot_gets_fresh_row_ids(self):
