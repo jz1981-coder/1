@@ -8,7 +8,7 @@ from engine_runtime.engine_authority_store import EngineAuthorityStore
 from test_knife_runtime_entry import packet as runtime_packet
 
 def engine_packet_without_model_output():
-    packet = engine_packet_without_model_output()
+    packet = runtime_packet()
     packet.pop("strategy_reasoning", None)
     return packet
 
