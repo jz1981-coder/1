@@ -81,33 +81,19 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
 
 
     def test_model_response_is_handed_to_knife_assembler_with_matching_snapshot(self):
-        prompt_payload = {
-            "snapshot_id": "P95-C1348-R0",
-            "engine_snapshot": {"snapshot_id": "P95-C1348-R0", "case_id": "C1348"},
+        packet = runtime_packet()
+        prompt = "Knife instructions\\n" + json.dumps({
+            "engine_snapshot": {"snapshot_id": "SNAP-1", "case_id": "RT-01"},
             "response_requirements": {},
-        }
-        prompt = "Knife instructions\\n" + json.dumps(prompt_payload)
-        engine_packet = {
-            "owner": "Engine",
-            "case_id": "C1348",
-            "run_id": "RUN-C1348",
-            "state_version": 1,
-            "state_sequence": 1,
-            "engine_mechanism_ids": [],
-            "candidate_views": {"snapshot_id": "P95-C1348-R0"},
-            "mechanism_identity_snapshots": [],
-            "mechanism_predictions": [],
-            "experiences": [],
-            "actions": [],
-        }
+        })
         response = {"strategy_reasoning": {"information_requests": []}}
         with patch("knife_runtime_entry.assemble_action_pool") as assemble:
             assemble.return_value = {"status": "assembled", "selection_state": "NOT_SELECTED"}
-            result = execute_knife_strategy(prompt, engine_packet, lambda _request: response)
-        self.assertEqual(result["status"], "model_strategy_handed_to_knife")
+            result = execute_knife_strategy(prompt, packet, lambda _request: response)
+        self.assertEqual(result["status"], "model_strategy_handed_to_knife", result)
         self.assertEqual(result["knife_assembly"]["status"], "assembled")
         self.assertEqual(assemble.call_args.args[0]["strategy_reasoning"], response["strategy_reasoning"])
-        self.assertNotIn("strategy_reasoning", engine_packet)
+        self.assertNotIn("strategy_reasoning", packet)
 
     def test_incomplete_engine_packet_is_rejected_before_model_call(self):
         prompt = "Knife instructions\\n" + json.dumps({
@@ -181,15 +167,14 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
 
     def test_incomplete_candidate_snapshot_is_rejected_before_model_call(self):
         packet = runtime_packet()
-        packet["candidate_views"] = {"snapshot_id": "SNAP-1", "rows": []}
+        packet["candidate_views"] = {"snapshot_id": "SNAP-1", "candidate_count": 0, "sigma": 0.0, "rows": []}
+        packet["candidate_ids"] = []
         prompt = "Knife instructions\\n" + json.dumps({
             "engine_snapshot": {"snapshot_id": "SNAP-1", "case_id": "RT-01"},
         })
         calls = []
-        result = execute_knife_strategy(
-            prompt, packet, lambda request: calls.append(request)
-        )
-        self.assertEqual(result["status"], "engine_packet_invalid")
+        result = execute_knife_strategy(prompt, packet, lambda request: calls.append(request))
+        self.assertEqual(result["status"], "engine_packet_invalid", result)
         self.assertTrue(any("candidate_views.candidate_count" in error for error in result["errors"]))
         self.assertEqual(calls, [])
 
@@ -208,40 +193,28 @@ class KnifeStrategyInvocationTests(unittest.TestCase):
         self.assertIn("caller-supplied", result["errors"][0])
 
     def test_assembler_rejection_is_not_reported_as_successful_handoff(self):
+        packet = runtime_packet()
         prompt = "Knife instructions\\n" + json.dumps({
-            "engine_snapshot": {"snapshot_id": "P95-C1348-R0", "case_id": "C1348"},
+            "engine_snapshot": {"snapshot_id": "SNAP-1", "case_id": "RT-01"},
         })
-        packet = {
-            "owner": "Engine", "case_id": "C1348", "run_id": "RUN-C1348",
-            "state_version": 1, "state_sequence": 1, "engine_mechanism_ids": [],
-            "candidate_views": {"snapshot_id": "P95-C1348-R0"},
-            "mechanism_identity_snapshots": [], "mechanism_predictions": [],
-            "experiences": [], "actions": [],
-        }
         with patch("knife_runtime_entry.assemble_action_pool") as assemble:
             assemble.return_value = {"status": "error", "errors": ["fixture rejected"]}
             result = execute_knife_strategy(
                 prompt, packet, lambda _request: {"strategy_reasoning": {"information_requests": []}}
             )
-        self.assertEqual(result["status"], "knife_assembly_rejected")
+        self.assertEqual(result["status"], "knife_assembly_rejected", result)
         self.assertEqual(result["knife_assembly"]["status"], "error")
 
     def test_handoff_rejects_model_envelope_before_runtime(self):
+        packet = runtime_packet()
         prompt = "Knife instructions\\n" + json.dumps({
-            "snapshot_id": "P95-C1348-R0",
-            "engine_snapshot": {"snapshot_id": "P95-C1348-R0", "case_id": "C1348"},
+            "engine_snapshot": {"snapshot_id": "SNAP-1", "case_id": "RT-01"},
         })
-        packet = {
-            "owner": "Engine", "case_id": "C1348", "run_id": "RUN-C1348",
-            "state_version": 1, "state_sequence": 1, "engine_mechanism_ids": [],
-            "candidate_views": {"snapshot_id": "P95-C1348-R0"},
-            "mechanism_identity_snapshots": [], "mechanism_predictions": [],
-            "experiences": [], "actions": [],
-        }
         with patch("knife_runtime_entry.assemble_action_pool") as assemble:
             result = execute_knife_strategy(prompt, packet, lambda _request: {"unexpected": {}})
-        self.assertEqual(result["status"], "model_response_rejected")
+        self.assertEqual(result["status"], "model_response_rejected", result)
         assemble.assert_not_called()
+
 
 
 if __name__ == "__main__":
