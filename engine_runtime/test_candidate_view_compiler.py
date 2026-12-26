@@ -256,6 +256,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
                 "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 10,
                 "decision_id": "CAPACITY-UNKNOWN-FACT", "review_ref": "capacity://unknown-fact",
             },
+            generation_audit={},
         )
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("Engine-observed" in error for error in result["errors"]))
@@ -310,6 +311,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
                 "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 2,
                 "decision_id": "CAPACITY-LOW", "review_ref": "capacity://low",
             },
+            generation_audit={},
         )
         self.assertEqual(result["status"], "capacity_declaration_exceeded")
         self.assertEqual(result["candidate_count"], 3)
@@ -329,6 +331,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
                 "owner": "Engine", "case_id": "OTHER", "main_area_capacity": 10,
                 "decision_id": "CAPACITY-WRONG", "review_ref": "capacity://wrong",
             },
+            generation_audit={},
         )
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("capacity declaration" in error for error in result["errors"]))
