@@ -87,9 +87,9 @@ def full_engine_packet():
 
 def model_response():
     return {"hypotheses": [
-        _proposal("M1", "P1", "control feed interruption", "REG-1", "REV-1",
+        _proposal("M1", "P1", "REG-1", "REV-1", "control feed interruption",
                  "N1", "N2", "feed_voltage", "coil_voltage", "F1"),
-        _proposal("M2", "P2", "high-resistance return connection", "REG-2", "REV-2",
+        _proposal("M2", "P2", "REG-2", "REV-2", "high-resistance return connection",
                  "N3", "N4", "return_voltage", "load_reference_voltage", "F2"),
     ]}
 
