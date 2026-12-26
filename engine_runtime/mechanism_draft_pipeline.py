@@ -6,6 +6,7 @@ An explicit Engine review record is required before each durable identity is iss
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from typing import Any, Callable
@@ -282,6 +283,68 @@ def register_reviewed_mechanism_drafts(
         "notice": "Engine review decisions authorized identity issuance; this does not establish physical truth or root-cause correctness.",
     }
 
+
+
+def bind_registered_mechanisms_for_physical_generation(
+    *,
+    packet: dict[str, Any],
+    registration_result: dict[str, Any],
+    mechanism_registry: Any,
+) -> dict[str, Any]:
+    """Attach only registry-read active identity snapshots to a physical-model packet."""
+    if not isinstance(packet, dict) or packet.get("owner") != "Engine":
+        return {"status": "blocked", "errors": ["Engine-owned packet required"]}
+    if not isinstance(registration_result, dict) or registration_result.get("status") != "registered_active":
+        return {"status": "blocked", "errors": ["registered_active mechanism result is required"]}
+    if (registration_result.get("case_id") != packet.get("case_id")
+            or registration_result.get("run_id") != packet.get("run_id")):
+        return {"status": "blocked", "errors": ["mechanism registration case/run does not match packet"]}
+    rows = registration_result.get("mechanism_identity_snapshots")
+    if not isinstance(rows, list) or not rows:
+        return {"status": "blocked", "errors": ["registered mechanism identity set is empty"]}
+    mechanism_ids = [row.get("mechanism_id") if isinstance(row, dict) else None for row in rows]
+    if (any(not _text(mid) for mid in mechanism_ids)
+            or len(mechanism_ids) != len(set(mechanism_ids))):
+        return {"status": "blocked", "errors": ["registered mechanism IDs must be unique non-empty values"]}
+    try:
+        active_ids = mechanism_registry.active_mechanism_ids(
+            case_id=packet["case_id"], run_id=packet["run_id"]
+        )
+        if sorted(mechanism_ids) != active_ids:
+            return {"status": "blocked", "errors": [
+                "registered mechanism result does not cover the complete active Engine mechanism set"
+            ]}
+        identities = mechanism_registry.identity_snapshot(
+            case_id=packet["case_id"], run_id=packet["run_id"],
+            mechanism_ids=mechanism_ids,
+        )
+    except (ValueError, RuntimeError, TypeError) as exc:
+        return {"status": "blocked", "errors": [str(exc)]}
+    supplied = {
+        row["mechanism_id"]: {
+            key: row.get(key) for key in ("mechanism_id", "registration_id", "revision_id")
+        }
+        for row in rows
+    }
+    authoritative = {
+        row["mechanism_id"]: {
+            key: row.get(key) for key in ("mechanism_id", "registration_id", "revision_id")
+        }
+        for row in identities
+    }
+    if supplied != authoritative:
+        return {"status": "blocked", "errors": [
+            "registration result identity triples differ from current Engine registry"
+        ]}
+    prepared = copy.deepcopy(packet)
+    prepared["engine_mechanism_ids"] = sorted(mechanism_ids)
+    prepared["mechanism_identity_snapshots"] = identities
+    return {
+        "status": "ready_for_physical_hypothesis_generation",
+        "packet": prepared,
+        "mechanism_count": len(identities),
+        "notice": "Only registry-read identity triples were attached; physical graph generation remains a separate target-model step.",
+    }
 
 def invoke_mechanism_draft_model(
     packet: dict[str, Any], model_adapter: Callable[[dict[str, Any]], str | dict[str, Any]]
