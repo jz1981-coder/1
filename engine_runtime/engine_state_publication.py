@@ -210,3 +210,78 @@ def publish_generated_engine_state(
             "it does not prove physical truth, action quality, target-model reliability or root-cause accuracy."
         ),
     }
+
+def publish_registered_engine_state(
+    packet: dict[str, Any],
+    mechanism_registry: Any,
+    authority_store: Any,
+    model_adapter: Callable[[dict[str, Any]], str | dict[str, Any]],
+) -> dict[str, Any]:
+    """Bind a prepared candidate view to registry-issued active identities, then publish.
+
+    Candidate explanations, membership, confidence values and scores must already
+    be Engine-produced. This bridge issues no candidate rows and assigns no scores.
+    """
+    if not isinstance(packet, dict) or packet.get("owner") != "Engine":
+        return {"status": "rejected", "errors": ["Engine-owned packet required"]}
+    case_id, run_id = packet.get("case_id"), packet.get("run_id")
+    mechanism_ids = packet.get("engine_mechanism_ids")
+    if not isinstance(mechanism_ids, list) or not mechanism_ids:
+        return {"status": "rejected", "errors": ["Engine mechanism IDs are required"]}
+    if (not callable(getattr(mechanism_registry, "active_mechanism_ids", None))
+            or not callable(getattr(mechanism_registry, "identity_snapshot", None))):
+        return {"status": "rejected", "errors": ["Engine mechanism registry interface is required"]}
+    try:
+        active_ids = mechanism_registry.active_mechanism_ids(case_id=case_id, run_id=run_id)
+        if sorted(mechanism_ids) != active_ids:
+            return {"status": "mechanism_set_mismatch", "errors": [
+                "candidate packet mechanism IDs must exactly match all active Engine registrations"
+            ]}
+        identities = mechanism_registry.identity_snapshot(
+            case_id=case_id, run_id=run_id, mechanism_ids=mechanism_ids
+        )
+    except (ValueError, RuntimeError, TypeError) as exc:
+        return {"status": "mechanism_identity_blocked", "errors": [str(exc)]}
+
+    identity_by_id = {row["mechanism_id"]: row for row in identities}
+    supplied_snapshots = packet.get("mechanism_identity_snapshots")
+    if supplied_snapshots is not None and supplied_snapshots != identities:
+        return {"status": "identity_snapshot_mismatch", "errors": [
+            "caller-supplied mechanism identity snapshot differs from Engine registry"
+        ]}
+
+    views = packet.get("candidate_views")
+    rows = views.get("rows") if isinstance(views, dict) else None
+    if not isinstance(rows, list) or not rows:
+        return {"status": "candidate_view_blocked", "errors": [
+            "an Engine-produced candidate view with explicit mechanism membership is required"
+        ]}
+    projected_rows = []
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            return {"status": "candidate_view_blocked", "errors": [
+                f"candidate row {index} must be an object"
+            ]}
+        members = row.get("mechanism_ids")
+        if not isinstance(members, list) or not members or len(set(members)) != len(members):
+            return {"status": "candidate_view_blocked", "errors": [
+                f"candidate row {index} requires unique explicit mechanism_ids"
+            ]}
+        if any(mid not in identity_by_id for mid in members):
+            return {"status": "candidate_view_blocked", "errors": [
+                f"candidate row {index} references a mechanism without an active Engine registration"
+            ]}
+        expected_members = [identity_by_id[mid] for mid in members]
+        if "member_registrations" in row and row["member_registrations"] != expected_members:
+            return {"status": "candidate_member_identity_mismatch", "errors": [
+                f"candidate row {index} member registrations do not match Engine registry"
+            ]}
+        projected = copy.deepcopy(row)
+        projected["member_registrations"] = expected_members
+        projected_rows.append(projected)
+
+    candidate_packet = copy.deepcopy(packet)
+    candidate_packet["mechanism_identity_snapshots"] = identities
+    candidate_packet["candidate_views"]["rows"] = projected_rows
+    return publish_generated_engine_state(candidate_packet, authority_store, model_adapter)
+
