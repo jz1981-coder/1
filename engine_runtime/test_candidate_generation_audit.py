@@ -29,7 +29,7 @@ def valid_audit():
         },
         "g4_seat_accounting": {
             "all_legal_rows_entered_main_area_accounting": True,
-            "accounted_candidate_claims": CLAIMS,
+            "accounted_candidate_claims": list(CLAIMS),
             "terminal_not_counted_rows": [],
         },
         "g5_downgrade_proofs": {
