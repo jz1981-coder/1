@@ -83,6 +83,15 @@ def generation_audit(case_id, candidates, capacity, decision_id):
             "credential_kind": credential_kind,
             "credential_ref": source,
         })
+    structure_candidate = next(
+        (row for row in candidates if row["source_credential"].get("kind") == "structure"), None
+    )
+    g3_b = (
+        {"status": "filled", "candidate_claim": structure_candidate["explanation_claim"],
+         "structure_source_ref": structure_candidate["source_credential"]["source_ref"]}
+        if structure_candidate else
+        {"status": "zero_hit", "zero_hit_reason": "No structure credential in this synthetic fixture."}
+    )
     return {
         "owner": "Engine", "case_id": case_id,
         "g1_three_layer_coverage": {
@@ -96,7 +105,7 @@ def generation_audit(case_id, candidates, capacity, decision_id):
             "display_measurement_distortion_not_displacing_g1": True,
         },
         "g3_structural_slots": {
-            "b": {"status": "filled", "candidate_claim": claims[0], "structure_source_ref": candidates[0]["source_credential"]["source_ref"]},
+            "b": g3_b,
             "f": {"status": "zero_hit", "zero_hit_reason": "No matching structure asset in this synthetic fixture."},
         },
         "g4_seat_accounting": {
