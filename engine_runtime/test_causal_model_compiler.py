@@ -69,6 +69,14 @@ class CausalModelCompilerTests(unittest.TestCase):
         )})
         self.assertEqual(validate_engine_physical_models(merged)["status"], "validated")
 
+    def test_unregistered_mechanism_identity_is_rejected_not_defaulted(self):
+        for field in ("registration_id", "revision_id"):
+            source = packet()
+            source["physical_causal_hypotheses"][0].pop(field)
+            result = compile_physical_causal_hypotheses(source)
+            self.assertEqual(result["status"], "blocked", result)
+            self.assertTrue(any(field in error for error in result["errors"]), result)
+
     def test_negative_edge_flips_direction(self):
         source = packet()
         source["physical_causal_hypotheses"][0]["causal_edges"][1]["polarity"] = "negative"
