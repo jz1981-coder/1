@@ -17,6 +17,8 @@ def fact_registry():
          "statement": "The disturbance is upstream of the load terminal."},
         {"fact_id": "UNK", "epistemic_status": "unknown",
          "statement": "The condition of the intermediate connector is not known."},
+        {"fact_id": "PRIOR-1", "epistemic_status": "inferred",
+         "fact_type": "frequency_prior", "statement": "Reviewed prior evidence for the control-feed failure family."},
     ]
 
 
@@ -46,7 +48,7 @@ def score(case_id, decision_id, value=0.4, tested="untested"):
         "basis": {
             "morphology_hook": {"rationale": "The symptom shape matches this physical path.", "source_refs": ["SYM-1"]},
             "mechanism_similarity": {"rationale": "The registered physical chain matches the observed boundary.", "source_refs": ["F1"]},
-            "prior_strength": {"rationale": "The prior is independently reviewed and case-scoped.", "source_refs": ["KB-CASE-REF-1"]},
+            "prior_strength": {"rationale": "The prior is independently reviewed and case-scoped.", "source_refs": ["PRIOR-1"]},
         },
     }
 
