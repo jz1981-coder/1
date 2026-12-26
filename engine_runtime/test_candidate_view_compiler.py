@@ -173,6 +173,21 @@ class CandidateViewCompilerTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("prior_strength" in error for error in result["errors"]))
 
+    def test_score_basis_cannot_reference_unregistered_or_unknown_sources(self):
+        rows = [
+            candidate(self.mechanisms[0], "Candidate A", "SCORE-1"),
+            candidate(self.mechanisms[1], "Candidate B", "SCORE-2"),
+        ]
+        rows[0]["score_decision"]["basis"]["prior_strength"]["source_refs"] = ["UNREGISTERED-PRIOR"]
+        result = self.compile(rows)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("not present in the Engine fact registry" in error for error in result["errors"]))
+
+        rows[0]["score_decision"]["basis"]["prior_strength"]["source_refs"] = ["UNK"]
+        result = self.compile(rows)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("cannot cite unknown fact" in error for error in result["errors"]))
+
     def test_missing_observed_symptom_fact_blocks(self):
         result = compile_engine_candidate_view(
             case_id="CASE-1", run_id="RUN-1",
