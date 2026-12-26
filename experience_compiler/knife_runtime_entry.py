@@ -44,8 +44,8 @@ def _validate_candidate_views(
     sigma = views.get("sigma")
     if not isinstance(snapshot_id, str) or not snapshot_id.strip():
         return None, ["candidate_views.snapshot_id must be non-empty"]
-    if not isinstance(rows, list) or len(rows) > 5:
-        return None, ["candidate_views.rows must be a list with at most 5 rows"]
+    if not isinstance(rows, list) or not rows or len(rows) > 5:
+        return None, ["candidate_views.rows must be a non-empty list with at most 5 rows"]
     if not isinstance(count, int) or isinstance(count, bool) or count != len(rows):
         return None, ["candidate_views.candidate_count must equal the actual row count"]
     if not isinstance(sigma, (int, float)) or isinstance(sigma, bool) or not math.isfinite(sigma):
