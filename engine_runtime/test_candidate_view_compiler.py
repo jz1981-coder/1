@@ -53,9 +53,10 @@ def score(case_id, decision_id, value=0.4, tested="untested"):
     }
 
 
-def candidate(mid, claim, decision_id, value=0.4, fact_id="F1"):
+def candidate(mid, claim, decision_id, value=0.4, fact_id="F1", g1_layer=None):
     return {
         "explanation_claim": claim,
+        **({"l0_g1_layer": g1_layer} if g1_layer else {}),
         "composition_type": "single_mechanism",
         "mechanism_ids": [mid],
         "covered_symptom_fact_ids": ["SYM-1"],
@@ -95,9 +96,8 @@ def generation_audit(case_id, candidates, capacity, decision_id):
     return {
         "owner": "Engine", "case_id": case_id,
         "g1_three_layer_coverage": {
-            "unit_self_driven": claims,
-            "external_sustained_source": claims,
-            "display_measurement_distortion": claims,
+            layer: [row["explanation_claim"] for row in candidates if row.get("l0_g1_layer") == layer]
+            for layer in ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")
         },
         "g2_dynamics_separation": {
             "self_decay_layer_separate": True,
@@ -139,6 +139,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
         for i, (claim, mode, fact_id) in enumerate((
             ("The control feed loses voltage before the coil terminal.", "control feed interruption", "F1"),
             ("The return path develops high resistance under load.", "high-resistance return connection", "F2"),
+            ("The displayed voltage is sustained by an external source after the unit stops.", "external display sustainment", "F1"),
         ), start=1):
             created = self.registry.register_new(
                 case_id="CASE-1", run_id="RUN-1", decision=decision(f"REG-{i}"),
@@ -162,7 +163,19 @@ class CandidateViewCompilerTests(unittest.TestCase):
             candidates = [
                 candidate(self.mechanisms[0], "Candidate A: control-feed interruption", "SCORE-1", 0.42, "F1"),
                 candidate(self.mechanisms[1], "Candidate B: high-resistance return", "SCORE-2", 0.31, "F2"),
+                candidate(self.mechanisms[2], "Candidate C: external display sustainment", "SCORE-3", 0.10, "F1"),
             ]
+        else:
+            candidates = list(candidates)
+            while len(candidates) < 3:
+                index = len(candidates)
+                candidates.append(candidate(
+                    self.mechanisms[index], "Fixture candidate " + str(index + 1) + ": G1 coverage",
+                    "SCORE-FIXTURE-" + str(index + 1), 0.10, "F1"
+                ))
+        layers = ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")
+        for index, row in enumerate(candidates):
+            row.setdefault("l0_g1_layer", layers[index % 3])
         return compile_engine_candidate_view(
             case_id="CASE-1", run_id="RUN-1",
             required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
@@ -196,11 +209,11 @@ class CandidateViewCompilerTests(unittest.TestCase):
         result = self.compile()
         self.assertEqual(result["status"], "compiled", result)
         views = result["candidate_views"]
-        self.assertEqual(views["candidate_count"], 2)
-        self.assertAlmostEqual(views["sigma"], 0.73)
-        self.assertEqual([row["row_no"] for row in views["rows"]], [1, 2])
+        self.assertEqual(views["candidate_count"], 3)
+        self.assertAlmostEqual(views["sigma"], 0.83)
+        self.assertEqual([row["row_no"] for row in views["rows"]], [1, 2, 3])
         self.assertEqual(
-            [row["confidence_value"] for row in views["rows"]], [0.42, 0.31]
+            [row["confidence_value"] for row in views["rows"]], [0.42, 0.31, 0.10]
         )
         self.assertTrue(all(row["score_owner"] == "candidate_hypothesis" for row in views["rows"]))
         self.assertTrue(all(row["score_inherited"] is False for row in views["rows"]))
