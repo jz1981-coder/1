@@ -89,8 +89,9 @@ def compile_physical_causal_hypotheses(packet: dict[str, Any]) -> dict[str, Any]
         seen_mechanisms.add(mid)
         seen_predictions.add(pid)
 
-        required_text = ("initiating_condition", "initiating_variable", "initiating_direction",
-                         "failure_mode", "physical_process", "source_node_id", "target_node_id")
+        required_text = ("registration_id", "revision_id", "initiating_condition",
+                         "initiating_variable", "initiating_direction", "failure_mode",
+                         "physical_process", "source_node_id", "target_node_id")
         if any(not _text(proposal.get(field)) for field in required_text):
             errors.append(f"{prefix} missing initiating condition, variable/direction, failure mode/process or path endpoints")
             continue
@@ -206,8 +207,8 @@ def compile_physical_causal_hypotheses(packet: dict[str, Any]) -> dict[str, Any]
         predictions.append({
             "prediction_id": pid,
             "mechanism_id": mid,
-            "registration_id": proposal.get("registration_id", "proposal"),
-            "revision_id": proposal.get("revision_id", "1"),
+            "registration_id": proposal["registration_id"],
+            "revision_id": proposal["revision_id"],
             "causal_link": {
                 "physical_step": " -> ".join(
                     [node_by_id[source]["variable"]] +
