@@ -148,6 +148,69 @@ def _test_structure_coverage_ledger(case_id, run_id, candidate_rows=None):
     }
 
 
+def generation_audit(case_id, candidates, capacity, decision_id):
+    claims = [row["explanation_claim"] for row in candidates]
+    credential_rows = []
+    for row in candidates:
+        source_credential = row["source_credential"]
+        source = source_credential.get("source_ref") or source_credential.get("fact_id") or "fixture://invalid-credential"
+        credential_kind = {
+            "structure": "alpha_structure",
+            "retrieval": "beta_retrieval",
+            "field_fact": "gamma_field_fact",
+        }.get(source_credential.get("kind"), "alpha_structure")
+        credential_rows.append({
+            "candidate_claim": row["explanation_claim"],
+            "credential_kind": credential_kind,
+            "credential_ref": source,
+        })
+    structure_candidate = next(
+        (row for row in candidates if row["source_credential"].get("kind") == "structure"), None
+    )
+    g3_b = (
+        {"status": "filled", "candidate_claim": structure_candidate["explanation_claim"],
+         "structure_source_ref": structure_candidate["source_credential"]["source_ref"]}
+        if structure_candidate else
+        {"status": "zero_hit", "zero_hit_reason": "No structure credential in this synthetic fixture."}
+    )
+    return {
+        "owner": "Engine", "case_id": case_id,
+        "structure_coverage_ledger": _test_structure_coverage_ledger(case_id, "RUN-1", candidates),
+        "g1_three_layer_coverage": {
+            layer: [row["explanation_claim"] for row in candidates if row.get("l0_g1_layer") == layer]
+            for layer in ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")
+        },
+        "g2_dynamics_separation": {
+            "self_decay_layer_separate": True,
+            "sustained_external_source_layer_separate": True,
+            "display_measurement_distortion_not_displacing_g1": True,
+        },
+        "g3_structural_slots": {
+            "b": g3_b,
+            "f": {"status": "zero_hit", "zero_hit_reason": "No matching structure asset in this synthetic fixture."},
+        },
+        "g4_seat_accounting": {
+            "all_legal_rows_entered_main_area_accounting": True,
+            "accounted_candidate_claims": claims,
+            "terminal_not_counted_rows": [],
+        },
+        "g5_downgrade_proofs": {"status": "no_downgrades", "reason": "Synthetic fixture has no downgraded rows."},
+        "g6_capacity_declaration": {
+            "owner": "Engine", "case_id": case_id, "declared_capacity": capacity,
+            "decision_id": decision_id, "declared_before_generation_ref": "ledger://pre-generation/" + decision_id,
+        },
+        "g7_self_check": {
+            "performed_before_candidate_release": True,
+            "self_check_event_ref": "ledger://self-check/" + decision_id,
+            "candidate_release_event_ref": "ledger://candidate-release/" + decision_id,
+            "self_check_sequence": 1, "candidate_release_sequence": 2,
+            "g1": True, "g2": True, "g3_b_f_and_zero_hit": True,
+            "g4": True, "g5": True, "g6": True, "g8": True,
+        },
+        "g8_row_credentials": {"rows": credential_rows},
+    }
+
+
 class CandidateViewCompilerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
