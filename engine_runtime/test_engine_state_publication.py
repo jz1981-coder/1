@@ -288,8 +288,8 @@ class EngineStatePublicationTests(unittest.TestCase):
                         "mechanism_ids": [mechanism_ids[0]],
                         "covered_symptom_fact_ids": ["SYM-1"],
                         "source_credential": {
-                            "kind": "structure", "position_class": "控制链",
-                            "position_subclass": "供电连接", "source_ref": "L0-structure://control-feed",
+                            "kind": "structure", "position_class": "连接界面",
+                            "position_subclass": "3a 端子/压接", "source_ref": "L0-structure://control-feed",
                         },
                         "score_decision": {
                             "owner": "Engine", "review_status": "approved", "case_id": "PUB-1",
@@ -309,8 +309,8 @@ class EngineStatePublicationTests(unittest.TestCase):
                         "mechanism_ids": [mechanism_ids[1]],
                         "covered_symptom_fact_ids": ["SYM-1"],
                         "source_credential": {
-                            "kind": "structure", "position_class": "控制链",
-                            "position_subclass": "回流连接", "source_ref": "L0-structure://control-return",
+                            "kind": "structure", "position_class": "连接界面",
+                            "position_subclass": "3c 汇接层", "source_ref": "L0-structure://control-return",
                         },
                         "score_decision": {
                             "owner": "Engine", "review_status": "approved", "case_id": "PUB-1",
@@ -330,8 +330,8 @@ class EngineStatePublicationTests(unittest.TestCase):
                         "mechanism_ids": [mechanism_ids[0]],
                         "covered_symptom_fact_ids": ["SYM-1"],
                         "source_credential": {
-                            "kind": "structure", "position_class": "控制链",
-                            "position_subclass": "显示测量支路", "source_ref": "L0-structure://display-source",
+                            "kind": "structure", "position_class": "传感节点",
+                            "position_subclass": "6b 模拟与检测回路", "source_ref": "L0-structure://display-source",
                         },
                         "score_decision": {
                             "owner": "Engine", "review_status": "approved", "case_id": "PUB-1",
