@@ -435,6 +435,22 @@ class EngineMechanismRegistry:
             })
         return snapshot
 
+    def active_mechanism_ids(self, *, case_id: str, run_id: str) -> list[str]:
+        """Return all active mechanism identities for one Engine case/run."""
+        if not _text(case_id) or not _text(run_id):
+            raise ValueError("case_id and run_id are required")
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT registration_id, mechanism_id FROM engine_mechanism_registrations WHERE case_id=? AND run_id=?",
+                (case_id, run_id),
+            ).fetchall()
+        active = []
+        for row in rows:
+            state = self.get_registration(row["registration_id"])
+            if state and state["registration_status"] == "active":
+                active.append(row["mechanism_id"])
+        return sorted(active)
+
     def verify_integrity(self) -> dict[str, Any]:
         with self._connect() as db:
             events = db.execute("SELECT * FROM engine_mechanism_events ORDER BY sequence").fetchall()
