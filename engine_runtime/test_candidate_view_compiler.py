@@ -104,6 +104,10 @@ class CandidateViewCompilerTests(unittest.TestCase):
             case_id="CASE-1", run_id="RUN-1",
             required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
             mechanism_registry=self.registry, candidate_hypotheses=candidates,
+            capacity_declaration={
+                "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 10,
+                "decision_id": "CAPACITY-CASE-1", "review_ref": "capacity://CASE-1",
+            },
         )
 
     def test_compiles_case_scoped_rows_with_registry_identity_and_sigma(self):
@@ -136,7 +140,10 @@ class CandidateViewCompilerTests(unittest.TestCase):
             mechanism_registry=self.registry, candidate_hypotheses=[
                 candidate(self.mechanisms[0], "Candidate A: control-feed interruption", "SCORE-3", 0.42, "F1"),
                 candidate(self.mechanisms[1], "Candidate B: high-resistance return", "SCORE-4", 0.31, "F2"),
-            ], previous_snapshot_id=first["candidate_views"]["snapshot_id"],
+            ], capacity_declaration={
+                "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 10,
+                "decision_id": "CAPACITY-CASE-1-R2", "review_ref": "capacity://CASE-1/R2",
+            }, previous_snapshot_id=first["candidate_views"]["snapshot_id"],
         )
         self.assertEqual(second["status"], "compiled", second)
         first_ids = {row["view_row_id"] for row in first["candidate_views"]["rows"]}
@@ -227,14 +234,52 @@ class CandidateViewCompilerTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("cannot create a new candidate row" in error for error in result["errors"]))
 
-    def test_capacity_conflict_never_drops_candidate_rows(self):
+    def test_six_candidates_are_not_rejected_by_a_hardcoded_five_row_compiler_limit(self):
         rows = [
             candidate(self.mechanisms[0], f"Candidate {i}", f"SCORE-{i}", 0.2)
             for i in range(6)
         ]
         result = self.compile(rows)
-        self.assertEqual(result["status"], "candidate_capacity_conflict")
-        self.assertTrue(any("no row was dropped" in error for error in result["errors"]))
+        self.assertEqual(result["status"], "compiled", result)
+        self.assertEqual(result["candidate_views"]["candidate_count"], 6)
+        self.assertEqual(result["candidate_views"]["s6_capacity_state"],
+                         "original_rule_undefined_for_this_combination")
+
+    def test_capacity_is_declared_per_case_and_never_silently_truncated(self):
+        rows = [
+            candidate(self.mechanisms[0], f"Candidate {i}", f"SCORE-{i}", 0.2)
+            for i in range(3)
+        ]
+        result = compile_engine_candidate_view(
+            case_id="CASE-1", run_id="RUN-1",
+            required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
+            mechanism_registry=self.registry, candidate_hypotheses=rows,
+            capacity_declaration={
+                "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 2,
+                "decision_id": "CAPACITY-LOW", "review_ref": "capacity://low",
+            },
+        )
+        self.assertEqual(result["status"], "capacity_declaration_exceeded")
+        self.assertEqual(result["candidate_count"], 3)
+        self.assertEqual(result["declared_main_area_capacity"], 2)
+        self.assertTrue(any("no candidate was dropped" in error for error in result["errors"]))
+
+    def test_missing_or_cross_case_capacity_declaration_blocks(self):
+        rows = [
+            candidate(self.mechanisms[0], "Candidate A", "SCORE-1"),
+            candidate(self.mechanisms[1], "Candidate B", "SCORE-2"),
+        ]
+        result = compile_engine_candidate_view(
+            case_id="CASE-1", run_id="RUN-1",
+            required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
+            mechanism_registry=self.registry, candidate_hypotheses=rows,
+            capacity_declaration={
+                "owner": "Engine", "case_id": "OTHER", "main_area_capacity": 10,
+                "decision_id": "CAPACITY-WRONG", "review_ref": "capacity://wrong",
+            },
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("capacity declaration" in error for error in result["errors"]))
 
     def test_jointly_required_needs_connected_and_independently_falsifiable_members(self):
         rows = [{
