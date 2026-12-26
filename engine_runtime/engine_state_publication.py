@@ -111,6 +111,16 @@ def publish_generated_engine_state(
         identities = _identity_map(packet)
     except ValueError as exc:
         return {"status": "rejected", "errors": [str(exc)]}
+    for index, row in enumerate(rows):
+        members = row.get("member_registrations") if isinstance(row, dict) else None
+        if not isinstance(members, list) or not members:
+            return {"status": "rejected", "errors": [f"candidate row {index} requires Engine member registrations"]}
+        for member in members:
+            if not isinstance(member, dict):
+                return {"status": "rejected", "errors": [f"candidate row {index} member registration must be an object"]}
+            mid = member.get("mechanism_id")
+            if mid not in identities or (member.get("registration_id"), member.get("revision_id")) != identities[mid]:
+                return {"status": "rejected", "errors": [f"candidate row {index} member identity does not match Engine registry"]}
 
     generated = invoke_physical_hypothesis_model(packet, model_adapter)
     if generated.get("status") != "validated":
