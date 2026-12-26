@@ -10,9 +10,48 @@ CLAIMS = [
 ]
 
 
+def _test_structure_coverage_ledger(case_id, run_id):
+    from engine_runtime.structure_asset_taxonomy import POSITION_CLASSES, FIVE_CHAINS
+    hold_rows = []
+    positions = {}
+    for index, position in enumerate(POSITION_CLASSES):
+        hold_id = "HOLD-" + str(index)
+        hold_rows.append({
+            "hold_id": hold_id, "coordinate": position,
+            "reason": "Synthetic test fixture retains this unlocalized position.",
+            "source_ref": "fixture://position/" + position,
+            "survival_predicate": "A same-state observation remains compatible.",
+            "death_predicate": "A contradictory same-state observation falsifies this branch.",
+            "chain_effect": "Reconcile dependent downstream branches if confirmed.",
+            "abandon_predicate": "Abandon if the physical position is absent in the verified structure.",
+        })
+        positions[position] = {
+            "status": "pending", "reason": "Synthetic fixture: unresolved position is explicitly retained.",
+            "hold_row_ids": [hold_id],
+        }
+    chains = {
+        chain: {"trigger_status": "not_indicated",
+                "reason": "Synthetic fixture contains no chain-carrier indication.",
+                "basis_fact_ids": ["fixture://chain-screen/" + chain]}
+        for chain in FIVE_CHAINS
+    }
+    return {
+        "schema": "l0_structure_coverage_v1", "owner": "Engine",
+        "case_id": case_id, "run_id": run_id,
+        "positions": positions, "chains": chains, "hold_rows": hold_rows,
+        "parallel_branch_gate": {
+            "trigger_status": "not_triggered",
+            "reason": "Synthetic fixture does not meet any L0 parallel-branch trigger.",
+            "basis_fact_ids": ["fixture://branch-screen"],
+            "branches": [],
+        },
+    }
+
+
 def valid_audit():
     return {
         "owner": "Engine", "case_id": "CASE-AUDIT",
+        "structure_coverage_ledger": _test_structure_coverage_ledger(CASE-AUDIT, "RUN-AUDIT"),
         "g1_three_layer_coverage": {
             "unit_self_driven": [CLAIMS[0]],
             "external_sustained_source": [CLAIMS[1]],
