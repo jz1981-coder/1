@@ -46,10 +46,18 @@ def _proposal(mid, pid, registration, revision, failure_mode, source_node, targe
     }
 
 
-def _test_structure_coverage_ledger(case_id, run_id):
+def _test_structure_coverage_ledger(case_id, run_id, candidate_rows=None):
     from engine_runtime.structure_asset_taxonomy import POSITION_CLASSES, FIVE_CHAINS
+    rows = candidate_rows or []
     hold_rows = []
     positions = {}
+    position_claims = {position: [] for position in POSITION_CLASSES}
+    for row in rows:
+        credential = row.get("source_credential", {}) if isinstance(row, dict) else {}
+        if isinstance(credential, dict) and credential.get("kind") == "structure":
+            position = credential.get("position_class")
+            if position in position_claims:
+                position_claims[position].append(row.get("explanation_claim"))
     for index, position in enumerate(POSITION_CLASSES):
         hold_id = "HOLD-" + str(index)
         hold_rows.append({
@@ -61,10 +69,16 @@ def _test_structure_coverage_ledger(case_id, run_id):
             "chain_effect": "Reconcile dependent downstream branches if confirmed.",
             "abandon_predicate": "Abandon if the physical position is absent in the verified structure.",
         })
-        positions[position] = {
-            "status": "pending", "reason": "Synthetic fixture: unresolved position is explicitly retained.",
-            "hold_row_ids": [hold_id],
-        }
+        if position_claims[position]:
+            positions[position] = {
+                "status": "candidate", "candidate_claims": position_claims[position],
+                "source_refs": ["fixture://position/" + position],
+            }
+        else:
+            positions[position] = {
+                "status": "pending", "reason": "Synthetic fixture: unresolved position is explicitly retained.",
+                "hold_row_ids": [hold_id],
+            }
     chains = {
         chain: {"trigger_status": "not_indicated",
                 "reason": "Synthetic fixture contains no chain-carrier indication.",
@@ -88,7 +102,7 @@ def _publication_generation_audit(case_id, rows, capacity, decision_id):
     claims = [row["explanation_claim"] for row in rows]
     return {
         "owner": "Engine", "case_id": case_id,
-        "structure_coverage_ledger": _test_structure_coverage_ledger("PUB-1", "RUN-PUB-1"),
+        "structure_coverage_ledger": _test_structure_coverage_ledger(case_id, "RUN-PUB-1", rows),
         "g1_three_layer_coverage": {
             layer: [row["explanation_claim"] for row in rows if row.get("l0_g1_layer") == layer]
             for layer in ("unit_self_driven", "external_sustained_source", "display_measurement_distortion")
