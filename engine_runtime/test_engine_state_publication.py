@@ -90,6 +90,10 @@ class EngineStatePublicationTests(unittest.TestCase):
             calls = []
             def adapter(request):
                 calls.append(request["request_id"])
+                self.assertEqual(
+                    request["input_payload"]["allowed_mechanism_identities"],
+                    full_engine_packet()["mechanism_identity_snapshots"],
+                )
                 return model_response()
             result = publish_generated_engine_state(full_engine_packet(), store, adapter)
             self.assertEqual(result["status"], "published", result)
