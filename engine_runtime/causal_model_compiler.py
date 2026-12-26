@@ -92,8 +92,9 @@ def compile_physical_causal_hypotheses(packet: dict[str, Any]) -> dict[str, Any]
         required_text = ("registration_id", "revision_id", "initiating_condition",
                          "initiating_variable", "initiating_direction", "failure_mode",
                          "physical_process", "source_node_id", "target_node_id")
-        if any(not _text(proposal.get(field)) for field in required_text):
-            errors.append(f"{prefix} missing initiating condition, variable/direction, failure mode/process or path endpoints")
+        missing_fields = [field for field in required_text if not _text(proposal.get(field))]
+        if missing_fields:
+            errors.append(f"{prefix} missing required Engine mechanism identity/physical fields: {missing_fields}")
             continue
         if proposal["initiating_direction"] not in ("increase", "decrease"):
             errors.append(f"{prefix}.initiating_direction must be increase or decrease")
