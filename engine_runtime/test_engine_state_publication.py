@@ -204,6 +204,10 @@ class EngineStatePublicationTests(unittest.TestCase):
                 required_symptom_fact_ids=["SYM-1"],
                 fact_registry=packet["engine_fact_registry"],
                 mechanism_registry=registry,
+                capacity_declaration={
+                    "owner": "Engine", "case_id": "PUB-1", "main_area_capacity": 4,
+                    "decision_id": "CAPACITY-PUB-1", "review_ref": "capacity://PUB-1",
+                },
                 candidate_hypotheses=[
                     {
                         "explanation_claim": "Candidate A: control-feed interruption explains the failed start.",
