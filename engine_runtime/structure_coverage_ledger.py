@@ -48,9 +48,25 @@ def _hold_by_id(ledger: dict[str, Any], errors: list[str]) -> dict[str, dict[str
     return result
 
 
+def _iter_fact_references(value: Any, path: str = "structure_coverage_ledger"):
+    """Yield explicit *_fact_ids references; infer no facts from prose or source URLs."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            child_path = f"{path}.{key}"
+            if key.endswith("_fact_ids") and isinstance(child, list):
+                observed_only = key in ("basis_fact_ids", "observed_exclusion_fact_ids")
+                for index, fact_id in enumerate(child):
+                    yield child_path + f"[{index}]", fact_id, observed_only
+            else:
+                yield from _iter_fact_references(child, child_path)
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            yield from _iter_fact_references(child, path + f"[{index}]")
+
+
 def validate_structure_coverage_ledger(
     *, case_id: str, run_id: str, candidate_rows: list[dict[str, Any]],
-    ledger: dict[str, Any],
+    ledger: dict[str, Any], fact_registry: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     if (not isinstance(ledger, dict) or ledger.get("owner") != "Engine"
@@ -247,6 +263,28 @@ def validate_structure_coverage_ledger(
                 errors.append("parallel branch qualifying candidate count must equal all action-engaged whole-symptom branches")
     else:
         errors.append("parallel-branch trigger_status must be triggered or not_triggered; unresolved trigger must use the information-insufficient exit")
+
+    # Phase113: bind each declared fact reference to this case/run's Engine fact registry.
+    # Pending raw evidence is not an accepted fact and cannot satisfy this gate.
+    if fact_registry is not None:
+        if not isinstance(fact_registry, list):
+            errors.append("Phase113 requires the current Engine fact registry as a list")
+        else:
+            facts = {row.get("fact_id"): row for row in fact_registry
+                     if isinstance(row, dict) and _text(row.get("fact_id"))}
+            if len(facts) != len(fact_registry):
+                errors.append("Engine fact registry contains malformed rows or duplicate/missing fact IDs")
+            for field_path, fact_id, observed_only in _iter_fact_references(ledger):
+                fact = facts.get(fact_id)
+                if fact is None:
+                    errors.append(f"{field_path} references fact {fact_id} absent from the current Engine fact registry")
+                    continue
+                if fact.get("epistemic_status") not in ("observed", "inferred"):
+                    errors.append(f"{field_path} references {fact_id} which is not an accepted observed/inferred Engine fact")
+                if observed_only and fact.get("epistemic_status") != "observed":
+                    errors.append(f"{field_path} requires Engine-observed evidence; {fact_id} is not observed")
+                if fact.get("case_id") not in (None, case_id) or fact.get("run_id") not in (None, run_id):
+                    errors.append(f"{field_path} references {fact_id} from a different case/run")
 
     if errors:
         return {"status": "blocked", "errors": errors, "semantic_verification": "not_proven_by_structural_receipt"}
