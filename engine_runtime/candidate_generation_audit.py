@@ -27,6 +27,7 @@ def validate_candidate_generation_audit(
     candidate_rows: list[dict[str, Any]],
     audit: dict[str, Any],
     run_id: str | None = None,
+    fact_registry: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     claims = {
@@ -195,6 +196,7 @@ def validate_candidate_generation_audit(
     coverage = validate_structure_coverage_ledger(
         case_id=case_id, run_id=run_id, candidate_rows=candidate_rows,
         ledger=audit.get("structure_coverage_ledger") if isinstance(audit, dict) else None,
+        fact_registry=fact_registry,
     )
     if coverage.get("status") != "structurally_complete":
         errors.extend(coverage.get("errors", ["L0 structure coverage ledger failed"]))
