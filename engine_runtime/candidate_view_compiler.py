@@ -176,6 +176,12 @@ def compile_engine_candidate_view(
             "status": "blocked_candidate_generation_audit",
             "errors": generation_audit_result.get("errors", ["candidate generation audit failed"]),
         }
+    audit_capacity = generation_audit.get("g6_capacity_declaration", {})
+    if (audit_capacity.get("declared_capacity") != capacity_declaration["main_area_capacity"]
+            or audit_capacity.get("decision_id") != capacity_declaration["decision_id"]):
+        return {"status": "blocked_candidate_generation_audit", "errors": [
+            "G6 audit capacity and decision identity must exactly match the Engine capacity declaration used by the compiler"
+        ]}
 
     try:
         mechanism_ids = mechanism_registry.active_mechanism_ids(case_id=case_id, run_id=run_id)
