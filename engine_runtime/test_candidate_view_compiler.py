@@ -313,6 +313,18 @@ class CandidateViewCompilerTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("Engine-observed" in error for error in result["errors"]))
 
+    def test_invented_position_class_and_subclass_block_candidate_creation(self):
+        rows = [
+            candidate(self.mechanisms[0], "Candidate A", "SCORE-A"),
+            candidate(self.mechanisms[1], "Candidate B", "SCORE-B"),
+            candidate(self.mechanisms[2], "Candidate C", "SCORE-C"),
+        ]
+        rows[0]["source_credential"]["position_class"] = "电气侧"
+        rows[0]["source_credential"]["position_subclass"] = "控制回路"
+        result = self.compile(rows)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("nine L0 closed classes" in error for error in result["errors"]))
+
     def test_g8_retrieval_credential_requires_complete_provenance(self):
         rows = [
             candidate(self.mechanisms[0], "Candidate A", "SCORE-1"),
