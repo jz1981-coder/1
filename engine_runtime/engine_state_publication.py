@@ -13,6 +13,7 @@ from typing import Any, Callable
 from engine_runtime.hypothesis_generation import invoke_physical_hypothesis_model
 from engine_runtime.physical_model_validator import validate_engine_physical_models
 from engine_runtime.knife_prediction_projection import project_engine_predictions_to_knife
+from engine_runtime.candidate_generation_audit import validate_candidate_generation_audit
 
 
 REQUIRED_PUBLICATION_FIELDS = (
@@ -95,6 +96,17 @@ def publish_generated_engine_state(
     rows = views["rows"]
     if views.get("candidate_count") != len(rows):
         return {"status": "rejected", "errors": ["candidate_views.candidate_count must equal row count"]}
+    if views.get("generation_audit_status") != "structurally_complete":
+        return {"status": "blocked_candidate_generation_audit", "errors": [
+            "candidate view has no structurally complete mandatory L0 G1-G8 generation audit"
+        ]}
+    generation_audit = validate_candidate_generation_audit(
+        case_id=packet["case_id"], candidate_rows=rows,
+        audit=views.get("generation_audit"),
+    )
+    if generation_audit.get("status") != "structurally_complete":
+        return {"status": "blocked_candidate_generation_audit",
+                "errors": generation_audit.get("errors", ["candidate generation audit revalidation failed"])}
     if views.get("s6_capacity_state") == "original_rule_undefined_for_this_combination":
         return {"status": "blocked_s6_original_rule_undefined", "errors": [
             "L0 S6 does not define this candidate-count/sigma combination; preserve the complete candidate view and record the undefined cell without publishing a Knife-authorizing state"
