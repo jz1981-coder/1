@@ -31,6 +31,11 @@ def validate_candidate_generation_audit(
         for row in candidate_rows
         if isinstance(row, dict) and _text(row.get("explanation_claim"))
     }
+    candidate_by_claim = {
+        row.get("explanation_claim"): row
+        for row in candidate_rows
+        if isinstance(row, dict) and _text(row.get("explanation_claim"))
+    }
     if not isinstance(audit, dict) or audit.get("owner") != "Engine" or audit.get("case_id") != case_id:
         return {"status": "blocked", "errors": ["Engine-owned case-bound candidate_generation_audit is required"]}
 
@@ -68,8 +73,14 @@ def validate_candidate_generation_audit(
                 continue
             status = item.get("status")
             if status == "filled":
-                if item.get("candidate_claim") not in claims or not _text(item.get("structure_source_ref")):
-                    errors.append(f"G3 slot ({slot}) filled receipt must bind an actual candidate and replayable structure source")
+                candidate_claim = item.get("candidate_claim")
+                candidate = candidate_by_claim.get(candidate_claim)
+                credential = candidate.get("source_credential") if isinstance(candidate, dict) else None
+                if (candidate_claim not in claims or not _text(item.get("structure_source_ref"))
+                        or not isinstance(credential, dict)
+                        or credential.get("kind") != "structure"
+                        or credential.get("source_ref") != item.get("structure_source_ref")):
+                    errors.append(f"G3 slot ({slot}) filled receipt must bind an actual candidate and its exact replayable structure credential")
             elif status == "zero_hit":
                 if not _text(item.get("zero_hit_reason")):
                     errors.append(f"G3 slot ({slot}) zero-hit receipt requires a specific reason")
@@ -80,8 +91,12 @@ def validate_candidate_generation_audit(
     g4 = audit.get("g4_seat_accounting")
     if not isinstance(g4, dict) or g4.get("all_legal_rows_entered_main_area_accounting") is not True:
         errors.append("G4 must affirm normal main-area accounting for every legal candidate row")
-    if isinstance(g4, dict) and g4.get("terminal_not_counted_rows"):
-        errors.append("G4 forbids a terminal 'not counted' state for legal candidates")
+    if isinstance(g4, dict):
+        accounted = g4.get("accounted_candidate_claims")
+        if not isinstance(accounted, list) or len(accounted) != len(claims) or set(accounted) != claims:
+            errors.append("G4 must enumerate every actual candidate claim exactly once in normal main-area accounting")
+        if g4.get("terminal_not_counted_rows"):
+            errors.append("G4 forbids a terminal 'not counted' state for legal candidates")
 
     # G5: every downgrade needs full enumeration, per-mechanism incompatibility, destination and re-entry.
     g5 = audit.get("g5_downgrade_proofs")
@@ -128,18 +143,34 @@ def validate_candidate_generation_audit(
         if not isinstance(row_credentials, list):
             errors.append("G8 row credential list is missing")
         else:
+            credential_claims = [row.get("candidate_claim") for row in row_credentials if isinstance(row, dict)]
+            if len(row_credentials) != len(claims) or len(credential_claims) != len(set(credential_claims)) or set(credential_claims) != claims:
+                errors.append("G8 requires exactly one credential row for every candidate and forbids duplicate or extra credentials")
             by_claim = {row.get("candidate_claim"): row for row in row_credentials if isinstance(row, dict)}
             for claim in claims:
                 item = by_claim.get(claim)
-                if not isinstance(item, dict) or item.get("credential_kind") not in ("alpha_structure", "beta_retrieval", "gamma_field_fact"):
-                    errors.append(f"G8 candidate row lacks a valid alpha/beta/gamma credential: {claim}")
-                elif not _text(item.get("credential_ref")):
-                    errors.append(f"G8 candidate row credential is not replayable: {claim}")
+                candidate = candidate_by_claim.get(claim)
+                source = candidate.get("source_credential") if isinstance(candidate, dict) else None
+                expected_kind = {"structure": "alpha_structure", "retrieval": "beta_retrieval", "field_fact": "gamma_field_fact"}.get(
+                    source.get("kind") if isinstance(source, dict) else None
+                )
+                if not isinstance(item, dict) or item.get("credential_kind") != expected_kind:
+                    errors.append(f"G8 candidate row credential type must exactly match its source credential: {claim}")
+                elif (not _text(item.get("credential_ref"))
+                        or item.get("credential_ref") != source.get("source_ref")):
+                    errors.append(f"G8 candidate row credential must use the exact replayable source reference: {claim}")
 
     # G7 is the integrated audit receipt. Missing any upstream proof is recorded as not auditable.
     g7 = audit.get("g7_self_check")
-    if not isinstance(g7, dict) or g7.get("performed_before_candidate_release") is not True:
-        errors.append("G7 pre-release self-check receipt is missing")
+    if (not isinstance(g7, dict) or g7.get("performed_before_candidate_release") is not True
+            or not _text(g7.get("self_check_event_ref"))
+            or not _text(g7.get("candidate_release_event_ref"))
+            or not isinstance(g7.get("self_check_sequence"), int)
+            or isinstance(g7.get("self_check_sequence"), bool)
+            or not isinstance(g7.get("candidate_release_sequence"), int)
+            or isinstance(g7.get("candidate_release_sequence"), bool)
+            or g7.get("self_check_sequence") >= g7.get("candidate_release_sequence")):
+        errors.append("G7 requires replayable self-check/release event references and a strictly earlier self-check sequence")
     else:
         required = ("g1", "g2", "g3_b_f_and_zero_hit", "g4", "g5", "g6", "g8")
         for item in required:
