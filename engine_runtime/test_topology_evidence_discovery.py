@@ -61,7 +61,7 @@ class TopologyEvidenceDiscoveryTests(unittest.TestCase):
             {"fact_id": "F2", "epistemic_status": "observed", "statement": "QF1 feeds J1."},
         ])
         self.assertEqual(result["explicit_relation_count"], 1)
-        self.assertEqual(result["relation_evidence"][0]["fact_id"], "F1")
+        self.assertEqual(result["relation_evidence"][0]["fact_ids"], ["F1", "F2"])
 
     def test_phase94_seven_source_snapshots_do_not_fabricate_topology(self):
         source = Path(__file__).resolve().parents[1] / "blind_tests" / "phase94_inputs" / "phase94_engine_snapshots_v1.json"
