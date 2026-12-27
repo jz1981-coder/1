@@ -166,6 +166,41 @@ class StructureCoverageLedgerTests(unittest.TestCase):
         self.assertEqual(result["parallel_branch_screen"]["status"], "unknown")
         self.assertFalse(result["negative_inference_permitted"])
 
+
+    def test_phase114_observed_power_and_breaker_facts_override_negative_ledger_declarations(self):
+        facts = [{
+            "fact_id": "OBS-TRIP", "epistemic_status": "observed",
+            "statement": "Pressing start trips the 6A breaker instantly.",
+        }]
+        ledger = valid_ledger()
+        for chain in FIVE_CHAINS:
+            ledger["chains"][chain]["basis_fact_ids"] = ["OBS-TRIP"]
+        ledger["parallel_branch_gate"]["basis_fact_ids"] = ["OBS-TRIP"]
+        result = validate_structure_coverage_ledger(
+            case_id="CASE-1", run_id="RUN-1", candidate_rows=[], ledger=ledger,
+            fact_registry=facts,
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("observed facts trigger the parallel-branch STOP gate" in e for e in result["errors"]))
+        self.assertTrue(any("observed facts trigger power_chain" in e for e in result["errors"]))
+
+    def test_phase114_no_positive_match_cannot_be_recorded_as_proven_not_indicated(self):
+        facts = [{
+            "fact_id": "OBS-GENERAL", "epistemic_status": "observed",
+            "statement": "Machine performance is abnormal.",
+        }]
+        ledger = valid_ledger()
+        for chain in FIVE_CHAINS:
+            ledger["chains"][chain]["basis_fact_ids"] = ["OBS-GENERAL"]
+        ledger["parallel_branch_gate"]["basis_fact_ids"] = ["OBS-GENERAL"]
+        result = validate_structure_coverage_ledger(
+            case_id="CASE-1", run_id="RUN-1", candidate_rows=[], ledger=ledger,
+            fact_registry=facts,
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("no positive signal_chain match is not proof of absence" in e for e in result["errors"]))
+        self.assertTrue(any("no positive parallel-branch match is not proof of absence" in e for e in result["errors"]))
+
     def test_missing_position_class_blocks(self):
         ledger = valid_ledger()
         ledger["positions"].pop("调整量")
