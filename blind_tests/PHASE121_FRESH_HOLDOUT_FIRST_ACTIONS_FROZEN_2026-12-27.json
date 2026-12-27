@@ -1,0 +1,64 @@
+{
+  "schema_version": "phase121_fresh_holdout_first_actions_v1",
+  "freeze_date": "2026-12-27",
+  "repository": "jz1981-coder/1",
+  "branch": "redesign/knife-diagnostic-strategy-v2",
+  "source": "Library file: 工业设备维修案例集_全量1393例.md",
+  "answer_rows_opened_before_freeze": false,
+  "cases": [
+    {
+      "case_id": "C1415",
+      "source_symptom_line": 1363,
+      "symptom_only": "最初,它偶尔在主轴换速、高低档转换时出现“主轴编码器0位标志”报警,等设备重新启动后,故障又没有了,还可以继续加工。后来严重时,只要主轴转速发生变化,它马上报警,至此,设备已无法加工",
+      "equipment_context": "TH42160C龙门加工中心；SIEMENS伺服电机与HEIDENHAIN编码器",
+      "primary_action": {
+        "action_id": "C1415-A1",
+        "action": "在一次受控的主轴换速过程中，同步记录速度指令、实际转速、编码器零位/参考标志信号、反馈状态和首个报警时刻；与稳定转速时的同类记录对照。",
+        "target_boundary": "主轴速度变化命令 → 主轴编码器参考标志/反馈 → 数控系统报警",
+        "separates": [
+          "编码器参考标志或反馈在转速变化时丢失/畸变",
+          "速度变化过程中的控制/驱动响应异常",
+          "反馈线路、供电或屏蔽在动态状态下异常"
+        ],
+        "safety": "不屏蔽报警、不跨接保护、不在危险转速下人为重复触发；按设备允许的速度变化范围采集。"
+      },
+      "answer_key": null
+    },
+    {
+      "case_id": "C1420",
+      "source_symptom_line": 1368,
+      "symptom_only": "一台840D系统的TH42160龙门加工中心,具有X、Y、Z三个进给和一个刀库T四个伺服轴。出现Z轴电机超温报警,伺服驱动器上报警红灯亮。",
+      "equipment_context": "SIEMENS 840D；TH42160；X/Y/Z进给轴与刀库T轴",
+      "primary_action": {
+        "action_id": "C1420-A1",
+        "action": "在Z轴同一代表性运动工况下，同步记录电机三相电流/驱动负载、轴运动状态和电机温升趋势，并与同机可比轴或历史正常工况对照；同时确认电机冷却通道状态。",
+        "target_boundary": "Z轴驱动输出/电机负载 → 电机发热与冷却散热",
+        "separates": [
+          "异常负载/机械阻力导致电流和发热上升",
+          "电机本体或冷却散热能力异常",
+          "驱动输出或相电流不平衡造成异常发热"
+        ],
+        "safety": "先核对驱动器和电机额定/允许值；不持续运行至热保护，不解除温度保护。"
+      },
+      "answer_key": null
+    },
+    {
+      "case_id": "C1430",
+      "source_symptom_line": 1378,
+      "symptom_only": "A轴转台原来正常回零时标识精确定位在“110”的位置上,现在每次回零的位置不能正确回到该位置,且每次指示的位置都不尽相同。",
+      "equipment_context": "PLANOMAT MC407数控强力成形磨床；A轴转台",
+      "primary_action": {
+        "action_id": "C1430-A1",
+        "action": "在安全允许的低速条件下，重复记录A轴同方向回参考点过程中的NC位置、编码器参考脉冲/零位信号与转台实体刻度标记位置，确认偏差首先出现在哪个接口。",
+        "target_boundary": "A轴机械转台基准 → 位置反馈/参考脉冲 → NC回零位置",
+        "separates": [
+          "机械基准/传动连接发生相对位移",
+          "编码器参考脉冲或位置反馈不稳定",
+          "回零控制条件/信号采集时序不一致"
+        ],
+        "safety": "低速、清空转台运动范围；不跨接限位或屏蔽保护。"
+      },
+      "answer_key": null
+    }
+  ]
+}

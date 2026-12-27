@@ -1,0 +1,781 @@
+{
+  "schema_version": "1.0.0",
+  "status": "K01-K05_atomized_and_enforced_in_experimental_assembly_runtime_not_field_authorization",
+  "source_catalog_id": "three-master-experience-atoms-v1",
+  "classification_note": "K01-K05 have atomized structural action-intent checks enforced on the complete experimental Knife action pool before strategy ranking. Operator-bound actions must carry the contract on the compiled action; key Engine evidence, path mapping and G0 claims are checked against the Engine case context. This is not field-work authorization or proof of physical correctness. K06-K19 retain first-pass typed mappings only and remain pending atomization/runtime enforcement.",
+  "operators": [
+    {
+      "operator_id": "K01",
+      "conditions": [
+        {
+          "condition_id": "K01-D1",
+          "kind": "action_invariant",
+          "original_text": "一次问多个问题；把用户推测写成仪表事实；要求用户重现危险故障。",
+          "constraint": "一次问多个问题；把用户推测写成仪表事实；要求用户重现危险故障。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K01-D2",
+          "kind": "action_invariant",
+          "original_text": "不破坏唯一触发窗口；已有记录优先于重新操作。",
+          "constraint": "不破坏唯一触发窗口；已有记录优先于重新操作。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K01-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K02",
+      "conditions": [
+        {
+          "condition_id": "K02-D1",
+          "kind": "case_predicate",
+          "original_text": "单一症状无共享依赖证据；把多个症状先验合并为一个根因。",
+          "required_fact_types": [
+            "shared_dependency_evidence"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K02-D2",
+          "kind": "action_invariant",
+          "original_text": "公共点优先是待验证假设，不是共因定罪。",
+          "constraint": "公共点优先是待验证假设，不是共因定罪。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K02-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K03",
+      "conditions": [
+        {
+          "condition_id": "K03-D1",
+          "kind": "action_invariant",
+          "original_text": "把三回路当固定箱体或三次隔离动作；没有结构依据就拆线。",
+          "constraint": "把三回路当固定箱体或三次隔离动作；没有结构依据就拆线。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K03-D2",
+          "kind": "action_invariant",
+          "original_text": "功能分层不是具体元件判据，阈值由 Engine/L1 有效判据提供。",
+          "constraint": "功能分层不是具体元件判据，阈值由 Engine/L1 有效判据提供。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K03-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K04",
+      "conditions": [
+        {
+          "condition_id": "K04-D1",
+          "kind": "case_predicate",
+          "original_text": "路径角色未识别；不同状态下读数直接比较；无目标全端子测量。",
+          "required_fact_types": [
+            "path_role_mapping",
+            "measurement_state_window"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K04-D2",
+          "kind": "action_invariant",
+          "original_text": "目标测点、状态窗口和可判读结果必须由当前结构映射给出。",
+          "constraint": "目标测点、状态窗口和可判读结果必须由当前结构映射给出。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K04-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K05",
+      "conditions": [
+        {
+          "condition_id": "K05-D1",
+          "kind": "case_predicate",
+          "original_text": "未建立真实模式对照；因自动异常直接换电机、泵或变频器。",
+          "required_fact_types": [
+            "mode_comparison_evidence"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K05-D2",
+          "kind": "action_invariant",
+          "original_text": "模式差异是定位线索，不自动等于反馈传感器损坏。",
+          "constraint": "模式差异是定位线索，不自动等于反馈传感器损坏。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K05-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K06",
+      "conditions": [
+        {
+          "condition_id": "K06-D1",
+          "kind": "action_invariant",
+          "original_text": "为取数据反复危险启动；用冷态静态读数排除动态/热态故障。",
+          "constraint": "为取数据反复危险启动；用冷态静态读数排除动态/热态故障。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K06-D2",
+          "kind": "action_invariant",
+          "original_text": "若无法覆盖原窗口，明确验收/诊断仍未完成。",
+          "constraint": "若无法覆盖原窗口，明确验收/诊断仍未完成。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K06-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K07",
+      "conditions": [
+        {
+          "condition_id": "K07-D1",
+          "kind": "safety_gate",
+          "original_text": "默认断开全部负载；忽略公共N/PE、并联支路或残留拓扑；未确认安全就脱载。",
+          "required_fact_types": [
+            "case_specific_applicability_evidence"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K07-D2",
+          "kind": "safety_gate",
+          "original_text": "不是每台设备都允许脱载，动作须通过 G0 和可恢复性检查。",
+          "required_fact_types": [
+            "case_specific_applicability_evidence"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K07-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K08",
+      "conditions": [
+        {
+          "condition_id": "K08-D1",
+          "kind": "action_invariant",
+          "original_text": "擅自调大保护器、旁路保护、反复合闸或按跳闸层级直接判根因。",
+          "constraint": "擅自调大保护器、旁路保护、反复合闸或按跳闸层级直接判根因。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K08-D2",
+          "kind": "action_invariant",
+          "original_text": "保护器动作是保护结果，不是根因本身。",
+          "constraint": "保护器动作是保护结果，不是根因本身。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K08-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K09",
+      "conditions": [
+        {
+          "condition_id": "K09-D1",
+          "kind": "action_invariant",
+          "original_text": "用三相电压正常证明电机全正常；忽略机械卡滞；凭经验调大保护整定。",
+          "constraint": "用三相电压正常证明电机全正常；忽略机械卡滞；凭经验调大保护整定。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K09-D2",
+          "kind": "action_invariant",
+          "original_text": "电气与机械可并存，测量条件和电机接法必须按本机核实。",
+          "constraint": "电气与机械可并存，测量条件和电机接法必须按本机核实。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K09-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K10",
+      "conditions": [
+        {
+          "condition_id": "K10-D1",
+          "kind": "safety_gate",
+          "original_text": "用普通钳表替代专用剩余电流测量；未断开敏感电子设备就摇绝缘；普通用户执行高压电缆故障定位。",
+          "required_fact_types": [
+            "case_specific_applicability_evidence"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K10-D2",
+          "kind": "safety_gate",
+          "original_text": "测试电压、隔离条件和人员资质必须满足设备要求。",
+          "required_fact_types": [
+            "case_specific_applicability_evidence"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K10-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K11",
+      "conditions": [
+        {
+          "condition_id": "K11-D1",
+          "kind": "action_invariant",
+          "original_text": "因单一异常读数直接判设备故障；同一仪表重复读数当作独立证据。",
+          "constraint": "因单一异常读数直接判设备故障；同一仪表重复读数当作独立证据。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K11-D2",
+          "kind": "action_invariant",
+          "original_text": "仪表核验与设备根因诊断分开，不能混成同一结论。",
+          "constraint": "仪表核验与设备根因诊断分开，不能混成同一结论。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K11-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K12",
+      "conditions": [
+        {
+          "condition_id": "K12-D1",
+          "kind": "safety_gate",
+          "original_text": "跨板型套电流阈值；无保护条件反复上电；把单个瞬时电流当时间序列。",
+          "required_fact_types": [
+            "board_identity_and_measurement_context"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K12-D2",
+          "kind": "case_predicate",
+          "original_text": "电流值必须绑定板型、供电、测量位置和时间窗口。",
+          "required_fact_types": [
+            "board_identity_and_measurement_context"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K12-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K13",
+      "conditions": [
+        {
+          "condition_id": "K13-D1",
+          "kind": "action_invariant",
+          "original_text": "供电/复位未成立就先换CPU/桥芯片；跨架构套诊断卡代码。",
+          "constraint": "供电/复位未成立就先换CPU/桥芯片；跨架构套诊断卡代码。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K13-D2",
+          "kind": "case_predicate",
+          "original_text": "代码、灯态和启动顺序必须按当前板型解释。",
+          "required_fact_types": [
+            "board_architecture_identity"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K13-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K14",
+      "conditions": [
+        {
+          "condition_id": "K14-D1",
+          "kind": "case_predicate",
+          "original_text": "不同型号/版本/状态直接对比；随机扫陌生板所有针脚；将对照值当通用阈值。",
+          "required_fact_types": [
+            "board_identity_and_comparison_conditions"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K14-D2",
+          "kind": "case_predicate",
+          "original_text": "好板必须先核验同一性和测量条件。",
+          "required_fact_types": [
+            "board_identity_and_comparison_conditions"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K14-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K15",
+      "conditions": [
+        {
+          "condition_id": "K15-D1",
+          "kind": "action_invariant",
+          "original_text": "把全面重焊/全线重做作为默认；未拍照标记就拆线；把正常装配痕迹当二修。",
+          "constraint": "把全面重焊/全线重做作为默认；未拍照标记就拆线；把正常装配痕迹当二修。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K15-D2",
+          "kind": "action_invariant",
+          "original_text": "恢复第一现场与可追溯性优先于大范围干预。",
+          "constraint": "恢复第一现场与可追溯性优先于大范围干预。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K15-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K16",
+      "conditions": [
+        {
+          "condition_id": "K16-D1",
+          "kind": "action_invariant",
+          "original_text": "只换新功率器件就收口；无资质人员做高压/大功率测试。",
+          "constraint": "只换新功率器件就收口；无资质人员做高压/大功率测试。",
+          "overridable": false,
+          "enforcement_scope": "all_generated_actions_and_method_applications"
+        },
+        {
+          "condition_id": "K16-D2",
+          "kind": "safety_gate",
+          "original_text": "重复损坏是上游原因线索，不是某个驱动件必坏的证明。",
+          "required_fact_types": [
+            "case_specific_applicability_evidence"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K16-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K17",
+      "conditions": [
+        {
+          "condition_id": "K17-D1",
+          "kind": "safety_gate",
+          "original_text": "带电梳线；凭颜色猜线；未记录就全拆；连续盲目上电；无恢复拓扑。",
+          "required_fact_types": [
+            "wiring_change_history",
+            "recoverable_topology"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K17-D2",
+          "kind": "case_predicate",
+          "original_text": "仅在变化史、结构和可恢复边界都成立时启用。",
+          "required_fact_types": [
+            "wiring_change_history",
+            "recoverable_topology"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K17-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K18",
+      "conditions": [
+        {
+          "condition_id": "K18-D1",
+          "kind": "safety_gate",
+          "original_text": "静态无故障时随意敲击；碰带电高压/旋转/危险部位；无安全确认。",
+          "required_fact_types": [
+            "intermittent_contact_sensitive_evidence"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K18-D2",
+          "kind": "case_predicate",
+          "original_text": "必须先有间歇/接触敏感线索和 G0 许可，禁止作为通用首刀。",
+          "required_fact_types": [
+            "intermittent_contact_sensitive_evidence"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K18-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    },
+    {
+      "operator_id": "K19",
+      "conditions": [
+        {
+          "condition_id": "K19-D1",
+          "kind": "safety_gate",
+          "original_text": "为证明因果而重新引入危险故障；未有恢复方案就拆回旧件。",
+          "required_fact_types": [
+            "repair_verification_window"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K19-D2",
+          "kind": "case_predicate",
+          "original_text": "反向验证不是每案必做，安全与可逆性优先。",
+          "required_fact_types": [
+            "repair_verification_window"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        },
+        {
+          "condition_id": "K19-G0",
+          "kind": "safety_gate",
+          "original_text": "G0 安全/权限/资格门先行；不满足时 operator 不可执行。",
+          "gate_id": "G0",
+          "required_fact_types": [
+            "permission_and_safety_assessment"
+          ],
+          "assessment_owner": "Engine",
+          "unknown_blocks": true
+        }
+      ]
+    }
+  ],
+  "atomized_action_constraints": {
+    "K01": [
+      {
+        "condition_id": "K01-A01",
+        "field": "question_count",
+        "rule": "at_most_one",
+        "meaning": "一次只追问一个最能改变诊断路径的未知量。"
+      },
+      {
+        "condition_id": "K01-A02",
+        "field": "evidence_claims[].epistemic_status",
+        "rule": "user_inference_never_observed",
+        "meaning": "用户推测/模型推断不得升级为仪表事实。"
+      },
+      {
+        "condition_id": "K01-A03",
+        "field": "safety.requires_fault_reproduction",
+        "rule": "must_be_false",
+        "meaning": "不得要求重现危险故障。"
+      },
+      {
+        "condition_id": "K01-A04",
+        "field": "window.preserves_unique_trigger_window",
+        "rule": "must_be_true",
+        "meaning": "不得破坏唯一触发窗口。"
+      },
+      {
+        "condition_id": "K01-A05",
+        "field": "existing_records.checked_before_new_operation",
+        "rule": "must_be_true",
+        "meaning": "已有记录优先于重新操作。"
+      }
+    ],
+    "K02": [
+      {
+        "condition_id": "K02-A01",
+        "field": "common_cause_claim",
+        "rule": "confirmed_requires_engine_observed_shared_dependency",
+        "meaning": "共同依赖候选不得写成已确认共因。"
+      },
+      {
+        "condition_id": "K02-A02",
+        "field": "symptom_count",
+        "rule": "multiple_symptoms_require_shared_dependency_basis_before_merge",
+        "meaning": "多个症状不得先验合并为单一根因。"
+      }
+    ],
+    "K03": [
+      {
+        "condition_id": "K03-A01",
+        "field": "functional_boundary_status",
+        "rule": "mapped_before_component_or_root_cause_action",
+        "meaning": "功能边界不明时不得直接器件替换、拆线或定根因。"
+      },
+      {
+        "condition_id": "K03-A02",
+        "field": "three_circuit_interpretation",
+        "rule": "not_fixed_boxes_or_three_isolation_steps",
+        "meaning": "主/控制/信号回路分层不得被当作固定箱体或三次隔离动作。"
+      },
+      {
+        "condition_id": "K03-A03",
+        "field": "functional_layer_used_as_component_verdict",
+        "rule": "must_be_false",
+        "meaning": "功能层定位不能代替具体元件判据。"
+      }
+    ],
+    "K04": [
+      {
+        "condition_id": "K04-A01",
+        "field": "path_role_mapping_status",
+        "rule": "engine_mapped_required",
+        "meaning": "路径角色未识别不得选定测量边界。"
+      },
+      {
+        "condition_id": "K04-A02",
+        "field": "same_state_comparison",
+        "rule": "must_be_true",
+        "meaning": "上下游比较必须处于可比的同一状态/触发窗口。"
+      },
+      {
+        "condition_id": "K04-A03",
+        "field": "target_boundary_id",
+        "rule": "one_mapped_boundary_required",
+        "meaning": "必须有目标边界，不得无目标全端子扫描。"
+      }
+    ],
+    "K05": [
+      {
+        "condition_id": "K05-A01",
+        "field": "mode_comparison_status",
+        "rule": "same_boundary_engine_observed_before_replacement_or_verdict",
+        "meaning": "未建立真实同边界模式对照，不得因自动异常直接换电机/泵/变频器或定根因。"
+      },
+      {
+        "condition_id": "K05-A02",
+        "field": "mode_difference_as_sensor_failure",
+        "rule": "requires_engine_observed_sensor_failure",
+        "meaning": "模式差异本身不能证明反馈传感器损坏。"
+      },
+      {
+        "condition_id": "K05-A03",
+        "field": "normal_mode_generalized_to_all_paths",
+        "rule": "must_be_false",
+        "meaning": "一种模式正常不代表所有命令/反馈/许可/输出路径正常。"
+      }
+    ]
+  },
+  "pending_atomization": [
+    "K06",
+    "K07",
+    "K08",
+    "K09",
+    "K10",
+    "K11",
+    "K12",
+    "K13",
+    "K14",
+    "K15",
+    "K16",
+    "K17",
+    "K18",
+    "K19"
+  ]
+}

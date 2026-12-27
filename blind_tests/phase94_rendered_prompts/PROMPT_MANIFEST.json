@@ -1,0 +1,115 @@
+{
+  "schema_version": "phase94_rendered_prompt_manifest_v1",
+  "source_schema_version": "phase94_blind_prompt_inputs_v1",
+  "cases": [
+    {
+      "case_id": "C1346",
+      "snapshot_id": "P94-C1346-R0",
+      "prompt_file": "C1346.txt",
+      "prompt_sha256": "5360016d558bcf2bf554b83febc2c0e377368253f27d9db57a77de7e0263013f",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [
+        "K01",
+        "K04",
+        "K06"
+      ],
+      "supporting_atom_ids": [
+        "D1",
+        "D4",
+        "D8",
+        "Q1",
+        "Q2"
+      ],
+      "host_atom_candidate_count": 2
+    },
+    {
+      "case_id": "C1353",
+      "snapshot_id": "P94-C1353-R0",
+      "prompt_file": "C1353.txt",
+      "prompt_sha256": "8370af837e68a196ad28f09d7910f78a00289be56060aa6c5714bf17b24274f6",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [
+        "K02",
+        "K04"
+      ],
+      "supporting_atom_ids": [
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "host_atom_candidate_count": 3
+    },
+    {
+      "case_id": "C1364",
+      "snapshot_id": "P94-C1364-R0",
+      "prompt_file": "C1364.txt",
+      "prompt_sha256": "5c3e505a8ef1f139aeef2c251c25c1a1cee75a1f92d27bea755bd09df23e102c",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [
+        "K04"
+      ],
+      "supporting_atom_ids": [
+        "D4"
+      ],
+      "host_atom_candidate_count": 1
+    },
+    {
+      "case_id": "C1366",
+      "snapshot_id": "P94-C1366-R0",
+      "prompt_file": "C1366.txt",
+      "prompt_sha256": "4baf9e74f64bc852d51733718df132e242a9dfaf938dd414f1f4e30a1c29ec0e",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [
+        "K04"
+      ],
+      "supporting_atom_ids": [
+        "D4"
+      ],
+      "host_atom_candidate_count": 1
+    },
+    {
+      "case_id": "C1378",
+      "snapshot_id": "P94-C1378-R0",
+      "prompt_file": "C1378.txt",
+      "prompt_sha256": "4183d035f91e5827d7836ac9c9695b56be14cb635bcc0c3f06e8e4f88880e574",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [
+        "K04"
+      ],
+      "supporting_atom_ids": [
+        "D4"
+      ],
+      "host_atom_candidate_count": 1
+    },
+    {
+      "case_id": "C1386",
+      "snapshot_id": "P94-C1386-R0",
+      "prompt_file": "C1386.txt",
+      "prompt_sha256": "0757c3812b2b4c6daeab1c415ea0683f4966067fce7c1ee3c1559c0c3945010c",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [
+        "K02",
+        "K04"
+      ],
+      "supporting_atom_ids": [
+        "D3",
+        "D4"
+      ],
+      "host_atom_candidate_count": 2
+    },
+    {
+      "case_id": "C1391",
+      "snapshot_id": "P94-C1391-R0",
+      "prompt_file": "C1391.txt",
+      "prompt_sha256": "a8eabcb6bc8aeff29630fd3a1497722ee7f780a8179eb9b2c00c28d6b379e2aa",
+      "required_protocol_review_count": 48,
+      "eligible_operator_ids": [
+        "K04"
+      ],
+      "supporting_atom_ids": [
+        "D4"
+      ],
+      "host_atom_candidate_count": 1
+    }
+  ]
+}

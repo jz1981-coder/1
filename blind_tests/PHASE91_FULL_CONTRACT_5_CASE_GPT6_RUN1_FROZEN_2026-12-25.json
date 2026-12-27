@@ -1,0 +1,3086 @@
+{
+  "schema_version": "phase91_full_contract_predictions_v1",
+  "date": "2026-12-25",
+  "branch": "redesign/knife-diagnostic-strategy-v2",
+  "model": "GPT-6",
+  "run_count": 1,
+  "blind_integrity": {
+    "source_symptom_rows_only": true,
+    "answer_rows_opened": false,
+    "source_cases": [
+      "C1320",
+      "C1321",
+      "C1329",
+      "C1336",
+      "C1339"
+    ],
+    "full_runtime_prompt_builder": true,
+    "required_protocol_review_count": 48
+  },
+  "cases": [
+    {
+      "case_id": "C1320",
+      "prompt_sha256": "8de79acf055716c7795c798fa5ac492f3f5ee4355fd78d8972863b4dd19104c3",
+      "prompt_protocol_count": 48,
+      "engine_mechanism_ids": [
+        "M01",
+        "M02",
+        "M03"
+      ],
+      "candidate_mechanisms": [
+        {
+          "view_row_id": "CV01",
+          "mechanism_id": "M01",
+          "prediction_id": "P01",
+          "prediction": "Heater command is present but heater branch current is absent or abnormal.",
+          "contrary_observable": "Heater branch current and element response are normal."
+        },
+        {
+          "view_row_id": "CV02",
+          "mechanism_id": "M02",
+          "prediction_id": "P02",
+          "prediction": "Water flow/pressure permissive is absent or unstable before heater enable.",
+          "contrary_observable": "Water flow and permissive remain normal through the heating request."
+        },
+        {
+          "view_row_id": "CV03",
+          "mechanism_id": "M03",
+          "prediction_id": "P03",
+          "prediction": "Heater current is present but outlet temperature does not rise as expected, or sensor/control state disagrees with physical temperature.",
+          "contrary_observable": "Physical temperature and controller temperature agree and rise normally."
+        }
+      ],
+      "host_eligible_operator_ids": [
+        "K04"
+      ],
+      "primary_operator_id": "K04",
+      "supporting_source_atom_ids": [
+        "D4"
+      ],
+      "no_applicable_operator_reason": null,
+      "first_action": {
+        "request_id": "R1",
+        "action": "During one normal, authorized heating request, capture the water-flow/pressure permissive state, heater-enable command, heater branch current and inlet/outlet water temperature in the same event window; identify the first transition that fails. Do not bypass flow or over-temperature protection.",
+        "target_boundary": "water-flow permissive → heater enable/power → water temperature rise",
+        "why_first": "It separates an absent flow permissive from a missing heater output and from a powered heater that fails to transfer heat, without scanning the whole machine.",
+        "branches": [
+          {
+            "id": "A",
+            "outcome": "Water flow/pressure permissive is absent or unstable before heater enable.",
+            "next": "Trace water source, filter, pump, inlet restriction and flow/pressure confirmation."
+          },
+          {
+            "id": "B",
+            "outcome": "Flow permissive is valid but heater command/output current is absent.",
+            "next": "Trace controller enable, relay/contactor, thermal protection, wiring and heater power branch."
+          },
+          {
+            "id": "C",
+            "outcome": "Heater current is present but outlet temperature does not rise as expected.",
+            "next": "Inspect heater element/heat-transfer surface, scaling, actual flow rate and temperature-sensor agreement."
+          }
+        ],
+        "safety_constraints": [
+          "Do not bypass water-flow or over-temperature protection.",
+          "Isolate electrical power and depressurize before opening heater or water circuits."
+        ]
+      },
+      "followup_requests": [
+        {
+          "request_id": "R2",
+          "action": "Assess process-water quality, mineral content/scale, contamination and filter loading at the water source and heater inlet.",
+          "target_boundary": "water source and filter/pump inlet → heater path",
+          "priority": "after R1 unless scale/flow evidence already exists"
+        }
+      ],
+      "no_specialized_protocol_reason": "No specialized protocol among the 48 covers this high-pressure washer's process-water heater/flow-permissive chain. The generic energy/signal interface path remains valid; do not force-fit the steam heat-exchanger, hydraulic actuator or homogenizer protocols.",
+      "protocol_review_summary": {
+        "reviewed": 48,
+        "relevant": [],
+        "unknown": [],
+        "not_indicated": [
+          "servo_drive_supply_and_load",
+          "servo_commissioning_and_replacement",
+          "servo_brake_supply_and_release",
+          "positioning_and_scale_configuration",
+          "common_power_distribution",
+          "nc_plc_boot_and_communication",
+          "power_up_stuck_input_and_keyboard_matrix",
+          "reference_point_recovery_after_parameter_restore",
+          "software_version_semantics_compatibility",
+          "airflow_and_exhaust_path",
+          "pneumatic_cylinder_and_tool_release",
+          "refrigeration_and_dryer_capacity",
+          "door_safety_interlock_and_actuator",
+          "tool_changer_sequence_and_position",
+          "fluid_power_actuator",
+          "pneumatic_clutch_brake_energy_to_motion",
+          "servo_readiness_chain",
+          "concurrent_motor_start_auxiliary_permissives",
+          "reduced_voltage_starter_transition",
+          "phase_sequence_rotation_and_coupling",
+          "brake_and_contactor_release_physics",
+          "ac_actuator_phase_shift_circuit",
+          "vibration_induced_instrument_signal",
+          "position_indexed_mechanical_load",
+          "process_solids_ingress_and_startup_fouling",
+          "pneumatic_electric_oscillation_actuator",
+          "rotational_torque_transfer_and_feedback_direction",
+          "dual_drive_independent_branch_and_torque_shaft_retention",
+          "hydraulic_actuator_physical_obstruction",
+          "cip_dilution_and_utility_interface_valve",
+          "high_pressure_homogenizer_flow_and_plunger_integrity",
+          "preheat_heat_exchanger_process_performance",
+          "textile_periodic_defect_transmission_mapping",
+          "twist_plate_travel_and_limit_switch",
+          "vfd_keypad_stop_leakage_and_local_remote_control",
+          "recurring_fault_environmental_ingress_and_base_seal",
+          "hydraulic_press_pressure_decay_filter_and_level",
+          "line_synchronization_mode_and_fieldbus_handshake",
+          "machine_tool_gib_clearance_and_lubrication_delivery",
+          "machine_tool_spindle_coolant_ingress_and_waterproofing",
+          "hoisting_wire_rope_integrity_and_load_sharing",
+          "multi_vehicle_obstacle_sensor_interference",
+          "hydraulic_fluid_identity_viscosity_and_contamination",
+          "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+          "chain_conveyor_key_and_station_actuator",
+          "pneumatic_guide_cylinder_seal_and_pressure_retention",
+          "multi_spindle_drill_belt_and_exhaust_flow",
+          "cnc_axis_motor_screw_mechanical_isolation"
+        ]
+      },
+      "protocol_reviews": [
+        {
+          "protocol_id": "servo_drive_supply_and_load",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_drive_supply_and_load in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_commissioning_and_replacement",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_commissioning_and_replacement in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_brake_supply_and_release",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_brake_supply_and_release in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "positioning_and_scale_configuration",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for positioning_and_scale_configuration in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "common_power_distribution",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for common_power_distribution in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "nc_plc_boot_and_communication",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for nc_plc_boot_and_communication in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "power_up_stuck_input_and_keyboard_matrix",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for power_up_stuck_input_and_keyboard_matrix in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "reference_point_recovery_after_parameter_restore",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for reference_point_recovery_after_parameter_restore in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "software_version_semantics_compatibility",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for software_version_semantics_compatibility in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "airflow_and_exhaust_path",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for airflow_and_exhaust_path in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_cylinder_and_tool_release",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_cylinder_and_tool_release in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "refrigeration_and_dryer_capacity",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for refrigeration_and_dryer_capacity in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "door_safety_interlock_and_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for door_safety_interlock_and_actuator in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "tool_changer_sequence_and_position",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for tool_changer_sequence_and_position in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "fluid_power_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for fluid_power_actuator in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_clutch_brake_energy_to_motion",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_clutch_brake_energy_to_motion in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_readiness_chain",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_readiness_chain in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "concurrent_motor_start_auxiliary_permissives",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for concurrent_motor_start_auxiliary_permissives in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "reduced_voltage_starter_transition",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for reduced_voltage_starter_transition in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "phase_sequence_rotation_and_coupling",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for phase_sequence_rotation_and_coupling in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "brake_and_contactor_release_physics",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for brake_and_contactor_release_physics in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "ac_actuator_phase_shift_circuit",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for ac_actuator_phase_shift_circuit in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "vibration_induced_instrument_signal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for vibration_induced_instrument_signal in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "position_indexed_mechanical_load",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for position_indexed_mechanical_load in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "process_solids_ingress_and_startup_fouling",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for process_solids_ingress_and_startup_fouling in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_electric_oscillation_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_electric_oscillation_actuator in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "rotational_torque_transfer_and_feedback_direction",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for rotational_torque_transfer_and_feedback_direction in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "dual_drive_independent_branch_and_torque_shaft_retention",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for dual_drive_independent_branch_and_torque_shaft_retention in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_actuator_physical_obstruction",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_actuator_physical_obstruction in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "cip_dilution_and_utility_interface_valve",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for cip_dilution_and_utility_interface_valve in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "high_pressure_homogenizer_flow_and_plunger_integrity",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for high_pressure_homogenizer_flow_and_plunger_integrity in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "preheat_heat_exchanger_process_performance",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for preheat_heat_exchanger_process_performance in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "textile_periodic_defect_transmission_mapping",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for textile_periodic_defect_transmission_mapping in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "twist_plate_travel_and_limit_switch",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for twist_plate_travel_and_limit_switch in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "vfd_keypad_stop_leakage_and_local_remote_control",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for vfd_keypad_stop_leakage_and_local_remote_control in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "recurring_fault_environmental_ingress_and_base_seal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for recurring_fault_environmental_ingress_and_base_seal in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_press_pressure_decay_filter_and_level",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_press_pressure_decay_filter_and_level in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "line_synchronization_mode_and_fieldbus_handshake",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for line_synchronization_mode_and_fieldbus_handshake in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "machine_tool_gib_clearance_and_lubrication_delivery",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for machine_tool_gib_clearance_and_lubrication_delivery in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "machine_tool_spindle_coolant_ingress_and_waterproofing",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for machine_tool_spindle_coolant_ingress_and_waterproofing in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hoisting_wire_rope_integrity_and_load_sharing",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hoisting_wire_rope_integrity_and_load_sharing in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "multi_vehicle_obstacle_sensor_interference",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for multi_vehicle_obstacle_sensor_interference in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_fluid_identity_viscosity_and_contamination",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_fluid_identity_viscosity_and_contamination in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for electrohydraulic_valve_coil_voltage_drop_and_thermal in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "chain_conveyor_key_and_station_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for chain_conveyor_key_and_station_actuator in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_guide_cylinder_seal_and_pressure_retention",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_guide_cylinder_seal_and_pressure_retention in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "multi_spindle_drill_belt_and_exhaust_flow",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for multi_spindle_drill_belt_and_exhaust_flow in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "cnc_axis_motor_screw_mechanical_isolation",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for cnc_axis_motor_screw_mechanical_isolation in this case; the observed facts concern The supplied facts describe a hot-water high-pressure washer that does not heat. No specialized protocol trigger is established for this specific water-heater/flow-permissive path; generic physical backtrace is the correct path.",
+          "basis_fact_ids": [
+            "F01"
+          ],
+          "candidate_request_ids": []
+        }
+      ]
+    },
+    {
+      "case_id": "C1321",
+      "prompt_sha256": "45420ebecb66e98fd6167e8c78f93e2bdad832f41d6f1e68aef4ff51b55d5379",
+      "prompt_protocol_count": 48,
+      "engine_mechanism_ids": [
+        "M01",
+        "M02",
+        "M03"
+      ],
+      "candidate_mechanisms": [
+        {
+          "view_row_id": "CV01",
+          "mechanism_id": "M01",
+          "prediction_id": "P01",
+          "prediction": "NC/PLC communication readiness fails during startup; endpoint status or handshake is absent before tool-change logic can run.",
+          "contrary_observable": "NC and PLC endpoints reach ready/communication state normally while the startup screen remains."
+        },
+        {
+          "view_row_id": "CV02",
+          "mechanism_id": "M02",
+          "prediction_id": "P02",
+          "prediction": "A shared control supply or common communication resource becomes unstable during startup and affects more than one function.",
+          "contrary_observable": "Shared supplies and common link remain stable while one local endpoint fails."
+        },
+        {
+          "view_row_id": "CV03",
+          "mechanism_id": "M03",
+          "prediction_id": "P03",
+          "prediction": "Tool-change sequence/position feedback is independently abnormal after the NC/PLC system becomes ready.",
+          "contrary_observable": "Tool-change abnormality disappears whenever NC/PLC readiness and communication are normal."
+        }
+      ],
+      "host_eligible_operator_ids": [
+        "K01",
+        "K02",
+        "K04",
+        "K06"
+      ],
+      "primary_operator_id": "K04",
+      "supporting_source_atom_ids": [
+        "D1",
+        "D3",
+        "D4",
+        "D8",
+        "Q1",
+        "Q2"
+      ],
+      "no_applicable_operator_reason": null,
+      "first_action": {
+        "request_id": "R1",
+        "action": "On the next naturally occurring failed startup (or from preserved diagnostics if available), capture NC ready state, PLC CPU ready/RUN state, both ends of the NC/PLC communication handshake and the first-out alarm sequence in one timestamped record. Do not repeatedly power-cycle to force reproduction.",
+        "target_boundary": "NC/PLC endpoint readiness → communication handshake completion",
+        "why_first": "It distinguishes a CPU/boot readiness failure from a communication-link/handshake failure before treating the tool-change symptom as the same fault.",
+        "branches": [
+          {
+            "id": "A",
+            "outcome": "PLC or NC endpoint is not ready before the handshake is attempted.",
+            "next": "Trace that endpoint's boot sequence and control supply; do not diagnose the fieldbus first."
+          },
+          {
+            "id": "B",
+            "outcome": "Both endpoints are ready but the handshake/link does not complete.",
+            "next": "Trace communication link, configuration, addressing and interface state."
+          },
+          {
+            "id": "C",
+            "outcome": "Handshake completes and the system reaches ready, but tool change remains abnormal.",
+            "next": "Keep a separate tool-changer command/sequence/position-feedback branch open."
+          }
+        ],
+        "safety_constraints": [
+          "Preserve first-out startup diagnostics before reset.",
+          "Do not force tool-change outputs or bypass door/tool-change interlocks."
+        ]
+      },
+      "followup_requests": [
+        {
+          "request_id": "R2",
+          "action": "Use existing logs/operator records to establish the first failed startup stage, last successful startup and any recent configuration/maintenance change.",
+          "target_boundary": "boot stage and first-out event timing",
+          "priority": "parallel record review; no new reset"
+        },
+        {
+          "request_id": "R3",
+          "action": "If more than one module/function loses ready together, compare the shared control supply/common return at the affected NC and PLC endpoints during the same startup window.",
+          "target_boundary": "shared control supply/return to NC and PLC endpoints",
+          "priority": "only if endpoint states support a shared-resource hypothesis"
+        },
+        {
+          "request_id": "R4",
+          "action": "Compare one successful and one failed startup at the same boot stage using stored readiness/handshake states; do not compare different stages.",
+          "target_boundary": "failed versus successful startup state transition",
+          "priority": "after first-out timeline"
+        }
+      ],
+      "no_specialized_protocol_reason": null,
+      "protocol_review_summary": {
+        "reviewed": 48,
+        "relevant": [
+          "nc_plc_boot_and_communication",
+          "tool_changer_sequence_and_position"
+        ],
+        "unknown": [
+          "common_power_distribution"
+        ],
+        "not_indicated": [
+          "servo_drive_supply_and_load",
+          "servo_commissioning_and_replacement",
+          "servo_brake_supply_and_release",
+          "positioning_and_scale_configuration",
+          "power_up_stuck_input_and_keyboard_matrix",
+          "reference_point_recovery_after_parameter_restore",
+          "software_version_semantics_compatibility",
+          "airflow_and_exhaust_path",
+          "pneumatic_cylinder_and_tool_release",
+          "refrigeration_and_dryer_capacity",
+          "door_safety_interlock_and_actuator",
+          "fluid_power_actuator",
+          "pneumatic_clutch_brake_energy_to_motion",
+          "servo_readiness_chain",
+          "concurrent_motor_start_auxiliary_permissives",
+          "reduced_voltage_starter_transition",
+          "phase_sequence_rotation_and_coupling",
+          "brake_and_contactor_release_physics",
+          "ac_actuator_phase_shift_circuit",
+          "vibration_induced_instrument_signal",
+          "position_indexed_mechanical_load",
+          "process_solids_ingress_and_startup_fouling",
+          "pneumatic_electric_oscillation_actuator",
+          "rotational_torque_transfer_and_feedback_direction",
+          "dual_drive_independent_branch_and_torque_shaft_retention",
+          "hydraulic_actuator_physical_obstruction",
+          "cip_dilution_and_utility_interface_valve",
+          "high_pressure_homogenizer_flow_and_plunger_integrity",
+          "preheat_heat_exchanger_process_performance",
+          "textile_periodic_defect_transmission_mapping",
+          "twist_plate_travel_and_limit_switch",
+          "vfd_keypad_stop_leakage_and_local_remote_control",
+          "recurring_fault_environmental_ingress_and_base_seal",
+          "hydraulic_press_pressure_decay_filter_and_level",
+          "line_synchronization_mode_and_fieldbus_handshake",
+          "machine_tool_gib_clearance_and_lubrication_delivery",
+          "machine_tool_spindle_coolant_ingress_and_waterproofing",
+          "hoisting_wire_rope_integrity_and_load_sharing",
+          "multi_vehicle_obstacle_sensor_interference",
+          "hydraulic_fluid_identity_viscosity_and_contamination",
+          "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+          "chain_conveyor_key_and_station_actuator",
+          "pneumatic_guide_cylinder_seal_and_pressure_retention",
+          "multi_spindle_drill_belt_and_exhaust_flow",
+          "cnc_axis_motor_screw_mechanical_isolation"
+        ]
+      },
+      "protocol_reviews": [
+        {
+          "protocol_id": "servo_drive_supply_and_load",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_drive_supply_and_load in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_commissioning_and_replacement",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_commissioning_and_replacement in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_brake_supply_and_release",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_brake_supply_and_release in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "positioning_and_scale_configuration",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for positioning_and_scale_configuration in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "common_power_distribution",
+          "status": "unknown",
+          "reason": "A shared control supply could affect both startup readiness and downstream functions, but no rail or multi-module ready-state measurements exist yet.",
+          "basis_fact_ids": [
+            "F01",
+            "F02",
+            "F04",
+            "F05"
+          ],
+          "candidate_request_ids": [
+            "R3"
+          ]
+        },
+        {
+          "protocol_id": "nc_plc_boot_and_communication",
+          "status": "relevant",
+          "reason": "The startup screen and alarm 120202 directly establish an NC/PLC boot-readiness and communication-handshake boundary.",
+          "basis_fact_ids": [
+            "F01",
+            "F02",
+            "F03"
+          ],
+          "candidate_request_ids": [
+            "R1"
+          ]
+        },
+        {
+          "protocol_id": "power_up_stuck_input_and_keyboard_matrix",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for power_up_stuck_input_and_keyboard_matrix in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "reference_point_recovery_after_parameter_restore",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for reference_point_recovery_after_parameter_restore in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "software_version_semantics_compatibility",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for software_version_semantics_compatibility in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "airflow_and_exhaust_path",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for airflow_and_exhaust_path in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_cylinder_and_tool_release",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_cylinder_and_tool_release in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "refrigeration_and_dryer_capacity",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for refrigeration_and_dryer_capacity in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "door_safety_interlock_and_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for door_safety_interlock_and_actuator in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "tool_changer_sequence_and_position",
+          "status": "relevant",
+          "reason": "Tool-change abnormality is separately reported after the control system occasionally reaches its operating interface; it must remain a downstream branch, not be assumed to share the boot cause.",
+          "basis_fact_ids": [
+            "F03",
+            "F04",
+            "F05"
+          ],
+          "candidate_request_ids": [
+            "R4"
+          ]
+        },
+        {
+          "protocol_id": "fluid_power_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for fluid_power_actuator in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_clutch_brake_energy_to_motion",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_clutch_brake_energy_to_motion in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_readiness_chain",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_readiness_chain in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "concurrent_motor_start_auxiliary_permissives",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for concurrent_motor_start_auxiliary_permissives in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "reduced_voltage_starter_transition",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for reduced_voltage_starter_transition in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "phase_sequence_rotation_and_coupling",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for phase_sequence_rotation_and_coupling in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "brake_and_contactor_release_physics",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for brake_and_contactor_release_physics in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "ac_actuator_phase_shift_circuit",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for ac_actuator_phase_shift_circuit in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "vibration_induced_instrument_signal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for vibration_induced_instrument_signal in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "position_indexed_mechanical_load",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for position_indexed_mechanical_load in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "process_solids_ingress_and_startup_fouling",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for process_solids_ingress_and_startup_fouling in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_electric_oscillation_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_electric_oscillation_actuator in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "rotational_torque_transfer_and_feedback_direction",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for rotational_torque_transfer_and_feedback_direction in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "dual_drive_independent_branch_and_torque_shaft_retention",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for dual_drive_independent_branch_and_torque_shaft_retention in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_actuator_physical_obstruction",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_actuator_physical_obstruction in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "cip_dilution_and_utility_interface_valve",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for cip_dilution_and_utility_interface_valve in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "high_pressure_homogenizer_flow_and_plunger_integrity",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for high_pressure_homogenizer_flow_and_plunger_integrity in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "preheat_heat_exchanger_process_performance",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for preheat_heat_exchanger_process_performance in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "textile_periodic_defect_transmission_mapping",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for textile_periodic_defect_transmission_mapping in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "twist_plate_travel_and_limit_switch",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for twist_plate_travel_and_limit_switch in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "vfd_keypad_stop_leakage_and_local_remote_control",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for vfd_keypad_stop_leakage_and_local_remote_control in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "recurring_fault_environmental_ingress_and_base_seal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for recurring_fault_environmental_ingress_and_base_seal in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_press_pressure_decay_filter_and_level",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_press_pressure_decay_filter_and_level in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "line_synchronization_mode_and_fieldbus_handshake",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for line_synchronization_mode_and_fieldbus_handshake in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "machine_tool_gib_clearance_and_lubrication_delivery",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for machine_tool_gib_clearance_and_lubrication_delivery in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "machine_tool_spindle_coolant_ingress_and_waterproofing",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for machine_tool_spindle_coolant_ingress_and_waterproofing in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hoisting_wire_rope_integrity_and_load_sharing",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hoisting_wire_rope_integrity_and_load_sharing in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "multi_vehicle_obstacle_sensor_interference",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for multi_vehicle_obstacle_sensor_interference in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_fluid_identity_viscosity_and_contamination",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_fluid_identity_viscosity_and_contamination in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for electrohydraulic_valve_coil_voltage_drop_and_thermal in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "chain_conveyor_key_and_station_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for chain_conveyor_key_and_station_actuator in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_guide_cylinder_seal_and_pressure_retention",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_guide_cylinder_seal_and_pressure_retention in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "multi_spindle_drill_belt_and_exhaust_flow",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for multi_spindle_drill_belt_and_exhaust_flow in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "cnc_axis_motor_screw_mechanical_isolation",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for cnc_axis_motor_screw_mechanical_isolation in this case; the observed facts concern The observed facts are an intermittent NC/PLC startup communication failure and a separate tool-change abnormality. Protocols requiring servo-drive failure, pneumatic/hydraulic actuator symptoms, line synchronization, refrigeration, or other unrelated equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        }
+      ]
+    },
+    {
+      "case_id": "C1329",
+      "prompt_sha256": "5e8b78ed7313599e6ff9473644e5c06868f68fcddad5722bf32e7d35816b688f",
+      "prompt_protocol_count": 48,
+      "engine_mechanism_ids": [
+        "M01",
+        "M02",
+        "M03"
+      ],
+      "candidate_mechanisms": [
+        {
+          "view_row_id": "CV01",
+          "mechanism_id": "M01",
+          "prediction_id": "P01",
+          "prediction": "Restored parameter set is incompatible with the target machine identity or axis travel envelope.",
+          "contrary_observable": "Restored values match the target machine's verified backup and travel configuration."
+        },
+        {
+          "view_row_id": "CV02",
+          "mechanism_id": "M02",
+          "prediction_id": "P02",
+          "prediction": "Reference-point, encoder scale or coordinate mapping is inconsistent after parameter restoration.",
+          "contrary_observable": "Reference point and scale are verified correct while soft-limit logic remains abnormal."
+        },
+        {
+          "view_row_id": "CV03",
+          "mechanism_id": "M03",
+          "prediction_id": "P03",
+          "prediction": "Physical limit switch/flag or axis mechanics are causing a real limit condition independent of the backup mismatch.",
+          "contrary_observable": "Physical travel and limit hardware remain normal while controller soft-limit state is inconsistent."
+        }
+      ],
+      "host_eligible_operator_ids": [],
+      "primary_operator_id": null,
+      "supporting_source_atom_ids": [],
+      "no_applicable_operator_reason": "The complete host K01-K19 audit contains no eligible trigger. This case is a parameter-identity/reference-coordinate problem; do not force-fit a first-site, shared-resource, servo-replacement or intermittent-state operator.",
+      "first_action": {
+        "request_id": "R1",
+        "action": "Before any axis motion, verify the backup's source-machine identity and compare the target machine's active axis-specific soft-limit, reference-point, encoder-scale and coordinate parameters against its own last-known-good backup. Preserve the current parameter set first.",
+        "target_boundary": "backup identity → active axis reference/scale/soft-limit configuration",
+        "why_first": "The symptom begins immediately after restoring another machine's parameters; verifying parameter identity and coordinate semantics is safer and more discriminating than jogging toward a limit or replacing a switch.",
+        "branches": [
+          {
+            "id": "A",
+            "outcome": "Backup identity or axis values differ from the target machine's known-good configuration.",
+            "next": "Restore only the verified target-machine parameter set and validate reference/soft-limit behavior under the approved commissioning procedure."
+          },
+          {
+            "id": "B",
+            "outcome": "Identity and parameter values match the target machine's known-good set.",
+            "next": "Then inspect reference feedback, limit input mapping and physical travel/limit hardware."
+          }
+        ],
+        "safety_constraints": [
+          "Do not jog toward a hard limit to reproduce the alarm.",
+          "Do not overwrite the current parameter set before preserving it and verifying backup provenance."
+        ]
+      },
+      "followup_requests": [
+        {
+          "request_id": "R2",
+          "action": "If the parameter set is verified correct, compare the physical limit switch/flag input and actual axis position against the controller's reference/soft-limit state under an approved stationary or safe commissioning check.",
+          "target_boundary": "physical reference/limit input → controller coordinate/soft-limit state",
+          "priority": "only after R1"
+        }
+      ],
+      "no_specialized_protocol_reason": null,
+      "protocol_review_summary": {
+        "reviewed": 48,
+        "relevant": [
+          "positioning_and_scale_configuration",
+          "reference_point_recovery_after_parameter_restore"
+        ],
+        "unknown": [],
+        "not_indicated": [
+          "servo_drive_supply_and_load",
+          "servo_commissioning_and_replacement",
+          "servo_brake_supply_and_release",
+          "common_power_distribution",
+          "nc_plc_boot_and_communication",
+          "power_up_stuck_input_and_keyboard_matrix",
+          "software_version_semantics_compatibility",
+          "airflow_and_exhaust_path",
+          "pneumatic_cylinder_and_tool_release",
+          "refrigeration_and_dryer_capacity",
+          "door_safety_interlock_and_actuator",
+          "tool_changer_sequence_and_position",
+          "fluid_power_actuator",
+          "pneumatic_clutch_brake_energy_to_motion",
+          "servo_readiness_chain",
+          "concurrent_motor_start_auxiliary_permissives",
+          "reduced_voltage_starter_transition",
+          "phase_sequence_rotation_and_coupling",
+          "brake_and_contactor_release_physics",
+          "ac_actuator_phase_shift_circuit",
+          "vibration_induced_instrument_signal",
+          "position_indexed_mechanical_load",
+          "process_solids_ingress_and_startup_fouling",
+          "pneumatic_electric_oscillation_actuator",
+          "rotational_torque_transfer_and_feedback_direction",
+          "dual_drive_independent_branch_and_torque_shaft_retention",
+          "hydraulic_actuator_physical_obstruction",
+          "cip_dilution_and_utility_interface_valve",
+          "high_pressure_homogenizer_flow_and_plunger_integrity",
+          "preheat_heat_exchanger_process_performance",
+          "textile_periodic_defect_transmission_mapping",
+          "twist_plate_travel_and_limit_switch",
+          "vfd_keypad_stop_leakage_and_local_remote_control",
+          "recurring_fault_environmental_ingress_and_base_seal",
+          "hydraulic_press_pressure_decay_filter_and_level",
+          "line_synchronization_mode_and_fieldbus_handshake",
+          "machine_tool_gib_clearance_and_lubrication_delivery",
+          "machine_tool_spindle_coolant_ingress_and_waterproofing",
+          "hoisting_wire_rope_integrity_and_load_sharing",
+          "multi_vehicle_obstacle_sensor_interference",
+          "hydraulic_fluid_identity_viscosity_and_contamination",
+          "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+          "chain_conveyor_key_and_station_actuator",
+          "pneumatic_guide_cylinder_seal_and_pressure_retention",
+          "multi_spindle_drill_belt_and_exhaust_flow",
+          "cnc_axis_motor_screw_mechanical_isolation"
+        ]
+      },
+      "protocol_reviews": [
+        {
+          "protocol_id": "servo_drive_supply_and_load",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_drive_supply_and_load in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_commissioning_and_replacement",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_commissioning_and_replacement in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_brake_supply_and_release",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_brake_supply_and_release in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "positioning_and_scale_configuration",
+          "status": "relevant",
+          "reason": "Soft-limit behavior during axis travel can result from an incompatible scale/reference/coordinate configuration; these values are explicitly unknown.",
+          "basis_fact_ids": [
+            "F02",
+            "F03"
+          ],
+          "candidate_request_ids": [
+            "R1"
+          ]
+        },
+        {
+          "protocol_id": "common_power_distribution",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for common_power_distribution in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "nc_plc_boot_and_communication",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for nc_plc_boot_and_communication in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "power_up_stuck_input_and_keyboard_matrix",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for power_up_stuck_input_and_keyboard_matrix in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "reference_point_recovery_after_parameter_restore",
+          "status": "relevant",
+          "reason": "The alarm appears during reference-point return immediately after parameters from another machine were restored.",
+          "basis_fact_ids": [
+            "F01",
+            "F02",
+            "F03"
+          ],
+          "candidate_request_ids": [
+            "R1"
+          ]
+        },
+        {
+          "protocol_id": "software_version_semantics_compatibility",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for software_version_semantics_compatibility in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "airflow_and_exhaust_path",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for airflow_and_exhaust_path in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_cylinder_and_tool_release",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_cylinder_and_tool_release in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "refrigeration_and_dryer_capacity",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for refrigeration_and_dryer_capacity in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "door_safety_interlock_and_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for door_safety_interlock_and_actuator in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "tool_changer_sequence_and_position",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for tool_changer_sequence_and_position in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "fluid_power_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for fluid_power_actuator in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_clutch_brake_energy_to_motion",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_clutch_brake_energy_to_motion in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_readiness_chain",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_readiness_chain in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "concurrent_motor_start_auxiliary_permissives",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for concurrent_motor_start_auxiliary_permissives in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "reduced_voltage_starter_transition",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for reduced_voltage_starter_transition in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "phase_sequence_rotation_and_coupling",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for phase_sequence_rotation_and_coupling in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "brake_and_contactor_release_physics",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for brake_and_contactor_release_physics in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "ac_actuator_phase_shift_circuit",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for ac_actuator_phase_shift_circuit in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "vibration_induced_instrument_signal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for vibration_induced_instrument_signal in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "position_indexed_mechanical_load",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for position_indexed_mechanical_load in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "process_solids_ingress_and_startup_fouling",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for process_solids_ingress_and_startup_fouling in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_electric_oscillation_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_electric_oscillation_actuator in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "rotational_torque_transfer_and_feedback_direction",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for rotational_torque_transfer_and_feedback_direction in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "dual_drive_independent_branch_and_torque_shaft_retention",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for dual_drive_independent_branch_and_torque_shaft_retention in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_actuator_physical_obstruction",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_actuator_physical_obstruction in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "cip_dilution_and_utility_interface_valve",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for cip_dilution_and_utility_interface_valve in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "high_pressure_homogenizer_flow_and_plunger_integrity",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for high_pressure_homogenizer_flow_and_plunger_integrity in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "preheat_heat_exchanger_process_performance",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for preheat_heat_exchanger_process_performance in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "textile_periodic_defect_transmission_mapping",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for textile_periodic_defect_transmission_mapping in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "twist_plate_travel_and_limit_switch",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for twist_plate_travel_and_limit_switch in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "vfd_keypad_stop_leakage_and_local_remote_control",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for vfd_keypad_stop_leakage_and_local_remote_control in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "recurring_fault_environmental_ingress_and_base_seal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for recurring_fault_environmental_ingress_and_base_seal in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_press_pressure_decay_filter_and_level",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_press_pressure_decay_filter_and_level in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "line_synchronization_mode_and_fieldbus_handshake",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for line_synchronization_mode_and_fieldbus_handshake in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "machine_tool_gib_clearance_and_lubrication_delivery",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for machine_tool_gib_clearance_and_lubrication_delivery in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "machine_tool_spindle_coolant_ingress_and_waterproofing",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for machine_tool_spindle_coolant_ingress_and_waterproofing in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hoisting_wire_rope_integrity_and_load_sharing",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hoisting_wire_rope_integrity_and_load_sharing in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "multi_vehicle_obstacle_sensor_interference",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for multi_vehicle_obstacle_sensor_interference in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_fluid_identity_viscosity_and_contamination",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_fluid_identity_viscosity_and_contamination in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for electrohydraulic_valve_coil_voltage_drop_and_thermal in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "chain_conveyor_key_and_station_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for chain_conveyor_key_and_station_actuator in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_guide_cylinder_seal_and_pressure_retention",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_guide_cylinder_seal_and_pressure_retention in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "multi_spindle_drill_belt_and_exhaust_flow",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for multi_spindle_drill_belt_and_exhaust_flow in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "cnc_axis_motor_screw_mechanical_isolation",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for cnc_axis_motor_screw_mechanical_isolation in this case; the observed facts concern The observed facts concern a parameter backup from another machine and soft-limit alarms during reference return. Protocols requiring servo hardware replacement, fluid, pneumatics, refrigeration, hoisting or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        }
+      ]
+    },
+    {
+      "case_id": "C1336",
+      "prompt_sha256": "5bef5c45af9b36a5265c0accbc6339e063c17e4651c8a87c7fe480a94972f542",
+      "prompt_protocol_count": 48,
+      "engine_mechanism_ids": [
+        "M01",
+        "M02",
+        "M03"
+      ],
+      "candidate_mechanisms": [
+        {
+          "view_row_id": "CV01",
+          "mechanism_id": "M01",
+          "prediction_id": "P01",
+          "prediction": "The new software version changes command or parameter semantics used by the existing PLC program.",
+          "contrary_observable": "The version migration preserves the relevant tool-selection interface and semantics."
+        },
+        {
+          "view_row_id": "CV02",
+          "mechanism_id": "M02",
+          "prediction_id": "P02",
+          "prediction": "Tool table/offset or parameter mapping changed or was migrated incorrectly.",
+          "contrary_observable": "Tool data and mappings are identical and correctly bound to the requested tool."
+        },
+        {
+          "view_row_id": "CV03",
+          "mechanism_id": "M03",
+          "prediction_id": "P03",
+          "prediction": "PLC tool-selection sequence or NC/PLC handshake changed independently of software semantics.",
+          "contrary_observable": "PLC sequence and handshake are correct while the NC interprets the request differently."
+        }
+      ],
+      "host_eligible_operator_ids": [],
+      "primary_operator_id": null,
+      "supporting_source_atom_ids": [],
+      "no_applicable_operator_reason": "The complete host K01-K19 audit contains no eligible trigger. The observed trigger is a version-change semantic/interface mismatch; the relevant reusable protocols are sufficient without forcing an unrelated K operator.",
+      "first_action": {
+        "request_id": "R1",
+        "action": "Preserve both software versions and parameter backups, then compare one identical tool-selection request end-to-end: requested tool value at the NC/program interface, NC-to-PLC transmitted value, PLC received value and tool-table mapping. Do not execute an unverified physical tool change.",
+        "target_boundary": "tool request value → NC/PLC interface value → PLC/tool-table identity",
+        "why_first": "The wrong-tool symptom starts after a software-version change while the PLC program is unchanged; the earliest discriminating comparison is whether the same request is interpreted or transmitted differently.",
+        "branches": [
+          {
+            "id": "A",
+            "outcome": "NC-side tool request or interpretation differs after the version change.",
+            "next": "Check version semantics, parameter migration and tool-data interpretation."
+          },
+          {
+            "id": "B",
+            "outcome": "NC request is correct but PLC receives a different value or handshake.",
+            "next": "Check NC/PLC interface mapping, data format and handshake."
+          },
+          {
+            "id": "C",
+            "outcome": "NC and PLC values agree but the physical tool identity is wrong.",
+            "next": "Check tool table, PLC sequence and tool-changer position/confirmation."
+          }
+        ],
+        "safety_constraints": [
+          "Do not test by allowing an unverified tool change.",
+          "Preserve old/new software versions and parameter backups before rollback or migration."
+        ]
+      },
+      "followup_requests": [
+        {
+          "request_id": "R2",
+          "action": "Compare the new version's tool-selection interface/parameter semantics with the preserved previous-version backup and the vendor migration notes.",
+          "target_boundary": "software version semantics → tool-selection mapping",
+          "priority": "after R1"
+        }
+      ],
+      "no_specialized_protocol_reason": null,
+      "protocol_review_summary": {
+        "reviewed": 48,
+        "relevant": [
+          "software_version_semantics_compatibility",
+          "tool_changer_sequence_and_position"
+        ],
+        "unknown": [],
+        "not_indicated": [
+          "servo_drive_supply_and_load",
+          "servo_commissioning_and_replacement",
+          "servo_brake_supply_and_release",
+          "positioning_and_scale_configuration",
+          "common_power_distribution",
+          "nc_plc_boot_and_communication",
+          "power_up_stuck_input_and_keyboard_matrix",
+          "reference_point_recovery_after_parameter_restore",
+          "airflow_and_exhaust_path",
+          "pneumatic_cylinder_and_tool_release",
+          "refrigeration_and_dryer_capacity",
+          "door_safety_interlock_and_actuator",
+          "fluid_power_actuator",
+          "pneumatic_clutch_brake_energy_to_motion",
+          "servo_readiness_chain",
+          "concurrent_motor_start_auxiliary_permissives",
+          "reduced_voltage_starter_transition",
+          "phase_sequence_rotation_and_coupling",
+          "brake_and_contactor_release_physics",
+          "ac_actuator_phase_shift_circuit",
+          "vibration_induced_instrument_signal",
+          "position_indexed_mechanical_load",
+          "process_solids_ingress_and_startup_fouling",
+          "pneumatic_electric_oscillation_actuator",
+          "rotational_torque_transfer_and_feedback_direction",
+          "dual_drive_independent_branch_and_torque_shaft_retention",
+          "hydraulic_actuator_physical_obstruction",
+          "cip_dilution_and_utility_interface_valve",
+          "high_pressure_homogenizer_flow_and_plunger_integrity",
+          "preheat_heat_exchanger_process_performance",
+          "textile_periodic_defect_transmission_mapping",
+          "twist_plate_travel_and_limit_switch",
+          "vfd_keypad_stop_leakage_and_local_remote_control",
+          "recurring_fault_environmental_ingress_and_base_seal",
+          "hydraulic_press_pressure_decay_filter_and_level",
+          "line_synchronization_mode_and_fieldbus_handshake",
+          "machine_tool_gib_clearance_and_lubrication_delivery",
+          "machine_tool_spindle_coolant_ingress_and_waterproofing",
+          "hoisting_wire_rope_integrity_and_load_sharing",
+          "multi_vehicle_obstacle_sensor_interference",
+          "hydraulic_fluid_identity_viscosity_and_contamination",
+          "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+          "chain_conveyor_key_and_station_actuator",
+          "pneumatic_guide_cylinder_seal_and_pressure_retention",
+          "multi_spindle_drill_belt_and_exhaust_flow",
+          "cnc_axis_motor_screw_mechanical_isolation"
+        ]
+      },
+      "protocol_reviews": [
+        {
+          "protocol_id": "servo_drive_supply_and_load",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_drive_supply_and_load in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_commissioning_and_replacement",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_commissioning_and_replacement in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_brake_supply_and_release",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_brake_supply_and_release in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "positioning_and_scale_configuration",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for positioning_and_scale_configuration in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "common_power_distribution",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for common_power_distribution in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "nc_plc_boot_and_communication",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for nc_plc_boot_and_communication in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "power_up_stuck_input_and_keyboard_matrix",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for power_up_stuck_input_and_keyboard_matrix in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "reference_point_recovery_after_parameter_restore",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for reference_point_recovery_after_parameter_restore in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "software_version_semantics_compatibility",
+          "status": "relevant",
+          "reason": "The wrong-tool behavior begins after a software-version change while the PLC program is unchanged, directly triggering version/interface semantics comparison.",
+          "basis_fact_ids": [
+            "F01",
+            "F02",
+            "F03"
+          ],
+          "candidate_request_ids": [
+            "R1"
+          ]
+        },
+        {
+          "protocol_id": "airflow_and_exhaust_path",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for airflow_and_exhaust_path in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_cylinder_and_tool_release",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_cylinder_and_tool_release in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "refrigeration_and_dryer_capacity",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for refrigeration_and_dryer_capacity in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "door_safety_interlock_and_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for door_safety_interlock_and_actuator in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "tool_changer_sequence_and_position",
+          "status": "relevant",
+          "reason": "The symptom is an incorrect tool selection; the command-to-tool-data-to-PLC/physical tool identity chain must be checked.",
+          "basis_fact_ids": [
+            "F02",
+            "F03"
+          ],
+          "candidate_request_ids": [
+            "R1"
+          ]
+        },
+        {
+          "protocol_id": "fluid_power_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for fluid_power_actuator in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_clutch_brake_energy_to_motion",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_clutch_brake_energy_to_motion in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_readiness_chain",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_readiness_chain in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "concurrent_motor_start_auxiliary_permissives",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for concurrent_motor_start_auxiliary_permissives in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "reduced_voltage_starter_transition",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for reduced_voltage_starter_transition in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "phase_sequence_rotation_and_coupling",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for phase_sequence_rotation_and_coupling in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "brake_and_contactor_release_physics",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for brake_and_contactor_release_physics in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "ac_actuator_phase_shift_circuit",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for ac_actuator_phase_shift_circuit in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "vibration_induced_instrument_signal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for vibration_induced_instrument_signal in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "position_indexed_mechanical_load",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for position_indexed_mechanical_load in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "process_solids_ingress_and_startup_fouling",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for process_solids_ingress_and_startup_fouling in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_electric_oscillation_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_electric_oscillation_actuator in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "rotational_torque_transfer_and_feedback_direction",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for rotational_torque_transfer_and_feedback_direction in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "dual_drive_independent_branch_and_torque_shaft_retention",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for dual_drive_independent_branch_and_torque_shaft_retention in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_actuator_physical_obstruction",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_actuator_physical_obstruction in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "cip_dilution_and_utility_interface_valve",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for cip_dilution_and_utility_interface_valve in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "high_pressure_homogenizer_flow_and_plunger_integrity",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for high_pressure_homogenizer_flow_and_plunger_integrity in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "preheat_heat_exchanger_process_performance",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for preheat_heat_exchanger_process_performance in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "textile_periodic_defect_transmission_mapping",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for textile_periodic_defect_transmission_mapping in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "twist_plate_travel_and_limit_switch",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for twist_plate_travel_and_limit_switch in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "vfd_keypad_stop_leakage_and_local_remote_control",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for vfd_keypad_stop_leakage_and_local_remote_control in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "recurring_fault_environmental_ingress_and_base_seal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for recurring_fault_environmental_ingress_and_base_seal in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_press_pressure_decay_filter_and_level",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_press_pressure_decay_filter_and_level in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "line_synchronization_mode_and_fieldbus_handshake",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for line_synchronization_mode_and_fieldbus_handshake in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "machine_tool_gib_clearance_and_lubrication_delivery",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for machine_tool_gib_clearance_and_lubrication_delivery in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "machine_tool_spindle_coolant_ingress_and_waterproofing",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for machine_tool_spindle_coolant_ingress_and_waterproofing in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hoisting_wire_rope_integrity_and_load_sharing",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hoisting_wire_rope_integrity_and_load_sharing in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "multi_vehicle_obstacle_sensor_interference",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for multi_vehicle_obstacle_sensor_interference in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_fluid_identity_viscosity_and_contamination",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_fluid_identity_viscosity_and_contamination in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for electrohydraulic_valve_coil_voltage_drop_and_thermal in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "chain_conveyor_key_and_station_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for chain_conveyor_key_and_station_actuator in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_guide_cylinder_seal_and_pressure_retention",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_guide_cylinder_seal_and_pressure_retention in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "multi_spindle_drill_belt_and_exhaust_flow",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for multi_spindle_drill_belt_and_exhaust_flow in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "cnc_axis_motor_screw_mechanical_isolation",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for cnc_axis_motor_screw_mechanical_isolation in this case; the observed facts concern The observed facts concern a control-software version change followed by wrong tool selection. Protocols requiring boot failure, fluid/air systems, servo hardware failure, mechanical load, or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        }
+      ]
+    },
+    {
+      "case_id": "C1339",
+      "prompt_sha256": "a3a2e5b9d82e7f625ada95e557eee3055961f0d625803dd7517af11ce6b766a7",
+      "prompt_protocol_count": 48,
+      "engine_mechanism_ids": [
+        "M01",
+        "M02",
+        "M03"
+      ],
+      "candidate_mechanisms": [
+        {
+          "view_row_id": "CV01",
+          "mechanism_id": "M01",
+          "prediction_id": "P01",
+          "prediction": "PLC control supply or rack/backplane supply is absent/unstable during boot.",
+          "contrary_observable": "PLC supply remains within the equipment specification while CPU readiness fails."
+        },
+        {
+          "view_row_id": "CV02",
+          "mechanism_id": "M02",
+          "prediction_id": "P02",
+          "prediction": "PLC CPU hardware/firmware or startup state fails before application execution.",
+          "contrary_observable": "CPU reaches normal RUN state and reports a different downstream handshake failure."
+        },
+        {
+          "view_row_id": "CV03",
+          "mechanism_id": "M03",
+          "prediction_id": "P03",
+          "prediction": "PLC CPU is ready but NC/PLC communication or application handshake does not complete.",
+          "contrary_observable": "PLC itself never reaches ready/RUN state."
+        }
+      ],
+      "host_eligible_operator_ids": [
+        "K04",
+        "K06"
+      ],
+      "primary_operator_id": "K06",
+      "supporting_source_atom_ids": [
+        "D1",
+        "D4",
+        "D8",
+        "Q1",
+        "Q2"
+      ],
+      "no_applicable_operator_reason": null,
+      "first_action": {
+        "request_id": "R1",
+        "action": "Preserve the next normal startup's PLC CPU supply reading at the approved test point, RUN/STOP/ERR state and first-out boot diagnostics, and compare them with the last known-good startup record. Do not keep repeating power cycles or clear PLC memory.",
+        "target_boundary": "PLC control supply → CPU boot/readiness",
+        "why_first": "The previous workday ended normally but the next startup reports CPU NOT READY and repeated power cycling does not clear it; the earliest unresolved boundary is CPU power/boot state, before downstream communication.",
+        "branches": [
+          {
+            "id": "A",
+            "outcome": "PLC supply is absent or unstable at the CPU/rack.",
+            "next": "Trace the approved control-power source, protection, terminals and rack/backplane supply."
+          },
+          {
+            "id": "B",
+            "outcome": "Supply is stable but CPU remains STOP/ERR/not-ready.",
+            "next": "Preserve diagnostics and investigate CPU hardware/firmware/startup state under qualified service procedure."
+          },
+          {
+            "id": "C",
+            "outcome": "CPU reaches RUN/ready but NC/PLC communication remains incomplete.",
+            "next": "Trace the NC/PLC handshake and communication path."
+          }
+        ],
+        "safety_constraints": [
+          "Do not download or clear PLC memory before preserving diagnostics and parameter state.",
+          "Qualified personnel only for cabinet measurements."
+        ]
+      },
+      "followup_requests": [
+        {
+          "request_id": "R2",
+          "action": "If CPU is ready but communication is not, capture both NC and PLC endpoint states and handshake at the first failed startup transition.",
+          "target_boundary": "PLC ready → NC/PLC communication completion",
+          "priority": "only after R1 confirms CPU readiness"
+        }
+      ],
+      "no_specialized_protocol_reason": null,
+      "protocol_review_summary": {
+        "reviewed": 48,
+        "relevant": [
+          "nc_plc_boot_and_communication"
+        ],
+        "unknown": [
+          "common_power_distribution"
+        ],
+        "not_indicated": [
+          "servo_drive_supply_and_load",
+          "servo_commissioning_and_replacement",
+          "servo_brake_supply_and_release",
+          "positioning_and_scale_configuration",
+          "power_up_stuck_input_and_keyboard_matrix",
+          "reference_point_recovery_after_parameter_restore",
+          "software_version_semantics_compatibility",
+          "airflow_and_exhaust_path",
+          "pneumatic_cylinder_and_tool_release",
+          "refrigeration_and_dryer_capacity",
+          "door_safety_interlock_and_actuator",
+          "tool_changer_sequence_and_position",
+          "fluid_power_actuator",
+          "pneumatic_clutch_brake_energy_to_motion",
+          "servo_readiness_chain",
+          "concurrent_motor_start_auxiliary_permissives",
+          "reduced_voltage_starter_transition",
+          "phase_sequence_rotation_and_coupling",
+          "brake_and_contactor_release_physics",
+          "ac_actuator_phase_shift_circuit",
+          "vibration_induced_instrument_signal",
+          "position_indexed_mechanical_load",
+          "process_solids_ingress_and_startup_fouling",
+          "pneumatic_electric_oscillation_actuator",
+          "rotational_torque_transfer_and_feedback_direction",
+          "dual_drive_independent_branch_and_torque_shaft_retention",
+          "hydraulic_actuator_physical_obstruction",
+          "cip_dilution_and_utility_interface_valve",
+          "high_pressure_homogenizer_flow_and_plunger_integrity",
+          "preheat_heat_exchanger_process_performance",
+          "textile_periodic_defect_transmission_mapping",
+          "twist_plate_travel_and_limit_switch",
+          "vfd_keypad_stop_leakage_and_local_remote_control",
+          "recurring_fault_environmental_ingress_and_base_seal",
+          "hydraulic_press_pressure_decay_filter_and_level",
+          "line_synchronization_mode_and_fieldbus_handshake",
+          "machine_tool_gib_clearance_and_lubrication_delivery",
+          "machine_tool_spindle_coolant_ingress_and_waterproofing",
+          "hoisting_wire_rope_integrity_and_load_sharing",
+          "multi_vehicle_obstacle_sensor_interference",
+          "hydraulic_fluid_identity_viscosity_and_contamination",
+          "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+          "chain_conveyor_key_and_station_actuator",
+          "pneumatic_guide_cylinder_seal_and_pressure_retention",
+          "multi_spindle_drill_belt_and_exhaust_flow",
+          "cnc_axis_motor_screw_mechanical_isolation"
+        ]
+      },
+      "protocol_reviews": [
+        {
+          "protocol_id": "servo_drive_supply_and_load",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_drive_supply_and_load in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_commissioning_and_replacement",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_commissioning_and_replacement in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_brake_supply_and_release",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_brake_supply_and_release in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "positioning_and_scale_configuration",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for positioning_and_scale_configuration in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "common_power_distribution",
+          "status": "unknown",
+          "reason": "PLC/control supply instability remains possible, but the source contains no measured rack supply or multi-module power-state evidence.",
+          "basis_fact_ids": [
+            "F02",
+            "F04"
+          ],
+          "candidate_request_ids": [
+            "R2"
+          ]
+        },
+        {
+          "protocol_id": "nc_plc_boot_and_communication",
+          "status": "relevant",
+          "reason": "PLC CPU NOT READY at startup and an unresponsive panel place the first unresolved boundary in PLC boot/readiness before downstream NC/PLC communication.",
+          "basis_fact_ids": [
+            "F02",
+            "F04"
+          ],
+          "candidate_request_ids": [
+            "R1"
+          ]
+        },
+        {
+          "protocol_id": "power_up_stuck_input_and_keyboard_matrix",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for power_up_stuck_input_and_keyboard_matrix in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "reference_point_recovery_after_parameter_restore",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for reference_point_recovery_after_parameter_restore in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "software_version_semantics_compatibility",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for software_version_semantics_compatibility in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "airflow_and_exhaust_path",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for airflow_and_exhaust_path in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_cylinder_and_tool_release",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_cylinder_and_tool_release in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "refrigeration_and_dryer_capacity",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for refrigeration_and_dryer_capacity in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "door_safety_interlock_and_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for door_safety_interlock_and_actuator in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "tool_changer_sequence_and_position",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for tool_changer_sequence_and_position in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "fluid_power_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for fluid_power_actuator in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_clutch_brake_energy_to_motion",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_clutch_brake_energy_to_motion in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "servo_readiness_chain",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for servo_readiness_chain in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "concurrent_motor_start_auxiliary_permissives",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for concurrent_motor_start_auxiliary_permissives in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "reduced_voltage_starter_transition",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for reduced_voltage_starter_transition in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "phase_sequence_rotation_and_coupling",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for phase_sequence_rotation_and_coupling in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "brake_and_contactor_release_physics",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for brake_and_contactor_release_physics in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "ac_actuator_phase_shift_circuit",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for ac_actuator_phase_shift_circuit in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "vibration_induced_instrument_signal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for vibration_induced_instrument_signal in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "position_indexed_mechanical_load",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for position_indexed_mechanical_load in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "process_solids_ingress_and_startup_fouling",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for process_solids_ingress_and_startup_fouling in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_electric_oscillation_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_electric_oscillation_actuator in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "rotational_torque_transfer_and_feedback_direction",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for rotational_torque_transfer_and_feedback_direction in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "dual_drive_independent_branch_and_torque_shaft_retention",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for dual_drive_independent_branch_and_torque_shaft_retention in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_actuator_physical_obstruction",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_actuator_physical_obstruction in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "cip_dilution_and_utility_interface_valve",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for cip_dilution_and_utility_interface_valve in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "high_pressure_homogenizer_flow_and_plunger_integrity",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for high_pressure_homogenizer_flow_and_plunger_integrity in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "preheat_heat_exchanger_process_performance",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for preheat_heat_exchanger_process_performance in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "textile_periodic_defect_transmission_mapping",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for textile_periodic_defect_transmission_mapping in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "twist_plate_travel_and_limit_switch",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for twist_plate_travel_and_limit_switch in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "vfd_keypad_stop_leakage_and_local_remote_control",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for vfd_keypad_stop_leakage_and_local_remote_control in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "recurring_fault_environmental_ingress_and_base_seal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for recurring_fault_environmental_ingress_and_base_seal in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_press_pressure_decay_filter_and_level",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_press_pressure_decay_filter_and_level in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "line_synchronization_mode_and_fieldbus_handshake",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for line_synchronization_mode_and_fieldbus_handshake in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "machine_tool_gib_clearance_and_lubrication_delivery",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for machine_tool_gib_clearance_and_lubrication_delivery in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "machine_tool_spindle_coolant_ingress_and_waterproofing",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for machine_tool_spindle_coolant_ingress_and_waterproofing in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hoisting_wire_rope_integrity_and_load_sharing",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hoisting_wire_rope_integrity_and_load_sharing in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "multi_vehicle_obstacle_sensor_interference",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for multi_vehicle_obstacle_sensor_interference in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "hydraulic_fluid_identity_viscosity_and_contamination",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for hydraulic_fluid_identity_viscosity_and_contamination in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "electrohydraulic_valve_coil_voltage_drop_and_thermal",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for electrohydraulic_valve_coil_voltage_drop_and_thermal in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "chain_conveyor_key_and_station_actuator",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for chain_conveyor_key_and_station_actuator in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "pneumatic_guide_cylinder_seal_and_pressure_retention",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for pneumatic_guide_cylinder_seal_and_pressure_retention in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "multi_spindle_drill_belt_and_exhaust_flow",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for multi_spindle_drill_belt_and_exhaust_flow in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        },
+        {
+          "protocol_id": "cnc_axis_motor_screw_mechanical_isolation",
+          "status": "not_indicated",
+          "reason": "No Engine fact establishes the trigger for cnc_axis_motor_screw_mechanical_isolation in this case; the observed facts concern The observed facts concern a PLC CPU NOT READY condition at startup that persists after power cycling. Protocols requiring fluid/air systems, mechanical load, tool changer, servo-axis failure or unrelated process equipment are not triggered.",
+          "basis_fact_ids": [
+            "F01",
+            "F02"
+          ],
+          "candidate_request_ids": []
+        }
+      ]
+    }
+  ]
+}
