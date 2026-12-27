@@ -64,7 +64,7 @@ At the immediately preceding complete regression head `9a0c23c850ddb4bad877c9fcc
 - Knife and Engine deterministic regression: run `52061841687`, success.
 - EC structural validator: runs `52061841703` and `52061845857`, success.
 
-The final implementation head `e58cf316` only tightens the allowed physical edge relation vocabulary; its CI is tracked separately and must complete before treating that exact head as verified.
+At the final implementation head `e58cf316`, the full deterministic regression also passed: run `52061874395` (Knife and Engine deterministic regression) succeeded, and runs `52061874390` / `52061879139` (EC structural validator) succeeded. Final-head counts remained 631 Experience Compiler / Knife tests and 233 Engine Runtime tests.
 
 ## 5. What this does not prove
 
