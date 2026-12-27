@@ -307,6 +307,7 @@ class EngineAuthorityStoreTests(unittest.TestCase):
 
     def test_engine_registry_uses_the_actual_contradicting_prediction_branch(self):
         record = execution_record(self.receipt["action_plan_receipt_id"])
+        record["action_result_id"] = "AR-CONTRA"
         record["observations"][0]["value"] = 12
         saved = self.ledger.append_execution_fact(record)
         built = build_engine_ingestion_request(
@@ -325,6 +326,7 @@ class EngineAuthorityStoreTests(unittest.TestCase):
 
     def test_invalid_measurement_does_not_publish_observed_outcome_unlock(self):
         record = execution_record(self.receipt["action_plan_receipt_id"])
+        record["action_result_id"] = "AR-INVALID"
         record["observations"][0]["measurement_status"] = "invalid"
         record["quality_flags"] = ["measurement_quality_not_valid"]
         saved = self.ledger.append_execution_fact(record)
