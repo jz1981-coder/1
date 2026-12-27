@@ -31,7 +31,7 @@ _ASSET_TERMS = (
     "液压泵", "液压缸", "电磁阀", "溢流阀", "过滤器", "调压阀",
     "卡盘", "拉杆", "轴承", "电机", "油泵", "阀", "整流器", "离合器",
 )
-_DEVICE_ID = re.compile(r"\\b(?:QF|KM|KA|M|YV|SQ|SB|X|A|V|P)\\d+[A-Z]?\\b", re.IGNORECASE)
+_DEVICE_ID = re.compile(r"\b(?:QF|KM|KA|M|YV|SQ|SB|X|A|V|P)\d+[A-Z]?\b", re.IGNORECASE)
 _UNKNOWN_MARKERS = (
     "not captured", "not measured", "not checked", "unknown", "have not",
     "未测", "未检查", "未捕获", "尚未", "不清楚", "未知",
