@@ -11,6 +11,7 @@ from typing import Any
 from engine_runtime.structure_asset_taxonomy import (
     POSITION_CLASSES, FIVE_CHAINS, FOUR_SEGMENTS,
 )
+from engine_runtime.parallel_branch_topology import validate_parallel_branch_topology
 
 LEDGER_VERSION = "l0_structure_coverage_v1"
 
@@ -54,7 +55,7 @@ def _iter_fact_references(value: Any, path: str = "structure_coverage_ledger"):
         for key, child in value.items():
             child_path = f"{path}.{key}"
             if key.endswith("_fact_ids") and isinstance(child, list):
-                observed_only = key in ("basis_fact_ids", "observed_exclusion_fact_ids")
+                observed_only = key in ("basis_fact_ids", "observed_exclusion_fact_ids", "observed_fact_ids")
                 for index, fact_id in enumerate(child):
                     yield child_path + f"[{index}]", fact_id, observed_only
             else:
@@ -343,6 +344,7 @@ def validate_structure_coverage_ledger(
     # L0 §0.9.9 branch STOP gate: if triggered, enumerate every downstream load
     # and reconcile every branch to candidate or evidence-backed exclusion.
     branch_gate = ledger.get("parallel_branch_gate")
+    topology_receipt = None
     if not isinstance(branch_gate, dict):
         errors.append("L0 parallel-branch STOP gate requires an explicit trigger disposition")
     elif branch_gate.get("trigger_status") == "unknown":
@@ -400,6 +402,8 @@ def validate_structure_coverage_ledger(
                 errors.append("parallel branch enumeration n/n must equal the actual branch count and reconciled count")
             if branch_gate.get("qualifying_candidate_count") != reconciled:
                 errors.append("parallel branch qualifying candidate count must equal all action-engaged whole-symptom branches")
+            topology_receipt = validate_parallel_branch_topology(branch_gate, set(claims))
+            errors.extend(topology_receipt["errors"])
     else:
         errors.append("parallel-branch trigger_status must be triggered, unknown or not_triggered")
     if trigger_screen is not None:
@@ -441,6 +445,7 @@ def validate_structure_coverage_ledger(
         "parallel_branch_gate": branch_gate.get("trigger_status"),
         "hold_row_count": len(holds),
         "trigger_screen_receipt": trigger_screen,
+        "parallel_branch_topology_receipt": topology_receipt,
         "semantic_verification": "not_proven_by_structural_receipt",
         "notice": "Coverage receipts prove declared enumeration and traceability only; they do not prove the physical truth of candidate claims or free-text predicates.",
     }
