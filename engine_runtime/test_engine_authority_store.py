@@ -286,5 +286,62 @@ class EngineAuthorityStoreTests(unittest.TestCase):
         self.assertEqual(persisted["root_cause_status"], "not_established")
 
 
+    def test_engine_publishes_observed_fact_and_exact_action_outcome_branch(self):
+        out = self.consume()
+        packet = out["new_engine_state_packet"]
+        facts = packet["engine_fact_registry"]
+        outcomes = packet["engine_action_outcome_registry"]
+        self.assertEqual(len(facts), 1)
+        self.assertEqual(facts[0]["epistemic_status"], "observed")
+        self.assertEqual(facts[0]["observation_id"], "OBS-1")
+        self.assertEqual(facts[0]["action_id"], "ACT-1")
+        self.assertEqual(len(outcomes), 1)
+        self.assertEqual(outcomes[0]["case_id"], "CASE-1")
+        self.assertEqual(outcomes[0]["run_id"], "RUN-1")
+        self.assertEqual(outcomes[0]["action_id"], "ACT-1")
+        self.assertEqual(outcomes[0]["outcome_id"], "low")
+        self.assertEqual(outcomes[0]["assessment"], "supports")
+        self.assertEqual(outcomes[0]["result_fact_id"], facts[0]["fact_id"])
+        self.assertEqual(outcomes[0]["epistemic_status"], "observed")
+        self.assertEqual(outcomes[0]["source_authority"], "Engine_prediction_adjudicator")
+
+    def test_engine_registry_uses_the_actual_contradicting_prediction_branch(self):
+        record = execution_record(self.receipt["action_plan_receipt_id"])
+        record["observations"][0]["value"] = 12
+        saved = self.ledger.append_execution_fact(record)
+        built = build_engine_ingestion_request(
+            self.packet_with_receipt, record, ledger_event_id=saved["ledger_event_id"],
+            action_plan_receipt_id=self.receipt["action_plan_receipt_id"], ledger_store=self.ledger,
+        )
+        self.assertEqual(built["status"], "request_built", built)
+        out = consume_knife_ledger_event(
+            built["request"], ledger_store=self.ledger, engine_authority=self.engine
+        )
+        self.assertEqual(out["status"], "engine_state_advanced", out)
+        registry = out["new_engine_state_packet"]["engine_action_outcome_registry"]
+        self.assertEqual(len(registry), 1)
+        self.assertEqual(registry[0]["outcome_id"], "normal")
+        self.assertEqual(registry[0]["assessment"], "contradicts")
+
+    def test_invalid_measurement_does_not_publish_observed_outcome_unlock(self):
+        record = execution_record(self.receipt["action_plan_receipt_id"])
+        record["observations"][0]["measurement_status"] = "invalid"
+        record["quality_flags"] = ["measurement_quality_not_valid"]
+        saved = self.ledger.append_execution_fact(record)
+        built = build_engine_ingestion_request(
+            self.packet_with_receipt, record, ledger_event_id=saved["ledger_event_id"],
+            action_plan_receipt_id=self.receipt["action_plan_receipt_id"], ledger_store=self.ledger,
+        )
+        self.assertEqual(built["status"], "request_built", built)
+        out = consume_knife_ledger_event(
+            built["request"], ledger_store=self.ledger, engine_authority=self.engine
+        )
+        self.assertEqual(out["status"], "engine_state_advanced", out)
+        packet = out["new_engine_state_packet"]
+        self.assertEqual(packet["engine_fact_registry"], [])
+        self.assertEqual(packet["engine_action_outcome_registry"], [])
+        self.assertEqual(packet["last_evidence_evaluation"]["results"][0]["prediction_result"], "unresolved")
+
+
 if __name__ == "__main__":
     unittest.main()
