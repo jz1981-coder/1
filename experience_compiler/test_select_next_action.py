@@ -370,7 +370,7 @@ class KnifeSelectorTests(unittest.TestCase):
             "action_id": "MOTOR-CURRENT", "outcome_id": "motor_current_present",
         }]
         p = pool([current, downstream])
-        p["plan"].update({"case_id": "CASE-MOTOR", "run_id": "RUN-1",
+        p["plan"].update({"case_id": "CASE-MOTOR", "run_id": "RUN-1", "action_id": "MOTOR-CURRENT",
                           "engine_action_outcome_registry": [], "engine_fact_registry": [],
                           "completed_observation_keys": []})
         first = select_next_action(
@@ -448,7 +448,7 @@ class KnifeSelectorTests(unittest.TestCase):
                 "action_id": "PROBE", "outcome_id": "pass", "result_fact_id": "F1",
                 "epistemic_status": "observed", "case_id": "CASE-1", "run_id": "RUN-1",
             }],
-            "engine_fact_registry": [{"fact_id": "F1", "epistemic_status": "observed"}],
+            "engine_fact_registry": [{"fact_id": "F1", "epistemic_status": "observed", "case_id": "CASE-1", "run_id": "RUN-1", "action_id": "PROBE"}],
         })
         result = select_next_action(
             p, global_safety_status="pass", site_reviews={"FOLLOW-UP": review()},
@@ -469,6 +469,30 @@ class KnifeSelectorTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "no_action")
         self.assertIn("repeating it is not a new diagnostic action", result["rejected_actions"][0]["reason"])
+
+    def test_outcome_with_fact_from_another_case_cannot_unlock_followup(self):
+        downstream = action("FOLLOW-UP", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "unresolved"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "supports"}),
+        ])
+        downstream["requires_observed_outcomes"] = [{"action_id": "PROBE", "outcome_id": "pass"}]
+        p = pool([downstream])
+        p["plan"].update({
+            "case_id": "CASE-1", "run_id": "RUN-1",
+            "engine_action_outcome_registry": [{
+                "action_id": "PROBE", "outcome_id": "pass", "result_fact_id": "F-OTHER",
+                "epistemic_status": "observed", "case_id": "CASE-1", "run_id": "RUN-1",
+            }],
+            "engine_fact_registry": [{
+                "fact_id": "F-OTHER", "epistemic_status": "observed",
+                "case_id": "CASE-OTHER", "run_id": "RUN-1", "action_id": "PROBE",
+            }],
+        })
+        result = select_next_action(
+            p, global_safety_status="pass", site_reviews={"FOLLOW-UP": review()},
+        )
+        self.assertEqual(result["status"], "no_action")
+        self.assertIn("not bound to an observed fact", result["rejected_actions"][0]["reason"])
 
 if __name__ == "__main__":
     unittest.main()
