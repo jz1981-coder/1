@@ -139,6 +139,56 @@ def build_blind_replay_view(case_record: dict[str, Any]) -> dict[str, Any]:
     return {"status": "ready", "audit": audit, "blind_view": view}
 
 
+
+def audit_source_trace_steps(case_record: dict[str, Any]) -> dict[str, Any]:
+    """Validate ordered investigation narrative without pretending it is a full field log."""
+    errors: list[str] = []
+    case_id = case_record.get("case_id")
+    if not isinstance(case_id, str) or not case_id.strip():
+        errors.append("case_id is required")
+    source_line = case_record.get("source_answer_table_line")
+    if not isinstance(source_line, int) or isinstance(source_line, bool) or source_line <= 0:
+        errors.append("source_answer_table_line must be a positive source line")
+    steps = case_record.get("source_process_steps")
+    if not isinstance(steps, list) or len(steps) < 2:
+        errors.append("at least two source process steps are required")
+        steps = steps if isinstance(steps, list) else []
+    for index, step in enumerate(steps, start=1):
+        if not isinstance(step, dict):
+            errors.append(f"source_process_steps[{index - 1}] must be an object")
+            continue
+        if step.get("round_no") != index:
+            errors.append(f"source_process_steps[{index - 1}].round_no must equal {index}")
+        if not isinstance(step.get("historical_action"), str) or not step["historical_action"].strip():
+            errors.append(f"source_process_steps[{index - 1}].historical_action is required")
+        if not isinstance(step.get("observed_result"), str) or not step["observed_result"].strip():
+            errors.append(f"source_process_steps[{index - 1}].observed_result is required")
+    return {
+        "status": "ready" if not errors else "blocked",
+        "case_id": case_id,
+        "source_step_count": len(steps),
+        "numeric_efficiency_scoreable": False,
+        "errors": errors,
+    }
+
+
+def build_source_trace_blind_view(case_record: dict[str, Any]) -> dict[str, Any]:
+    """Hide the answer-key field while preserving only source process steps."""
+    audit = audit_source_trace_steps(case_record)
+    if audit["status"] != "ready":
+        return {"status": "blocked", "audit": audit, "blind_view": None}
+    view = {
+        "case_id": case_record["case_id"],
+        "source_process_steps": deepcopy(case_record["source_process_steps"]),
+        "answer_hidden": True,
+    }
+    if _contains_forbidden_answer_key(view):
+        return {"status": "blocked", "audit": {
+            "status": "blocked", "errors": ["source trace projection contains answer leakage"]
+        }, "blind_view": None}
+    return {"status": "ready", "audit": audit, "blind_view": view}
+
+
 def rank_efficiency_eligible_actions(actions: list[dict[str, Any]]) -> list[str]:
     """Rank feasible actions by discrimination, reliability, time, then intrusion."""
     eligible = [
