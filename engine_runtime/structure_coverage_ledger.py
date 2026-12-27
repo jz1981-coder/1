@@ -69,7 +69,7 @@ def _iter_fact_references(value: Any, path: str = "structure_coverage_ledger"):
 # A lexical miss is NEVER treated as proof of absence: it yields unresolved.
 _CHAIN_PATTERNS = {
     "signal_chain": ("信号", "反馈", "传感器", "编码器", "模拟量", "通讯", "通信", "总线", "掉站", "信号丢", "sensor", "feedback", "encoder", "analog", "communication", "network", "signal"),
-    "power_chain": ("电源", "电压", "电流", "供电", "电源输入", "母线", "缺相", "过流", "过载", "跳闸", "熔断", "断电", "黑屏", "power", "voltage", "current", "supply", "breaker", "fuse", "overcurrent", "overload", "trip"),
+    "power_chain": ("电源", "电压", "电流", "供电", "电源输入", "母线", "缺相", "过流", "过载", "跳闸", "熔断", "断电", "黑屏", "power supply", "voltage", "current", "power", "breaker", "fuse", "overcurrent", "overload", "trip"),
     "fluid_chain": ("压力", "流量", "液位", "真空", "气压", "油压", "液压", "气动", "泄漏", "渗漏", "泵", "阀", "pressure", "flow", "level", "vacuum", "hydraulic", "pneumatic", "leak", "pump", "valve"),
     "enable_chain": ("使能", "急停", "安全门", "联锁", "许可", "允许", "停止回路", "安全继电器", "未就绪", "enable", "interlock", "emergency stop", "safety", "permit", "not ready"),
     "mechanical_chain": ("振动", "震动", "异响", "噪声", "卡死", "卡滞", "转不动", "不转", "扭矩", "轴承", "磨损", "打滑", "机械", "vibration", "noise", "jam", "stuck", "torque", "bearing", "slip", "mechanical"),
