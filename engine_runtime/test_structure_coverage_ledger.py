@@ -308,6 +308,29 @@ class StructureCoverageLedgerTests(unittest.TestCase):
         self.assertTrue(any("must become a main-area candidate row" in error for error in result["errors"]))
 
         ledger["parallel_branch_gate"]["branches"][0]["candidate_claim"] = "Candidate A"
+        # With an active source screen, a lexical miss is unresolved, not not_indicated.
+        for chain in FIVE_CHAINS:
+            segments = {}
+            for segment in FOUR_SEGMENTS:
+                hold_id = "HC-" + chain + "-" + segment
+                ledger["hold_rows"].append({
+                    "hold_id": hold_id, "coordinate": chain + ":" + segment,
+                    "reason": "Synthetic fixture retains unresolved topology.",
+                    "source_ref": "fixture://chain/" + chain + "/" + segment,
+                    "survival_predicate": "Compatible evidence retains this segment.",
+                    "death_predicate": "Contradictory evidence falsifies this segment.",
+                    "chain_effect": "Reconcile downstream chain state.",
+                    "abandon_predicate": "Abandon if verified topology proves absence.",
+                })
+                segments[segment] = {
+                    "status": "pending", "reason": "No positive cue; physical absence is unproven.",
+                    "hold_row_ids": [hold_id],
+                }
+            ledger["chains"][chain] = {
+                "trigger_status": "unknown", "reason": "No positive cue; retain unresolved.",
+                "basis_fact_ids": ["fixture://chain-screen/" + chain],
+                "segments": segments,
+            }
         candidate_rows = [{"explanation_claim": "Candidate A"}]
         result = self.validate(ledger, candidate_rows)
         self.assertEqual(result["status"], "structurally_complete", result)
