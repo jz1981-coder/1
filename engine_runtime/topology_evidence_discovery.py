@@ -84,14 +84,22 @@ def discover_topology_evidence(fact_registry: Any) -> dict[str, Any]:
                     continue
                 key = (source.casefold(), relation, target.casefold())
                 if key in seen:
+                    existing = next(row for row in relations
+                                    if (row["source_label"].casefold(), row["relation"],
+                                        row["target_label"].casefold()) == key)
+                    if fact_id not in existing["fact_ids"]:
+                        existing["fact_ids"].append(fact_id)
+                    source_ref = fact.get("source_ref")
+                    if source_ref and source_ref not in existing["source_refs"]:
+                        existing["source_refs"].append(source_ref)
                     continue
                 seen.add(key)
                 relations.append({
                     "source_label": source,
                     "relation": relation,
                     "target_label": target,
-                    "fact_id": fact_id,
-                    "source_ref": fact.get("source_ref"),
+                    "fact_ids": [fact_id],
+                    "source_refs": [fact.get("source_ref")] if fact.get("source_ref") else [],
                     "epistemic_status": "observed",
                     "discovery_status": "explicit_relation_requires_physical_review",
                     "may_populate_verified_topology": False,
