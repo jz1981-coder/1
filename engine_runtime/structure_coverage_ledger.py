@@ -118,8 +118,11 @@ def screen_structure_triggers(
     symptom_ids = set(symptom_fact_ids or [])
     observed = [(fact_id, row, _fact_text(row)) for fact_id, row in by_id.items()
                 if row.get("epistemic_status") == "observed"
-                and row.get("fact_type") != "test_fixture"
-                and (not symptom_ids or fact_id in symptom_ids or row.get("fact_type") in ("symptom", "observation"))]
+                and row.get("fact_type") != "test_fixture"]
+    symptom_observed = [
+        item for item in observed
+        if (not symptom_ids or item[0] in symptom_ids or item[1].get("fact_type") in ("symptom", "observation"))
+    ]
     chain_matches = {}
     for chain, terms in _CHAIN_PATTERNS.items():
         matched = [(fact_id, term) for fact_id, _, body in observed for term in terms if term in body]
@@ -130,7 +133,7 @@ def screen_structure_triggers(
         }
     signature_matches = {}
     for signature, (terms, _) in _SIGNATURES.items():
-        matched = [(fact_id, term) for fact_id, _, body in observed for term in terms if term in body]
+        matched = [(fact_id, term) for fact_id, _, body in symptom_observed for term in terms if term in body]
         if matched:
             signature_matches[signature] = {
                 "fact_ids": list(dict.fromkeys(fact_id for fact_id, _ in matched)),
