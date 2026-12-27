@@ -46,16 +46,16 @@ def normalize_physical_connection_evidence(
     verified: list[dict[str, Any]] = []
     conflicts: list[dict[str, Any]] = []
     untraceable: list[dict[str, Any]] = []
+    if not isinstance(source_artifacts, list):
+        source_artifacts = []
+        errors.append("source_artifacts must be a list of traceable source artifact records")
     artifacts = {
         row.get("artifact_id"): row for row in source_artifacts
-        if isinstance(source_artifacts, list) and isinstance(row, dict)
-        and _text(row.get("artifact_id"))
+        if isinstance(row, dict) and _text(row.get("artifact_id"))
     }
     if not isinstance(records, list):
         records = []
         errors.append("connection records must be supplied as a list")
-    if not isinstance(source_artifacts, list):
-        errors.append("source_artifacts must be a list of traceable source artifact records")
     if current_source_revisions is None:
         current_source_revisions = {}
     if not isinstance(current_source_revisions, dict):
