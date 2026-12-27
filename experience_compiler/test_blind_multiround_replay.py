@@ -5,6 +5,7 @@ from pathlib import Path
 from blind_multiround_replay import (
     audit_multiround_source, build_blind_replay_view,
     rank_efficiency_eligible_actions, score_replay_efficiency,
+    audit_source_trace_steps, build_source_trace_blind_view,
 )
 
 
@@ -81,6 +82,34 @@ class BlindMultiRoundReplayTests(unittest.TestCase):
         self.assertTrue(all(result["status"] == "blocked" for result in results))
         self.assertTrue(all(any("at least two" in error for error in result["errors"])
                             for result in results))
+
+    def test_three_fresh_holdout_source_traces_validate_and_hide_reveal_fields(self):
+        root = Path(__file__).resolve().parents[1]
+        path = root / "blind_tests" / "PHASE121_SOURCE_TRACE_STEPS_3_CASES_2026-12-27.json"
+        dataset = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(len(dataset["cases"]), 3)
+        for case in dataset["cases"]:
+            audit = audit_source_trace_steps(case)
+            self.assertEqual(audit["status"], "ready", audit["errors"])
+            self.assertFalse(audit["numeric_efficiency_scoreable"])
+            projection = build_source_trace_blind_view(case)
+            self.assertEqual(projection["status"], "ready")
+            self.assertNotIn("root_cause_reveal", projection["blind_view"])
+            self.assertNotIn("root_cause", str(projection["blind_view"]))
+
+    def test_source_trace_rejects_missing_result_or_nonsequential_round(self):
+        case = {
+            "case_id": "TRACE-INVALID",
+            "source_answer_table_line": 12,
+            "source_process_steps": [
+                {"round_no": 1, "historical_action": "check", "observed_result": "result"},
+                {"round_no": 3, "historical_action": "check again", "observed_result": ""},
+            ],
+        }
+        audit = audit_source_trace_steps(case)
+        self.assertEqual(audit["status"], "blocked")
+        self.assertTrue(any("round_no" in error for error in audit["errors"]))
+        self.assertTrue(any("observed_result" in error for error in audit["errors"]))
 
     def test_missing_actual_outcome_source_blocks_replay(self):
         case = valid_case()
