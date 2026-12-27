@@ -134,6 +134,13 @@ def screen_structure_triggers(
     signature_matches = {}
     for signature, (terms, _) in _SIGNATURES.items():
         matched = [(fact_id, term) for fact_id, _, body in symptom_observed for term in terms if term in body]
+        if signature == "S-G15":
+            drive_known_terms = ("工频", "变频", "软启动", "软启", "vfd", "variable frequency", "soft starter")
+            protection_terms = ("跳闸", "过流", "过载", "保护停机", "频繁停机", "trip", "overcurrent", "overload", "protective stop")
+            for fact_id, _, body in symptom_observed:
+                if (any(term in body for term in protection_terms)
+                        and not any(term in body for term in drive_known_terms)):
+                    matched.append((fact_id, "drive type undisclosed + protection symptom"))
         if matched:
             signature_matches[signature] = {
                 "fact_ids": list(dict.fromkeys(fact_id for fact_id, _ in matched)),
