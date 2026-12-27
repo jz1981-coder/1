@@ -1,0 +1,63 @@
+{
+  "schema_version": "phase121_source_trace_replay_v1",
+  "date": "2026-12-27",
+  "first_action_freeze_commit": "bc36b5a4455cbaffecc95e22cbd1c481b6ef5531",
+  "source": "Library file: 工业设备维修案例集_全量1393例.md",
+  "source_trace_notice": "These are source-narrative investigation sequences, not timestamped field logs. Exact round costs, complete action pools and calibrated feasibility metadata are unavailable; numeric efficiency scoring is prohibited.",
+  "cases": [
+    {
+      "case_id": "C1415",
+      "source_answer_table_line": 2761,
+      "source_process_steps": [
+        {"round_no":1,"historical_action":"将主轴与Z轴编码器电缆调换（接口和信号定义一致）","observed_result":"试机故障现象不变。"},
+        {"round_no":2,"historical_action":"将A轴与主轴伺服模块控制板调换","observed_result":"试机故障现象不变。"},
+        {"round_no":3,"historical_action":"更换编码器与伺服模块连接的插头","observed_result":"试机故障现象不变。"},
+        {"round_no":4,"historical_action":"拆下主轴电机尾部风机和端盖，取出编码器；分别给encoder和sensor供5V/0V，转动码盘并用示波器观测","observed_result":"A+、A-、B+、B-、R+、R-波形总体为正弦波，但偶尔不稳定；码盘转动时偶有轻微颤动。"}
+      ],
+      "next_action_reviews": [
+        {"after_round":1,"recommended_next_action":"不再做第二次无差别互换；直接在故障转速变化窗口采集编码器多通道波形、参考标志和实际转速。","efficiency_judgement":"高于继续交换整块控制板的可能性较大；直接针对动态反馈边界。"},
+        {"after_round":2,"recommended_next_action":"检查编码器到驱动模块的连接器及供电，同时保留动态波形证据。","efficiency_judgement":"若前一轮电缆互换已排除线缆，优先验证接口和传感器本体，不重复互换。"},
+        {"after_round":3,"recommended_next_action":"对编码器本体做独立供电与示波器动态测试。","efficiency_judgement":"最高价值的下一步；源记录中的波形不稳和码盘轻微颤动直接定位反馈源。"}
+      ],
+      "root_cause_reveal": "主轴编码器损坏，码盘转动不稳定，导致速度反馈信号不稳定；更换编码器后故障排除。",
+      "frozen_first_action_assessment": "STRONG",
+      "limitations": ["原始记录未给出互换和拆检各步骤的工时、安全许可及备选动作池。"]
+    },
+    {
+      "case_id": "C1420",
+      "source_answer_table_line": 2766,
+      "source_process_steps": [
+        {"round_no":1,"historical_action":"将系统监控温度与电机实际外壳/环境温度作现场对照","observed_result":"系统显示Z轴电机温度150℃，但电机与环境温度相差不大，提示温度检测或反馈异常。"},
+        {"round_no":2,"historical_action":"将Z轴电机动力及信号电缆与Y轴对调","observed_result":"报警仍指向Z轴，说明Z轴电机及电缆不是故障随行对象。"},
+        {"round_no":3,"historical_action":"将Z轴伺服驱动器与另一台正常同型号设备的驱动器对调","observed_result":"疑似故障驱动器在另一设备上正常；换入的正常驱动器在原设备上报警，故障留在原设备侧。"},
+        {"round_no":4,"historical_action":"复核双轴驱动器的轴分配和共享关系，检查T轴状态","observed_result":"发现Z轴与刀库T轴共用双轴伺服驱动器，T轴故障可能被显示为Z轴报警。"},
+        {"round_no":5,"historical_action":"检查T轴电机连接器并打开电机后盖检查进液情况","observed_result":"电缆插头和电机后盖内有大量冷却液，编码器受到浸泡腐蚀。"}
+      ],
+      "next_action_reviews": [
+        {"after_round":1,"recommended_next_action":"先核对温度传感器输入/反馈线路，并检查Z/T双轴驱动的轴分配与另一轴报警；暂不按真实过热处理。","efficiency_judgement":"原冻结首刀只部分命中；独立温度交叉核验应优先于泛化的电流/散热检查。"},
+        {"after_round":2,"recommended_next_action":"由于故障没有随电机与电缆转移，转向驱动器共享轴、轴映射和同模块另一轴T的状态。","efficiency_judgement":"比继续拆检Z轴电机更有区分力。"},
+        {"after_round":3,"recommended_next_action":"检查原设备的双轴驱动器共享关系及T轴的供电、反馈和环境侵入。","efficiency_judgement":"此时故障已留在机床侧，下一步应查共享模块和另一轴，而非更换Z轴驱动器。"},
+        {"after_round":4,"recommended_next_action":"对T轴连接器、电缆入口和电机后盖进行针对性进液检查。","efficiency_judgement":"直接检验跨轴报警传播路径，信息增益高。"}
+      ],
+      "root_cause_reveal": "刀库T轴电机连接器和电机后盖进冷却液，编码器浸泡腐蚀；T轴与Z轴共用双轴驱动器，T轴故障误显示为Z轴报警。更换T轴电机后恢复。",
+      "frozen_first_action_assessment": "PARTIAL",
+      "limitations": ["冻结首刀没有把显示温度与独立实际温度交叉验证列为唯一主测量，也没有先核对双轴共享拓扑。"]
+    },
+    {
+      "case_id": "C1430",
+      "source_answer_table_line": 2776,
+      "source_process_steps": [
+        {"round_no":1,"historical_action":"更换A轴圆光栅并检查、调整机械传动","observed_result":"回零位置不稳定的现象仍然存在。"},
+        {"round_no":2,"historical_action":"基于故障随机、偶发且疑似干扰的特征，检查电控柜内信号电缆连接器、电器元件、驱动装置、电源模块的接地和屏蔽","observed_result":"发现A轴反馈信号电缆屏蔽线连接不可靠，驱动模块屏蔽装置安装不符合要求。"},
+        {"round_no":3,"historical_action":"按规范重新安装并可靠连接屏蔽","observed_result":"故障排除。"}
+      ],
+      "next_action_reviews": [
+        {"after_round":1,"recommended_next_action":"停止继续更换圆光栅或重复调整机械间隙；优先检查反馈电缆屏蔽、接地和驱动模块屏蔽安装。","efficiency_judgement":"高价值下一步；前两类常见替换/调整已经失败，随机性与干扰线索应触发信号完整性检查。"},
+        {"after_round":2,"recommended_next_action":"纠正屏蔽连接和驱动模块屏蔽安装后，按同一方向、同一速度复测回零重复性。","efficiency_judgement":"直接验证干预是否消除症状，避免无关部件更换。"}
+      ],
+      "root_cause_reveal": "A轴反馈信号电缆屏蔽线未可靠连接，驱动模块屏蔽装置未按规定安装；正确屏蔽后故障排除。",
+      "frozen_first_action_assessment": "PARTIAL",
+      "limitations": ["冻结首刀关注机械基准和反馈脉冲，但没有把屏蔽/接地完整性明确列为首要检查。"]
+    }
+  ]
+}
