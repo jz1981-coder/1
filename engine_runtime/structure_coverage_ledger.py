@@ -64,9 +64,106 @@ def _iter_fact_references(value: Any, path: str = "structure_coverage_ledger"):
             yield from _iter_fact_references(child, path + f"[{index}]")
 
 
+
+# Conservative positive-trigger screening derived from L0 §0.6 / §0.9.9.
+# A lexical miss is NEVER treated as proof of absence: it yields unresolved.
+_CHAIN_PATTERNS = {
+    "signal_chain": ("信号", "反馈", "传感器", "编码器", "模拟量", "通讯", "通信", "总线", "掉站", "信号丢", "sensor", "feedback", "encoder", "analog", "communication", "network", "signal"),
+    "power_chain": ("电源", "电压", "电流", "供电", "电源输入", "母线", "缺相", "过流", "过载", "跳闸", "熔断", "断电", "黑屏", "power", "voltage", "current", "supply", "breaker", "fuse", "overcurrent", "overload", "trip"),
+    "fluid_chain": ("压力", "流量", "液位", "真空", "气压", "油压", "液压", "气动", "泄漏", "渗漏", "泵", "阀", "pressure", "flow", "level", "vacuum", "hydraulic", "pneumatic", "leak", "pump", "valve"),
+    "enable_chain": ("使能", "急停", "安全门", "联锁", "许可", "允许", "停止回路", "安全继电器", "未就绪", "enable", "interlock", "emergency stop", "safety", "permit", "not ready"),
+    "mechanical_chain": ("振动", "震动", "异响", "噪声", "卡死", "卡滞", "转不动", "不转", "扭矩", "轴承", "磨损", "打滑", "机械", "vibration", "noise", "jam", "stuck", "torque", "bearing", "slip", "mechanical"),
+}
+_SIGNATURES = {
+    "S-G1": (("不转", "不动", "无动作", "不执行", "cannot move", "does not move", "no motion"), ("机械本体", "连接界面", "介质", "传感节点")),
+    "S-G2": (("停不下来", "无法停机", "停止无效", "一直运转", "cannot stop", "keeps running"), ("连接界面", "机械本体")),
+    "S-G3": (("位置不跟随", "超程", "跟随误差", "回不了零", "following error", "overtravel"), ("本体", "调整量", "传感节点")),
+    "S-G4": (("报警与物理矛盾", "已到位却报未到位", "状态不一致", "not actually", "contradict"), ("动力源", "本体", "控制节点", "传感节点")),
+    "S-G5": (("间歇", "偶尔", "时好时坏", "随机", "intermittent", "sporadic"), ("连接界面", "介质", "本体")),
+    "S-G6": (("抖动", "振颤", "振动", "震动", "异响", "噪声", "vibration", "noise"), ("本体", "执行末端", "介质", "传感节点")),
+    "S-G7": (("换件无效", "更换后仍", "换新后", "复发", "replacement did not", "recurs after replacement"), ("本体", "介质", "控制节点")),
+    "S-G8": (("气孔", "偏斜", "不合格", "漏喷", "误喷", "计量", "不净", "defect", "out of tolerance"), ("本体", "介质", "执行末端", "传感节点")),
+    "S-G9": (("报警", "故障码", "not ready", "fault", "alarm", "err"), ("传感节点", "本体", "连接界面")),
+    "S-G10": (("限位失效", "保护不动作", "冲顶", "limit switch failed", "protection failed"), ("传感节点",)),
+    "S-G11": (("气味", "冒烟", "异味", "温度高", "过热", "油温", "smoke", "odor", "overheat", "high temperature"), ("本体", "执行末端", "介质", "传感节点")),
+    "S-G13": (("不能启动", "无法启动", "上电", "送电", "断电", "跳闸", "黑屏", "无显示", "fails to start", "power on", "power off"), ("连接界面", "动力源", "控制节点")),
+    "S-G14": (("压力", "流量", "液位", "真空", "正压", "负压", "pressure", "flow", "level", "vacuum"), ("介质", "本体", "执行末端", "传感节点")),
+    "S-G15": (("跳闸", "过流", "过载", "保护停机", "频繁停机", "trip", "overcurrent", "overload", "protective stop"), ("动力源", "执行末端")),
+}
+_BRANCH_PROTECTION = ("空开", "断路器", "熔断器", "漏保", "保护元件", "breaker", "fuse", "circuit protection", "rcd")
+_BRANCH_ACTION = ("按", "启动", "动作", "切换", "执行", "一按", "功能", "press", "start", "switch", "actuate", "operation")
+_BRANCH_TRIP = ("跳闸", "脱扣", "熔断", "保护停机", "瞬时", "立即", "立刻", "trip", "trips", "blows", "instant")
+
+def _fact_text(row: dict[str, Any]) -> str:
+    parts = []
+    for key in ("statement", "description", "symptom_text", "observed_value", "value_text", "text"):
+        value = row.get(key)
+        if isinstance(value, str):
+            parts.append(value)
+    tags = row.get("tags")
+    if isinstance(tags, list):
+        parts.extend(item for item in tags if isinstance(item, str))
+    return " ".join(parts).casefold()
+
+def screen_structure_triggers(
+    fact_registry: list[dict[str, Any]], symptom_fact_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Independently derive positive L0 trigger matches from observed case facts only.
+
+    No match means unresolved, never a proven negative. Synthetic fixture facts and
+    inferred/pending facts are excluded from the physical trigger screen.
+    """
+    by_id = {row.get("fact_id"): row for row in fact_registry
+             if isinstance(row, dict) and _text(row.get("fact_id"))}
+    symptom_ids = set(symptom_fact_ids or [])
+    observed = [(fact_id, row, _fact_text(row)) for fact_id, row in by_id.items()
+                if row.get("epistemic_status") == "observed"
+                and row.get("fact_type") != "test_fixture"
+                and (not symptom_ids or fact_id in symptom_ids or row.get("fact_type") in ("symptom", "observation"))]
+    chain_matches = {}
+    for chain, terms in _CHAIN_PATTERNS.items():
+        matched = [(fact_id, term) for fact_id, _, body in observed for term in terms if term in body]
+        chain_matches[chain] = {
+            "status": "triggered" if matched else "unknown",
+            "fact_ids": list(dict.fromkeys(fact_id for fact_id, _ in matched)),
+            "matched_terms": list(dict.fromkeys(term for _, term in matched)),
+        }
+    signature_matches = {}
+    for signature, (terms, _) in _SIGNATURES.items():
+        matched = [(fact_id, term) for fact_id, _, body in observed for term in terms if term in body]
+        if matched:
+            signature_matches[signature] = {
+                "fact_ids": list(dict.fromkeys(fact_id for fact_id, _ in matched)),
+                "matched_terms": list(dict.fromkeys(term for _, term in matched)),
+            }
+    branch_matches = []
+    for fact_id, _, body in observed:
+        has_protection = any(term in body for term in _BRANCH_PROTECTION)
+        has_action = any(term in body for term in _BRANCH_ACTION)
+        has_trip = any(term in body for term in _BRANCH_TRIP)
+        # L0 §0.9.9: protection component + operating action + protection event;
+        # or protection event/symptom with unknown downstream load inventory.
+        if (has_protection and has_trip and (has_action or "保护" in body or "protection" in body)) or (
+            has_trip and not has_protection and ("按" in body or "启动" in body or "一按" in body)
+        ):
+            branch_matches.append(fact_id)
+    return {
+        "chain_screen": chain_matches,
+        "signature_screen": signature_matches,
+        "parallel_branch_screen": {
+            "status": "triggered" if branch_matches else "unknown",
+            "fact_ids": list(dict.fromkeys(branch_matches)),
+            "reason": "positive L0 branch-trigger pattern found" if branch_matches else
+                      "no positive pattern found; absence is not proven, retain unresolved",
+        },
+        "screened_observed_fact_ids": [fact_id for fact_id, _, _ in observed],
+        "negative_inference_permitted": False,
+    }
+
 def validate_structure_coverage_ledger(
     *, case_id: str, run_id: str, candidate_rows: list[dict[str, Any]],
     ledger: dict[str, Any], fact_registry: list[dict[str, Any]] | None = None,
+    symptom_fact_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     if (not isinstance(ledger, dict) or ledger.get("owner") != "Engine"
@@ -84,6 +181,8 @@ def validate_structure_coverage_ledger(
     }
     holds = _hold_by_id(ledger, errors)
 
+    trigger_screen = screen_structure_triggers(fact_registry, symptom_fact_ids) if isinstance(fact_registry, list) else None
+
     # L0 requires all nine position classes to be explicitly dispositioned.
     positions = ledger.get("positions")
     if not isinstance(positions, dict) or set(positions) != set(POSITION_CLASSES):
@@ -95,6 +194,11 @@ def validate_structure_coverage_ledger(
                 errors.append(f"position {position} requires a case-bound disposition")
                 continue
             status = item.get("status")
+            if trigger_screen is not None:
+                for signature, match in trigger_screen["signature_screen"].items():
+                    required_positions = _SIGNATURES[signature][1]
+                    if position in required_positions and status == "not_applicable":
+                        errors.append(f"Phase114: {signature} symptom signature requires position {position} to remain candidate or pending")
             if status == "candidate":
                 refs = item.get("candidate_claims")
                 if not isinstance(refs, list) or not refs or any(ref not in claims for ref in refs):
@@ -149,6 +253,15 @@ def validate_structure_coverage_ledger(
                 continue
             trigger = item.get("trigger_status")
             _refs(item.get("basis_fact_ids"), f"chain {chain} trigger decision", errors)
+            if trigger_screen is not None:
+                derived = trigger_screen["chain_screen"][chain]
+                if derived["status"] == "triggered":
+                    if trigger != "triggered":
+                        errors.append(f"Phase114: observed facts trigger {chain}; ledger cannot mark it unknown or not_indicated")
+                    if not set(derived["fact_ids"]).issubset(set(item.get("basis_fact_ids", []))):
+                        errors.append(f"Phase114: {chain} trigger ledger must cite every observed fact that matched its independent screen")
+                elif trigger == "not_indicated":
+                    errors.append(f"Phase114: no positive {chain} match is not proof of absence; use unknown and retain all four segments")
             if trigger == "not_indicated":
                 if not _text(item.get("reason")):
                     errors.append(f"chain {chain} not_indicated requires a case-specific reason")
@@ -217,6 +330,12 @@ def validate_structure_coverage_ledger(
     branch_gate = ledger.get("parallel_branch_gate")
     if not isinstance(branch_gate, dict):
         errors.append("L0 parallel-branch STOP gate requires an explicit trigger disposition")
+    elif branch_gate.get("trigger_status") == "unknown":
+        if not _text(branch_gate.get("reason")):
+            errors.append("parallel-branch unknown trigger requires a case-specific reason")
+        _refs(branch_gate.get("basis_fact_ids"), "parallel-branch unknown trigger", errors)
+        if branch_gate.get("branches") not in (None, []):
+            errors.append("parallel-branch list must remain empty until trigger is established and downstream loads are enumerated")
     elif branch_gate.get("trigger_status") == "not_triggered":
         if not _text(branch_gate.get("reason")):
             errors.append("parallel-branch not_triggered requires a case-specific reason")
@@ -225,6 +344,10 @@ def validate_structure_coverage_ledger(
             errors.append("parallel-branch list must be empty when the gate is not triggered")
     elif branch_gate.get("trigger_status") == "triggered":
         _refs(branch_gate.get("basis_fact_ids"), "parallel-branch trigger decision", errors)
+        if trigger_screen is not None and trigger_screen["parallel_branch_screen"]["status"] == "triggered":
+            required_branch_facts = set(trigger_screen["parallel_branch_screen"]["fact_ids"])
+            if not required_branch_facts.issubset(set(branch_gate.get("basis_fact_ids", []))):
+                errors.append("Phase114: parallel-branch trigger must cite every observed fact that matched its independent screen")
         branches = branch_gate.get("branches")
         if (not _text(branch_gate.get("protected_device"))
                 or not _text(branch_gate.get("triggering_action"))
@@ -263,7 +386,14 @@ def validate_structure_coverage_ledger(
             if branch_gate.get("qualifying_candidate_count") != reconciled:
                 errors.append("parallel branch qualifying candidate count must equal all action-engaged whole-symptom branches")
     else:
-        errors.append("parallel-branch trigger_status must be triggered or not_triggered; unresolved trigger must use the information-insufficient exit")
+        errors.append("parallel-branch trigger_status must be triggered, unknown or not_triggered")
+    if trigger_screen is not None:
+        derived_branch = trigger_screen["parallel_branch_screen"]["status"]
+        declared_branch = branch_gate.get("trigger_status") if isinstance(branch_gate, dict) else None
+        if derived_branch == "triggered" and declared_branch != "triggered":
+            errors.append("Phase114: observed facts trigger the parallel-branch STOP gate; it cannot be marked unknown or not_triggered")
+        if derived_branch == "unknown" and declared_branch == "not_triggered":
+            errors.append("Phase114: no positive parallel-branch match is not proof of absence; retain unknown pending an evidence-backed negative screen")
 
     # Phase113: bind each declared fact reference to this case/run's Engine fact registry.
     # Pending raw evidence is not an accepted fact and cannot satisfy this gate.
