@@ -13,6 +13,10 @@ from engine_runtime.structure_asset_taxonomy import (
 )
 from engine_runtime.parallel_branch_topology import validate_parallel_branch_topology
 from engine_runtime.topology_evidence_discovery import discover_topology_evidence
+from engine_runtime.physical_connection_evidence import (
+    normalize_physical_connection_evidence,
+    build_parallel_branch_topology_inventory,
+)
 
 LEDGER_VERSION = "l0_structure_coverage_v1"
 
@@ -347,6 +351,35 @@ def validate_structure_coverage_ledger(
     # and reconcile every branch to candidate or evidence-backed exclusion.
     branch_gate = ledger.get("parallel_branch_gate")
     topology_receipt = None
+    physical_connection_receipt = None
+    if isinstance(branch_gate, dict) and isinstance(branch_gate.get("physical_connection_evidence_bundle"), dict):
+        bundle = branch_gate["physical_connection_evidence_bundle"]
+        manifest = bundle.get("inventory_manifest")
+        manifest_nodes = manifest.get("nodes", []) if isinstance(manifest, dict) else []
+        physical_connection_receipt = normalize_physical_connection_evidence(
+            case_id=case_id, run_id=run_id,
+            records=bundle.get("records"),
+            source_artifacts=bundle.get("source_artifacts"),
+            current_source_revisions=bundle.get("current_source_revisions"),
+            terminal_inventory=[
+                {"device": row.get("device"), "terminal": row.get("terminal")}
+                for row in manifest_nodes if isinstance(row, dict)
+            ],
+            inventory_declared_complete=bool(
+                isinstance(manifest, dict) and manifest.get("inventory_declared_complete") is True
+            ),
+        )
+        graph_projection = build_parallel_branch_topology_inventory(
+            receipt=physical_connection_receipt, inventory_manifest=manifest,
+        )
+        if graph_projection.get("status") == "projected":
+            branch_gate = dict(branch_gate)
+            branch_gate["topology_inventory"] = graph_projection["topology_inventory"]
+        else:
+            errors.extend(
+                "Phase118 physical topology projection: " + item
+                for item in graph_projection.get("errors", [])
+            )
     if not isinstance(branch_gate, dict):
         errors.append("L0 parallel-branch STOP gate requires an explicit trigger disposition")
     elif branch_gate.get("trigger_status") == "unknown":
@@ -442,6 +475,7 @@ def validate_structure_coverage_ledger(
         return {
             "status": "blocked", "errors": errors,
             "topology_discovery_receipt": topology_discovery,
+            "physical_connection_evidence_receipt": physical_connection_receipt,
             "semantic_verification": "not_proven_by_structural_receipt",
         }
     return {
@@ -453,6 +487,7 @@ def validate_structure_coverage_ledger(
         "trigger_screen_receipt": trigger_screen,
         "parallel_branch_topology_receipt": topology_receipt,
         "topology_discovery_receipt": topology_discovery,
+        "physical_connection_evidence_receipt": physical_connection_receipt,
         "semantic_verification": "not_proven_by_structural_receipt",
         "notice": "Coverage receipts prove declared enumeration and traceability only; they do not prove the physical truth of candidate claims or free-text predicates.",
     }
