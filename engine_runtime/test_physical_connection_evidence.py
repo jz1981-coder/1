@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import unittest
 
-from engine_runtime.physical_connection_evidence import normalize_physical_connection_evidence
+from engine_runtime.physical_connection_evidence import (
+    normalize_physical_connection_evidence,
+    build_parallel_branch_topology_inventory,
+)
 
 
 CASE, RUN = "C-test", "R-test"
@@ -102,6 +105,100 @@ class PhysicalConnectionEvidenceTests(unittest.TestCase):
                            source_artifacts=[artifact("voltage_test")])
         self.assertEqual(result["verified_edges"][0]["measurement_id"], "MTR-7")
         self.assertEqual(result["verified_edges"][0]["verification_level"], "measurement_verified")
+
+
+    def test_verified_source_edges_project_into_phase115_graph(self):
+        fact = record(relation="feeds", observed_fact_ids=["F-EDGE"])
+        manifest = {
+            "inventory_id": "INV-1", "source_ref": "panel-trace:rev-A",
+            "scope_statement": "All outgoing QF1 terminals in this synthetic fixture.",
+            "completeness_basis": "Every terminal in the declared fixture scope was traced.",
+            "protected_device_node_id": "QF1-N", "inventory_fact_ids": ["F-INVENTORY"],
+            "inventory_declared_complete": True,
+            "nodes": [
+                {"node_id": "QF1-N", "node_type": "protected_device", "name": "QF1",
+                 "device": "QF1", "terminal": "2", "observed_fact_ids": ["F-QF1"]},
+                {"node_id": "KM1-N", "node_type": "load", "name": "KM1 coil",
+                 "device": "KM1", "terminal": "A1", "observed_fact_ids": ["F-KM1"]},
+            ],
+        }
+        receipt = normalize([fact], terminal_inventory=[
+            {"device": "QF1", "terminal": "2"}, {"device": "KM1", "terminal": "A1"},
+        ], inventory_declared_complete=True)
+        projected = build_parallel_branch_topology_inventory(receipt=receipt, inventory_manifest=manifest)
+        self.assertEqual(projected["status"], "projected", projected)
+        graph = projected["topology_inventory"]
+        self.assertEqual(graph["inventory_status"], "complete")
+        self.assertEqual(graph["edges"][0]["from_node_id"], "QF1-N")
+        self.assertEqual(graph["edges"][0]["to_node_id"], "KM1-N")
+        self.assertEqual(graph["edges"][0]["observed_fact_ids"], ["F-EDGE"])
+
+    def test_drawing_only_connection_cannot_become_phase115_graph_edge(self):
+        drawing = record(evidence_type="wiring_diagram", relation="feeds",
+                         observed_fact_ids=["F-DRAWING"])
+        manifest = {
+            "inventory_id": "INV-1", "source_ref": "drawing:rev-A",
+            "scope_statement": "Fixture scope.", "completeness_basis": "Declared fixture scope.",
+            "protected_device_node_id": "QF1-N", "inventory_fact_ids": ["F-INVENTORY"],
+            "inventory_declared_complete": True,
+            "nodes": [
+                {"node_id": "QF1-N", "node_type": "protected_device", "name": "QF1",
+                 "device": "QF1", "terminal": "2", "observed_fact_ids": ["F-QF1"]},
+                {"node_id": "KM1-N", "node_type": "load", "name": "KM1",
+                 "device": "KM1", "terminal": "A1", "observed_fact_ids": ["F-KM1"]},
+            ],
+        }
+        receipt = normalize([drawing], source_artifacts=[artifact("wiring_diagram")],
+                            terminal_inventory=[{"device": "QF1", "terminal": "2"},
+                                                {"device": "KM1", "terminal": "A1"}],
+                            inventory_declared_complete=True)
+        projected = build_parallel_branch_topology_inventory(receipt=receipt, inventory_manifest=manifest)
+        self.assertEqual(projected["status"], "blocked")
+        self.assertTrue(any("no source-bound verified physical edges" in e for e in projected["errors"]))
+
+    def test_missing_edge_observed_fact_binding_blocks_graph_projection(self):
+        manifest = {
+            "inventory_id": "INV-1", "source_ref": "panel-trace:rev-A",
+            "scope_statement": "Fixture scope.", "completeness_basis": "Declared fixture scope.",
+            "protected_device_node_id": "QF1-N", "inventory_fact_ids": ["F-INVENTORY"],
+            "inventory_declared_complete": True,
+            "nodes": [
+                {"node_id": "QF1-N", "node_type": "protected_device", "name": "QF1",
+                 "device": "QF1", "terminal": "2", "observed_fact_ids": ["F-QF1"]},
+                {"node_id": "KM1-N", "node_type": "load", "name": "KM1",
+                 "device": "KM1", "terminal": "A1", "observed_fact_ids": ["F-KM1"]},
+            ],
+        }
+        receipt = normalize([record(relation="feeds")], terminal_inventory=[
+            {"device": "QF1", "terminal": "2"}, {"device": "KM1", "terminal": "A1"},
+        ], inventory_declared_complete=True)
+        projected = build_parallel_branch_topology_inventory(receipt=receipt, inventory_manifest=manifest)
+        self.assertEqual(projected["status"], "blocked")
+        self.assertTrue(any("requires observed_fact_ids" in e for e in projected["errors"]))
+
+    def test_incomplete_terminal_inventory_cannot_project_complete_graph(self):
+        manifest = {
+            "inventory_id": "INV-1", "source_ref": "panel-trace:rev-A",
+            "scope_statement": "Fixture scope.", "completeness_basis": "Declared fixture scope.",
+            "protected_device_node_id": "QF1-N", "inventory_fact_ids": ["F-INVENTORY"],
+            "inventory_declared_complete": True,
+            "nodes": [
+                {"node_id": "QF1-N", "node_type": "protected_device", "name": "QF1",
+                 "device": "QF1", "terminal": "2", "observed_fact_ids": ["F-QF1"]},
+                {"node_id": "KM1-N", "node_type": "load", "name": "KM1",
+                 "device": "KM1", "terminal": "A1", "observed_fact_ids": ["F-KM1"]},
+                {"node_id": "M1-N", "node_type": "load", "name": "M1",
+                 "device": "M1", "terminal": "U", "observed_fact_ids": ["F-M1"]},
+            ],
+        }
+        receipt = normalize([record(relation="feeds", observed_fact_ids=["F-EDGE"])],
+                            terminal_inventory=[
+                                {"device": "QF1", "terminal": "2"}, {"device": "KM1", "terminal": "A1"},
+                                {"device": "M1", "terminal": "U"},
+                            ], inventory_declared_complete=True)
+        projected = build_parallel_branch_topology_inventory(receipt=receipt, inventory_manifest=manifest)
+        self.assertEqual(projected["status"], "blocked")
+        self.assertTrue(any("not reconciled" in e for e in projected["errors"]))
 
 
 if __name__ == "__main__":
