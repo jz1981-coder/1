@@ -42,3 +42,19 @@ No Phase94 blind case source payload was upgraded into a physical topology. The 
 ## CI / release
 
 CI results will be appended after the Phase118 head is tested. `main` remains unchanged; PR #4 remains Draft/Open/unmerged. No Yuanbao test, live field action, production acceptance or upload-package refresh is claimed.
+
+## CI result and fixture correction
+
+The first Phase118 run exposed a test-fixture issue: the fixture reused `not_indicated` chain declarations while providing a live Engine fact registry. Phase114 correctly rejected this because a lexical miss is unresolved, not proof of absence. The integration fixture was corrected to retain all four segments of each chain as pending/unknown with falsifiable hold rows. No production validator rule was weakened.
+
+Validated on corrected test commit `a1b828db8833a9c930b66c224915fff83698cb14`:
+- Experience Compiler / Knife: **631 passed**.
+- Engine Runtime: **258 passed**.
+- Combined deterministic regression: **889 passed**.
+- EC structural validator: **889 passed** across its EC and Engine suites.
+- Regression run `52066869007`: success.
+- EC structural validator run `52066868956`: success.
+
+The first run on `1bca8ce95c7b45cef9e3e0053ed7f2ec5b44ea60` failed only the integration fixture's chain-screen disposition; the underlying physical evidence receipt showed one verified edge, but the fixture incorrectly marked all chains not_indicated. The corrected fixture retains unresolved chains and the full suites pass.
+
+These are software contract tests with synthetic fixtures. They do not establish physical topology or root-cause hit rate in a real case.
