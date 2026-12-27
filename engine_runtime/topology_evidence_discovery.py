@@ -22,6 +22,16 @@ _RELATIONS = (
         r"(?P<src>[^，。；,;]{1,40}?)(?P<rel>供电给|供给|连接至|连接到|接入)(?P<dst>[^，。；,;]{1,40})"
     ),
 )
+_ASSET_TERMS = (
+    "servo drive", "servo motor", "encoder", "contactor", "circuit breaker",
+    "pressure switch", "hydraulic pump", "hydraulic cylinder", "solenoid valve",
+    "relief valve", "filter", "regulator", "chuck", "drawbar", "bearing",
+    "plc", "motor", "pump", "valve", "cylinder", "rectifier", "clutch",
+    "接触器", "断路器", "伺服驱动", "伺服电机", "编码器", "压力开关",
+    "液压泵", "液压缸", "电磁阀", "溢流阀", "过滤器", "调压阀",
+    "卡盘", "拉杆", "轴承", "电机", "油泵", "阀", "整流器", "离合器",
+)
+_DEVICE_ID = re.compile(r"\\b(?:QF|KM|KA|M|YV|SQ|SB|X|A|V|P)\\d+[A-Z]?\\b", re.IGNORECASE)
 _UNKNOWN_MARKERS = (
     "not captured", "not measured", "not checked", "unknown", "have not",
     "未测", "未检查", "未捕获", "尚未", "不清楚", "未知",
@@ -53,6 +63,7 @@ def discover_topology_evidence(fact_registry: Any) -> dict[str, Any]:
         }
 
     relations: list[dict[str, Any]] = []
+    asset_mentions: list[dict[str, str]] = []
     unresolved: list[dict[str, str]] = []
     scanned: list[str] = []
     seen: set[tuple[str, str, str]] = set()
@@ -74,6 +85,23 @@ def discover_topology_evidence(fact_registry: Any) -> dict[str, Any]:
         if not isinstance(fact_id, str) or not fact_id.strip() or not statement:
             continue
         scanned.append(fact_id)
+
+        # A mention is a retrieval hint only: it does not prove installation,
+        # presence, role, or membership in a physical circuit.
+        folded = statement.casefold()
+        for term in _ASSET_TERMS:
+            if term.casefold() in folded:
+                asset_mentions.append({
+                    "term": term, "fact_id": fact_id,
+                    "epistemic_status": str(fact.get("epistemic_status")),
+                    "mention_status": "mention_only_not_topology_node",
+                })
+        for match in _DEVICE_ID.finditer(statement):
+            asset_mentions.append({
+                "term": match.group(0), "fact_id": fact_id,
+                "epistemic_status": str(fact.get("epistemic_status")),
+                "mention_status": "mention_only_not_topology_node",
+            })
 
         for pattern in _RELATIONS:
             for match in pattern.finditer(statement):
@@ -109,6 +137,7 @@ def discover_topology_evidence(fact_registry: Any) -> dict[str, Any]:
         "status": "review_required" if relations else "no_explicit_topology_relation_found",
         "scanned_observed_fact_ids": scanned,
         "explicit_relation_count": len(relations),
+        "asset_mentions": asset_mentions,
         "relation_evidence": relations,
         "unresolved_fact_ids": [row["fact_id"] for row in unresolved if row["fact_id"]],
         "unresolved_inspection_gaps": unresolved,
