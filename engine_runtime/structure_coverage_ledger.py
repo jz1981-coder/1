@@ -55,7 +55,7 @@ def _iter_fact_references(value: Any, path: str = "structure_coverage_ledger"):
         for key, child in value.items():
             child_path = f"{path}.{key}"
             if key.endswith("_fact_ids") and isinstance(child, list):
-                observed_only = key in ("basis_fact_ids", "observed_exclusion_fact_ids", "observed_fact_ids")
+                observed_only = key in ("basis_fact_ids", "observed_exclusion_fact_ids", "observed_fact_ids", "inventory_fact_ids", "action_engagement_fact_ids", "explanation_fact_ids")
                 for index, fact_id in enumerate(child):
                     yield child_path + f"[{index}]", fact_id, observed_only
             else:
