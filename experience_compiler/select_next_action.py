@@ -165,6 +165,10 @@ def _branch_context_rejection(action: dict[str, Any], plan: dict[str, Any]) -> s
                     "branch-contingent action is inactive: required observed outcome "
                     f"{requirement['action_id']}::{requirement['outcome_id']} is not present in the Engine fact registry"
                 )
+            for field in ("case_id", "run_id"):
+                expected = plan.get(field)
+                if expected is not None and all(row.get(field) != expected for row in candidates):
+                    return f"branch result {requirement['action_id']}::{requirement['outcome_id']} has mismatched {field}"
             valid_matches = []
             for row in candidates:
                 fact = facts_by_id.get(row.get("result_fact_id"))
