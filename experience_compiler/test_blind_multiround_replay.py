@@ -1,4 +1,6 @@
 import unittest
+import json
+from pathlib import Path
 
 from blind_multiround_replay import (
     audit_multiround_source, build_blind_replay_view,
@@ -61,6 +63,24 @@ class BlindMultiRoundReplayTests(unittest.TestCase):
         result = audit_multiround_source(phase94_like)
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("at least two" in error for error in result["errors"]))
+
+    def test_all_seven_phase94_cases_are_blocked_from_multiround_scoring(self):
+        root = Path(__file__).resolve().parents[1]
+        frozen_path = root / "blind_tests" / "PHASE94_EVIDENCE_BACKED_7_CASE_GPT6_RUN1_FROZEN_2026-12-25.json"
+        frozen = json.loads(frozen_path.read_text(encoding="utf-8"))
+        results = [
+            audit_multiround_source({
+                "case_id": row["case_id"],
+                "initial_state": {"phase94_first_action_only_record": True},
+                "requests": row.get("requests", []),
+                "first_action": row.get("first_action"),
+            })
+            for row in frozen["cases"]
+        ]
+        self.assertEqual(len(results), 7)
+        self.assertTrue(all(result["status"] == "blocked" for result in results))
+        self.assertTrue(all(any("at least two" in error for error in result["errors"])
+                            for result in results))
 
     def test_missing_actual_outcome_source_blocks_replay(self):
         case = valid_case()
