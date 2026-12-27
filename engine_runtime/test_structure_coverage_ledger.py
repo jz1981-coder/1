@@ -408,6 +408,30 @@ class StructureCoverageLedgerTests(unittest.TestCase):
             for fact_id in ("F-TRIGGER", "F-BRANCH", "F-ACTION", "F-SYMPTOM",
                             "F-EDGE", "F-INVENTORY", "F-QF1", "F-KM1")
         ])
+        # A lexical miss is unresolved, never a proven negative; retain all four
+        # segments for every chain while exercising the Phase118 physical bundle.
+        for chain in FIVE_CHAINS:
+            segments = {}
+            for segment in FOUR_SEGMENTS:
+                hold_id = "PH118-" + chain + "-" + segment
+                ledger["hold_rows"].append({
+                    "hold_id": hold_id, "coordinate": chain + ":" + segment,
+                    "reason": "Physical chain segment is not localized in this synthetic fixture.",
+                    "source_ref": "fixture://phase118/" + chain + "/" + segment,
+                    "survival_predicate": "Compatible evidence retains this segment.",
+                    "death_predicate": "Contradictory evidence falsifies this segment.",
+                    "chain_effect": "Continue tracing the linked chain boundary.",
+                    "abandon_predicate": "Abandon only after source-bound physical exclusion.",
+                })
+                segments[segment] = {
+                    "status": "pending", "reason": "No positive cue; retain unresolved.",
+                    "hold_row_ids": [hold_id],
+                }
+            ledger["chains"][chain] = {
+                "trigger_status": "unknown", "reason": "No positive cue; absence is unproven.",
+                "basis_fact_ids": ["fixture://chain-screen/" + chain],
+                "segments": segments,
+            }
         result = validate_structure_coverage_ledger(
             case_id="CASE-1", run_id="RUN-1", candidate_rows=[], ledger=ledger,
             fact_registry=facts,
