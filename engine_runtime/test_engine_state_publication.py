@@ -79,20 +79,41 @@ def _test_structure_coverage_ledger(case_id, run_id, candidate_rows=None):
                 "status": "pending", "reason": "Synthetic fixture: unresolved position is explicitly retained.",
                 "hold_row_ids": [hold_id],
             }
-    chains = {
-        chain: {"trigger_status": "not_indicated",
-                "reason": "Synthetic fixture contains no chain-carrier indication.",
-                "basis_fact_ids": ["fixture://chain-screen/" + chain]}
-        for chain in FIVE_CHAINS
-    }
+    chains = {}
+    from engine_runtime.structure_asset_taxonomy import FOUR_SEGMENTS
+    for chain in FIVE_CHAINS:
+        segments = {}
+        for segment in FOUR_SEGMENTS:
+            hold_id = "HOLD-" + chain + "-" + segment
+            hold_rows.append({
+                "hold_id": hold_id, "coordinate": chain + ":" + segment,
+                "reason": "Synthetic fixture retains this unresolved chain segment.",
+                "source_ref": "fixture://chain/" + chain + "/" + segment,
+                "survival_predicate": "A same-state compatible observation keeps this branch alive.",
+                "death_predicate": "A contradictory same-state observation falsifies this branch.",
+                "chain_effect": "Reconcile dependent downstream segments if confirmed.",
+                "abandon_predicate": "Abandon if verified topology proves the segment absent.",
+            })
+            segments[segment] = {
+                "status": "pending",
+                "reason": "Synthetic fixture: unresolved segment is explicitly retained.",
+                "hold_row_ids": [hold_id],
+            }
+        chains[chain] = {
+            "trigger_status": "triggered" if chain == "power_chain" else "unknown",
+            "reason": "Observed supply-voltage fact screens power chain positive." if chain == "power_chain"
+                     else "No positive lexical match; absence is not proven.",
+            "basis_fact_ids": ["F1"] if chain == "power_chain" else ["SYM-1"],
+            "segments": segments,
+        }
     return {
         "schema": "l0_structure_coverage_v1", "owner": "Engine",
         "case_id": case_id, "run_id": run_id,
         "positions": positions, "chains": chains, "hold_rows": hold_rows,
         "parallel_branch_gate": {
-            "trigger_status": "not_triggered",
-            "reason": "Synthetic fixture does not meet any L0 parallel-branch trigger.",
-            "basis_fact_ids": ["fixture://branch-screen"],
+            "trigger_status": "unknown",
+            "reason": "No positive branch pattern; absence is not proven.",
+            "basis_fact_ids": ["SYM-1"],
             "branches": [],
         },
     }
