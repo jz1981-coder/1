@@ -2,7 +2,7 @@ import copy
 import unittest
 
 from engine_runtime.structure_asset_taxonomy import POSITION_CLASSES, FIVE_CHAINS, FOUR_SEGMENTS
-from engine_runtime.structure_coverage_ledger import validate_structure_coverage_ledger
+from engine_runtime.structure_coverage_ledger import validate_structure_coverage_ledger, screen_structure_triggers
 
 
 def valid_ledger():
@@ -110,6 +110,61 @@ class StructureCoverageLedgerTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("not an accepted observed/inferred Engine fact" in error for error in result["errors"]))
+
+
+    def test_phase114_positive_power_chain_screen_comes_from_observed_facts_not_fixture_or_inference(self):
+        facts = [
+            {"fact_id": "OBS-POWER", "epistemic_status": "observed",
+             "statement": "Control supply voltage falls during failed start."},
+            {"fact_id": "INF-FLUID", "epistemic_status": "inferred",
+             "statement": "Hydraulic pressure may be low."},
+            {"fact_id": "FIXTURE", "epistemic_status": "observed",
+             "fact_type": "test_fixture", "statement": "Synthetic breaker trip power chain."},
+        ]
+        result = screen_structure_triggers(facts, symptom_fact_ids=["OBS-POWER"])
+        self.assertEqual(result["chain_screen"]["power_chain"]["status"], "triggered")
+        self.assertEqual(result["chain_screen"]["power_chain"]["fact_ids"], ["OBS-POWER"])
+        self.assertEqual(result["chain_screen"]["fluid_chain"]["status"], "unknown")
+        self.assertNotIn("FIXTURE", result["screened_observed_fact_ids"])
+        self.assertFalse(result["negative_inference_permitted"])
+
+    def test_phase114_l0_sg5_signature_requires_connection_medium_and_body_positions_retained(self):
+        facts = [{
+            "fact_id": "SYM-INTERMITTENT", "epistemic_status": "observed",
+            "fact_type": "symptom", "statement": "Equipment fails intermittently.",
+        }]
+        result = screen_structure_triggers(facts, symptom_fact_ids=["SYM-INTERMITTENT"])
+        self.assertIn("S-G5", result["signature_screen"])
+        ledger = valid_ledger()
+        ledger["positions"]["连接界面"] = {
+            "status": "not_applicable", "reason": "No connector is thought to be involved.",
+            "observed_exclusion_fact_ids": ["SYM-INTERMITTENT"],
+        }
+        audit = validate_structure_coverage_ledger(
+            case_id="CASE-1", run_id="RUN-1", candidate_rows=[], ledger=ledger,
+            fact_registry=facts, symptom_fact_ids=["SYM-INTERMITTENT"],
+        )
+        self.assertEqual(audit["status"], "blocked")
+        self.assertTrue(any("S-G5 symptom signature requires position 连接界面" in e for e in audit["errors"]))
+
+    def test_phase114_parallel_branch_trip_signature_is_positive_and_fact_bound(self):
+        facts = [{
+            "fact_id": "OBS-TRIP", "epistemic_status": "observed",
+            "statement": "Pressing the start button trips the 6A breaker instantly.",
+        }]
+        result = screen_structure_triggers(facts)
+        self.assertEqual(result["parallel_branch_screen"]["status"], "triggered")
+        self.assertEqual(result["parallel_branch_screen"]["fact_ids"], ["OBS-TRIP"])
+
+    def test_phase114_no_positive_match_is_unresolved_not_proven_absent(self):
+        facts = [{
+            "fact_id": "SYM-1", "epistemic_status": "observed",
+            "fact_type": "symptom", "statement": "Machine performance is abnormal.",
+        }]
+        result = screen_structure_triggers(facts, symptom_fact_ids=["SYM-1"])
+        self.assertEqual(result["chain_screen"]["signal_chain"]["status"], "unknown")
+        self.assertEqual(result["parallel_branch_screen"]["status"], "unknown")
+        self.assertFalse(result["negative_inference_permitted"])
 
     def test_missing_position_class_blocks(self):
         ledger = valid_ledger()
