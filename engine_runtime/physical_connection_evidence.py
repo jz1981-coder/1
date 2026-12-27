@@ -136,6 +136,7 @@ def normalize_physical_connection_evidence(
             "source_artifact_id": row["source_artifact_id"],
             "source_revision": row["source_revision"],
             "source_locator": source_locator,
+            "observed_fact_ids": row.get("observed_fact_ids"),
             "measurement_id": row.get("measurement_id"),
             "observed_at": row.get("observed_at"),
             "operator_id": row.get("operator_id"),
