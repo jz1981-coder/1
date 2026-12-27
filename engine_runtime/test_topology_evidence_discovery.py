@@ -30,7 +30,7 @@ class TopologyEvidenceDiscoveryTests(unittest.TestCase):
         ])
         self.assertEqual(result["explicit_relation_count"], 1)
         edge = result["relation_evidence"][0]
-        self.assertEqual(edge["fact_id"], "F1")
+        self.assertEqual(edge["fact_ids"], ["F1"])
         self.assertEqual(edge["discovery_status"], "explicit_relation_requires_physical_review")
         self.assertFalse(edge["may_populate_verified_topology"])
         self.assertEqual(result["completeness"], "not_assessed")
