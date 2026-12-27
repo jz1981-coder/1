@@ -185,6 +185,8 @@ def validate_structure_coverage_ledger(
     holds = _hold_by_id(ledger, errors)
 
     trigger_screen = screen_structure_triggers(fact_registry, symptom_fact_ids) if isinstance(fact_registry, list) else None
+    if trigger_screen is not None and not trigger_screen["screened_observed_fact_ids"]:
+        trigger_screen = None  # No case facts in this isolated fixture: screening is unavailable, not negative.
 
     # L0 requires all nine position classes to be explicitly dispositioned.
     positions = ledger.get("positions")
