@@ -21,13 +21,19 @@ Added `experience_compiler/blind_multiround_replay.py`:
 - blind projection excludes answer-key fields and rejects answer leakage;
 - scoring reports the selected action's rank per round and does not silently replace a suboptimal selection.
 
-Added `experience_compiler/test_blind_multiround_replay.py` with 13 tests, including Phase94-like first-action-only data rejection, missing outcome source, chronology, fact carry-forward, safety/feasibility gates, answer leakage and per-round efficiency ranking.
+Added `experience_compiler/test_blind_multiround_replay.py` with 15 tests, including Phase94-like first-action-only data rejection, missing outcome source, chronology, fact carry-forward, safety/feasibility gates, answer leakage and per-round efficiency ranking.
 
 ## Validation boundary
 
 The new tests are deterministic contract tests with a clearly marked synthetic two-round fixture. They validate the gate and scoring logic only. They are **not** counted as real case replays, do not prove target-model action selection, and do not create field observations.
 
 Phase94 case replay result: **0/7 eligible for multi-round scoring** (all seven frozen records are directly loaded by a regression test and fail the multi-round gate because no round timeline exists) because the required chronological outcome records are absent. Existing first-action findings remain: 3/7 strong, 4/7 partial; exact root mechanisms 3/7 per the reveal report.
+
+## Source-library follow-up
+
+The Library case set was subsequently inspected. Although the Phase94 frozen JSON itself still has no round outcomes (0/7 eligible from that JSON alone), the original case-library answer table contains narrative investigation sequences for some cases. Three fresh cases (C1415, C1420, C1430) had their symptom-only first actions frozen before opening their answer rows; the source process sequences were then reviewed separately. See `PHASE121_FRESH_HOLDOUT_FIRST_ACTIONS_FROZEN_2026-12-27.json`, `PHASE121_SOURCE_TRACE_STEPS_3_CASES_2026-12-27.json` and `PHASE121_FRESH_HOLDOUT_SOURCE_TRACE_REPLAY_2026-12-27.md`.
+
+The new `audit_source_trace_steps` and `build_source_trace_blind_view` functions validate narrative step order and exclude the separate reveal field. They deliberately set `numeric_efficiency_scoreable=false`: source narratives do not contain complete contemporaneous action pools or action-cost/safety metadata.
 
 ## Next required source data
 
