@@ -370,7 +370,7 @@ class KnifeSelectorTests(unittest.TestCase):
             "action_id": "MOTOR-CURRENT", "outcome_id": "motor_current_present",
         }]
         p = pool([current, downstream])
-        p["plan"].update({"case_id": "CASE-MOTOR", "run_id": "RUN-1", "action_id": "MOTOR-CURRENT",
+        p["plan"].update({"case_id": "CASE-MOTOR", "run_id": "RUN-1",
                           "engine_action_outcome_registry": [], "engine_fact_registry": [],
                           "completed_observation_keys": []})
         first = select_next_action(
@@ -423,7 +423,7 @@ class KnifeSelectorTests(unittest.TestCase):
                 "case_id": "CASE-MOTOR", "run_id": "RUN-1",
             }],
             "engine_fact_registry": [{"fact_id": "F-CURRENT", "epistemic_status": "observed",
-                               "case_id": "CASE-MOTOR", "run_id": "RUN-1"}],
+                               "case_id": "CASE-MOTOR", "run_id": "RUN-1", "action_id": "MOTOR-CURRENT"}],
             "completed_observation_keys": ["motor_cable_current_same_fault_window"],
         })
         result = select_next_action(
