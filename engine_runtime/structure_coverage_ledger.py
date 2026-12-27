@@ -68,23 +68,23 @@ def _iter_fact_references(value: Any, path: str = "structure_coverage_ledger"):
 # Conservative positive-trigger screening derived from L0 §0.6 / §0.9.9.
 # A lexical miss is NEVER treated as proof of absence: it yields unresolved.
 _CHAIN_PATTERNS = {
-    "signal_chain": ("信号", "反馈", "传感器", "编码器", "模拟量", "通讯", "通信", "总线", "掉站", "信号丢", "sensor", "feedback", "encoder", "analog", "communication", "network", "signal"),
+    "signal_chain": ("信号", "反馈", "传感器", "编码器", "模拟量", "通讯", "通信", "总线", "掉站", "信号丢", "sensor", "feedback", "encoder", "analog", "communication", "network", "signal", "limit switch", "overtravel", "reference point", "home position"),
     "power_chain": ("电源", "电压", "电流", "供电", "电源输入", "母线", "缺相", "过流", "过载", "跳闸", "熔断", "断电", "黑屏", "power supply", "voltage", "current", "power", "breaker", "fuse", "overcurrent", "overload", "trip"),
     "fluid_chain": ("压力", "流量", "液位", "真空", "气压", "油压", "液压", "气动", "泄漏", "渗漏", "泵", "阀", "pressure", "flow", "level", "vacuum", "hydraulic", "pneumatic", "leak", "pump", "valve"),
     "enable_chain": ("使能", "急停", "安全门", "联锁", "许可", "允许", "停止回路", "安全继电器", "未就绪", "enable", "interlock", "emergency stop", "safety", "permit", "not ready"),
-    "mechanical_chain": ("振动", "震动", "异响", "噪声", "卡死", "卡滞", "转不动", "不转", "扭矩", "轴承", "磨损", "打滑", "机械", "vibration", "noise", "jam", "stuck", "torque", "bearing", "slip", "mechanical"),
+    "mechanical_chain": ("振动", "震动", "异响", "噪声", "卡死", "卡滞", "转不动", "不转", "扭矩", "轴承", "磨损", "打滑", "机械", "vibration", "noise", "oscillat", "rotat", "drawbar", "clamping", "jam", "stuck", "torque", "bearing", "slip", "mechanical"),
 }
 _SIGNATURES = {
     "S-G1": (("不转", "不动", "无动作", "不执行", "cannot move", "does not move", "no motion"), ("机械本体", "连接界面", "介质", "传感节点")),
     "S-G2": (("停不下来", "无法停机", "停止无效", "一直运转", "cannot stop", "keeps running"), ("连接界面", "机械本体")),
-    "S-G3": (("位置不跟随", "超程", "跟随误差", "回不了零", "following error", "overtravel"), ("本体", "调整量", "传感节点")),
+    "S-G3": (("位置不跟随", "超程", "跟随误差", "回不了零", "振荡", "摆动", "following error", "overtravel", "oscillat"), ("本体", "调整量", "传感节点")),
     "S-G4": (("报警与物理矛盾", "已到位却报未到位", "状态不一致", "not actually", "contradict"), ("动力源", "本体", "控制节点", "传感节点")),
     "S-G5": (("间歇", "偶尔", "时好时坏", "随机", "intermittent", "sporadic"), ("连接界面", "介质", "本体")),
-    "S-G6": (("抖动", "振颤", "振动", "震动", "异响", "噪声", "vibration", "noise"), ("本体", "执行末端", "介质", "传感节点")),
+    "S-G6": (("抖动", "振颤", "振动", "震动", "振荡", "摆动", "异响", "噪声", "vibration", "noise", "oscillat"), ("本体", "执行末端", "介质", "传感节点")),
     "S-G7": (("换件无效", "更换后仍", "换新后", "复发", "replacement did not", "recurs after replacement"), ("本体", "介质", "控制节点")),
     "S-G8": (("气孔", "偏斜", "不合格", "漏喷", "误喷", "计量", "不净", "defect", "out of tolerance"), ("本体", "介质", "执行末端", "传感节点")),
     "S-G9": (("报警", "故障码", "not ready", "fault", "alarm", "err"), ("传感节点", "本体", "连接界面")),
-    "S-G10": (("限位失效", "保护不动作", "冲顶", "limit switch failed", "protection failed"), ("传感节点",)),
+    "S-G10": (("限位失效", "保护不动作", "冲顶", "限位开关", "回参考点", "limit switch", "reference point", "protection failed"), ("传感节点",)),
     "S-G11": (("气味", "冒烟", "异味", "温度高", "过热", "油温", "smoke", "odor", "overheat", "high temperature"), ("本体", "执行末端", "介质", "传感节点")),
     "S-G13": (("不能启动", "无法启动", "上电", "送电", "断电", "跳闸", "黑屏", "无显示", "fails to start", "power on", "power off"), ("连接界面", "动力源", "控制节点")),
     "S-G14": (("压力", "流量", "液位", "真空", "正压", "负压", "pressure", "flow", "level", "vacuum"), ("介质", "本体", "执行末端", "传感节点")),
@@ -96,7 +96,7 @@ _BRANCH_TRIP = ("跳闸", "脱扣", "熔断", "保护停机", "瞬时", "立即"
 
 def _fact_text(row: dict[str, Any]) -> str:
     parts = []
-    for key in ("statement", "description", "symptom_text", "observed_value", "value_text", "text"):
+    for key in ("statement", "fact", "description", "symptom_text", "observed_value", "value_text", "text"):
         value = row.get(key)
         if isinstance(value, str):
             parts.append(value)
