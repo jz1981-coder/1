@@ -161,19 +161,23 @@ def normalize_physical_connection_evidence(
                 proposed.append(row)
 
     inventory = terminal_inventory if isinstance(terminal_inventory, list) else []
-    inventory_ids = {
-        f'{row.get("device")}:{row.get("terminal")}'.casefold()
+    inventory_display = {
+        f'{row.get("device")}:{row.get("terminal")}'.casefold():
+            f'{row.get("device")}:{row.get("terminal")}'
         for row in inventory if isinstance(row, dict)
         and _text(row.get("device")) and _text(row.get("terminal"))
     }
-    referenced_ids = {
-        f'{row.get(key_device)}:{row.get(key_terminal)}'.casefold()
+    referenced_display = {
+        f'{row.get(key_device)}:{row.get(key_terminal)}'.casefold():
+            f'{row.get(key_device)}:{row.get(key_terminal)}'
         for row in records if isinstance(row, dict)
         for key_device, key_terminal in (("from_device", "from_terminal"), ("to_device", "to_terminal"))
         if _text(row.get(key_device)) and _text(row.get(key_terminal))
     }
-    untraced = sorted(inventory_ids - referenced_ids)
-    orphan_refs = sorted(referenced_ids - inventory_ids) if inventory else []
+    inventory_ids = set(inventory_display)
+    referenced_ids = set(referenced_display)
+    untraced = sorted(inventory_display[key] for key in inventory_ids - referenced_ids)
+    orphan_refs = sorted(referenced_display[key] for key in referenced_ids - inventory_ids) if inventory else []
     if untraced:
         errors.append("terminal inventory contains untraced terminals")
     if orphan_refs:
