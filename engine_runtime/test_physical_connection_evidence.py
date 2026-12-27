@@ -1,0 +1,108 @@
+"""Phase117 tests for source-bound physical connection evidence normalization."""
+from __future__ import annotations
+
+import unittest
+
+from engine_runtime.physical_connection_evidence import normalize_physical_connection_evidence
+
+
+CASE, RUN = "C-test", "R-test"
+
+
+def artifact(kind="field_trace", revision="rev-A"):
+    return {"artifact_id": "SRC1", "revision": revision, "artifact_uri": "repo://case/source",
+            "case_id": CASE, "run_id": RUN, "kind": kind}
+
+
+def record(**updates):
+    row = {
+        "record_id": "E1", "case_id": CASE, "run_id": RUN,
+        "source_artifact_id": "SRC1", "source_revision": "rev-A",
+        "source_locator": "sheet-2/row-8", "evidence_type": "field_trace",
+        "epistemic_status": "observed", "from_device": "QF1",
+        "from_terminal": "2", "to_device": "KM1", "to_terminal": "A1",
+    }
+    row.update(updates)
+    return row
+
+
+def normalize(records, **kwargs):
+    defaults = dict(case_id=CASE, run_id=RUN, records=records,
+                    source_artifacts=[artifact()], current_source_revisions={"SRC1": "rev-A"})
+    defaults.update(kwargs)
+    return normalize_physical_connection_evidence(**defaults)
+
+
+class PhysicalConnectionEvidenceTests(unittest.TestCase):
+    def test_field_trace_is_verified_and_bound_to_exact_source(self):
+        result = normalize([record()])
+        self.assertEqual(len(result["verified_edges"]), 1)
+        edge = result["verified_edges"][0]
+        self.assertEqual(edge["source_locator"], "sheet-2/row-8")
+        self.assertEqual(edge["verification_level"], "field_traced")
+
+    def test_drawing_only_record_remains_proposed(self):
+        result = normalize([record(evidence_type="wiring_diagram")],
+                           source_artifacts=[artifact("wiring_diagram")])
+        self.assertEqual(len(result["proposed_edges"]), 1)
+        self.assertEqual(result["verified_edges"], [])
+
+    def test_stale_source_revision_is_rejected(self):
+        result = normalize([record()], current_source_revisions={"SRC1": "rev-B"})
+        self.assertTrue(any("stale revision" in item for item in result["errors"]))
+        self.assertEqual(result["verified_edges"], [])
+
+    def test_conflicting_direction_is_held_unresolved(self):
+        reverse = record(record_id="E2", from_device="KM1", from_terminal="A1",
+                         to_device="QF1", to_terminal="2")
+        result = normalize([record(), reverse])
+        self.assertEqual(len(result["conflicts"]), 1)
+        self.assertEqual(result["verified_edges"], [])
+
+    def test_untraced_terminal_prevents_inventory_completion(self):
+        result = normalize([record()], terminal_inventory=[
+            {"device": "QF1", "terminal": "2"},
+            {"device": "KM1", "terminal": "A1"},
+            {"device": "M1", "terminal": "U"},
+        ], inventory_declared_complete=True)
+        self.assertEqual(result["untraced_terminals"], ["M1:U"])
+        self.assertFalse(result["inventory_complete"])
+
+    def test_duplicate_records_keep_each_provenance(self):
+        second = record(record_id="E2", source_locator="field-log:line-9")
+        result = normalize([record(), second])
+        self.assertEqual(len(result["verified_edges"]), 2)
+        self.assertEqual({row["record_ids"][0] for row in result["verified_edges"]}, {"E1", "E2"})
+
+    def test_measurement_requires_measurement_id(self):
+        result = normalize([record(evidence_type="continuity_test")],
+                           source_artifacts=[artifact("continuity_test")])
+        self.assertTrue(any("measurement_id" in item for item in result["errors"]))
+        self.assertEqual(result["verified_edges"], [])
+
+    def test_case_run_mismatch_is_rejected(self):
+        result = normalize([record(run_id="another-run")])
+        self.assertTrue(any("case_id/run_id" in item for item in result["errors"]))
+        self.assertEqual(result["verified_edges"], [])
+
+    def test_missing_terminal_identity_is_not_reconstructed(self):
+        result = normalize([record(to_terminal="")])
+        self.assertEqual(result["untraceable_records"][0]["missing_fields"], ["to_terminal"])
+        self.assertEqual(result["verified_edges"], [])
+
+    def test_terminal_not_in_inventory_is_reported(self):
+        result = normalize([record()], terminal_inventory=[
+            {"device": "QF1", "terminal": "2"},
+        ])
+        self.assertEqual(result["terminals_missing_from_inventory"], ["KM1:A1"])
+        self.assertFalse(result["inventory_complete"])
+
+    def test_voltage_measurement_keeps_measurement_receipt(self):
+        result = normalize([record(evidence_type="voltage_test", measurement_id="MTR-7")],
+                           source_artifacts=[artifact("voltage_test")])
+        self.assertEqual(result["verified_edges"][0]["measurement_id"], "MTR-7")
+        self.assertEqual(result["verified_edges"][0]["verification_level"], "measurement_verified")
+
+
+if __name__ == "__main__":
+    unittest.main()
