@@ -202,6 +202,45 @@ def _branch_context_rejection(action: dict[str, Any], plan: dict[str, Any]) -> s
 
 
 
+
+def _shared_resource_context_rejection(action: dict[str, Any], plan: dict[str, Any]) -> str | None:
+    """Require Engine-observed shared-resource scope before a cross-member follow-up."""
+    requirement = action.get("requires_verified_shared_resource")
+    if requirement is None:
+        return None
+    if (not isinstance(requirement, dict)
+            or not isinstance(requirement.get("resource_id"), str)
+            or not requirement["resource_id"].strip()
+            or not isinstance(requirement.get("alarm_display_member"), str)
+            or not requirement["alarm_display_member"].strip()):
+        return "requires_verified_shared_resource must name resource_id and alarm_display_member"
+    registry = plan.get("engine_shared_resource_scope_registry")
+    if not isinstance(registry, list):
+        return "cross-member follow-up requires Engine-issued engine_shared_resource_scope_registry"
+    matches = [
+        row for row in registry if isinstance(row, dict)
+        and row.get("status") == "shared_resource_scope_verified"
+        and row.get("resource_id") == requirement["resource_id"]
+        and row.get("alarm_display_member") == requirement["alarm_display_member"]
+        and row.get("epistemic_status") == "observed"
+        and row.get("fault_owner") == "unresolved_within_shared_resource"
+    ]
+    if not matches:
+        return (
+            "cross-member follow-up is inactive: no Engine-observed verified shared-resource "
+            f"scope for {requirement['resource_id']} / {requirement['alarm_display_member']}"
+        )
+    for row in matches:
+        if any(plan.get(field) is not None and row.get(field) != plan.get(field)
+               for field in ("case_id", "run_id")):
+            continue
+        members = row.get("members")
+        if (isinstance(members, list) and len(members) >= 2
+                and requirement["alarm_display_member"] in members):
+            return None
+    return "shared-resource scope is not bound to the current case/run or does not contain two verified members"
+
+
 def select_next_action(
     action_pool: dict[str, Any],
     *,
@@ -305,6 +344,10 @@ def select_next_action(
         branch_rejection = _branch_context_rejection(action, plan)
         if branch_rejection:
             rejected.append({"action_id": aid, "reason": branch_rejection})
+            continue
+        shared_scope_rejection = _shared_resource_context_rejection(action, plan)
+        if shared_scope_rejection:
+            rejected.append({"action_id": aid, "reason": shared_scope_rejection})
             continue
         review = site_reviews.get(aid)
         if not isinstance(review, dict):
