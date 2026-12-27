@@ -138,10 +138,10 @@ def _branch_context_rejection(action: dict[str, Any], plan: dict[str, Any]) -> s
     if prerequisites is not None:
         if not isinstance(prerequisites, list) or not prerequisites:
             return "requires_observed_outcomes must be a non-empty list when supplied"
-        results = plan.get("completed_action_results")
-        registry = plan.get("fact_registry")
+        results = plan.get("engine_action_outcome_registry")
+        registry = plan.get("engine_fact_registry")
         if not isinstance(results, list) or not isinstance(registry, list):
-            return "branch-contingent action requires completed_action_results and Engine fact_registry"
+            return "branch-contingent action requires Engine-issued engine_action_outcome_registry and engine_fact_registry"
         observed_fact_ids = {
             row.get("fact_id") for row in registry
             if isinstance(row, dict) and row.get("epistemic_status") == "observed"
