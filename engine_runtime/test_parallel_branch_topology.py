@@ -97,6 +97,15 @@ class ParallelBranchTopologyTests(unittest.TestCase):
         self.assertTrue(any("topology node KM1 requires observed_fact_ids" in e for e in result["errors"]))
         self.assertTrue(any("topology edge E1 requires observed_fact_ids" in e for e in result["errors"]))
 
+    def test_orphan_topology_node_is_rejected_as_outside_protection_boundary(self):
+        data = gate()
+        data["topology_inventory"]["nodes"].append({
+            "node_id": "ORPHAN", "node_type": "load", "name": "Unconnected external outlet",
+            "observed_fact_ids": ["F-CL1"],
+        })
+        result = validate_parallel_branch_topology(data, set())
+        self.assertTrue(any("disconnected from the protected device" in e for e in result["errors"]))
+
     def test_action_engaged_whole_symptom_branch_requires_main_candidate(self):
         data = gate()
         data["branches"][1]["explains_all_symptoms"] = "yes"
