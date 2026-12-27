@@ -91,8 +91,8 @@ def validate_parallel_branch_topology(
             continue
         if source == target:
             errors.append(f"topology edge {edge_id} cannot loop to itself")
-        if not _text(edge.get("relation")):
-            errors.append(f"topology edge {edge_id} requires a physical relation")
+        if edge.get("relation") not in ("feeds", "branches_to", "supplies", "energizes", "powers", "connects_to"):
+            errors.append(f"topology edge {edge_id} requires a recognized directed physical-feed relation")
         if not isinstance(edge.get("observed_fact_ids"), list) or not edge["observed_fact_ids"]:
             errors.append(f"topology edge {edge_id} requires observed_fact_ids")
         adjacency.setdefault(source, []).append(target)
