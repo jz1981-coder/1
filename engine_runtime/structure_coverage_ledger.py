@@ -433,6 +433,7 @@ def validate_structure_coverage_ledger(
         "chain_types_accounted": len(FIVE_CHAINS),
         "parallel_branch_gate": branch_gate.get("trigger_status"),
         "hold_row_count": len(holds),
+        "trigger_screen_receipt": trigger_screen,
         "semantic_verification": "not_proven_by_structural_receipt",
         "notice": "Coverage receipts prove declared enumeration and traceability only; they do not prove the physical truth of candidate claims or free-text predicates.",
     }
