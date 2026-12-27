@@ -16,6 +16,11 @@ class TopologyEvidenceDiscoveryTests(unittest.TestCase):
         ])
         self.assertEqual(result["explicit_relation_count"], 0)
         self.assertEqual(result["status"], "no_explicit_topology_relation_found")
+        mentions = {row["term"] for row in result["asset_mentions"]}
+        self.assertIn("QF1", mentions)
+        self.assertIn("contactor", mentions)
+        self.assertTrue(all(row["mention_status"] == "mention_only_not_topology_node"
+                            for row in result["asset_mentions"]))
 
     def test_explicit_observed_directed_relation_is_only_a_review_candidate(self):
         result = discover_topology_evidence([
@@ -29,6 +34,14 @@ class TopologyEvidenceDiscoveryTests(unittest.TestCase):
         self.assertEqual(edge["discovery_status"], "explicit_relation_requires_physical_review")
         self.assertFalse(edge["may_populate_verified_topology"])
         self.assertEqual(result["completeness"], "not_assessed")
+
+    def test_asset_identifier_mention_is_not_promoted_to_a_topology_node(self):
+        result = discover_topology_evidence([
+            {"fact_id": "F1", "epistemic_status": "observed",
+             "statement": "QF1 and KM1 are mentioned in the maintenance note."},
+        ])
+        self.assertEqual(result["explicit_relation_count"], 0)
+        self.assertEqual({row["term"] for row in result["asset_mentions"]}, {"QF1", "KM1"})
 
     def test_unknown_fact_cannot_create_edge_but_is_preserved_as_gap(self):
         result = discover_topology_evidence([
