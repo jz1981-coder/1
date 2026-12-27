@@ -21,13 +21,13 @@ Added `experience_compiler/blind_multiround_replay.py`:
 - blind projection excludes answer-key fields and rejects answer leakage;
 - scoring reports the selected action's rank per round and does not silently replace a suboptimal selection.
 
-Added `experience_compiler/test_blind_multiround_replay.py` with 12 tests, including Phase94-like first-action-only data rejection, missing outcome source, chronology, fact carry-forward, safety/feasibility gates, answer leakage and per-round efficiency ranking.
+Added `experience_compiler/test_blind_multiround_replay.py` with 13 tests, including Phase94-like first-action-only data rejection, missing outcome source, chronology, fact carry-forward, safety/feasibility gates, answer leakage and per-round efficiency ranking.
 
 ## Validation boundary
 
 The new tests are deterministic contract tests with a clearly marked synthetic two-round fixture. They validate the gate and scoring logic only. They are **not** counted as real case replays, do not prove target-model action selection, and do not create field observations.
 
-Phase94 case replay result: **0/7 eligible for multi-round scoring** because the required chronological outcome records are absent. Existing first-action findings remain: 3/7 strong, 4/7 partial; exact root mechanisms 3/7 per the reveal report.
+Phase94 case replay result: **0/7 eligible for multi-round scoring** (all seven frozen records are directly loaded by a regression test and fail the multi-round gate because no round timeline exists) because the required chronological outcome records are absent. Existing first-action findings remain: 3/7 strong, 4/7 partial; exact root mechanisms 3/7 per the reveal report.
 
 ## Next required source data
 
