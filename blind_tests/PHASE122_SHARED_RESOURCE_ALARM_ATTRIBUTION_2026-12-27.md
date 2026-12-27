@@ -48,3 +48,12 @@ The source narrative says the Z-axis alarm remained with the original machine af
 The best next diagnostic direction after the fault stayed with the original machine is therefore to inspect shared drive membership/axis mapping and the other member's status—not continue replacing the displayed Z-axis motor or drive. Phase121's first action was only partial because it prioritized a broad motor load/temperature survey rather than first cross-checking whether the 150°C reading was physically real and whether the drive resource was shared.
 
 The case-library narrative itself does not prove the topology evidence is currently present in an Engine run. The new gate deliberately requires an observed, source-bound mapping before a T-axis-specific follow-up can be selected.
+
+## CI validation
+
+- Experience Compiler / Knife: **662 passed**.
+- Engine Runtime: **261 passed**.
+- Combined deterministic regression: **923 passed**.
+- Knife + Engine workflow `52130312575`: success.
+- EC structural validator `52130312659`: success.
+- These tests validate the new attribution contract and selector gate; they are not a field diagnosis or a claim that Engine currently emits a populated shared-resource registry from a live machine.
