@@ -165,7 +165,7 @@ def compile_engine_candidate_view(
         }
     generation_audit_result = validate_candidate_generation_audit(
         case_id=case_id, run_id=run_id, candidate_rows=candidate_hypotheses, audit=generation_audit,
-        fact_registry=fact_registry,
+        fact_registry=fact_registry, symptom_fact_ids=required_symptoms,
     )
     if generation_audit_result.get("status") != "structurally_complete":
         return {
@@ -362,6 +362,7 @@ def compile_engine_candidate_view(
             "snapshot_id": snapshot_id,
             "previous_snapshot_id": previous_snapshot_id,
             "candidate_count": len(rows),
+            "required_symptom_fact_ids": list(required_symptoms),
             "sigma": sigma,
             "declared_main_area_capacity": capacity_declaration["main_area_capacity"],
             "capacity_decision_id": capacity_declaration["decision_id"],
