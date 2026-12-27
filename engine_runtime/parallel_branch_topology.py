@@ -67,6 +67,11 @@ def validate_parallel_branch_topology(
     protected_nodes = [n for n in node_map.values() if n.get("node_type") == "protected_device"]
     if len(protected_nodes) != 1 or (protected_nodes and protected_nodes[0].get("node_id") != protected_id):
         errors.append("topology must contain exactly one protected_device node matching protected_device_node_id")
+    elif _text(branch_gate.get("protected_device")):
+        protected_node = protected_nodes[0]
+        declared = branch_gate["protected_device"].strip().casefold()
+        if declared not in (protected_node["node_id"].casefold(), protected_node.get("name", "").strip().casefold()):
+            errors.append("branch_gate protected_device must match the topology's protected-device node identity")
 
     edge_map: dict[str, dict[str, Any]] = {}
     adjacency: dict[str, list[str]] = {}
@@ -106,6 +111,9 @@ def validate_parallel_branch_topology(
         node_id for node_id, node in node_map.items()
         if node.get("node_type") == "load" and node_id in reachable
     }
+    orphan_nodes = set(node_map) - reachable
+    if orphan_nodes:
+        errors.append(f"topology inventory contains nodes disconnected from the protected device: {sorted(orphan_nodes)}")
 
     branches = branch_gate.get("branches")
     if not isinstance(branches, list):
