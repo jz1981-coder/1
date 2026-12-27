@@ -146,9 +146,12 @@ def screen_structure_triggers(
         has_trip = any(term in body for term in _BRANCH_TRIP)
         # L0 §0.9.9: protection component + operating action + protection event;
         # or protection event/symptom with unknown downstream load inventory.
+        instant_action_trip = has_action and has_trip and any(
+            term in body for term in ("瞬时", "立即", "立刻", "instant")
+        )
         if (has_protection and has_trip and (has_action or "保护" in body or "protection" in body)) or (
             has_trip and not has_protection and ("按" in body or "启动" in body or "一按" in body)
-        ):
+        ) or instant_action_trip:
             branch_matches.append(fact_id)
     return {
         "chain_screen": chain_matches,
