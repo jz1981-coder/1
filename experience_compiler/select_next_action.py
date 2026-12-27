@@ -142,9 +142,10 @@ def _branch_context_rejection(action: dict[str, Any], plan: dict[str, Any]) -> s
         registry = plan.get("engine_fact_registry")
         if not isinstance(results, list) or not isinstance(registry, list):
             return "branch-contingent action requires Engine-issued engine_action_outcome_registry and engine_fact_registry"
-        observed_fact_ids = {
-            row.get("fact_id") for row in registry
-            if isinstance(row, dict) and row.get("epistemic_status") == "observed"
+        facts_by_id = {
+            row.get("fact_id"): row for row in registry
+            if isinstance(row, dict) and isinstance(row.get("fact_id"), str)
+            and row.get("epistemic_status") == "observed"
         }
         for index, requirement in enumerate(prerequisites):
             if (not isinstance(requirement, dict)
@@ -153,22 +154,37 @@ def _branch_context_rejection(action: dict[str, Any], plan: dict[str, Any]) -> s
                     or not isinstance(requirement.get("outcome_id"), str)
                     or not requirement.get("outcome_id")):
                 return f"requires_observed_outcomes[{index}] must name action_id and outcome_id"
-            matches = [
+            candidates = [
                 row for row in results if isinstance(row, dict)
                 and row.get("action_id") == requirement["action_id"]
                 and row.get("outcome_id") == requirement["outcome_id"]
                 and row.get("epistemic_status") == "observed"
-                and row.get("result_fact_id") in observed_fact_ids
             ]
-            if not matches:
+            if not candidates:
                 return (
                     "branch-contingent action is inactive: required observed outcome "
                     f"{requirement['action_id']}::{requirement['outcome_id']} is not present in the Engine fact registry"
                 )
-            for field in ("case_id", "run_id"):
-                expected = plan.get(field)
-                if expected is not None and any(row.get(field) != expected for row in matches):
-                    return f"branch result {requirement['action_id']}::{requirement['outcome_id']} has mismatched {field}"
+            valid_matches = []
+            for row in candidates:
+                fact = facts_by_id.get(row.get("result_fact_id"))
+                if not isinstance(fact, dict):
+                    continue
+                if fact.get("case_id") != row.get("case_id") or fact.get("run_id") != row.get("run_id"):
+                    continue
+                if fact.get("action_id") != row.get("action_id"):
+                    continue
+                if any(
+                    plan.get(field) is not None and row.get(field) != plan.get(field)
+                    for field in ("case_id", "run_id")
+                ):
+                    continue
+                valid_matches.append(row)
+            if not valid_matches:
+                return (
+                    "branch result exists but is not bound to an observed fact in the current "
+                    f"Engine case/run: {requirement['action_id']}::{requirement['outcome_id']}"
+                )
     observation_key = action.get("observation_key")
     completed_keys = plan.get("completed_observation_keys", [])
     if observation_key is not None:
