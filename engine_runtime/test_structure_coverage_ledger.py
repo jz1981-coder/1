@@ -354,5 +354,112 @@ class StructureCoverageLedgerTests(unittest.TestCase):
         self.assertTrue(any("enumeration n/n" in error for error in result["errors"]))
 
 
+    def test_phase118_physical_evidence_bundle_feeds_graph_gate_and_fact_registry(self):
+        ledger = valid_ledger()
+        ledger["parallel_branch_gate"] = {
+            "trigger_status": "triggered", "protected_device": "QF1",
+            "triggering_action": "field-verified test action",
+            "basis_fact_ids": ["F-TRIGGER"], "enumerated_count": 1,
+            "reconciled_count": 1, "qualifying_candidate_count": 0,
+            "branches": [{
+                "branch_id": "BR-KM1", "branch_name": "KM1 branch",
+                "load_node_id": "KM1-N", "path_node_ids": ["QF1-N", "KM1-N"],
+                "path_edge_ids": ["TRACE-1"],
+                "action_engagement": "no", "explains_all_symptoms": "no",
+                "basis_fact_ids": ["F-BRANCH"],
+                "action_engagement_fact_ids": ["F-ACTION"],
+                "explanation_fact_ids": ["F-SYMPTOM"],
+                "exclusion_reason": "This branch is not engaged by the triggering action.",
+                "reconciled": True,
+            }],
+            "physical_connection_evidence_bundle": {
+                "source_artifacts": [{
+                    "artifact_id": "SRC-PANEL", "revision": "rev-7",
+                    "artifact_uri": "repo://case/panel-trace",
+                    "case_id": "CASE-1", "run_id": "RUN-1",
+                }],
+                "current_source_revisions": {"SRC-PANEL": "rev-7"},
+                "records": [{
+                    "record_id": "TRACE-1", "case_id": "CASE-1", "run_id": "RUN-1",
+                    "source_artifact_id": "SRC-PANEL", "source_revision": "rev-7",
+                    "source_locator": "field-log:line-12", "evidence_type": "field_trace",
+                    "epistemic_status": "observed", "from_device": "QF1", "from_terminal": "2",
+                    "to_device": "KM1", "to_terminal": "A1", "relation": "feeds",
+                    "observed_fact_ids": ["F-EDGE"],
+                }],
+                "inventory_manifest": {
+                    "inventory_id": "INV-PHYSICAL-1", "source_ref": "field-log:rev-7",
+                    "scope_statement": "All outgoing terminals in this synthetic QF1 fixture.",
+                    "completeness_basis": "Every declared terminal is mapped to the traced record.",
+                    "protected_device_node_id": "QF1-N", "inventory_fact_ids": ["F-INVENTORY"],
+                    "inventory_declared_complete": True,
+                    "nodes": [
+                        {"node_id": "QF1-N", "node_type": "protected_device", "name": "QF1",
+                         "device": "QF1", "terminal": "2", "observed_fact_ids": ["F-QF1"]},
+                        {"node_id": "KM1-N", "node_type": "load", "name": "KM1 coil",
+                         "device": "KM1", "terminal": "A1", "observed_fact_ids": ["F-KM1"]},
+                    ],
+                },
+            },
+        }
+        facts = self.fact_registry()
+        facts.extend([
+            {"fact_id": fact_id, "epistemic_status": "observed", "case_id": "CASE-1", "run_id": "RUN-1"}
+            for fact_id in ("F-TRIGGER", "F-BRANCH", "F-ACTION", "F-SYMPTOM",
+                            "F-EDGE", "F-INVENTORY", "F-QF1", "F-KM1")
+        ])
+        result = validate_structure_coverage_ledger(
+            case_id="CASE-1", run_id="RUN-1", candidate_rows=[], ledger=ledger,
+            fact_registry=facts,
+        )
+        self.assertEqual(result["status"], "structurally_complete", result)
+        self.assertEqual(result["parallel_branch_topology_receipt"]["status"], "graph_reconciled")
+        self.assertEqual(result["physical_connection_evidence_receipt"]["verified_edges"][0]["record_ids"],
+                         ["TRACE-1"])
+
+    def test_phase118_invalid_physical_bundle_blocks_instead_of_using_handwritten_graph(self):
+        ledger = valid_ledger()
+        ledger["parallel_branch_gate"] = {
+            "trigger_status": "triggered", "protected_device": "QF1",
+            "triggering_action": "field-verified test action",
+            "basis_fact_ids": ["F-TRIGGER"], "enumerated_count": 1,
+            "reconciled_count": 1, "qualifying_candidate_count": 0,
+            "branches": [{
+                "branch_id": "BR-KM1", "branch_name": "KM1 branch",
+                "load_node_id": "KM1-N", "path_node_ids": ["QF1-N", "KM1-N"],
+                "path_edge_ids": ["HANDWRITTEN-EDGE"],
+                "action_engagement": "no", "explains_all_symptoms": "no",
+                "basis_fact_ids": ["F-BRANCH"],
+                "action_engagement_fact_ids": ["F-ACTION"],
+                "explanation_fact_ids": ["F-SYMPTOM"],
+                "exclusion_reason": "Not engaged.", "reconciled": True,
+            }],
+            "topology_inventory": {
+                "inventory_id": "INVENTED", "inventory_status": "complete",
+                "source_ref": "fixture://invented", "scope_statement": "invented",
+                "completeness_basis": "invented", "protected_device_node_id": "QF1-N",
+                "inventory_fact_ids": ["F-INVENTORY"],
+                "nodes": [
+                    {"node_id": "QF1-N", "node_type": "protected_device", "name": "QF1",
+                     "observed_fact_ids": ["F-QF1"]},
+                    {"node_id": "KM1-N", "node_type": "load", "name": "KM1",
+                     "observed_fact_ids": ["F-KM1"]},
+                ],
+                "edges": [{"edge_id": "HANDWRITTEN-EDGE", "from_node_id": "QF1-N",
+                           "to_node_id": "KM1-N", "relation": "feeds",
+                           "observed_fact_ids": ["F-EDGE"]}],
+            },
+            "physical_connection_evidence_bundle": {
+                "records": [], "source_artifacts": [],
+                "inventory_manifest": {},
+            },
+        }
+        result = validate_structure_coverage_ledger(
+            case_id="CASE-1", run_id="RUN-1", candidate_rows=[], ledger=ledger,
+        )
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("Phase118 physical topology projection" in error for error in result["errors"]))
+
+
 if __name__ == "__main__":
     unittest.main()
