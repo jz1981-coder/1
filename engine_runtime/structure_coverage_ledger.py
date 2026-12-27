@@ -12,6 +12,7 @@ from engine_runtime.structure_asset_taxonomy import (
     POSITION_CLASSES, FIVE_CHAINS, FOUR_SEGMENTS,
 )
 from engine_runtime.parallel_branch_topology import validate_parallel_branch_topology
+from engine_runtime.topology_evidence_discovery import discover_topology_evidence
 
 LEDGER_VERSION = "l0_structure_coverage_v1"
 
@@ -195,6 +196,7 @@ def validate_structure_coverage_ledger(
     }
     holds = _hold_by_id(ledger, errors)
 
+    topology_discovery = discover_topology_evidence(fact_registry)
     trigger_screen = screen_structure_triggers(fact_registry, symptom_fact_ids) if isinstance(fact_registry, list) else None
     if trigger_screen is not None and not trigger_screen["screened_observed_fact_ids"]:
         trigger_screen = None  # No case facts in this isolated fixture: screening is unavailable, not negative.
@@ -437,7 +439,11 @@ def validate_structure_coverage_ledger(
                     errors.append(f"{field_path} references {fact_id} from a different case/run")
 
     if errors:
-        return {"status": "blocked", "errors": errors, "semantic_verification": "not_proven_by_structural_receipt"}
+        return {
+            "status": "blocked", "errors": errors,
+            "topology_discovery_receipt": topology_discovery,
+            "semantic_verification": "not_proven_by_structural_receipt",
+        }
     return {
         "status": "structurally_complete",
         "positions_covered": len(POSITION_CLASSES),
@@ -446,6 +452,7 @@ def validate_structure_coverage_ledger(
         "hold_row_count": len(holds),
         "trigger_screen_receipt": trigger_screen,
         "parallel_branch_topology_receipt": topology_receipt,
+        "topology_discovery_receipt": topology_discovery,
         "semantic_verification": "not_proven_by_structural_receipt",
         "notice": "Coverage receipts prove declared enumeration and traceability only; they do not prove the physical truth of candidate claims or free-text predicates.",
     }
