@@ -385,11 +385,11 @@ class KnifeSelectorTests(unittest.TestCase):
         p["plan"]["engine_action_outcome_registry"] = [{
             "action_id": "MOTOR-CURRENT", "outcome_id": "motor_current_present",
             "result_fact_id": "F-CURRENT", "epistemic_status": "observed",
-            "case_id": "CASE-MOTOR", "run_id": "RUN-1",
+            "case_id": "CASE-MOTOR", "run_id": "RUN-1", "action_id": "MOTOR-CURRENT",
         }]
         p["plan"]["engine_fact_registry"] = [{
             "fact_id": "F-CURRENT", "epistemic_status": "observed",
-            "case_id": "CASE-MOTOR", "run_id": "RUN-1",
+            "case_id": "CASE-MOTOR", "run_id": "RUN-1", "action_id": "MOTOR-CURRENT",
         }]
         p["plan"]["completed_observation_keys"] = ["motor_cable_current_same_fault_window"]
         second = select_next_action(
