@@ -8,6 +8,8 @@ necessary-condition policy covering every required prediction.
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 from typing import Any
 
 from engine_runtime.physical_model_validator import validate_engine_physical_models
@@ -52,6 +54,99 @@ def _policies(packet: dict[str, Any], prediction_to_mechanism: dict[str, str]) -
             raise ValueError("falsification policy prediction does not belong to its mechanism")
         policies[mid] = tuple(required)
     return policies
+
+
+
+def _append_engine_action_outcomes(
+    new_packet: dict[str, Any],
+    evaluation: dict[str, Any],
+    ledger_event: dict[str, Any],
+) -> None:
+    """Publish only Engine-adjudicated, quality-valid prediction branches for Knife replanning."""
+    payload = ledger_event.get("payload") if isinstance(ledger_event, dict) else None
+    if not isinstance(payload, dict):
+        return
+    action_id = payload.get("action_id")
+    case_id = payload.get("case_id")
+    run_id = payload.get("run_id")
+    if not all(_text(value) for value in (action_id, case_id, run_id)):
+        return
+    observations = payload.get("observations")
+    if not isinstance(observations, list):
+        return
+    observation_by_id = {
+        row.get("observation_id"): row for row in observations
+        if isinstance(row, dict) and _text(row.get("observation_id"))
+    }
+    facts = new_packet.get("engine_fact_registry", [])
+    outcomes = new_packet.get("engine_action_outcome_registry", [])
+    if not isinstance(facts, list) or not isinstance(outcomes, list):
+        raise ValueError("Engine fact/outcome registries must be lists")
+    existing_fact_ids = {row.get("fact_id") for row in facts if isinstance(row, dict)}
+    existing_outcome_keys = {
+        (row.get("case_id"), row.get("run_id"), row.get("action_id"),
+         row.get("outcome_id"), row.get("result_fact_id"))
+        for row in outcomes if isinstance(row, dict)
+    }
+    for result in evaluation.get("results", []):
+        if not isinstance(result, dict):
+            continue
+        observation_id = result.get("matched_observation_id")
+        observation = observation_by_id.get(observation_id)
+        # A physical observation may be retained as observed only when the Engine
+        # evaluator has independently accepted its measurement quality. A branch
+        # unlock additionally requires exactly one Engine-authored outcome match.
+        if (not isinstance(observation, dict)
+                or result.get("measurement_validity") != "valid"):
+            continue
+        prediction_id = result.get("prediction_id")
+        if not _text(prediction_id):
+            continue
+        seed = json.dumps(
+            [ledger_event.get("event_id"), observation_id, prediction_id],
+            ensure_ascii=False, separators=(",", ":"),
+        )
+        fact_id = "EF-" + hashlib.sha256(seed.encode("utf-8")).hexdigest()[:24]
+        if fact_id not in existing_fact_ids:
+            facts.append({
+                "fact_id": fact_id,
+                "epistemic_status": "observed",
+                "case_id": case_id,
+                "run_id": run_id,
+                "action_result_id": payload.get("action_result_id"),
+                "action_id": action_id,
+                "ledger_event_id": ledger_event.get("event_id"),
+                "ledger_sequence": ledger_event.get("sequence"),
+                "observation_id": observation_id,
+                "prediction_id": prediction_id,
+                "measurement_validity": "valid",
+                "source_authority": "Engine_prediction_adjudicator",
+            })
+            existing_fact_ids.add(fact_id)
+        outcome_id = result.get("matched_outcome_id")
+        if (not _text(outcome_id)
+                or result.get("prediction_result") not in ("supports", "contradicts")):
+            continue
+        key = (case_id, run_id, action_id, outcome_id, fact_id)
+        if key in existing_outcome_keys:
+            continue
+        outcomes.append({
+            "case_id": case_id,
+            "run_id": run_id,
+            "action_id": action_id,
+            "outcome_id": outcome_id,
+            "result_fact_id": fact_id,
+            "prediction_id": prediction_id,
+            "mechanism_id": result.get("mechanism_id"),
+            "assessment": result.get("prediction_result"),
+            "epistemic_status": "observed",
+            "ledger_event_id": ledger_event.get("event_id"),
+            "ledger_sequence": ledger_event.get("sequence"),
+            "source_authority": "Engine_prediction_adjudicator",
+        })
+        existing_outcome_keys.add(key)
+    new_packet["engine_fact_registry"] = facts
+    new_packet["engine_action_outcome_registry"] = outcomes
 
 
 def transition_mechanism_evidence(
@@ -111,6 +206,7 @@ def transition_mechanism_evidence(
         "prediction_assessments": normalized,
     })
     new_packet["mechanism_evidence_events"] = prior_events
+    _append_engine_action_outcomes(new_packet, evaluation, ledger_event)
 
     assessments = {}
     all_mechanisms = sorted(set(prediction_to_mechanism.values()))
