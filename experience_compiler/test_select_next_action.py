@@ -494,5 +494,79 @@ class KnifeSelectorTests(unittest.TestCase):
         self.assertEqual(result["status"], "no_action")
         self.assertIn("not bound to an observed fact", result["rejected_actions"][0]["reason"])
 
+    def test_cross_member_action_blocked_without_engine_shared_resource_registry(self):
+        a = action("CHECK-T-AXIS", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
+        ])
+        a["requires_verified_shared_resource"] = {
+            "resource_id": "DUAL-DRIVE-1", "alarm_display_member": "Z-axis"
+        }
+        result = select_next_action(
+            pool([a]), global_safety_status="pass",
+            site_reviews={"CHECK-T-AXIS": review()},
+        )
+        self.assertEqual(result["status"], "no_action")
+        self.assertIn("Engine-issued", result["rejected_actions"][0]["reason"])
+
+    def test_cross_member_action_unlocked_by_exact_engine_observed_shared_scope(self):
+        a = action("CHECK-T-AXIS", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
+        ])
+        a["requires_verified_shared_resource"] = {
+            "resource_id": "DUAL-DRIVE-1", "alarm_display_member": "Z-axis"
+        }
+        p = pool([a])
+        p["plan"].update({"case_id": "CASE-1", "run_id": "RUN-1"})
+        p["plan"]["engine_shared_resource_scope_registry"] = [{
+            "status": "shared_resource_scope_verified",
+            "epistemic_status": "observed",
+            "fault_owner": "unresolved_within_shared_resource",
+            "case_id": "CASE-1", "run_id": "RUN-1",
+            "resource_id": "DUAL-DRIVE-1", "alarm_display_member": "Z-axis",
+            "members": ["T-axis", "Z-axis"],
+        }]
+        result = select_next_action(
+            p, global_safety_status="pass",
+            site_reviews={"CHECK-T-AXIS": review()},
+        )
+        self.assertEqual(result["status"], "selected")
+        self.assertEqual(result["selected_action_id"], "CHECK-T-AXIS")
+
+    def test_cross_member_action_rejects_wrong_run_or_single_member_scope(self):
+        a = action("CHECK-T-AXIS", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "conflicts"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "conflicts"}),
+        ])
+        a["requires_verified_shared_resource"] = {
+            "resource_id": "DUAL-DRIVE-1", "alarm_display_member": "Z-axis"
+        }
+        p = pool([a])
+        p["plan"].update({"case_id": "CASE-1", "run_id": "RUN-1"})
+        base = {
+            "status": "shared_resource_scope_verified", "epistemic_status": "observed",
+            "fault_owner": "unresolved_within_shared_resource",
+            "case_id": "CASE-1", "resource_id": "DUAL-DRIVE-1",
+            "alarm_display_member": "Z-axis",
+        }
+        p["plan"]["engine_shared_resource_scope_registry"] = [
+            dict(base, run_id="OTHER-RUN", members=["T-axis", "Z-axis"])
+        ]
+        result = select_next_action(
+            p, global_safety_status="pass",
+            site_reviews={"CHECK-T-AXIS": review()},
+        )
+        self.assertEqual(result["status"], "no_action")
+        p["plan"]["engine_shared_resource_scope_registry"] = [
+            dict(base, run_id="RUN-1", members=["Z-axis"])
+        ]
+        result = select_next_action(
+            p, global_safety_status="pass",
+            site_reviews={"CHECK-T-AXIS": review()},
+        )
+        self.assertEqual(result["status"], "no_action")
+
+
 if __name__ == "__main__":
     unittest.main()
