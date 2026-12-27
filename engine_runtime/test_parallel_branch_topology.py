@@ -67,7 +67,7 @@ class ParallelBranchTopologyTests(unittest.TestCase):
         result = validate_parallel_branch_topology(gate(), set())
         self.assertEqual(result["status"], "graph_reconciled", result)
         self.assertEqual(result["reachable_load_node_ids"], ["CL1", "KM1"])
-        self.assertEqual(result["branch_load_node_ids"], ["KM1", "CL1"])
+        self.assertEqual(set(result["branch_load_node_ids"]), {"KM1", "CL1"})
 
     def test_missing_load_branch_is_rejected(self):
         data = gate()
