@@ -43,3 +43,15 @@ CI results will be appended after the new branch head is tested. `main` remains 
 ## First CI pass and correction
 
 The first push regression exposed two test expectation mismatches: terminal inventory gap labels were normalized to lowercase even though the adapter preserves source-facing equipment/terminal labels elsewhere. The adapter now compares canonical lowercase keys internally while returning original source casing in unresolved-terminal reports. The missing-artifact-list path was also hardened to fail closed rather than raising a Python iteration error. A fresh full CI run is required on the corrected head.
+
+## Corrected CI result
+
+Validated on code/test commit `5cc384923457030536c57b184a6ea3b72d094486`:
+- Knife / Experience Compiler regression: **631 passed**.
+- Engine runtime regression: **252 passed**, including all 11 Phase117 tests.
+- Combined deterministic regression: **883 passed**.
+- EC structural validator: **252 passed**.
+- GitHub Actions regression run: `52066017343` — success.
+- GitHub Actions EC validator run: `52066021999` — success.
+
+The initial run on `8fe5f183294c6827c190827030c23f0e1ab85216` failed two assertions because gap labels were returned in lowercase. The adapter was corrected to preserve original terminal labels; the full corrected runs above passed. The CI result is software-contract validation only, not a physical-case validation.
