@@ -39,3 +39,17 @@ The current action pool / strategy must also include the branch-contingent actio
 ## Validation
 
 CI results to be appended after the full Knife + Engine regression and EC structural validator complete.
+
+## CI result
+
+Validated code/test head: `cdc48eb686079d390c530a074d49b3cc69e4a0ef`.
+- Experience Compiler / Knife: **635 passed**.
+- Engine Runtime: **258 passed**.
+- Combined deterministic regression: **893 passed**.
+- EC structural validator: **893 passed** across its EC and Engine suites.
+- Knife + Engine regression run: `52067138797` — success.
+- EC structural validator run: `52067143064` — success.
+
+An intermediate commit `828c400918317f7ca41b71f15f00d95a0913a0c2` failed because the implementation had been switched to require the explicitly Engine-owned outcome registry while its tests still used the earlier generic fixture field names. The tests were corrected to use `engine_action_outcome_registry` and `engine_fact_registry`; the corrected full CI above passed. No production gate was weakened.
+
+The report-only follow-up commit does not change executable code. No real-world root-cause accuracy or case-library blind replay is claimed.
