@@ -53,7 +53,7 @@ def score(case_id, decision_id, value=0.4, tested="untested"):
         "decision_id": decision_id, "review_ref": "score-review://" + decision_id,
         "confidence_value": value, "evidence_state": tested,
         "basis": {
-            "morphology_hook": {"rationale": "The symptom shape matches this physical path.", "source_refs": ["SYM-1"]},
+            "morphology_hook": {"rationale": "The symptom shape matches this physical path.", "source_refs": ["F1"]},
             "mechanism_similarity": {"rationale": "The registered physical chain matches the observed boundary.", "source_refs": ["F1"]},
             "prior_strength": {"rationale": "The prior is independently reviewed and case-scoped.", "source_refs": ["PRIOR-1"]},
         },
@@ -66,7 +66,7 @@ def candidate(mid, claim, decision_id, value=0.4, fact_id="F1", g1_layer=None):
         **({"l0_g1_layer": g1_layer} if g1_layer else {}),
         "composition_type": "single_mechanism",
         "mechanism_ids": [mid],
-        "covered_symptom_fact_ids": ["SYM-1"],
+        "covered_symptom_fact_ids": ["F1"],
         "source_credential": {
             "kind": "structure", "position_class": "连接界面",
             "position_subclass": "3a 端子/压接", "source_ref": "L0-structure://control-feed",
@@ -137,13 +137,13 @@ def _test_structure_coverage_ledger(case_id, run_id, candidate_rows=None):
         # F1 is an observed control-supply voltage fact and independently screens
         # the power chain positive; all other unhit chains remain unresolved.
         if any(chain_claims[chain].values()) or chain == "power_chain":
-            basis = ["F1"] if chain == "power_chain" else ["SYM-1"]
+            basis = ["F1"] if chain == "power_chain" else ["F1"]
             chains[chain] = {"trigger_status": "triggered", "basis_fact_ids": basis, "segments": segments}
         else:
             chains[chain] = {
                 "trigger_status": "unknown",
                 "reason": "Synthetic fixture has no positive match; absence is not proven.",
-                "basis_fact_ids": ["SYM-1"], "segments": segments,
+                "basis_fact_ids": ["F1"], "segments": segments,
             }
     return {
         "schema": "l0_structure_coverage_v1", "owner": "Engine",
@@ -152,7 +152,7 @@ def _test_structure_coverage_ledger(case_id, run_id, candidate_rows=None):
         "parallel_branch_gate": {
             "trigger_status": "unknown",
             "reason": "Synthetic fixture has no positive match; absence is not proven.",
-            "basis_fact_ids": ["SYM-1"],
+            "basis_fact_ids": ["F1"],
             "branches": [],
         },
     }
@@ -269,7 +269,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
             row.setdefault("l0_g1_layer", layers[index % 3])
         return compile_engine_candidate_view(
             case_id="CASE-1", run_id="RUN-1",
-            required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
+            required_symptom_fact_ids=["F1"], fact_registry=self.facts,
             mechanism_registry=self.registry, candidate_hypotheses=candidates,
             capacity_declaration={
                 "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 10,
@@ -285,7 +285,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
         ]
         result = compile_engine_candidate_view(
             case_id="CASE-1", run_id="RUN-1",
-            required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
+            required_symptom_fact_ids=["F1"], fact_registry=self.facts,
             mechanism_registry=self.registry, candidate_hypotheses=rows,
             capacity_declaration={
                 "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 10,
@@ -322,7 +322,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
         first = self.compile()
         second = compile_engine_candidate_view(
             case_id="CASE-1", run_id="RUN-1",
-            required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
+            required_symptom_fact_ids=["F1"], fact_registry=self.facts,
             mechanism_registry=self.registry, candidate_hypotheses=[
                 candidate(self.mechanisms[0], "Candidate A: control-feed interruption", "SCORE-3", 0.42, "F1", "unit_self_driven"),
                 candidate(self.mechanisms[1], "Candidate B: high-resistance return", "SCORE-4", 0.31, "F2", "external_sustained_source"),
@@ -460,7 +460,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
         ]
         result = compile_engine_candidate_view(
             case_id="CASE-1", run_id="RUN-1",
-            required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
+            required_symptom_fact_ids=["F1"], fact_registry=self.facts,
             mechanism_registry=self.registry, candidate_hypotheses=rows,
             capacity_declaration={
                 "owner": "Engine", "case_id": "CASE-1", "main_area_capacity": 2,
@@ -480,7 +480,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
         ]
         result = compile_engine_candidate_view(
             case_id="CASE-1", run_id="RUN-1",
-            required_symptom_fact_ids=["SYM-1"], fact_registry=self.facts,
+            required_symptom_fact_ids=["F1"], fact_registry=self.facts,
             mechanism_registry=self.registry, candidate_hypotheses=rows,
             capacity_declaration={
                 "owner": "Engine", "case_id": "OTHER", "main_area_capacity": 10,
@@ -496,7 +496,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
             "explanation_claim": "The combined feed and return path faults are jointly required.",
             "composition_type": "jointly_required",
             "mechanism_ids": self.mechanisms[:2],
-            "covered_symptom_fact_ids": ["SYM-1"],
+            "covered_symptom_fact_ids": ["F1"],
             "source_credential": {
                 "kind": "structure", "five_chain_segment": "signal_chain:source_end",
                 "source_ref": "L0-structure://control-path",
@@ -518,7 +518,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
                 "joint_relation": "AND", "explanation": "Both independent path failures are necessary for this complete symptom explanation.",
                 "full_symptom_coverage": True, "every_member_necessary": True,
                 "independently_falsifiable": True, "alternatives_separated": True,
-                "not_multisite_same_mechanism": True, "covered_symptom_fact_ids": ["SYM-1"],
+                "not_multisite_same_mechanism": True, "covered_symptom_fact_ids": ["F1"],
                 "causal_links": [{
                     "from_mechanism_id": self.mechanisms[0],
                     "to_mechanism_id": self.mechanisms[1],
@@ -536,7 +536,7 @@ class CandidateViewCompilerTests(unittest.TestCase):
             "explanation_claim": "Two measurement sites on one mechanism explain the symptom.",
             "composition_type": "jointly_required",
             "mechanism_ids": [self.mechanisms[0]],
-            "covered_symptom_fact_ids": ["SYM-1"],
+            "covered_symptom_fact_ids": ["F1"],
             "source_credential": {
                 "kind": "structure", "direction_card_id": "DIRECTION-01",
                 "source_ref": "L0-structure://direction-01",
