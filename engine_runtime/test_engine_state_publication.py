@@ -343,7 +343,7 @@ class EngineStatePublicationTests(unittest.TestCase):
             mechanism_ids = [row["mechanism_id"] for row in registrations]
             compiled_view = compile_engine_candidate_view(
                 case_id="PUB-1", run_id="RUN-PUB-1",
-                required_symptom_fact_ids=["F1"],
+                required_symptom_fact_ids=["SYM-1"],
                 fact_registry=packet["engine_fact_registry"],
                 mechanism_registry=registry,
                 capacity_declaration={
@@ -367,7 +367,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                         "l0_g1_layer": "unit_self_driven",
                         "composition_type": "single_mechanism",
                         "mechanism_ids": [mechanism_ids[0]],
-                        "covered_symptom_fact_ids": ["F1"],
+                        "covered_symptom_fact_ids": ["SYM-1"],
                         "source_credential": {
                             "kind": "structure", "position_class": "连接界面",
                             "position_subclass": "3a 端子/压接", "source_ref": "L0-structure://control-feed",
@@ -388,7 +388,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                         "l0_g1_layer": "external_sustained_source",
                         "composition_type": "single_mechanism",
                         "mechanism_ids": [mechanism_ids[1]],
-                        "covered_symptom_fact_ids": ["F1"],
+                        "covered_symptom_fact_ids": ["SYM-1"],
                         "source_credential": {
                             "kind": "structure", "position_class": "连接界面",
                             "position_subclass": "3c 汇接层", "source_ref": "L0-structure://control-return",
@@ -409,7 +409,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                         "l0_g1_layer": "display_measurement_distortion",
                         "composition_type": "single_mechanism",
                         "mechanism_ids": [mechanism_ids[0]],
-                        "covered_symptom_fact_ids": ["F1"],
+                        "covered_symptom_fact_ids": ["SYM-1"],
                         "source_credential": {
                             "kind": "structure", "position_class": "传感节点",
                             "position_subclass": "6b 模拟与检测回路", "source_ref": "L0-structure://display-source",
