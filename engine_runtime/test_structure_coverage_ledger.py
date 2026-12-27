@@ -2,7 +2,7 @@ import copy
 import unittest
 
 from engine_runtime.structure_asset_taxonomy import POSITION_CLASSES, FIVE_CHAINS, FOUR_SEGMENTS
-from engine_runtime.structure_coverage_ledger import validate_structure_coverage_ledger, screen_structure_triggers
+from engine_runtime.structure_coverage_ledger import validate_structure_coverage_ledger, screen_structure_triggers, _iter_fact_references
 
 
 def valid_ledger():
@@ -111,6 +111,25 @@ class StructureCoverageLedgerTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("not an accepted observed/inferred Engine fact" in error for error in result["errors"]))
 
+
+    def test_phase115_topology_and_branch_judgment_fact_fields_require_observed_evidence(self):
+        references = list(_iter_fact_references({
+            "topology_inventory": {
+                "inventory_fact_ids": ["F-INVENTORY"],
+                "nodes": [{"observed_fact_ids": ["F-NODE"]}],
+                "edges": [{"observed_fact_ids": ["F-EDGE"]}],
+            },
+            "branches": [{
+                "basis_fact_ids": ["F-BRANCH"],
+                "action_engagement_fact_ids": ["F-ACTION"],
+                "explanation_fact_ids": ["F-EXPLANATION"],
+            }],
+        }))
+        observed_requirements = {fact_id: observed_only for _, fact_id, observed_only in references}
+        self.assertEqual(observed_requirements, {
+            "F-INVENTORY": True, "F-NODE": True, "F-EDGE": True,
+            "F-BRANCH": True, "F-ACTION": True, "F-EXPLANATION": True,
+        })
 
     def test_phase114_positive_power_chain_screen_comes_from_observed_facts_not_fixture_or_inference(self):
         facts = [
@@ -291,24 +310,6 @@ class StructureCoverageLedgerTests(unittest.TestCase):
         ledger["parallel_branch_gate"]["branches"][0]["candidate_claim"] = "Candidate A"
         candidate_rows = [{"explanation_claim": "Candidate A"}]
         result = self.validate(ledger, candidate_rows)
-        self.assertEqual(result["status"], "structurally_complete", result)
-
-        registry = self.fact_registry() + [
-            {"fact_id": "F-branch-1", "epistemic_status": "inferred",
-             "case_id": "CASE-1", "run_id": "RUN-1"}
-        ]
-        result = validate_structure_coverage_ledger(
-            case_id="CASE-1", run_id="RUN-1", candidate_rows=candidate_rows,
-            ledger=ledger, fact_registry=registry,
-        )
-        self.assertEqual(result["status"], "blocked")
-        self.assertTrue(any("requires Engine-observed evidence" in error for error in result["errors"]))
-
-        registry[-1]["epistemic_status"] = "observed"
-        result = validate_structure_coverage_ledger(
-            case_id="CASE-1", run_id="RUN-1", candidate_rows=candidate_rows,
-            ledger=ledger, fact_registry=registry,
-        )
         self.assertEqual(result["status"], "structurally_complete", result)
 
     def test_parallel_branch_n_over_n_must_reconcile_every_branch(self):
