@@ -554,7 +554,7 @@ class EngineStatePublicationTests(unittest.TestCase):
             result = publish_generated_engine_state(
                 packet, store, lambda _request: self.fail("undefined S6 cell must block before model invocation")
             )
-            self.assertEqual(result["status"], "blocked_s6_original_rule_undefined")
+            self.assertEqual(result["status"], "blocked_s6_original_rule_undefined", result)
             self.assertEqual(len(rows), 6)
             self.assertIsNone(store.get_state_packet("PUB-1", "RUN-PUB-1"))
 
@@ -566,7 +566,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                 full_engine_packet(), registry, store,
                 lambda _request: self.fail("model adapter must not be called"),
             )
-            self.assertEqual(result["status"], "rejected")
+            self.assertEqual(result["status"], "rejected", result)
             self.assertTrue(any("same durable Engine database" in error for error in result["errors"]))
 
     def test_registry_publication_rejects_missing_or_caller_forged_identity(self):
@@ -613,7 +613,7 @@ class EngineStatePublicationTests(unittest.TestCase):
             result = publish_generated_engine_state(
                 full_engine_packet(), store, lambda _request: bad
             )
-            self.assertEqual(result["status"], "identity_mismatch")
+            self.assertEqual(result["status"], "identity_mismatch", result)
             self.assertIsNone(store.get_state_packet("PUB-1", "RUN-PUB-1"))
 
     def test_incomplete_engine_packet_blocks_before_model_call(self):
@@ -635,7 +635,7 @@ class EngineStatePublicationTests(unittest.TestCase):
             result = publish_generated_engine_state(
                 full_engine_packet(), store, lambda _request: bad
             )
-            self.assertEqual(result["status"], "rejected")
+            self.assertEqual(result["status"], "rejected", result)
             self.assertIsNone(store.get_state_packet("PUB-1", "RUN-PUB-1"))
 
     def test_insufficient_evidence_does_not_create_state(self):
@@ -645,7 +645,7 @@ class EngineStatePublicationTests(unittest.TestCase):
                 full_engine_packet(), store,
                 lambda _request: {"status": "insufficient_evidence", "reason": "No usable threshold"},
             )
-            self.assertEqual(result["status"], "insufficient_evidence")
+            self.assertEqual(result["status"], "insufficient_evidence", result)
             self.assertIsNone(store.get_state_packet("PUB-1", "RUN-PUB-1"))
 
     def test_existing_prediction_or_receipt_cannot_be_overwritten(self):
@@ -654,7 +654,7 @@ class EngineStatePublicationTests(unittest.TestCase):
             packet = full_engine_packet()
             packet["mechanism_predictions"] = [{"prediction_id": "fake"}]
             result = publish_generated_engine_state(packet, store, lambda _request: model_response())
-            self.assertEqual(result["status"], "rejected")
+            self.assertEqual(result["status"], "rejected", result)
             self.assertIsNone(store.get_state_packet("PUB-1", "RUN-PUB-1"))
 
 
