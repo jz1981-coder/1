@@ -262,9 +262,25 @@ class StructureCoverageLedgerTests(unittest.TestCase):
             "basis_fact_ids": ["fixture://branch-screen"],
             "enumerated_count": 1, "reconciled_count": 1,
             "qualifying_candidate_count": 1,
+            "topology_inventory": {
+                "inventory_id": "INV-1", "inventory_status": "complete",
+                "source_ref": "fixture://panel-trace", "scope_statement": "All QF1 outgoing loads.",
+                "completeness_basis": "All lower-terminal conductors traced in this synthetic fixture.",
+                "protected_device_node_id": "QF1", "inventory_fact_ids": ["F-branch-1"],
+                "nodes": [
+                    {"node_id": "QF1", "node_type": "protected_device", "name": "QF1",
+                     "observed_fact_ids": ["F-branch-1"]},
+                    {"node_id": "LOAD1", "node_type": "load", "name": "Clutch rectifier",
+                     "observed_fact_ids": ["F-branch-1"]},
+                ],
+                "edges": [{"edge_id": "E1", "from_node_id": "QF1", "to_node_id": "LOAD1",
+                           "relation": "feeds", "observed_fact_ids": ["F-branch-1"]}],
+            },
             "branches": [{
                 "branch_id": "BR-1", "branch_name": "feed clutch rectifier branch",
-                "action_engagement": "yes", "explains_all_symptoms": "yes",
+                "load_node_id": "LOAD1", "path_node_ids": ["QF1", "LOAD1"], "path_edge_ids": ["E1"],
+                "action_engagement": "yes", "action_engagement_fact_ids": ["F-branch-1"],
+                "explains_all_symptoms": "yes", "explanation_fact_ids": ["F-branch-1"],
                 "basis_fact_ids": ["F-branch-1"], "reconciled": True,
             }],
         }
