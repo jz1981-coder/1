@@ -371,7 +371,7 @@ class KnifeSelectorTests(unittest.TestCase):
         }]
         p = pool([current, downstream])
         p["plan"].update({"case_id": "CASE-MOTOR", "run_id": "RUN-1",
-                          "completed_action_results": [], "fact_registry": [],
+                          "engine_action_outcome_registry": [], "engine_fact_registry": [],
                           "completed_observation_keys": []})
         first = select_next_action(
             p, global_safety_status="pass",
@@ -382,12 +382,12 @@ class KnifeSelectorTests(unittest.TestCase):
         blocked = next(row for row in first["rejected_actions"] if row["action_id"] == "CHECK-CONTROL-CHAIN")
         self.assertIn("required observed outcome", blocked["reason"])
 
-        p["plan"]["completed_action_results"] = [{
+        p["plan"]["engine_action_outcome_registry"] = [{
             "action_id": "MOTOR-CURRENT", "outcome_id": "motor_current_present",
             "result_fact_id": "F-CURRENT", "epistemic_status": "observed",
             "case_id": "CASE-MOTOR", "run_id": "RUN-1",
         }]
-        p["plan"]["fact_registry"] = [{
+        p["plan"]["engine_fact_registry"] = [{
             "fact_id": "F-CURRENT", "epistemic_status": "observed",
             "case_id": "CASE-MOTOR", "run_id": "RUN-1",
         }]
@@ -417,12 +417,12 @@ class KnifeSelectorTests(unittest.TestCase):
         p = pool([current, downstream])
         p["plan"].update({
             "case_id": "CASE-MOTOR", "run_id": "RUN-1",
-            "completed_action_results": [{
+            "engine_action_outcome_registry": [{
                 "action_id": "MOTOR-CURRENT", "outcome_id": "motor_current_absent",
                 "result_fact_id": "F-CURRENT", "epistemic_status": "observed",
                 "case_id": "CASE-MOTOR", "run_id": "RUN-1",
             }],
-            "fact_registry": [{"fact_id": "F-CURRENT", "epistemic_status": "observed",
+            "engine_fact_registry": [{"fact_id": "F-CURRENT", "epistemic_status": "observed",
                                "case_id": "CASE-MOTOR", "run_id": "RUN-1"}],
             "completed_observation_keys": ["motor_cable_current_same_fault_window"],
         })
@@ -444,11 +444,11 @@ class KnifeSelectorTests(unittest.TestCase):
         p = pool([downstream])
         p["plan"].update({
             "case_id": "CASE-1", "run_id": "RUN-2",
-            "completed_action_results": [{
+            "engine_action_outcome_registry": [{
                 "action_id": "PROBE", "outcome_id": "pass", "result_fact_id": "F1",
                 "epistemic_status": "observed", "case_id": "CASE-1", "run_id": "RUN-1",
             }],
-            "fact_registry": [{"fact_id": "F1", "epistemic_status": "observed"}],
+            "engine_fact_registry": [{"fact_id": "F1", "epistemic_status": "observed"}],
         })
         result = select_next_action(
             p, global_safety_status="pass", site_reviews={"FOLLOW-UP": review()},
