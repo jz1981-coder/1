@@ -36,3 +36,15 @@ After that commit, the original case-library investigation-process rows were ope
 The major Knife weakness is now more specific than “method not used”: it can name a broad diagnostic boundary but still fail to choose the most discriminating *first observable*. C1420 shows why: a quick independent check of whether the reported temperature is physically real, combined with recognition of a shared dual-axis drive, is more valuable than a broad motor-load survey. C1430 shows the need to treat intermittent positioning as a signal-integrity/shielding problem after mechanical and encoder replacement evidence fails.
 
 No Yuanbao test, merge, main-branch update or upload-package refresh was performed.
+
+## Automated validation and repository state
+
+- Experience Compiler / Knife suite: **651 passed**.
+- Engine Runtime suite: **261 passed**.
+- Combined: **912 passed**.
+- Knife + Engine workflow `52127714414`: success.
+- EC structural validator workflow `52127714511`: success.
+- The 15 Phase121-specific source-replay/gate tests are included in the 651 Experience Compiler tests.
+- Branch head: `4d03c7e8e5c1e8c9b13462ba42bff00b4ce56a27`.
+- `main` remains `e72a903e8d5ddf4d4991938558b95ef297fc6ae2`.
+- PR #4 remains Draft/Open/Unmerged, base `refactor/four-module-architecture`.
