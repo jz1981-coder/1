@@ -355,5 +355,120 @@ class KnifeSelectorTests(unittest.TestCase):
             "conflicts",
         )
 
+
+    def test_motor_cable_current_is_first_cut_and_downstream_check_waits_for_observed_outcome(self):
+        current = action("MOTOR-CURRENT", ["M1", "M2", "M3"], [
+            branch("motor_current_present", {"M1": "supports", "M2": "conflicts", "M3": "unresolved"}),
+            branch("motor_current_absent", {"M1": "conflicts", "M2": "supports", "M3": "supports"}),
+        ])
+        current["observation_key"] = "motor_cable_current_same_fault_window"
+        downstream = action("CHECK-CONTROL-CHAIN", ["M1", "M2", "M3"], [
+            branch("control_output_present", {"M1": "supports", "M2": "conflicts", "M3": "unresolved"}),
+            branch("control_output_absent", {"M1": "conflicts", "M2": "supports", "M3": "supports"}),
+        ])
+        downstream["requires_observed_outcomes"] = [{
+            "action_id": "MOTOR-CURRENT", "outcome_id": "motor_current_present",
+        }]
+        p = pool([current, downstream])
+        p["plan"].update({"case_id": "CASE-MOTOR", "run_id": "RUN-1",
+                          "completed_action_results": [], "fact_registry": [],
+                          "completed_observation_keys": []})
+        first = select_next_action(
+            p, global_safety_status="pass",
+            site_reviews={"MOTOR-CURRENT": review(minutes=2), "CHECK-CONTROL-CHAIN": review(minutes=5)},
+        )
+        self.assertEqual(first["status"], "selected")
+        self.assertEqual(first["selected_action_id"], "MOTOR-CURRENT")
+        blocked = next(row for row in first["rejected_actions"] if row["action_id"] == "CHECK-CONTROL-CHAIN")
+        self.assertIn("required observed outcome", blocked["reason"])
+
+        p["plan"]["completed_action_results"] = [{
+            "action_id": "MOTOR-CURRENT", "outcome_id": "motor_current_present",
+            "result_fact_id": "F-CURRENT", "epistemic_status": "observed",
+            "case_id": "CASE-MOTOR", "run_id": "RUN-1",
+        }]
+        p["plan"]["fact_registry"] = [{
+            "fact_id": "F-CURRENT", "epistemic_status": "observed",
+            "case_id": "CASE-MOTOR", "run_id": "RUN-1",
+        }]
+        p["plan"]["completed_observation_keys"] = ["motor_cable_current_same_fault_window"]
+        second = select_next_action(
+            p, global_safety_status="pass",
+            site_reviews={"MOTOR-CURRENT": review(minutes=2), "CHECK-CONTROL-CHAIN": review(minutes=5)},
+        )
+        self.assertEqual(second["status"], "selected")
+        self.assertEqual(second["selected_action_id"], "CHECK-CONTROL-CHAIN")
+        self.assertTrue(any("repeating it is not a new diagnostic action" in row["reason"]
+                            for row in second["rejected_actions"]))
+
+    def test_downstream_action_does_not_unlock_on_opposite_motor_current_outcome(self):
+        current = action("MOTOR-CURRENT", ["M1", "M2", "M3"], [
+            branch("motor_current_present", {"M1": "supports", "M2": "conflicts", "M3": "unresolved"}),
+            branch("motor_current_absent", {"M1": "conflicts", "M2": "supports", "M3": "supports"}),
+        ])
+        current["observation_key"] = "motor_cable_current_same_fault_window"
+        downstream = action("CHECK-CONTROL-CHAIN", ["M1", "M2", "M3"], [
+            branch("control_output_present", {"M1": "supports", "M2": "conflicts", "M3": "unresolved"}),
+            branch("control_output_absent", {"M1": "conflicts", "M2": "supports", "M3": "supports"}),
+        ])
+        downstream["requires_observed_outcomes"] = [{
+            "action_id": "MOTOR-CURRENT", "outcome_id": "motor_current_present",
+        }]
+        p = pool([current, downstream])
+        p["plan"].update({
+            "case_id": "CASE-MOTOR", "run_id": "RUN-1",
+            "completed_action_results": [{
+                "action_id": "MOTOR-CURRENT", "outcome_id": "motor_current_absent",
+                "result_fact_id": "F-CURRENT", "epistemic_status": "observed",
+                "case_id": "CASE-MOTOR", "run_id": "RUN-1",
+            }],
+            "fact_registry": [{"fact_id": "F-CURRENT", "epistemic_status": "observed",
+                               "case_id": "CASE-MOTOR", "run_id": "RUN-1"}],
+            "completed_observation_keys": ["motor_cable_current_same_fault_window"],
+        })
+        result = select_next_action(
+            p, global_safety_status="pass",
+            site_reviews={"MOTOR-CURRENT": review(), "CHECK-CONTROL-CHAIN": review()},
+        )
+        self.assertEqual(result["status"], "no_action")
+        reason = next(row["reason"] for row in result["rejected_actions"]
+                      if row["action_id"] == "CHECK-CONTROL-CHAIN")
+        self.assertIn("motor_current_present", reason)
+
+    def test_branch_result_from_another_run_cannot_unlock_followup_action(self):
+        downstream = action("FOLLOW-UP", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "unresolved"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "supports"}),
+        ])
+        downstream["requires_observed_outcomes"] = [{"action_id": "PROBE", "outcome_id": "pass"}]
+        p = pool([downstream])
+        p["plan"].update({
+            "case_id": "CASE-1", "run_id": "RUN-2",
+            "completed_action_results": [{
+                "action_id": "PROBE", "outcome_id": "pass", "result_fact_id": "F1",
+                "epistemic_status": "observed", "case_id": "CASE-1", "run_id": "RUN-1",
+            }],
+            "fact_registry": [{"fact_id": "F1", "epistemic_status": "observed"}],
+        })
+        result = select_next_action(
+            p, global_safety_status="pass", site_reviews={"FOLLOW-UP": review()},
+        )
+        self.assertEqual(result["status"], "no_action")
+        self.assertIn("mismatched run_id", result["rejected_actions"][0]["reason"])
+
+    def test_repeated_observation_key_is_rejected_even_when_strategy_ranks_it(self):
+        a = action("REPEAT", ["M1", "M2", "M3"], [
+            branch("x", {"M1": "supports", "M2": "conflicts", "M3": "unresolved"}),
+            branch("y", {"M1": "conflicts", "M2": "supports", "M3": "supports"}),
+        ])
+        a["observation_key"] = "same_terminal_voltage_fault_window"
+        p = pool([a])
+        p["plan"]["completed_observation_keys"] = ["same_terminal_voltage_fault_window"]
+        result = select_next_action(
+            p, global_safety_status="pass", site_reviews={"REPEAT": review()},
+        )
+        self.assertEqual(result["status"], "no_action")
+        self.assertIn("repeating it is not a new diagnostic action", result["rejected_actions"][0]["reason"])
+
 if __name__ == "__main__":
     unittest.main()
