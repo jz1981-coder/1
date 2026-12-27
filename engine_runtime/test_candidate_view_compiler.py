@@ -120,36 +120,39 @@ def _test_structure_coverage_ledger(case_id, run_id, candidate_rows=None):
                 "hold_row_ids": [hold_id],
             }
     for chain in FIVE_CHAINS:
-        if any(chain_claims[chain].values()):
-            segments = {}
-            for index, segment in enumerate(FOUR_SEGMENTS):
-                hold_id = "HOLD-" + chain + "-" + segment
-                add_hold(hold_id, chain + ":" + segment)
-                if chain_claims[chain][segment]:
-                    segments[segment] = {
-                        "status": "candidate", "candidate_claims": chain_claims[chain][segment],
-                        "source_refs": ["fixture://" + chain + "/" + segment],
-                    }
-                else:
-                    segments[segment] = {
-                        "status": "pending", "reason": "Synthetic fixture: unresolved chain segment is retained.",
-                        "hold_row_ids": [hold_id],
-                    }
-            chains[chain] = {"trigger_status": "triggered", "basis_fact_ids": ["fixture://chain-screen/" + chain], "segments": segments}
+        segments = {}
+        for segment in FOUR_SEGMENTS:
+            hold_id = "HOLD-" + chain + "-" + segment
+            add_hold(hold_id, chain + ":" + segment)
+            if chain_claims[chain][segment]:
+                segments[segment] = {
+                    "status": "candidate", "candidate_claims": chain_claims[chain][segment],
+                    "source_refs": ["fixture://" + chain + "/" + segment],
+                }
+            else:
+                segments[segment] = {
+                    "status": "pending", "reason": "Synthetic fixture: unresolved chain segment is retained.",
+                    "hold_row_ids": [hold_id],
+                }
+        # F1 is an observed control-supply voltage fact and independently screens
+        # the power chain positive; all other unhit chains remain unresolved.
+        if any(chain_claims[chain].values()) or chain == "power_chain":
+            basis = ["F1"] if chain == "power_chain" else ["SYM-1"]
+            chains[chain] = {"trigger_status": "triggered", "basis_fact_ids": basis, "segments": segments}
         else:
             chains[chain] = {
-                "trigger_status": "not_indicated",
-                "reason": "Synthetic fixture contains no chain-carrier indication.",
-                "basis_fact_ids": ["fixture://chain-screen/" + chain],
+                "trigger_status": "unknown",
+                "reason": "Synthetic fixture has no positive match; absence is not proven.",
+                "basis_fact_ids": ["SYM-1"], "segments": segments,
             }
     return {
         "schema": "l0_structure_coverage_v1", "owner": "Engine",
         "case_id": case_id, "run_id": run_id,
         "positions": positions, "chains": chains, "hold_rows": hold_rows,
         "parallel_branch_gate": {
-            "trigger_status": "not_triggered",
-            "reason": "Synthetic fixture does not meet any L0 parallel-branch trigger.",
-            "basis_fact_ids": ["fixture://branch-screen"],
+            "trigger_status": "unknown",
+            "reason": "Synthetic fixture has no positive match; absence is not proven.",
+            "basis_fact_ids": ["SYM-1"],
             "branches": [],
         },
     }
