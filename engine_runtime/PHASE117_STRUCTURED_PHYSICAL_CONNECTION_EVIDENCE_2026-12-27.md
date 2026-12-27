@@ -39,3 +39,7 @@ Phase94 blind Engine snapshots previously replayed in Phase116 contained no expl
 ## CI / release
 
 CI results will be appended after the new branch head is tested. `main` remains unchanged; PR #4 stays Draft/Open/unmerged. No Yuanbao test, field action, production acceptance or upload-package refresh is claimed.
+
+## First CI pass and correction
+
+The first push regression exposed two test expectation mismatches: terminal inventory gap labels were normalized to lowercase even though the adapter preserves source-facing equipment/terminal labels elsewhere. The adapter now compares canonical lowercase keys internally while returning original source casing in unresolved-terminal reports. The missing-artifact-list path was also hardened to fail closed rather than raising a Python iteration error. A fresh full CI run is required on the corrected head.
